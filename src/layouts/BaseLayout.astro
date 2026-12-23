@@ -1,0 +1,227 @@
+---
+import { getCollection } from 'astro:content';
+
+interface Props {
+  titleZh: string;
+  titleEn: string;
+  descriptionZh: string;
+  descriptionEn: string;
+  canonicalPath: string;
+  activeNav?: 'home' | 'work' | 'projects' | 'travel' | 'about' | 'writing';
+  includePersonLd?: boolean;
+}
+
+const {
+  titleZh,
+  titleEn,
+  descriptionZh,
+  descriptionEn,
+  canonicalPath,
+  activeNav = 'home',
+  includePersonLd = false,
+} = Astro.props;
+
+const canonicalUrl = `https://liangjing.me${canonicalPath}`;
+const writingEntries = (await getCollection('writing')).filter(e => !e.data.draft);
+const hasWriting = writingEntries.length > 0;
+
+const personLd = {
+  '@context': 'https://schema.org',
+  '@type': 'ProfilePage',
+  url: 'https://liangjing.me/',
+  mainEntity: {
+    '@type': 'Person',
+    name: '梁敬',
+    alternateName: 'Jing Liang',
+    url: 'https://liangjing.me/',
+    image: 'https://liangjing.me/assets/share.jpg',
+    email: 'mailto:hyrzlj@hotmail.com',
+    jobTitle: '5G/6G Telecommunications Standards Engineer',
+    worksFor: { '@type': 'Organization', name: 'vivo' },
+    alumniOf: [
+      { '@type': 'CollegeOrUniversity', name: "King's College London" },
+      { '@type': 'CollegeOrUniversity', name: 'University of Electronic Science and Technology of China' },
+    ],
+    knowsAbout: ['5G', '6G', '3GPP RAN2', 'Mobile Communications Standardization', 'AI Workflows', 'Travel Filmmaking'],
+    description: '十年 vivo 5G/6G 通信工程师，产出超过 200 篇 3GPP 技术文稿与 155+ 全球授权专利；工作之外分享旅行故事、观点，探索 AI 时代普通人的上限。',
+    sameAs: [
+      'https://www.linkedin.com/in/jing-liang-16329b458/',
+      'https://github.com/Jing-Liang',
+      'https://xhslink.com/o/5o5QyRN19dX',
+      'https://www.douban.com/people/65727426/',
+    ],
+  },
+};
+
+const faviconHref =
+  'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+PHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTMiIGZpbGw9IiMwOTI1NDEiLz48cGF0aCBkPSJNMTIgMThIMjZWMzZDMjYgNDYgMTkgNTAgMTIgNDhWNDJDMTEgNDMgMTggNDMgMTggMzZWMThIMTJaIiBmaWxsPSIjZmZjZTE5Ii8+PHBhdGggZD0iTTMyIDE4SDM5VjQxSDUyVjQ3SDMyVjE4WiIgZmlsbD0iI2ZmZmZmZiIvPjwvc3ZnPg==';
+---
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{titleZh}</title>
+  <link rel="canonical" href={canonicalUrl} />
+  <!-- Permanent Marker font: Apache License 2.0 (see /assets/LICENSE-Marker.txt) -->
+  <link rel="icon" href={faviconHref} />
+  <meta name="description" content={descriptionZh} />
+  <meta property="og:title" content={titleZh} />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content={canonicalUrl} />
+  <meta property="og:site_name" content="梁敬 · Jing Liang" />
+  <meta property="og:image" content="https://liangjing.me/assets/share.jpg" />
+  <meta property="og:description" content={descriptionZh} />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content={titleEn} />
+  <meta name="twitter:description" content={descriptionEn} />
+  <meta name="twitter:image" content="https://liangjing.me/assets/share.jpg" />
+  {includePersonLd && <script type="application/ld+json" set:html={JSON.stringify(personLd)} />}
+  <link rel="stylesheet" href="/assets/site.css" />
+</head>
+<body id="top" data-title-zh={titleZh} data-title-en={titleEn} data-desc-zh={descriptionZh} data-desc-en={descriptionEn}>
+  <!-- WeChat / mobile crawler thumbnail helper (visually hidden without display:none) -->
+  <img src="/assets/share.jpg" alt="" aria-hidden="true" width="1" height="1" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;overflow:hidden" />
+
+  <header class="outer">
+    <a href="/" class="brand" lang="en" data-aria-zh="梁敬 · 返回首页" data-aria-en="Jing Liang · Home" aria-label="梁敬 · 返回首页">
+      <span class="star" aria-hidden="true">*</span>{activeNav === 'home' ? "hi, i'm" : <span class="brand-name">Jing Liang</span>}
+    </a>
+    <nav aria-label="主导航" data-aria-zh="主导航" data-aria-en="Main navigation">
+      <a href="/work/" aria-current={activeNav === 'work' ? 'page' : undefined} data-zh="工作" data-en="Work">工作</a>
+      <a href="/projects/" aria-current={activeNav === 'projects' ? 'page' : undefined} data-zh="作品" data-en="Projects">作品</a>
+      {hasWriting && (
+        <a href="/writing/" aria-current={activeNav === 'writing' ? 'page' : undefined} data-zh="文字" data-en="Notes">文字</a>
+      )}
+      <a href="/travel/" aria-current={activeNav === 'travel' ? 'page' : undefined} data-zh="足迹" data-en="Travel">足迹</a>
+      <a href="/about/" aria-current={activeNav === 'about' ? 'page' : undefined} data-zh="关于我" data-en="About">关于我</a>
+      <button id="switch" type="button" lang="en" aria-label="Switch to English">EN</button>
+    </nav>
+  </header>
+
+  <script is:inline>
+    (() => {
+      const qs = new URLSearchParams(location.search);
+      const qLang = qs.get('lang');
+      if (qLang === 'en' || qLang === 'zh') {
+        try { localStorage.setItem('lj_lang', qLang); } catch {}
+      }
+      let english = qLang ? qLang === 'en' : (() => { try { return localStorage.getItem('lj_lang') === 'en'; } catch { return false; } })();
+
+      window.__lj = {
+        get english() { return english; },
+        set english(v) { english = Boolean(v); },
+        tr(zh, en) { return english ? en : zh; },
+        listeners: [],
+        onLang(fn) { this.listeners.push(fn); },
+      };
+    })();
+  </script>
+
+  <slot />
+
+  <footer class="inner" id="contact">
+    <div class="social">
+      <span class="email-wrap">
+        <a href="mailto:hyrzlj@hotmail.com">
+          <b id="email-label" style="font-weight:inherit" data-zh="邮箱" data-en="Email">邮箱</b>
+          <span>hyrzlj@hotmail.com</span>
+        </a>
+        <button type="button" class="copy-email" id="copy-email" data-zh="复制" data-en="Copy" data-aria-zh="复制邮箱地址" data-aria-en="Copy email address" aria-label="复制邮箱地址">复制</button>
+      </span>
+      <a href="https://www.linkedin.com/in/jing-liang-16329b458/" rel="me noopener noreferrer" target="_blank">LinkedIn <span>Jing Liang</span></a>
+      <a href="https://github.com/Jing-Liang" rel="me noopener noreferrer" target="_blank">GitHub <span>Jing-Liang</span></a>
+      <a href="https://xhslink.com/o/5o5QyRN19dX" rel="me noopener noreferrer" target="_blank"><span class="soc-name" data-zh="小红书" data-en="Xiaohongshu">小红书</span><span>蓝移</span></a>
+      <a href="https://www.douban.com/people/65727426/" rel="me noopener noreferrer" target="_blank"><span class="soc-name" data-zh="豆瓣" data-en="Douban">豆瓣</span><span>乱风吹</span></a>
+    </div>
+    <div class="footer-actions">
+      <button type="button" class="copy-email share-page" id="share-page" data-zh="分享本页" data-en="Share" data-aria-zh="分享当前页面" data-aria-en="Share this page" aria-label="分享当前页面">分享本页</button>
+      {activeNav === 'home' ? (
+        <a class="back" href="#top" data-zh="回到顶部" data-en="Back to top">回到顶部</a>
+      ) : (
+        <a class="back" href="/" data-zh="返回首页" data-en="Home">返回首页</a>
+      )}
+    </div>
+  </footer>
+
+  <script is:inline>
+    (() => {
+      function applyGlobalLang() {
+        const english = window.__lj.english;
+        document.documentElement.lang = english ? 'en' : 'zh-CN';
+        document.title = english ? document.body.dataset.titleEn : document.body.dataset.titleZh;
+        const md = document.querySelector('meta[name="description"]');
+        if (md) md.content = english ? document.body.dataset.descEn : document.body.dataset.descZh;
+
+        const sw = document.getElementById('switch');
+        if (sw) {
+          sw.lang = english ? 'zh-CN' : 'en';
+          sw.textContent = english ? '中文' : 'EN';
+          sw.setAttribute('aria-label', english ? '切换到中文' : 'Switch to English');
+        }
+
+        document.querySelectorAll('[data-zh]').forEach(el => {
+          if (el.dataset.copied) return;
+          el.textContent = english ? el.dataset.en : el.dataset.zh;
+        });
+        document.querySelectorAll('[data-html-zh]').forEach(el => {
+          el.innerHTML = english ? el.dataset.htmlEn : el.dataset.htmlZh;
+        });
+        document.querySelectorAll('[data-aria-zh]').forEach(el => {
+          el.setAttribute('aria-label', english ? el.dataset.ariaEn : el.dataset.ariaZh);
+        });
+        document.querySelectorAll('[data-placeholder-zh]').forEach(el => {
+          el.placeholder = english ? el.dataset.placeholderEn : el.dataset.placeholderZh;
+        });
+        document.querySelectorAll('[data-alt-zh]').forEach(el => {
+          el.alt = english ? el.dataset.altEn : el.dataset.altZh;
+        });
+
+        window.__lj.listeners.forEach(fn => { try { fn(english); } catch {} });
+      }
+
+      document.getElementById('switch')?.addEventListener('click', () => {
+        window.__lj.english = !window.__lj.english;
+        const english = window.__lj.english;
+        try { localStorage.setItem('lj_lang', english ? 'en' : 'zh'); } catch {}
+        const url = new URL(location.href);
+        url.searchParams.set('lang', english ? 'en' : 'zh');
+        try { history.replaceState(null, '', url); } catch {}
+        applyGlobalLang();
+      });
+
+      const copyBtn = document.getElementById('copy-email');
+      copyBtn?.addEventListener('click', async () => {
+        const english = window.__lj.english;
+        try { await navigator.clipboard.writeText('hyrzlj@hotmail.com'); } catch {
+          const i = document.createElement('input'); i.value = 'hyrzlj@hotmail.com'; document.body.append(i); i.select(); document.execCommand('copy'); i.remove();
+        }
+        copyBtn.dataset.copied = '1';
+        copyBtn.textContent = english ? 'Copied' : '已复制';
+        clearTimeout(copyBtn._t);
+        copyBtn._t = setTimeout(() => { delete copyBtn.dataset.copied; copyBtn.textContent = window.__lj.english ? 'Copy' : '复制'; }, 1800);
+      });
+
+      const shareBtn = document.getElementById('share-page');
+      shareBtn?.addEventListener('click', async () => {
+        const english = window.__lj.english;
+        const shareUrl = location.origin + location.pathname + (english ? '?lang=en' : '');
+        const shareData = { title: document.title, text: document.querySelector('meta[name="description"]')?.content || '', url: shareUrl };
+        if (navigator.share) {
+          try { await navigator.share(shareData); return; } catch (err) { if (err?.name === 'AbortError') return; }
+        }
+        try { await navigator.clipboard.writeText(shareUrl); } catch {
+          const i = document.createElement('input'); i.value = shareUrl; document.body.append(i); i.select(); document.execCommand('copy'); i.remove();
+        }
+        shareBtn.dataset.copied = '1';
+        shareBtn.textContent = english ? 'Link copied' : '已复制链接';
+        clearTimeout(shareBtn._t);
+        shareBtn._t = setTimeout(() => { delete shareBtn.dataset.copied; shareBtn.textContent = window.__lj.english ? 'Share' : '分享本页'; }, 1800);
+      });
+
+      window.__lj.apply = applyGlobalLang;
+      applyGlobalLang();
+    })();
+  </script>
+</body>
+</html>

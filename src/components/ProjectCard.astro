@@ -1,0 +1,67 @@
+---
+export interface ProjectItem {
+  id: string;
+  category: string;
+  featured?: boolean;
+  showInWork?: boolean;
+  poster?: 'proposal' | 'review';
+  titleZh: string;
+  titleEn: string;
+  subZh: string;
+  subEn: string;
+  detailZh: string;
+  detailEn: string;
+  cover?: string;
+  film?: string;
+  externalUrl?: string;
+  externalLabelZh?: string;
+  externalLabelEn?: string;
+  githubUrl?: string;
+  promptText?: string;
+}
+
+interface Props {
+  item: ProjectItem;
+}
+
+const { item } = Astro.props;
+const catZh = item.category === 'ai' ? 'AI 与工具' : item.category === 'making' ? '造物与实验' : item.film ? '旅行影像 · 无声片段' : '自媒体与影像';
+const catEn = item.category === 'ai' ? 'AI & Tools' : item.category === 'making' ? 'Making' : item.film ? 'Travel film · Silent excerpt' : 'Media & Films';
+---
+<button
+  class="work"
+  type="button"
+  data-id={item.id}
+  data-type={item.category}
+  data-film={item.film || ''}
+  data-detail-zh={item.detailZh}
+  data-detail-en={item.detailEn}
+  data-cat-zh={catZh}
+  data-cat-en={catEn}
+  data-external-url={item.externalUrl || ''}
+  data-external-zh={item.externalLabelZh || '看完整版 ↗'}
+  data-external-en={item.externalLabelEn || 'Watch full version ↗'}
+  data-github-url={item.githubUrl || ''}
+  data-prompt={item.promptText || ''}
+  aria-haspopup="dialog"
+>
+  {item.poster === 'proposal' ? (
+    <span class="cover" aria-hidden="true">
+      <span class="poster proposal"><b>3GPP</b><i>Proposal<br />Notes</i></span>
+    </span>
+  ) : item.poster === 'review' ? (
+    <span class="cover" aria-hidden="true">
+      <span class="poster review"><span class="paper"><b>Change<br />Request</b><em></em></span><i>Check!</i></span>
+    </span>
+  ) : (
+    <span class="cover">
+      <img loading="lazy" src={item.cover} alt="" />
+      {item.film && <i class="play" aria-hidden="true"></i>}
+    </span>
+  )}
+  <span class="caption">
+    <span class="name" data-zh={item.titleZh} data-en={item.titleEn}>{item.titleZh}</span>
+    <small data-zh={item.subZh} data-en={item.subEn}>{item.subZh}</small>
+    <span class="plus" aria-hidden="true"></span>
+  </span>
+</button>

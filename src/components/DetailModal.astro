@@ -1,0 +1,122 @@
+---
+interface Props {
+  storyModeCapable?: boolean;
+}
+const { storyModeCapable = false } = Astro.props;
+---
+<dialog aria-labelledby="dialog-heading">
+  <button class="close" type="button" aria-label="关闭" data-aria-zh="关闭" data-aria-en="Close"></button>
+  <div class="art"></div>
+  <div class="detail" aria-live="polite">
+    <div class="category"></div>
+    <h3 id="dialog-heading"></h3>
+    <div class="copy"></div>
+    <div class="reading" hidden={!storyModeCapable}>
+      <a class="more" href="/about/"></a>
+      <button class="another" type="button" data-zh="下一件小物" data-en="Next story">下一件小物</button>
+    </div>
+  </div>
+</dialog>
+
+<script is:inline>
+  (() => {
+    const modal = document.querySelector('dialog');
+    if (!modal) return;
+    const art = modal.querySelector('.art');
+    const copy = modal.querySelector('.copy');
+    const reader = modal.querySelector('.reading');
+    const tr = (a, b) => (window.__lj ? window.__lj.tr(a, b) : a);
+
+    window.__ljModal = {
+      modal,
+      open(storyMode, title, lines, visual, category, extra) {
+        modal.classList.toggle('story-mode', storyMode);
+        if (reader) reader.hidden = !storyMode;
+        modal.querySelector('.category').textContent = category || '';
+        modal.querySelector('#dialog-heading').textContent = title || '';
+        const nodes = lines.filter(Boolean).map(line => {
+          const p = document.createElement('p');
+          p.textContent = line;
+          return p;
+        });
+        if (extra) {
+          if (extra.promptText) {
+            const pre = document.createElement('pre');
+            pre.className = 'prompt-preview';
+            pre.textContent = extra.promptText;
+            nodes.push(pre);
+          }
+          if (extra.externalUrl || extra.githubUrl || extra.promptText) {
+            const bar = document.createElement('div');
+            bar.className = 'work-links';
+            if (extra.externalUrl) {
+              const a = document.createElement('a');
+              a.href = extra.externalUrl; a.target = '_blank'; a.rel = 'noopener noreferrer';
+              a.textContent = tr(extra.externalZh || '看完整版 ↗', extra.externalEn || 'Watch full version ↗');
+              bar.append(a);
+            }
+            if (extra.githubUrl) {
+              const a = document.createElement('a');
+              a.href = extra.githubUrl; a.target = '_blank'; a.rel = 'noopener noreferrer';
+              a.textContent = tr('去 GitHub 查看/下载 ↗', 'View on GitHub ↗');
+              bar.append(a);
+            }
+            if (extra.promptText) {
+              const btn = document.createElement('button');
+              btn.type = 'button'; btn.className = 'copy-prompt';
+              btn.textContent = tr('复制提示词', 'Copy prompt');
+              btn.onclick = async () => {
+                try { await navigator.clipboard.writeText(extra.promptText); } catch {}
+                btn.textContent = tr('已复制', 'Copied');
+                setTimeout(() => { btn.textContent = tr('复制提示词', 'Copy prompt'); }, 1800);
+              };
+              bar.append(btn);
+            }
+            nodes.push(bar);
+          }
+        }
+        copy.replaceChildren(...nodes);
+        art.replaceChildren(visual);
+        if (!modal.open) modal.showModal();
+        modal.scrollTop = 0;
+      },
+      showWork(work) {
+        let visual = work.querySelector('.cover').cloneNode(true);
+        const filmSrc = work.dataset.film;
+        if (filmSrc) {
+          visual = document.createElement('video');
+          visual.controls = true;
+          visual.muted = true;
+          visual.playsInline = true;
+          const img = work.querySelector('img');
+          if (img) visual.poster = img.src;
+          visual.src = filmSrc;
+        }
+        const title = work.querySelector('.name').textContent;
+        const detail = tr(work.dataset.detailZh || '', work.dataset.detailEn || work.dataset.detailZh || '');
+        const cat = tr(work.dataset.catZh || '作品', work.dataset.catEn || 'Project');
+        this.open(false, title, [detail], visual, cat, {
+          externalUrl: work.dataset.externalUrl,
+          externalZh: work.dataset.externalZh,
+          externalEn: work.dataset.externalEn,
+          githubUrl: work.dataset.githubUrl,
+          promptText: work.dataset.prompt,
+        });
+        if (filmSrc && visual.play) visual.play().catch(() => {});
+      },
+    };
+
+    document.querySelectorAll('.work').forEach(w => {
+      w.addEventListener('click', () => window.__ljModal.showWork(w));
+    });
+    modal.addEventListener('click', e => {
+      if (e.target === modal || e.target.closest('.close')) modal.close();
+    });
+    modal.addEventListener('close', () => {
+      if (!modal.open) {
+        art.querySelector('video')?.pause();
+        art.replaceChildren();
+      }
+    });
+  })();
+</script>

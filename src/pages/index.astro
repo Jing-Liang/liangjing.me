@@ -1,0 +1,260 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import ProjectCard, { type ProjectItem } from '../components/ProjectCard.astro';
+import DetailModal from '../components/DetailModal.astro';
+import copybook from '../data/copybook.json';
+import projectsData from '../data/projects.json';
+
+const featured = (projectsData.items as ProjectItem[]).filter(i => i.featured);
+
+const stories = [
+  { img: '/assets/3.png', w: 278, h: 232, style: '--x:19%;--y:23%;--w:10%;--turn:-9deg;--mx:12%;--my:16%;--mw:22%', keys: ['s00','s01','s02','s03','s04'], href: '/work/' },
+  { img: '/assets/4.png', w: 224, h: 238, style: '--x:6.4%;--y:49%;--w:9%;--turn:-5deg;--mx:10.5%;--my:86%;--mw:17%', keys: ['s10','s11','s12','s13','s14'], href: '#now' },
+  { img: '/assets/5.png', w: 292, h: 232, style: '--x:80%;--y:81%;--w:12.6%;--turn:7deg;--mx:44%;--my:9%;--mw:26%', keys: ['s20','s21','s22','s23','s24'], href: 'film:xin' },
+  { img: '/assets/6.png', w: 232, h: 296, style: '--x:16%;--y:76%;--w:9.6%;--turn:8deg;--mx:60%;--my:90%;--mw:19%', keys: ['s30','s31','s32','s33','s34'], href: '/travel/' },
+  { img: '/assets/7.png', w: 234, h: 262, style: '--x:74%;--y:17%;--w:7.6%;--turn:9deg;--mx:85%;--my:15%;--mw:19%', keys: ['s40','s41','s42','s43','s44'], href: '#now' },
+  { img: '/assets/8.png', w: 250, h: 262, style: '--x:91%;--y:37%;--w:10.4%;--turn:8deg;--mx:88%;--my:85%;--mw:21%', keys: ['s50','s51','s52','s53','s54'], href: '/travel/?place=live' },
+  { img: '/assets/9.png', w: 288, h: 244, style: '--x:93%;--y:64%;--w:8.7%;--turn:-13deg;--mx:34%;--my:91%;--mw:20%', keys: ['s60','s61','s62','s63','s64'], href: '/about/' },
+];
+
+const cb = copybook as Record<string, { zh: string; en: string }>;
+const storyData = stories.map(s => ({
+  zh: s.keys.map(k => cb[k].zh),
+  en: s.keys.map(k => cb[k].en),
+  href: s.href,
+}));
+
+const toHtml = (txt: string) => txt.replaceAll('\n', '<br>');
+---
+<BaseLayout
+  titleZh="梁敬 · Jing Liang"
+  titleEn="Jing Liang"
+  descriptionZh="梁敬 Jing Liang，十年 vivo 5G/6G 通信工程师，产出 200+ 篇 3GPP 技术文稿与 155+ 全球授权专利；工作之外分享旅行影像、观点与 AI 实践。"
+  descriptionEn="Jing Liang is a 5G/6G standards engineer at vivo with 200+ 3GPP technical contributions and 155+ global patents, sharing travel films, perspectives, and AI explorations."
+  canonicalPath="/"
+  activeNav="home"
+  includePersonLd={true}
+>
+  <main id="home">
+    <div class="hero outer">
+      <img
+        class="scene"
+        fetchpriority="high"
+        srcset="/assets/small.webp 900w, /assets/2.webp 2200w"
+        sizes="(max-width:700px) 145vw, 93vw"
+        src="/assets/2.webp"
+        alt="蓝色灯光下，Jing Liang 坐在工作台前操作电脑"
+        data-alt-zh="蓝色灯光下，Jing Liang 坐在工作台前操作电脑"
+        data-alt-en="Jing Liang at a laptop in a blue-lit control room"
+        width="4000"
+        height="2667"
+      />
+      <h1 lang="en" aria-label="Jing Liang">
+        <canvas class="ticks" width="200" height="180" aria-hidden="true"></canvas>
+        <canvas class="signature" width="1100" height="130" aria-hidden="true"></canvas>
+        <span>JING</span> <span>LIANG</span>
+      </h1>
+    </div>
+
+    <section id="intro" aria-labelledby="hello">
+      <div class="story">
+        <h2 id="hello" data-html-zh="你好，我是<span>梁敬</span>。" data-html-en="Hi, I’m <span>Jing</span>.">你好，我是<span>梁敬</span>。</h2>
+        <p data-html-zh={toHtml(cb.intro1.zh)} data-html-en={toHtml(cb.intro1.en)} set:html={toHtml(cb.intro1.zh)} />
+        <p data-html-zh={toHtml(cb.intro2.zh)} data-html-en={toHtml(cb.intro2.en)} set:html={toHtml(cb.intro2.zh)} />
+        <div class="pair">
+          <a class="more" href="/work/" data-zh={cb.t4.zh} data-en={cb.t4.en}>{cb.t4.zh}</a>
+          <a class="more" href="/about/" data-zh={cb.t5.zh} data-en={cb.t5.en}>{cb.t5.zh}</a>
+        </div>
+      </div>
+
+      <div class="hint" aria-hidden="true">
+        <span data-zh={cb.t6.zh} data-en={cb.t6.en}>{cb.t6.zh}</span>
+        <canvas width="170" height="110"></canvas>
+      </div>
+      <div class="objects" role="group" aria-label="七件小物" data-aria-zh="七件小物" data-aria-en="Seven objects, seven stories">
+        {stories.map((s, idx) => (
+          <button
+            class="item"
+            type="button"
+            aria-haspopup="dialog"
+            data-story={idx}
+            data-aria-zh={`读故事 · ${cb[s.keys[1]].zh}`}
+            data-aria-en={`Read the story · ${cb[s.keys[1]].en}`}
+            aria-label={`读故事 · ${cb[s.keys[1]].zh}`}
+            style={s.style}
+          >
+            <img src={s.img} width={s.w} height={s.h} alt="" />
+            <i class="hotspot" aria-hidden="true"></i>
+          </button>
+        ))}
+      </div>
+    </section>
+
+    <section id="now" class="inner">
+      <div class="now-title"><h2 data-zh={cb.t7.zh} data-en={cb.t7.en}>{cb.t7.zh}</h2></div>
+      <div class="entries">
+        <details name="notes">
+          <summary>
+            <span class="note-art"><img src="/assets/15.webp" alt="" /></span>
+            <span class="note-heading">
+              <small data-zh={cb.t8.zh} data-en={cb.t8.en}>{cb.t8.zh}</small>
+              <strong data-zh={cb.t9.zh} data-en={cb.t9.en}>{cb.t9.zh}</strong>
+            </span>
+            <span class="plus" aria-hidden="true"></span>
+          </summary>
+          <p data-zh={cb.t10.zh} data-en={cb.t10.en}>{cb.t10.zh}</p>
+        </details>
+        <details name="notes">
+          <summary>
+            <span class="note-art"><img src="/assets/16.webp" alt="" /></span>
+            <span class="note-heading">
+              <small data-zh={cb.t11.zh} data-en={cb.t11.en}>{cb.t11.zh}</small>
+              <strong data-zh={cb.t12.zh} data-en={cb.t12.en}>{cb.t12.zh}</strong>
+            </span>
+            <span class="plus" aria-hidden="true"></span>
+          </summary>
+          <p data-zh={cb.t13.zh} data-en={cb.t13.en}>{cb.t13.zh}</p>
+        </details>
+        <details name="notes">
+          <summary>
+            <span class="note-art"><b>3GPP</b></span>
+            <span class="note-heading">
+              <small data-zh={cb.t14.zh} data-en={cb.t14.en}>{cb.t14.zh}</small>
+              <strong data-zh={cb.t15.zh} data-en={cb.t15.en}>{cb.t15.zh}</strong>
+            </span>
+            <span class="plus" aria-hidden="true"></span>
+          </summary>
+          <p data-zh={cb.t16.zh} data-en={cb.t16.en}>{cb.t16.zh}</p>
+        </details>
+      </div>
+    </section>
+
+    <section class="inner" id="picks">
+      <div class="heading">
+        <h2 data-zh={cb.t17.zh} data-en={cb.t17.en}>{cb.t17.zh}</h2>
+        <a class="more collection-link" href="/projects/" data-zh={cb.t18.zh} data-en={cb.t18.en}>{cb.t18.zh}</a>
+      </div>
+      <div class="grid">
+        {featured.map(item => <ProjectCard item={item} />)}
+      </div>
+    </section>
+  </main>
+
+  <DetailModal storyModeCapable={true} />
+
+  <script is:inline define:vars={{ storyData }}>
+    (() => {
+      // Backwards-compatibility redirect for old hash links
+      const legacy = { '#career': '/work/', '#works': '/projects/', '#tools': '/projects/?filter=ai', '#travel': '/travel/', '#about': '/about/' };
+      if (legacy[location.hash]) {
+        location.replace(legacy[location.hash] + location.search);
+        return;
+      }
+
+      // Hand-torn paper mask on Hero image
+      const photo = document.querySelector('.scene');
+      function paper() {
+        if (!photo || !photo.clientWidth || !photo.clientHeight) return;
+        const canvas = document.createElement('canvas');
+        const w = (canvas.width = 2400);
+        const h = (canvas.height = Math.round((w * photo.clientHeight) / photo.clientWidth));
+        const ctx = canvas.getContext('2d');
+        let seed = 54;
+        const random = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647 - 0.5; };
+        function edge(length, depth) {
+          const points = new Float32Array(length).fill(depth);
+          for (let step = 256; step >= 1; step /= 2) {
+            let a = 0, b = random();
+            for (let i = 0; i < length; i++) {
+              if (i % step === 0) { a = b; b = random(); }
+              points[i] += (a + ((b - a) * (i % step)) / step) * Math.pow(step, 0.54) * 1.12;
+            }
+          }
+          for (let i = 27; i < length - 27; i++) {
+            const taper = Math.min(1, (i - 27) / 25, (length - 27 - i) / 25);
+            ctx.lineTo(i, Math.max(2, depth + (points[i] - depth) * taper));
+          }
+          ctx.translate(length, 0); ctx.rotate(Math.PI / 2);
+        }
+        edge(w, 21); edge(h, 16); edge(w, 21); edge(h, 16);
+        ctx.closePath(); ctx.fill();
+        photo.style.maskImage = 'url(' + canvas.toDataURL() + ')';
+      }
+      paper();
+      let shape = photo?.clientHeight ? photo.clientWidth / photo.clientHeight : 0;
+      if (photo) {
+        new ResizeObserver(() => {
+          if (!photo.clientWidth || !photo.clientHeight) return;
+          const next = photo.clientWidth / photo.clientHeight;
+          if (Math.abs(shape - next) > 0.02) { shape = next; paper(); }
+        }).observe(photo);
+      }
+
+      function ink(sel, paths) {
+        const ctx = document.querySelector(sel)?.getContext('2d');
+        if (!ctx) return;
+        ctx.fillStyle = '#ffce19';
+        for (const p of paths) ctx.fill(new Path2D(p));
+      }
+      ink('.signature', [
+        'M22 62 Q300 -5 738 25 Q1004 40 1081 74 Q854 46 628 48 Q300 44 38 94 L9 89 Z',
+        'M114 88 Q324 44 640 55 Q382 64 130 104 L112 99 Z',
+      ]);
+      ink('.ticks', [
+        'M18 97 Q22 39 52 5 Q69 0 75 14 L34 100 Q22 109 18 97Z',
+        'M75 120 Q128 54 166 44 Q185 47 180 62 L86 132 Q70 138 75 120Z',
+        'M111 158 Q164 138 191 147 Q203 159 189 166 L112 173Z',
+      ]);
+
+      const hintCanvas = document.querySelector('.hint canvas');
+      if (hintCanvas) {
+        const pen = hintCanvas.getContext('2d');
+        pen.lineCap = 'round'; pen.lineJoin = 'round'; pen.lineWidth = 5; pen.strokeStyle = '#131821';
+        pen.stroke(new Path2D('M158 12 Q135 85 18 77 M41 53 L12 77 L44 99'));
+      }
+
+      const objectsEl = document.querySelector('.objects');
+      if (objectsEl) {
+        const obs = new IntersectionObserver(entries => {
+          if (entries[0].isIntersecting) { objectsEl.classList.add('seen'); obs.disconnect(); }
+        }, { threshold: 0.3 });
+        obs.observe(objectsEl);
+      }
+
+      // Seven floating objects story modal
+      const items = [...document.querySelectorAll('.item')];
+      let storyIndex = 0;
+      const readerLink = document.querySelector('.reading a');
+      const anotherBtn = document.querySelector('.another');
+
+      function showStory(idx) {
+        storyIndex = idx;
+        const s = storyData[idx];
+        const [category, title, one, two, action] = window.__lj.english ? s.en : s.zh;
+        if (readerLink) {
+          readerLink.textContent = action;
+          readerLink.href = s.href.startsWith('film:') ? '/projects/' : s.href;
+        }
+        window.__ljModal.open(true, title, [one, two], items[idx].querySelector('img').cloneNode(), category);
+      }
+
+      items.forEach((btn, idx) => btn.addEventListener('click', () => showStory(idx)));
+      anotherBtn?.addEventListener('click', () => showStory((storyIndex + 1) % items.length));
+      readerLink?.addEventListener('click', e => {
+        const target = storyData[storyIndex].href;
+        if (target.startsWith('film:')) {
+          e.preventDefault();
+          const id = target.split(':')[1];
+          const card = document.querySelector(`.work[data-id="${id}"]`);
+          if (card) { window.__ljModal.showWork(card); document.querySelector('dialog .close')?.focus(); }
+          return;
+        }
+        if (target === '#now') {
+          window.__ljModal.modal.close();
+          const first = document.querySelector('.entries details');
+          if (first) first.open = true;
+        }
+      });
+    })();
+  </script>
+</BaseLayout>

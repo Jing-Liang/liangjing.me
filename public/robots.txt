@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://liangjing.me/sitemap-index.xml

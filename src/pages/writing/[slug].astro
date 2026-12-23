@@ -1,0 +1,36 @@
+---
+import { getCollection, render } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+
+export async function getStaticPaths() {
+  const posts = (await getCollection('writing')).filter(e => !e.data.draft);
+  return posts.map(post => ({
+    params: { slug: post.id },
+    props: { post },
+  }));
+}
+
+const { post } = Astro.props;
+const { Content } = await render(post);
+---
+<BaseLayout
+  titleZh={`${post.data.title} · 梁敬`}
+  titleEn={`${post.data.titleEn || post.data.title} · Jing Liang`}
+  descriptionZh={post.data.summary}
+  descriptionEn={post.data.summaryEn || post.data.summary}
+  canonicalPath={`/writing/${post.id}/`}
+  activeNav="writing"
+>
+  <main id="profile" class="inner">
+    <div style="margin-bottom:28px">
+      <div style="color:var(--gray);font-size:14px;margin-bottom:10px">{post.data.date}</div>
+      <h1 data-zh={post.data.title} data-en={post.data.titleEn || post.data.title}>{post.data.title}</h1>
+    </div>
+    <article style="line-height:1.9;font-size:16px">
+      <Content />
+    </article>
+    <div style="margin-top:42px">
+      <a class="more" href="/writing/" data-zh="← 返回文字列表" data-en="← All notes">← 返回文字列表</a>
+    </div>
+  </main>
+</BaseLayout>

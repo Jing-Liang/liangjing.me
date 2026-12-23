@@ -1,0 +1,57 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import ProjectCard, { type ProjectItem } from '../../components/ProjectCard.astro';
+import DetailModal from '../../components/DetailModal.astro';
+import projectsData from '../../data/projects.json';
+
+const items = projectsData.items as ProjectItem[];
+const activeCats = new Set(items.map(i => i.category));
+const categories = projectsData.categories.filter(c => c.id === 'all' || activeCats.has(c.id));
+---
+<BaseLayout
+  titleZh="作品集 · 梁敬 Jing Liang"
+  titleEn="Projects · Jing Liang"
+  descriptionZh="梁敬 Jing Liang 的作品展厅：AI 与工具（3GPP Skills / 提示词）、自媒体与旅行影像、以及动手造物实验。"
+  descriptionEn="Projects by Jing Liang: AI tools and 3GPP skills, travel films and media, and hands-on making experiments."
+  canonicalPath="/projects/"
+  activeNav="projects"
+>
+  <main id="archive" class="inner">
+    <div class="heading">
+      <h1 data-zh="作品集" data-en="Projects">作品集</h1>
+      <div class="filters" role="group" aria-label="筛选作品" data-aria-zh="筛选作品" data-aria-en="Filter projects">
+        {categories.map((cat, idx) => (
+          <button
+            type="button"
+            aria-pressed={idx === 0 ? 'true' : 'false'}
+            data-filter={cat.id}
+            data-zh={cat.zh}
+            data-en={cat.en}
+          >
+            {cat.zh}
+          </button>
+        ))}
+      </div>
+    </div>
+    <div class="grid">
+      {items.map(item => <ProjectCard item={item} />)}
+    </div>
+  </main>
+
+  <DetailModal />
+
+  <script is:inline>
+    (() => {
+      const filters = [...document.querySelectorAll('.filters button')];
+      const works = [...document.querySelectorAll('#archive .work')];
+      function applyFilter(cat) {
+        const valid = filters.some(b => b.dataset.filter === cat) ? cat : 'all';
+        filters.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.filter === valid)));
+        works.forEach(w => { w.hidden = valid !== 'all' && w.dataset.type !== valid; });
+      }
+      filters.forEach(b => b.addEventListener('click', () => applyFilter(b.dataset.filter)));
+      const qFilter = new URLSearchParams(location.search).get('filter');
+      if (qFilter) applyFilter(qFilter);
+    })();
+  </script>
+</BaseLayout>

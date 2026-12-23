@@ -1,0 +1,101 @@
+{
+  "flights": {
+    "enabled": false,
+    "totalKm": 0,
+    "segments": 0,
+    "countries": 0,
+    "cities": 0,
+    "hours": 0
+  },
+  "postcards": [
+    {
+      "id": "xin",
+      "zh": "新疆",
+      "en": "Xinjiang",
+      "countryEn": "China",
+      "lon": 81.95,
+      "lat": 43.05,
+      "captionZh": "草原、雪山和湖岸，剪进了同一支先导片。",
+      "captionEn": "Grasslands, snowy peaks and a lakeshore, all in one short trailer.",
+      "image": "/assets/10.webp",
+      "altZh": "新疆旅行先导片中的草坡与马匹",
+      "altEn": "Horses on a grassy hillside in Xinjiang",
+      "filmId": "xin",
+      "objectPosition": "50% 42%"
+    },
+    {
+      "id": "ath",
+      "zh": "雅典",
+      "en": "Athens",
+      "countryEn": "Greece",
+      "lon": 23.73,
+      "lat": 37.98,
+      "captionZh": "去雅典追日出，镜头里也有雨后的街巷。",
+      "captionEn": "I went out to catch the sunrise and came back with footage of rain-washed streets.",
+      "image": "/assets/11.webp",
+      "altZh": "雅典湿润的石板小巷",
+      "altEn": "Wet stone paving in an Athens alley",
+      "filmId": "ath",
+      "objectPosition": "50% 42%"
+    },
+    {
+      "id": "fu",
+      "zh": "福冈",
+      "en": "Fukuoka",
+      "countryEn": "Japan",
+      "lon": 130.4,
+      "lat": 33.59,
+      "captionZh": "从海边到树荫下的小店，这是福冈那支旅行短片里的一站。",
+      "captionEn": "From the seafront to a little shop under the trees. One stop in my Fukuoka film.",
+      "image": "/assets/12.webp",
+      "altZh": "福冈绿荫中的木屋",
+      "altEn": "A wooden shop under the trees in Fukuoka",
+      "filmId": "fu",
+      "objectPosition": "50% 42%"
+    },
+    {
+      "id": "hz",
+      "zh": "惠州",
+      "en": "Huizhou",
+      "countryEn": "China",
+      "lon": 114.7,
+      "lat": 22.77,
+      "captionZh": "小径湾。栈桥伸进海里，几道白色的船迹从旁边划过。",
+      "captionEn": "A pier stretches into Xiaojing Bay. White wakes crisscross the water.",
+      "image": "/assets/13.webp",
+      "altZh": "从空中俯看小径湾的栈桥和海面",
+      "altEn": "An aerial view of the pier and beach at Xiaojing Bay",
+      "filmId": "hz",
+      "objectPosition": "50% 0%"
+    },
+    {
+      "id": "la",
+      "zh": "洛杉矶",
+      "en": "Los Angeles",
+      "countryEn": "USA",
+      "lon": -118.3,
+      "lat": 34.12,
+      "captionZh": "循着《爱乐之城》走到格里菲斯天文台，抬头是穹顶和摆锤。",
+      "captionEn": "I followed La La Land to Griffith Observatory and looked up at the dome and the pendulum.",
+      "image": "/assets/14.webp",
+      "altZh": "格里菲斯天文台的穹顶",
+      "altEn": "The dome of Griffith Observatory",
+      "objectPosition": "50% 0%"
+    },
+    {
+      "id": "live",
+      "zh": "卡尔加里",
+      "en": "Calgary",
+      "countryEn": "Canada",
+      "lon": -114.07,
+      "lat": 51.05,
+      "captionZh": "台上是一群做通信标准的工程师。那天晚上，我负责直播。",
+      "captionEn": "The band onstage? A group of mobile standards engineers. I ran the livestream that night.",
+      "image": "/assets/15.webp",
+      "altZh": "卡尔加里乐队演出现场",
+      "altEn": "A band performing in Calgary",
+      "objectPosition": "50% 0%"
+    }
+  ],
+  "visitedGroups": []
+}

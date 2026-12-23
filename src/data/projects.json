@@ -1,0 +1,92 @@
+{
+  "categories": [
+    { "id": "all", "zh": "全部", "en": "All" },
+    { "id": "ai", "zh": "AI 与工具", "en": "AI & Tools" },
+    { "id": "media", "zh": "自媒体与影像", "en": "Media & Films" },
+    { "id": "making", "zh": "造物与实验", "en": "Making" }
+  ],
+  "items": [
+    {
+      "id": "ath",
+      "category": "media",
+      "featured": false,
+      "showInWork": false,
+      "titleZh": "雅典 · 雨后街巷",
+      "titleEn": "Athens After the Rain",
+      "subZh": "无声片段 · 5 秒",
+      "subEn": "Silent · 5s",
+      "detailZh": "镜头跟着脚步，穿过雨后的小巷，走上几级石阶。节选自我的雅典日出之旅。",
+      "detailEn": "I went looking for the sunrise in Athens. On the way, I filmed the rain-slick lanes and the stone steps underfoot.",
+      "cover": "/assets/11.webp",
+      "film": "/assets/19.mp4"
+    },
+    {
+      "id": "fu",
+      "category": "media",
+      "featured": false,
+      "showInWork": false,
+      "titleZh": "福冈 · 树影之间",
+      "titleEn": "Fukuoka in the Shade",
+      "subZh": "无声片段 · 5 秒",
+      "subEn": "Silent · 5s",
+      "detailZh": "五月的福冈。镜头扫过红色鸟居和绿荫下的小店，最后停在阳光落下来的地方。",
+      "detailEn": "Fukuoka in May. The camera moves past a red torii gate and a shop shaded by trees, then lingers in a patch of sunlight.",
+      "cover": "/assets/12.webp",
+      "film": "/assets/20.mp4"
+    },
+    {
+      "id": "proposal",
+      "category": "ai",
+      "featured": true,
+      "showInWork": true,
+      "poster": "proposal",
+      "titleZh": "3GPP 会议提案分析",
+      "titleEn": "3GPP Proposal Notes",
+      "subZh": "AI 工具 · 3GPP Skill",
+      "subEn": "AI tool · 3GPP Skill",
+      "detailZh": "几家公司讨论同一个议题，分歧常常藏在一句附加条件里。我把每家公司的主张、文稿号和对应的英文原句放在一起，整理成可编辑的 Word 报告，方便读者随时回到原文核对。",
+      "detailEn": "Two proposals can sound identical until you get to the fine print. This tool puts each company’s position next to the document number and the original English passage in an editable Word report."
+    },
+    {
+      "id": "xin",
+      "category": "media",
+      "featured": true,
+      "showInWork": false,
+      "titleZh": "新疆 · 旅行先导片",
+      "titleEn": "Xinjiang · Trailer",
+      "subZh": "无声片段 · 9 秒",
+      "subEn": "Silent · 9s",
+      "detailZh": "从草原走到湖边。这 9 秒，选自我剪的新疆旅行先导片。",
+      "detailEn": "From open grassland to the water’s edge. Nine seconds from a trailer I cut for my trip to Xinjiang.",
+      "cover": "/assets/10.webp",
+      "film": "/assets/17.mp4"
+    },
+    {
+      "id": "hz",
+      "category": "media",
+      "featured": true,
+      "showInWork": false,
+      "titleZh": "惠州 · 小径湾",
+      "titleEn": "Xiaojing Bay, Huizhou",
+      "subZh": "无声片段 · 7 秒",
+      "subEn": "Silent · 7s",
+      "detailZh": "从海上俯看小径湾，再落到沙滩上的一双脚。这里选了成片里的几秒钟。",
+      "detailEn": "An aerial view of Xiaojing Bay gives way to a pair of feet on the sand. A few seconds from the finished film.",
+      "cover": "/assets/13.webp",
+      "film": "/assets/18.mp4"
+    },
+    {
+      "id": "review",
+      "category": "ai",
+      "featured": true,
+      "showInWork": true,
+      "poster": "review",
+      "titleZh": "3GPP 协议变更审查",
+      "titleEn": "3GPP Change Request Review",
+      "subZh": "AI 工具 · 3GPP Skill",
+      "subEn": "AI tool · 3GPP Skill",
+      "detailZh": "一份协议修改文稿，封面上写的变更和正文对得上吗？我把规范版本、封面信息和正文修订整理成检查项。审查报告先列出具体问题，再简列已通过的检查。",
+      "detailEn": "Does the change described on the cover match the edits inside? This tool checks the specification version, cover sheet and proposed edits. The report flags problems first, then lists the checks that passed."
+    }
+  ]
+}

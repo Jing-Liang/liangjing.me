@@ -1,0 +1,201 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import DetailModal from '../../components/DetailModal.astro';
+import travelData from '../../data/travel.json';
+import projectsData from '../../data/projects.json';
+import type { ProjectItem } from '../../components/ProjectCard.astro';
+
+const postcards = travelData.postcards;
+const flights = travelData.flights;
+const visitedGroups = travelData.visitedGroups as Array<{ regionZh: string; regionEn: string; cities: Array<{ zh: string; en: string }> }>;
+const filmMap = Object.fromEntries(
+  (projectsData.items as ProjectItem[])
+    .filter(i => i.film)
+    .map(i => [i.id, i])
+);
+---
+<BaseLayout
+  titleZh="旅行足迹 · 梁敬 Jing Liang"
+  titleEn="Postcards · Jing Liang"
+  descriptionZh="梁敬 Jing Liang 的世界旅行足迹与明信片：新疆、雅典、福冈、惠州、洛杉矶、卡尔加里等城市记忆。"
+  descriptionEn="World map and travel postcards from Xinjiang, Athens, Fukuoka, Huizhou, Los Angeles, and Calgary."
+  canonicalPath="/travel/"
+  activeNav="travel"
+>
+  <main id="passport">
+    <section id="travel" class="outer">
+      <div class="map-title">
+        <h2 data-zh="旅行足迹" data-en="Postcards">旅行足迹</h2>
+        <p data-zh="点选地点，翻看旅行明信片" data-en="Pick a place to see a postcard">点选地点，翻看旅行明信片</p>
+      </div>
+
+      {flights.enabled && (
+        <div class="flight-bar">
+          <div class="flight-stat">
+            <b>{flights.totalKm >= 10000 ? (flights.totalKm / 10000).toFixed(1) : flights.totalKm}<small data-zh={flights.totalKm >= 10000 ? '万 km' : 'km'} data-en={flights.totalKm >= 10000 ? '×10k km' : 'km'}>{flights.totalKm >= 10000 ? '万 km' : 'km'}</small></b>
+            <span data-zh={`累计飞行里程（绕地球约 ${(flights.totalKm / 40075).toFixed(1)} 圈）`} data-en={`Distance flown (~${(flights.totalKm / 40075).toFixed(1)}× Earth)`}>累计飞行里程</span>
+          </div>
+          <div class="flight-stat">
+            <b>{flights.segments}<small data-zh="次" data-en="">次</small></b>
+            <span data-zh="航段总数" data-en="Flight segments">航段总数</span>
+          </div>
+          <div class="flight-stat">
+            <b>{flights.cities}<small data-zh="城" data-en="">城</small></b>
+            <span data-zh={`去过 ${flights.countries} 个国家/地区`} data-en={`${flights.countries} countries & regions`}>去过 {flights.countries} 个国家/地区</span>
+          </div>
+          <div class="flight-stat">
+            <b>{flights.hours}<small data-zh="小时" data-en="hrs">小时</small></b>
+            <span data-zh="累计飞行时长" data-en="Hours in the air">累计飞行时长</span>
+          </div>
+        </div>
+      )}
+
+      <div class="atlas">
+        <div class="world" role="group" aria-label="世界地图，选择旅行地点" data-aria-zh="世界地图，选择旅行地点" data-aria-en="Choose a place on the map">
+          <canvas id="earth" width="1600" height="760" aria-hidden="true"></canvas>
+          {postcards.map(p => (
+            <button
+              type="button"
+              class="pin"
+              style={`left:${((p.lon + 175) / 355) * 100}%;top:${((85 - p.lat) / 155) * 100}%`}
+              data-place={p.id}
+              data-aria-zh={p.zh}
+              data-aria-en={p.en}
+              aria-label={p.zh}
+            ></button>
+          ))}
+        </div>
+        <div class="post" aria-live="polite">
+          <figure>
+            <img src={postcards[1].image} alt={postcards[1].altZh} />
+            <figcaption><b lang="en">{postcards[1].en}</b><span>{postcards[1].zh}</span></figcaption>
+          </figure>
+          <p>{postcards[1].captionZh}</p>
+          <button type="button" class="watch more" data-zh="看影像片段" data-en="Watch the clip">看影像片段</button>
+        </div>
+      </div>
+
+      <div class="stops" role="group" aria-label="选择旅行地点" data-aria-zh="选择旅行地点" data-aria-en="Choose a destination">
+        {postcards.map(p => (
+          <button type="button" data-place={p.id} data-zh={p.zh} data-en={p.en}>{p.zh}</button>
+        ))}
+      </div>
+
+      {visitedGroups.length > 0 && (
+        <details class="visited-box">
+          <summary>
+            <span data-zh="全部去过的城市清单" data-en="All visited cities">全部去过的城市清单</span>
+            <span>＋</span>
+          </summary>
+          <div class="visited-groups">
+            {visitedGroups.map(g => (
+              <div class="visited-group">
+                <h4 data-zh={g.regionZh} data-en={g.regionEn}>{g.regionZh}</h4>
+                <div class="visited-tags">
+                  {g.cities.map(c => <span data-zh={c.zh} data-en={c.en}>{c.zh}</span>)}
+                </div>
+              </div>
+            ))}
+          </div>
+        </details>
+      )}
+    </section>
+  </main>
+
+  <DetailModal />
+
+  <script is:inline define:vars={{ postcards, filmMap }}>
+    (() => {
+      const narrow = matchMedia('(max-width:700px)');
+      let land = null;
+      let currentIdx = 1;
+
+      function drawWorld() {
+        if (!land) return;
+        const earth = document.getElementById('earth');
+        const pen = earth.getContext('2d');
+        const coast = new Path2D();
+        for (const ring of land) {
+          ring.forEach(([lon, lat], i) => {
+            const x = ((lon + 175) / 355) * earth.width;
+            const y = ((85 - lat) / 155) * earth.height;
+            if (i === 0) coast.moveTo(x, y); else coast.lineTo(x, y);
+          });
+          coast.closePath();
+        }
+        pen.clearRect(0, 0, earth.width, earth.height);
+        pen.save();
+        pen.clip(coast);
+        pen.fillStyle = '#a5c5de';
+        const gap = narrow.matches ? 11 : 9;
+        const dots = new Path2D();
+        for (let y = 2; y < earth.height; y += gap) {
+          for (let x = 3; x < earth.width; x += gap) {
+            dots.moveTo(x + gap * 0.31, y);
+            dots.arc(x, y, gap * 0.31, 0, Math.PI * 2);
+          }
+        }
+        pen.fill(dots);
+        pen.restore();
+      }
+
+      fetch('/data/world-land.json').then(r => r.json()).then(d => { land = d; drawWorld(); }).catch(() => {});
+      narrow.addEventListener('change', drawWorld);
+
+      function visit(key, animate = true) {
+        const idx = postcards.findIndex(p => p.id === key);
+        if (idx < 0) return;
+        currentIdx = idx;
+        const p = postcards[idx];
+        const english = window.__lj.english;
+        const img = document.querySelector('.post figure img');
+        img.src = p.image;
+        img.alt = english ? p.altEn : p.altZh;
+        img.style.objectPosition = p.objectPosition || '50% 42%';
+        document.querySelector('.post figcaption b').textContent = p.en;
+        document.querySelector('.post figcaption span').textContent = english ? p.countryEn : p.zh;
+        document.querySelector('.post p').textContent = english ? p.captionEn : p.captionZh;
+
+        const watchBtn = document.querySelector('.watch');
+        const filmItem = p.filmId ? filmMap[p.filmId] : null;
+        watchBtn.hidden = !filmItem;
+        watchBtn.onclick = () => {
+          if (!filmItem) return;
+          const v = document.createElement('video');
+          v.controls = true; v.muted = true; v.playsInline = true;
+          v.poster = filmItem.cover; v.src = filmItem.film;
+          window.__ljModal.open(
+            false,
+            english ? filmItem.titleEn : filmItem.titleZh,
+            [english ? filmItem.detailEn : filmItem.detailZh],
+            v,
+            english ? 'Travel film · Silent excerpt' : '旅行影像 · 无声片段'
+          );
+          v.play().catch(() => {});
+        };
+
+        document.querySelectorAll('[data-place]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.place === key)));
+        if (animate && !matchMedia('(prefers-reduced-motion:reduce)').matches) {
+          document.querySelector('.post figure').animate(
+            [{ opacity: 0.55, transform: 'translateY(9px) rotate(-2deg)' }, { opacity: 1, transform: 'translateY(0) rotate(4deg)' }],
+            { duration: 320, easing: 'ease-out' }
+          );
+        }
+      }
+
+      document.querySelectorAll('[data-place]').forEach(b => b.addEventListener('click', () => visit(b.dataset.place)));
+      let touchStart = 0;
+      const post = document.querySelector('.post');
+      post.addEventListener('touchstart', e => { touchStart = e.touches[0].clientX; }, { passive: true });
+      post.addEventListener('touchend', e => {
+        const dx = e.changedTouches[0].clientX - touchStart;
+        if (Math.abs(dx) < 40) return;
+        visit(postcards[(currentIdx + (dx < 0 ? 1 : -1) + postcards.length) % postcards.length].id);
+      }, { passive: true });
+
+      const qPlace = new URLSearchParams(location.search).get('place');
+      visit(qPlace && postcards.some(p => p.id === qPlace) ? qPlace : 'ath', false);
+      window.__lj.onLang(() => visit(postcards[currentIdx].id, false));
+    })();
+  </script>
+</BaseLayout>

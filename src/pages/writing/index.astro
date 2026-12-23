@@ -1,0 +1,37 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+
+const posts = (await getCollection('writing'))
+  .filter(e => !e.data.draft)
+  .sort((a, b) => b.data.date.localeCompare(a.data.date));
+---
+<BaseLayout
+  titleZh="文字 · 梁敬 Jing Liang"
+  titleEn="Notes · Jing Liang"
+  descriptionZh="梁敬 Jing Liang 的长文、复盘与短思考。"
+  descriptionEn="Essays, reflections, and short notes by Jing Liang."
+  canonicalPath="/writing/"
+  activeNav="writing"
+>
+  <main id="career" class="inner">
+    <div class="heading" style="margin-bottom:32px">
+      <h1 data-zh="文字" data-en="Notes">文字</h1>
+    </div>
+    {posts.length === 0 ? (
+      <p style="color:var(--gray)" data-zh="文章整理中，敬请期待。" data-en="Essays and notes coming soon.">文章整理中，敬请期待。</p>
+    ) : (
+      <div class="timeline">
+        {posts.map(post => (
+          <div>
+            <time>{post.data.date}</time>
+            <div>
+              <h3><a href={`/writing/${post.id}/`} data-zh={post.data.title} data-en={post.data.titleEn || post.data.title}>{post.data.title}</a></h3>
+              <p data-zh={post.data.summary} data-en={post.data.summaryEn || post.data.summary}>{post.data.summary}</p>
+            </div>
+          </div>
+        ))}
+      </div>
+    )}
+  </main>
+</BaseLayout>

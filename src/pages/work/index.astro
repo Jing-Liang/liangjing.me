@@ -1,0 +1,232 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import ProjectCard, { type ProjectItem } from '../../components/ProjectCard.astro';
+import DetailModal from '../../components/DetailModal.astro';
+import copybook from '../../data/copybook.json';
+import projectsData from '../../data/projects.json';
+
+const cb = copybook as Record<string, { zh: string; en: string }>;
+const workSkills = (projectsData.items as ProjectItem[]).filter(i => i.showInWork);
+---
+<BaseLayout
+  titleZh="工作与专利 · 梁敬 Jing Liang"
+  titleEn="Work and patents · Jing Liang"
+  descriptionZh="十年 vivo 5G/6G 通信标准化工程师，200+ 篇 3GPP 技术文稿，57 个专利族、155+ 全球授权发明专利可检索目录与 3GPP AI 工具实践。"
+  descriptionEn="Ten years on 5G/6G mobile standards at vivo, 200+ 3GPP technical contributions, 155+ global granted patents across 57 families, and AI tools for 3GPP workflows."
+  canonicalPath="/work/"
+  activeNav="work"
+>
+  <main id="career" class="inner">
+    <div class="worklead">
+      <div>
+        <div class="employer" data-zh={cb.t46.zh} data-en={cb.t46.en}>{cb.t46.zh}</div>
+        <h1 data-zh={cb.t47.zh} data-en={cb.t47.en}>{cb.t47.zh}</h1>
+        <p data-zh={cb.lead.zh} data-en={cb.lead.en}>{cb.lead.zh}</p>
+      </div>
+      <div class="radio" aria-hidden="true">
+        <svg viewBox="0 0 460 240" preserveAspectRatio="xMidYMid slice">
+          <g fill="none" stroke="#aecff3" stroke-width=".85">
+            {Array.from({ length: 33 }).map((_, idx) => (
+              <ellipse
+                cx="267"
+                cy="104"
+                rx={13 + idx * 9}
+                ry={9 + idx * 4}
+                transform={`rotate(${(-29 + idx * 0.7).toFixed(1)} 267 104)`}
+                opacity={(0.94 - idx * 0.021).toFixed(3)}
+              />
+            ))}
+          </g>
+          <path d="M55 170L267 104L402 144" stroke="#ffce19" stroke-width="2" stroke-dasharray="5 5" fill="none"></path>
+          <g fill="#ffce19">
+            <circle cx="55" cy="170" r="6"></circle>
+            <circle cx="267" cy="104" r="7"></circle>
+            <circle cx="402" cy="144" r="6"></circle>
+          </g>
+        </svg>
+        <span>RAN2</span>
+      </div>
+    </div>
+
+    <section class="chapter">
+      <h2 data-zh={cb.t48.zh} data-en={cb.t48.en}>{cb.t48.zh}</h2>
+      <div class="timeline">
+        <div>
+          <time data-zh={cb.t49.zh} data-en={cb.t49.en}>{cb.t49.zh}</time>
+          <div>
+            <h3 data-zh={cb.t50.zh} data-en={cb.t50.en}>{cb.t50.zh}</h3>
+            <p data-zh={cb.t51.zh} data-en={cb.t51.en}>{cb.t51.zh}</p>
+            <a href="/projects/?filter=ai" class="more" data-zh={cb.t52.zh} data-en={cb.t52.en}>{cb.t52.zh}</a>
+          </div>
+        </div>
+        <div>
+          <time>2023–2024</time>
+          <div>
+            <h3 data-zh={cb.t53.zh} data-en={cb.t53.en}>{cb.t53.zh}</h3>
+            <p data-zh={cb.t54.zh} data-en={cb.t54.en}>{cb.t54.zh}</p>
+          </div>
+        </div>
+        <div>
+          <time>2020–2022</time>
+          <div>
+            <h3 data-zh={cb.t55.zh} data-en={cb.t55.en}>{cb.t55.zh}</h3>
+            <p data-zh={cb.t56.zh} data-en={cb.t56.en}>{cb.t56.zh}</p>
+          </div>
+        </div>
+        <div>
+          <time>2017–2019</time>
+          <div>
+            <h3 data-zh={cb.t57.zh} data-en={cb.t57.en}>{cb.t57.zh}</h3>
+            <p data-zh={cb.t58.zh} data-en={cb.t58.en}>{cb.t58.zh}</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    {workSkills.length > 0 && (
+      <section class="chapter">
+        <h2 data-zh="3GPP 与 AI 工具" data-en="3GPP AI Skills">3GPP 与 AI 工具</h2>
+        <div class="work-skills-grid">
+          {workSkills.map(item => <ProjectCard item={item} />)}
+        </div>
+      </section>
+    )}
+
+    <section class="chapter portfolio">
+      <div>
+        <h2 data-zh={cb.t59.zh} data-en={cb.t59.en}>{cb.t59.zh}</h2>
+        <small data-zh={cb.t60.zh} data-en={cb.t60.en}>{cb.t60.zh}</small>
+      </div>
+      <div>
+        <div class="stats">
+          <div><b>155<sup>+</sup></b><span data-zh={cb.t61.zh} data-en={cb.t61.en}>{cb.t61.zh}</span></div>
+          <div><b>57</b><span data-zh={cb.t62.zh} data-en={cb.t62.en}>{cb.t62.zh}</span></div>
+          <div><b>43</b><span data-zh={cb.t63.zh} data-en={cb.t63.en}>{cb.t63.zh}</span></div>
+          <div><b>5</b><span data-zh={cb.t64.zh} data-en={cb.t64.en}>{cb.t64.zh}</span></div>
+        </div>
+        <p data-zh={cb.t65.zh} data-en={cb.t65.en}>{cb.t65.zh}</p>
+        <button type="button" id="browse" class="more" aria-expanded="false" aria-controls="patent-list">{cb.t66.zh}</button>
+      </div>
+    </section>
+
+    <div id="patent-list" hidden>
+      <div class="fields">
+        <input
+          type="search"
+          id="keyword"
+          aria-label="查找专利"
+          data-aria-zh="查找专利"
+          data-aria-en="Find patents"
+          placeholder="搜索发明名称、授权号或专利族号"
+          data-placeholder-zh="搜索发明名称、授权号或专利族号"
+          data-placeholder-en="Title, patent number or family ID"
+        />
+        <select id="where" aria-label="授权机构或地区" data-aria-zh="授权机构或地区" data-aria-en="Patent office or jurisdiction">
+          <option value="" data-zh={cb.t67.zh} data-en={cb.t67.en}>{cb.t67.zh}</option>
+        </select>
+        <select id="credit" aria-label="内地署名顺序" data-aria-zh="内地署名顺序" data-aria-en="Inventor order in mainland China">
+          <option value="" data-zh={cb.t68.zh} data-en={cb.t68.en}>{cb.t68.zh}</option>
+          <option value="first" data-zh={cb.t69.zh} data-en={cb.t69.en}>{cb.t69.zh}</option>
+          <option value="only" data-zh={cb.t70.zh} data-en={cb.t70.en}>{cb.t70.zh}</option>
+        </select>
+      </div>
+      <div class="match">
+        <span role="status" id="total"></span>
+        <button type="button" id="clear-patents" data-zh={cb.t71.zh} data-en={cb.t71.en}>{cb.t71.zh}</button>
+      </div>
+      <div id="results"></div>
+      <button type="button" id="again" class="more">{cb.t72.zh}</button>
+      <p class="sources" data-zh={cb.t73.zh} data-en={cb.t73.en}>{cb.t73.zh}</p>
+    </div>
+  </main>
+
+  <DetailModal />
+
+  <script is:inline>
+    (() => {
+      let db = [];
+      let loaded = false;
+      let counts = new Map();
+      let cap = 5;
+      const input = document.getElementById('keyword');
+      const area = document.getElementById('where');
+      const rank = document.getElementById('credit');
+      const out = document.getElementById('results');
+      const more = document.getElementById('again');
+      const panel = document.getElementById('patent-list');
+      const toggle = document.getElementById('browse');
+      const tr = (a, b) => window.__lj.tr(a, b);
+      const escapeHtml = s => String(s).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
+      const region = a => tr(a, ({ 中国内地:'Mainland China', 中国香港:'Hong Kong', 韩国:'South Korea', 美国:'United States', 日本:'Japan', 墨西哥:'Mexico', 加拿大:'Canada', 欧洲专利局:'European Patent Office', 马来西亚:'Malaysia', 澳大利亚:'Australia', 俄罗斯:'Russia', 乌克兰:'Ukraine' })[a] || a);
+      const roleName = r => !r ? '' : tr(r, r.includes('唯一') ? 'Sole inventor' : r.replace(/第 (\d+) 位，共 (\d+) 位/, 'Inventor $1 of $2'));
+
+      function patentLabel() {
+        toggle.textContent = panel.hidden ? tr('查阅专利目录 ＋', 'Browse patents ＋') : tr('收起专利目录 －', 'Close directory −');
+      }
+
+      function render() {
+        if (!loaded) return;
+        const english = window.__lj.english;
+        const q = input.value.toLowerCase().trim();
+        const filtered = db.map(f => {
+          const group = [f.family, f.title, ...f.items.map(x => x.name || '')].join(' ').toLowerCase().includes(q);
+          const items = f.items.filter(x =>
+            (!area.value || x.area === area.value) &&
+            (!rank.value || (rank.value === 'first' ? /唯一|第 1 位/ : /唯一/).test(x.role || '')) &&
+            (group || x.id.toLowerCase().includes(q))
+          );
+          return { ...f, items };
+        }).filter(f => f.items.length);
+
+        const total = filtered.reduce((a, f) => a + f.items.length, 0);
+        document.getElementById('total').textContent = english
+          ? (total ? `${filtered.length}${filtered.length === 1 ? ' family' : ' families'} · ${total}${total === 1 ? ' grant' : ' grants'}` : 'No results. Try another search.')
+          : (total ? `${filtered.length} 个专利族 · ${total} 件授权` : '没有匹配的专利，试试其他关键词');
+
+        const expanded = new Set([...out.querySelectorAll('details[open]')].map(d => d.dataset.id));
+        out.innerHTML = filtered.slice(0, cap).map(f => {
+          const name = english ? f.title : (f.items.find(x => x.name)?.name || f.title);
+          return `<details data-id="${f.family}" ${filtered.length === 1 || expanded.has(f.family) ? 'open' : ''}><summary><div>${escapeHtml(name)}<small>${tr('专利族 ', 'Family ')}${f.family}　/　${f.items.length}${tr(' 件授权', f.items.length === 1 ? ' grant' : ' grants')}</small></div></summary>` +
+            f.items.map(x => `<a target="_blank" rel="noopener noreferrer" href="${escapeHtml(english ? x.url.replace(/\/zh$/, '/en') : x.url)}"><span>${escapeHtml(region(x.area))}</span><strong>${escapeHtml(x.id)} ↗</strong><time>${x.date}</time><span>${escapeHtml(roleName(x.role))}</span></a>`).join('') +
+            '</details>';
+        }).join('');
+        more.hidden = filtered.length <= cap;
+        const k = Math.min(5, Math.max(0, filtered.length - cap));
+        more.textContent = tr(`再看 ${k} 族 ↓`, `Show ${k} more ↓`);
+      }
+
+      async function ensureLoaded() {
+        if (loaded) return;
+        const res = await fetch('/data/patents.json');
+        if (!res.ok) return;
+        db = await res.json();
+        loaded = true;
+        counts = new Map();
+        for (const x of db.flatMap(f => f.items)) counts.set(x.area, 1 + (counts.get(x.area) || 0));
+        for (const [a, n] of [...counts].sort((a, b) => b[1] - a[1])) area.add(new Option(`${region(a)} · ${n}`, a));
+        render();
+      }
+
+      const update = () => { cap = 5; out.replaceChildren(); render(); };
+      input.oninput = update;
+      area.onchange = () => { if (area.value !== '中国内地') rank.value = ''; update(); };
+      rank.onchange = () => { if (rank.value) area.value = '中国内地'; update(); };
+      document.getElementById('clear-patents').onclick = () => { rank.value = area.value = input.value = ''; update(); };
+      more.onclick = () => { const old = cap; cap += 5; render(); out.children[old]?.querySelector('summary')?.focus({ preventScroll: true }); };
+      toggle.onclick = async () => {
+        await ensureLoaded();
+        panel.hidden = !panel.hidden;
+        toggle.setAttribute('aria-expanded', String(!panel.hidden));
+        patentLabel();
+        if (!panel.hidden) toggle.scrollIntoView({ block: 'start', behavior: 'instant' });
+      };
+
+      window.__lj.onLang(() => {
+        for (const opt of [...area.options].slice(1)) opt.textContent = `${region(opt.value)} · ${counts.get(opt.value)}`;
+        patentLabel();
+        render();
+      });
+      patentLabel();
+    })();
+  </script>
+</BaseLayout>

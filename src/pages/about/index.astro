@@ -1,0 +1,89 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import copybook from '../../data/copybook.json';
+
+const cb = copybook as Record<string, { zh: string; en: string }>;
+---
+<BaseLayout
+  titleZh="关于梁敬 · Jing Liang"
+  titleEn="About Jing Liang"
+  descriptionZh="关于梁敬 Jing Liang：电子科技大学本科、伦敦国王学院硕士、vivo 十年 5G/6G 通信工程师；工作之外记录旅行、观点与 AI 实践。"
+  descriptionEn="About Jing Liang: education, credentials, beyond-work stories, and contact links."
+  canonicalPath="/about/"
+  activeNav="about"
+>
+  <main id="profile" class="inner">
+    <div class="profile-title">
+      <div>
+        <h1>梁敬 <span lang="en">Jing Liang</span></h1>
+        <p data-zh={cb.t74.zh} data-en={cb.t74.en}>{cb.t74.zh}</p>
+        <p data-zh={cb.t75.zh} data-en={cb.t75.en}>{cb.t75.zh}</p>
+        <a class="more" href="/work/" data-zh={cb.t76.zh} data-en={cb.t76.en}>{cb.t76.zh}</a>
+      </div>
+      <a class="print" href="/travel/?place=xin">
+        <img
+          loading="lazy"
+          src="/assets/10.webp"
+          alt="草地上的旅行者和远处的马群"
+          data-alt-zh="草地上的旅行者和远处的马群"
+          data-alt-en="A traveler walking toward horses on a grassy hillside"
+        />
+        <span data-zh={cb.t77.zh} data-en={cb.t77.en}>{cb.t77.zh}</span>
+      </a>
+    </div>
+
+    <section>
+      <h2 data-zh={cb.t78.zh} data-en={cb.t78.en}>{cb.t78.zh}</h2>
+      <div>
+        <div class="row">
+          <time>2020</time>
+          <div>
+            <h3 data-zh={cb.t79.zh} data-en={cb.t79.en}>{cb.t79.zh}</h3>
+            <p data-zh={cb.t80.zh} data-en={cb.t80.en}>{cb.t80.zh}</p>
+          </div>
+        </div>
+        <div class="row">
+          <time>2016</time>
+          <div>
+            <h3 data-zh={cb.t81.zh} data-en={cb.t81.en}>{cb.t81.zh}</h3>
+            <p data-zh={cb.t82.zh} data-en={cb.t82.en}>{cb.t82.zh}</p>
+          </div>
+        </div>
+        <div class="row">
+          <time>2011–2015</time>
+          <div>
+            <h3 data-zh={cb.t83.zh} data-en={cb.t83.en}>{cb.t83.zh}</h3>
+            <p data-zh={cb.t84.zh} data-en={cb.t84.en}>{cb.t84.zh}</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2 data-zh={cb.t85.zh} data-en={cb.t85.en}>{cb.t85.zh}</h2>
+      <div>
+        <div class="row">
+          <time>2017</time>
+          <div>
+            <h3 data-zh={cb.t86.zh} data-en={cb.t86.en}>{cb.t86.zh}</h3>
+            <p data-zh={cb.t87.zh} data-en={cb.t87.en}>{cb.t87.zh}</p>
+          </div>
+        </div>
+        <div class="row">
+          <time>2014</time>
+          <div>
+            <h3 data-zh={cb.t88.zh} data-en={cb.t88.en}>{cb.t88.zh}</h3>
+            <p data-zh={cb.t89.zh} data-en={cb.t89.en}>{cb.t89.zh}</p>
+          </div>
+        </div>
+        <div class="row">
+          <time>2013</time>
+          <div>
+            <h3 data-zh={cb.t90.zh} data-en={cb.t90.en}>{cb.t90.zh}</h3>
+            <p data-zh={cb.t91.zh} data-en={cb.t91.en}>{cb.t91.zh}</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+</BaseLayout>
