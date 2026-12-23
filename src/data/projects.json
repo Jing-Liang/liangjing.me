@@ -2,8 +2,7 @@
   "categories": [
     { "id": "all", "zh": "全部", "en": "All" },
     { "id": "ai", "zh": "AI 与工具", "en": "AI & Tools" },
-    { "id": "media", "zh": "自媒体与影像", "en": "Media & Films" },
-    { "id": "making", "zh": "造物与实验", "en": "Making" }
+    { "id": "media", "zh": "自媒体与影像", "en": "Media & Films" }
   ],
   "items": [
     {

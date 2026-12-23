@@ -12,6 +12,12 @@ export async function getStaticPaths() {
 
 const { post } = Astro.props;
 const { Content } = await render(post);
+const kindMap: Record<string, { zh: string; en: string }> = {
+  essay: { zh: '长文', en: 'Essay' },
+  note: { zh: '随想', en: 'Short note' },
+  archive: { zh: '旧时归档', en: 'Archive' },
+};
+const k = kindMap[post.data.kind] || kindMap.essay;
 ---
 <BaseLayout
   titleZh={`${post.data.title} · 梁敬`}
@@ -21,16 +27,23 @@ const { Content } = await render(post);
   canonicalPath={`/writing/${post.id}/`}
   activeNav="writing"
 >
-  <main id="profile" class="inner">
-    <div style="margin-bottom:28px">
-      <div style="color:var(--gray);font-size:14px;margin-bottom:10px">{post.data.date}</div>
+  <main id="profile" class="inner article-page">
+    <div class="article-head">
+      <div class="writing-meta">
+        <span class="writing-tag" data-zh={k.zh} data-en={k.en}>{k.zh}</span>
+        <time>{post.data.date}</time>
+      </div>
       <h1 data-zh={post.data.title} data-en={post.data.titleEn || post.data.title}>{post.data.title}</h1>
+      <p class="article-lead" data-zh={post.data.summary} data-en={post.data.summaryEn || post.data.summary}>{post.data.summary}</p>
     </div>
-    <article style="line-height:1.9;font-size:16px">
+
+    <article class="article-body">
       <Content />
     </article>
-    <div style="margin-top:42px">
-      <a class="more" href="/writing/" data-zh="← 返回文字列表" data-en="← All notes">← 返回文字列表</a>
+
+    <div class="article-foot">
+      <a class="more" href="/writing/" data-zh="← 全部文字" data-en="← All notes">← 全部文字</a>
+      <a class="more" href="/about/#guestbook" data-zh="去留言墙聊两句 ↗" data-en="Leave a note ↗">去留言墙聊两句 ↗</a>
     </div>
   </main>
 </BaseLayout>

@@ -1,14 +1,15 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import copybook from '../../data/copybook.json';
+import guestbook from '../../data/guestbook.json';
 
 const cb = copybook as Record<string, { zh: string; en: string }>;
 ---
 <BaseLayout
   titleZh="关于梁敬 · Jing Liang"
   titleEn="About Jing Liang"
-  descriptionZh="关于梁敬 Jing Liang：电子科技大学本科、伦敦国王学院硕士、vivo 十年 5G/6G 通信工程师；工作之外记录旅行、观点与 AI 实践。"
-  descriptionEn="About Jing Liang: education, credentials, beyond-work stories, and contact links."
+  descriptionZh="关于梁敬 Jing Liang：电子科技大学本科、伦敦国王学院硕士、vivo 十年 5G/6G 通信工程师；欢迎在留言墙留句话或私密联系。"
+  descriptionEn="About Jing Liang: education, credentials, beyond-work stories, guestbook, and direct contact."
   canonicalPath="/about/"
   activeNav="about"
 >
@@ -18,7 +19,10 @@ const cb = copybook as Record<string, { zh: string; en: string }>;
         <h1>梁敬 <span lang="en">Jing Liang</span></h1>
         <p data-zh={cb.t74.zh} data-en={cb.t74.en}>{cb.t74.zh}</p>
         <p data-zh={cb.t75.zh} data-en={cb.t75.en}>{cb.t75.zh}</p>
-        <a class="more" href="/work/" data-zh={cb.t76.zh} data-en={cb.t76.en}>{cb.t76.zh}</a>
+        <div class="about-links">
+          <a class="more" href="/work/" data-zh={cb.t76.zh} data-en={cb.t76.en}>{cb.t76.zh}</a>
+          <a class="more" href="#guestbook" data-zh="一期一会 · 留句话 ↓" data-en="Guestbook & Message ↓">一期一会 · 留句话 ↓</a>
+        </div>
       </div>
       <a class="print" href="/travel/?place=xin">
         <img
@@ -85,5 +89,164 @@ const cb = copybook as Record<string, { zh: string; en: string }>;
         </div>
       </div>
     </section>
+
+    <!-- Public Guestbook + Private Message Box -->
+    <section id="guestbook" class="guestbook">
+      <div>
+        <h2 data-zh="一期一会 · 留言簿" data-en="Guestbook & Direct Note">一期一会 · 留言簿</h2>
+        <p class="gb-intro" data-zh="不想写正式邮件也没关系。可以留一句公开的话（审核后上墙），也可以切到私密模式单独发给我。" data-en="No formal email needed. Leave a public note for the wall (published after review), or switch to private mode to message me directly.">不想写正式邮件也没关系。可以留一句公开的话（审核后上墙），也可以切到私密模式单独发给我。</p>
+      </div>
+
+      <div class="gb-main">
+        <div class="gb-wall" aria-label="公开留言墙" data-aria-zh="公开留言墙" data-aria-en="Public guestbook">
+          {guestbook.entries.map(item => (
+            <div class="gb-card">
+              <div class="gb-card-head">
+                <strong>{item.author}</strong>
+                {item.tagZh && <span class="writing-tag" data-zh={item.tagZh} data-en={item.tagEn || item.tagZh}>{item.tagZh}</span>}
+                <time>{item.date}</time>
+              </div>
+              <p data-zh={item.messageZh} data-en={item.messageEn || item.messageZh}>{item.messageZh}</p>
+            </div>
+          ))}
+        </div>
+
+        <form class="gb-form" id="gb-form">
+          <div class="gb-modes" role="group" aria-label="留言方式" data-aria-zh="留言方式" data-aria-en="Message visibility">
+            <button type="button" class="gb-mode" data-mode="public" aria-pressed="true" data-zh="公开留言（审核后上墙）" data-en="Public wall (after review)">公开留言（审核后上墙）</button>
+            <button type="button" class="gb-mode" data-mode="private" aria-pressed="false" data-zh="私密捎话（仅梁敬可见）" data-en="Private note (only Jing)">私密捎话（仅梁敬可见）</button>
+          </div>
+
+          <div class="gb-row">
+            <input
+              type="text"
+              id="gb-name"
+              maxlength="40"
+              placeholder="怎么称呼你（选填，不填则显示匿名朋友）"
+              data-placeholder-zh="怎么称呼你（选填，不填则显示匿名朋友）"
+              data-placeholder-en="Your name (optional)"
+            />
+            <input
+              type="text"
+              id="gb-contact"
+              maxlength="80"
+              placeholder="你的邮箱 / 小红书 / 微信（选填，方便回复）"
+              data-placeholder-zh="你的邮箱 / 小红书 / 微信（选填，方便回复）"
+              data-placeholder-en="Email or handle for a reply (optional)"
+            />
+          </div>
+
+          <textarea
+            id="gb-msg"
+            rows="4"
+            required
+            placeholder="想说点什么？关于 3GPP、AI 工具、旅行影像，或者只是路过打个招呼……"
+            data-placeholder-zh="想说点什么？关于 3GPP、AI 工具、旅行影像，或者只是路过打个招呼……"
+            data-placeholder-en="Say hello—about 3GPP, AI workflows, travel films, or anything on your mind..."
+          ></textarea>
+
+          <div class="gb-actions">
+            <button type="submit" class="gb-submit" id="gb-submit" data-zh="发送公开留言" data-en="Send public note">发送公开留言</button>
+            <a
+              id="gb-github"
+              class="gb-gh-link"
+              href={`https://github.com/${guestbook.githubRepo}/issues/new?labels=guestbook&title=${encodeURIComponent('[留言墙] ')}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              data-zh="或用 GitHub 直接公开留言 ↗"
+              data-en="Or post publicly via GitHub ↗"
+            >或用 GitHub 直接公开留言 ↗</a>
+          </div>
+
+          <div class="gb-feedback" id="gb-feedback" hidden>
+            <p id="gb-status"></p>
+            <button type="button" class="copy-email" id="gb-copy" data-zh="复制留言文本" data-en="Copy message">复制留言文本</button>
+          </div>
+        </form>
+      </div>
+    </section>
   </main>
+
+  <script is:inline define:vars={{ gbConfig: { email: guestbook.email, repo: guestbook.githubRepo, ajaxEndpoint: guestbook.ajaxEndpoint } }}>
+    (() => {
+      let mode = 'public';
+      const modeBtns = [...document.querySelectorAll('.gb-mode')];
+      const submitBtn = document.getElementById('gb-submit');
+      const ghLink = document.getElementById('gb-github');
+      const form = document.getElementById('gb-form');
+      const fb = document.getElementById('gb-feedback');
+      const status = document.getElementById('gb-status');
+      const copyBtn = document.getElementById('gb-copy');
+      let lastDraft = '';
+
+      function syncModeUI() {
+        const en = window.__lj.english;
+        modeBtns.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === mode)));
+        submitBtn.textContent = mode === 'public'
+          ? (en ? 'Send public note' : '发送公开留言')
+          : (en ? 'Send private message' : '发送私密捎话');
+        ghLink.hidden = mode !== 'public';
+      }
+
+      modeBtns.forEach(b => b.addEventListener('click', () => { mode = b.dataset.mode; syncModeUI(); }));
+      window.__lj.onLang(syncModeUI);
+      syncModeUI();
+
+      form.addEventListener('submit', async e => {
+        e.preventDefault();
+        const en = window.__lj.english;
+        const name = (document.getElementById('gb-name').value || '').trim() || (en ? 'A visitor' : '匿名朋友');
+        const contact = (document.getElementById('gb-contact').value || '').trim();
+        const msg = (document.getElementById('gb-msg').value || '').trim();
+        if (!msg) return;
+
+        const tag = mode === 'public' ? (en ? '[Public Guestbook]' : '[公开留言投稿]') : (en ? '[Private Message]' : '[私密捎话]');
+        const subject = `${tag} ${name}`;
+        const body = [
+          `${en ? 'Mode' : '类型'}: ${mode === 'public' ? (en ? 'Public wall (after review)' : '公开留言（审核后上墙）') : (en ? 'Private (only Jing)' : '私密捎话（仅梁敬可见）')}`,
+          `${en ? 'From' : '称呼'}: ${name}`,
+          contact ? `${en ? 'Contact' : '联系方式'}: ${contact}` : '',
+          '',
+          msg,
+        ].filter(Boolean).join('\n');
+        lastDraft = `${subject}\n\n${body}`;
+
+        if (gbConfig.ajaxEndpoint) {
+          try {
+            const res = await fetch(gbConfig.ajaxEndpoint, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+              body: JSON.stringify({ subject, name, contact, mode, message: msg }),
+            });
+            if (res.ok) {
+              fb.hidden = false;
+              status.textContent = mode === 'public'
+                ? (en ? 'Sent! Your note will appear on the wall after Jing reviews it.' : '已收到！审核后会展示在公开留言墙上。')
+                : (en ? 'Sent privately to Jing.' : '已私密发送给梁敬，谢谢你的来信。');
+              form.reset();
+              return;
+            }
+          } catch {}
+        }
+
+        // Update GitHub pre-filled link in public mode too
+        if (mode === 'public') {
+          ghLink.href = `https://github.com/${gbConfig.repo}/issues/new?labels=guestbook&title=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+        }
+        // Open pre-filled email draft + provide instant 1-click copy fallback
+        location.href = `mailto:${gbConfig.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+        fb.hidden = false;
+        status.textContent = en
+          ? `Opened an email draft to ${gbConfig.email}. If your device has no mail app configured, click below to copy your message directly.`
+          : `已为你生成发往 ${gbConfig.email} 的邮件草稿；如果当前设备未配置邮箱客户端，可点下方按钮一键复制后发送${mode === 'public' ? '（或直接点右侧 GitHub 公开提交）' : ''}。`;
+      });
+
+      copyBtn.addEventListener('click', async () => {
+        if (!lastDraft) return;
+        try { await navigator.clipboard.writeText(lastDraft); } catch {}
+        copyBtn.textContent = window.__lj.english ? 'Copied' : '已复制';
+        setTimeout(() => { copyBtn.textContent = window.__lj.english ? 'Copy message' : '复制留言文本'; }, 1800);
+      });
+    })();
+  </script>
 </BaseLayout>

@@ -5,33 +5,75 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 const posts = (await getCollection('writing'))
   .filter(e => !e.data.draft)
   .sort((a, b) => b.data.date.localeCompare(a.data.date));
+
+const kindLabels: Record<string, { zh: string; en: string }> = {
+  essay: { zh: '长文', en: 'Essay' },
+  note: { zh: '随想', en: 'Short note' },
+  archive: { zh: '旧时归档', en: 'Archive' },
+};
+
+const presentKinds = new Set(posts.map(p => p.data.kind));
+const filterDefs = [
+  { id: 'all', zh: '全部', en: 'All' },
+  { id: 'essay', zh: '长文', en: 'Essays' },
+  { id: 'note', zh: '随想', en: 'Short notes' },
+  { id: 'archive', zh: '旧时归档', en: 'Archive' },
+].filter(f => f.id === 'all' || presentKinds.has(f.id as 'essay' | 'note' | 'archive'));
 ---
 <BaseLayout
   titleZh="文字 · 梁敬 Jing Liang"
   titleEn="Notes · Jing Liang"
-  descriptionZh="梁敬 Jing Liang 的长文、复盘与短思考。"
-  descriptionEn="Essays, reflections, and short notes by Jing Liang."
+  descriptionZh="梁敬 Jing Liang 的长文复盘、思考随笔与精选记录：通信与 AI 实践、旅行影像幕后与生活感悟。"
+  descriptionEn="Essays, reflections, and short notes by Jing Liang on 3GPP, AI workflows, travel films, and life."
   canonicalPath="/writing/"
   activeNav="writing"
 >
-  <main id="career" class="inner">
-    <div class="heading" style="margin-bottom:32px">
+  <main id="archive" class="inner">
+    <div class="heading">
       <h1 data-zh="文字" data-en="Notes">文字</h1>
-    </div>
-    {posts.length === 0 ? (
-      <p style="color:var(--gray)" data-zh="文章整理中，敬请期待。" data-en="Essays and notes coming soon.">文章整理中，敬请期待。</p>
-    ) : (
-      <div class="timeline">
-        {posts.map(post => (
-          <div>
-            <time>{post.data.date}</time>
-            <div>
-              <h3><a href={`/writing/${post.id}/`} data-zh={post.data.title} data-en={post.data.titleEn || post.data.title}>{post.data.title}</a></h3>
-              <p data-zh={post.data.summary} data-en={post.data.summaryEn || post.data.summary}>{post.data.summary}</p>
-            </div>
-          </div>
+      <div class="filters" role="group" aria-label="筛选文字" data-aria-zh="筛选文字" data-aria-en="Filter notes">
+        {filterDefs.map((f, idx) => (
+          <button
+            type="button"
+            aria-pressed={idx === 0 ? 'true' : 'false'}
+            data-filter={f.id}
+            data-zh={f.zh}
+            data-en={f.en}
+          >
+            {f.zh}
+          </button>
         ))}
       </div>
-    )}
+    </div>
+
+    <div class="writing-list">
+      {posts.map(post => {
+        const k = kindLabels[post.data.kind] || kindLabels.essay;
+        return (
+          <article class="writing-item" data-kind={post.data.kind}>
+            <a href={`/writing/${post.id}/`}>
+              <div class="writing-meta">
+                <span class="writing-tag" data-zh={k.zh} data-en={k.en}>{k.zh}</span>
+                <time>{post.data.date}</time>
+              </div>
+              <h2 data-zh={post.data.title} data-en={post.data.titleEn || post.data.title}>{post.data.title}</h2>
+              <p data-zh={post.data.summary} data-en={post.data.summaryEn || post.data.summary}>{post.data.summary}</p>
+            </a>
+          </article>
+        );
+      })}
+    </div>
   </main>
+
+  <script is:inline>
+    (() => {
+      const filters = [...document.querySelectorAll('.filters button')];
+      const items = [...document.querySelectorAll('.writing-item')];
+      function applyFilter(kind) {
+        filters.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.filter === kind)));
+        items.forEach(item => { item.hidden = kind !== 'all' && item.dataset.kind !== kind; });
+      }
+      filters.forEach(b => b.addEventListener('click', () => applyFilter(b.dataset.filter)));
+    })();
+  </script>
 </BaseLayout>

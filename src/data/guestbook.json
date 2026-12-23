@@ -1,0 +1,16 @@
+{
+  "ajaxEndpoint": "",
+  "githubRepo": "Jing-Liang/liangjing.me",
+  "email": "hyrzlj@hotmail.com",
+  "entries": [
+    {
+      "id": "host-welcome",
+      "author": "梁敬 · Jing",
+      "tagZh": "站主",
+      "tagEn": "Host",
+      "date": "2026-12-23",
+      "messageZh": "欢迎来我的小站逛一逛。哪怕是一期一会，也希望我们曾彼此照亮——如果路过这里，欢迎在下面留句话，或者切到「私密捎话」单独给我发消息。",
+      "messageEn": "Welcome to my corner of the web. Even if our paths cross only once, I hope we leave each other a little brighter—feel free to leave a public note below or switch to private mode to message me directly."
+    }
+  ]
+}

@@ -34,8 +34,9 @@
 - **Website (EN)**: https://liangjing.me/?lang=en
 - **Work & Patents**: https://liangjing.me/work/
 - **Projects**: https://liangjing.me/projects/
+- **Writing / Notes**: https://liangjing.me/writing/
 - **Travel**: https://liangjing.me/travel/
-- **About**: https://liangjing.me/about/
+- **About & Guestbook**: https://liangjing.me/about/
 - **Email**: hyrzlj@hotmail.com
 - **LinkedIn**: https://www.linkedin.com/in/jing-liang-16329b458/
 - **GitHub**: https://github.com/Jing-Liang
