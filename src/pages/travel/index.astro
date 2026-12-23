@@ -3,6 +3,7 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 import DetailModal from '../../components/DetailModal.astro';
 import travelData from '../../data/travel.json';
 import projectsData from '../../data/projects.json';
+import worldMap from '../../data/world-map-path.json';
 import type { ProjectItem } from '../../components/ProjectCard.astro';
 
 const postcards = travelData.postcards;
@@ -52,7 +53,14 @@ const filmMap = Object.fromEntries(
 
       <div class="atlas">
         <div class="world" role="group" aria-label="世界地图，选择旅行地点" data-aria-zh="世界地图，选择旅行地点" data-aria-en="Choose a place on the map">
-          <canvas id="earth" width="1600" height="760" aria-hidden="true"></canvas>
+          <svg id="earth" viewBox={worldMap.viewBox} width="1600" height="760" aria-hidden="true">
+            <defs>
+              <pattern id="earth-dots" width="9" height="9" patternUnits="userSpaceOnUse">
+                <circle cx="3" cy="2" r="2.79" fill="#a5c5de" />
+              </pattern>
+            </defs>
+            <path d={worldMap.d} fill="url(#earth-dots)" />
+          </svg>
           {postcards.map(p => (
             <button
               type="button"
@@ -67,7 +75,7 @@ const filmMap = Object.fromEntries(
         </div>
         <div class="post" aria-live="polite">
           <figure>
-            <img src={postcards[1].image} alt={postcards[1].altZh} />
+            <img src={postcards[1].image} alt={postcards[1].altZh} fetchpriority="high" />
             <figcaption><b lang="en">{postcards[1].en}</b><span>{postcards[1].zh}</span></figcaption>
           </figure>
           <p>{postcards[1].captionZh}</p>
@@ -106,41 +114,7 @@ const filmMap = Object.fromEntries(
 
   <script is:inline define:vars={{ postcards, filmMap }}>
     (() => {
-      const narrow = matchMedia('(max-width:700px)');
-      let land = null;
       let currentIdx = 1;
-
-      function drawWorld() {
-        if (!land) return;
-        const earth = document.getElementById('earth');
-        const pen = earth.getContext('2d');
-        const coast = new Path2D();
-        for (const ring of land) {
-          ring.forEach(([lon, lat], i) => {
-            const x = ((lon + 175) / 355) * earth.width;
-            const y = ((85 - lat) / 155) * earth.height;
-            if (i === 0) coast.moveTo(x, y); else coast.lineTo(x, y);
-          });
-          coast.closePath();
-        }
-        pen.clearRect(0, 0, earth.width, earth.height);
-        pen.save();
-        pen.clip(coast);
-        pen.fillStyle = '#a5c5de';
-        const gap = narrow.matches ? 11 : 9;
-        const dots = new Path2D();
-        for (let y = 2; y < earth.height; y += gap) {
-          for (let x = 3; x < earth.width; x += gap) {
-            dots.moveTo(x + gap * 0.31, y);
-            dots.arc(x, y, gap * 0.31, 0, Math.PI * 2);
-          }
-        }
-        pen.fill(dots);
-        pen.restore();
-      }
-
-      fetch('/data/world-land.json').then(r => r.json()).then(d => { land = d; drawWorld(); }).catch(() => {});
-      narrow.addEventListener('change', drawWorld);
 
       function visit(key, animate = true) {
         const idx = postcards.findIndex(p => p.id === key);
