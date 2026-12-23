@@ -1,0 +1,106 @@
+<!DOCTYPE html><html lang="zh-CN"> <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>给 AI 摘要补上原文出处 · 梁敬</title><link rel="canonical" href="https://liangjing.me/writing/ai-3gpp-citations/"><!-- Permanent Marker font: Apache License 2.0 (see /assets/LICENSE-Marker.txt) --><link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+PHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTMiIGZpbGw9IiMwOTI1NDEiLz48cGF0aCBkPSJNMTIgMThIMjZWMzZDMjYgNDYgMTkgNTAgMTIgNDhWNDJDMTEgNDMgMTggNDMgMTggMzZWMThIMTJaIiBmaWxsPSIjZmZjZTE5Ii8+PHBhdGggZD0iTTMyIDE4SDM5VjQxSDUyVjQ3SDMyVjE4WiIgZmlsbD0iI2ZmZmZmZiIvPjwvc3ZnPg=="><meta name="description" content="一次试用里，AI 漏掉了同一家公司的三条提案。后来我给工具定了一条铁律：每条中文主张旁边，必须附带文稿号与英文原句。"><meta property="og:title" content="给 AI 摘要补上原文出处 · 梁敬"><meta property="og:type" content="website"><meta property="og:url" content="https://liangjing.me/writing/ai-3gpp-citations/"><meta property="og:site_name" content="梁敬 · Jing Liang"><meta property="og:image" content="https://liangjing.me/assets/share.jpg"><meta property="og:description" content="一次试用里，AI 漏掉了同一家公司的三条提案。后来我给工具定了一条铁律：每条中文主张旁边，必须附带文稿号与英文原句。"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Giving AI Summaries a Paper Trail · Jing Liang"><meta name="twitter:description" content="During a test run, an AI summary skipped three proposals from the same company. Since then, every summary entry pairs the Tdoc number with the verbatim English quote."><meta name="twitter:image" content="https://liangjing.me/assets/share.jpg"><link rel="stylesheet" href="/assets/site.css"></head> <body id="top" data-title-zh="给 AI 摘要补上原文出处 · 梁敬" data-title-en="Giving AI Summaries a Paper Trail · Jing Liang" data-desc-zh="一次试用里，AI 漏掉了同一家公司的三条提案。后来我给工具定了一条铁律：每条中文主张旁边，必须附带文稿号与英文原句。" data-desc-en="During a test run, an AI summary skipped three proposals from the same company. Since then, every summary entry pairs the Tdoc number with the verbatim English quote."> <!-- WeChat / mobile crawler thumbnail helper (visually hidden without display:none) --> <img src="/assets/share.jpg" alt="" aria-hidden="true" width="1" height="1" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;overflow:hidden"> <header class="outer"> <a href="/" class="brand" lang="en" data-aria-zh="梁敬 · 返回首页" data-aria-en="Jing Liang · Home" aria-label="梁敬 · 返回首页"> <span class="star" aria-hidden="true">*</span><span class="brand-name">Jing Liang</span> </a> <nav aria-label="主导航" data-aria-zh="主导航" data-aria-en="Main navigation"> <a href="/work/" data-zh="工作" data-en="Work">工作</a> <a href="/projects/" data-zh="作品" data-en="Projects">作品</a> <a href="/writing/" aria-current="page" data-zh="文字" data-en="Notes">文字</a> <a href="/travel/" data-zh="足迹" data-en="Travel">足迹</a> <a href="/about/" data-zh="关于我" data-en="About">关于我</a> <button id="switch" type="button" lang="en" aria-label="Switch to English">EN</button> </nav> </header> <script>
+    (() => {
+      const qs = new URLSearchParams(location.search);
+      const qLang = qs.get('lang');
+      if (qLang === 'en' || qLang === 'zh') {
+        try { localStorage.setItem('lj_lang', qLang); } catch {}
+      }
+      let english = qLang ? qLang === 'en' : (() => { try { return localStorage.getItem('lj_lang') === 'en'; } catch { return false; } })();
+
+      window.__lj = {
+        get english() { return english; },
+        set english(v) { english = Boolean(v); },
+        tr(zh, en) { return english ? en : zh; },
+        listeners: [],
+        onLang(fn) { this.listeners.push(fn); },
+      };
+    })();
+  </script>  <main id="profile" class="inner article-page"> <div class="article-head"> <div class="writing-meta"> <span class="writing-tag" data-zh="长文" data-en="Essay">长文</span> <time>2026-12</time> </div> <h1 data-zh="给 AI 摘要补上原文出处" data-en="Giving AI Summaries a Paper Trail">给 AI 摘要补上原文出处</h1> <p class="article-lead" data-zh="一次试用里，AI 漏掉了同一家公司的三条提案。后来我给工具定了一条铁律：每条中文主张旁边，必须附带文稿号与英文原句。" data-en="During a test run, an AI summary skipped three proposals from the same company. Since then, every summary entry pairs the Tdoc number with the verbatim English quote.">一次试用里，AI 漏掉了同一家公司的三条提案。后来我给工具定了一条铁律：每条中文主张旁边，必须附带文稿号与英文原句。</p> </div> <article class="article-body"> <p>在 3GPP 的标准讨论里，几家公司看起来都在说同一件事，真正的分歧往往藏在某一句不起眼的附加条件里。</p>
+<p>最初我尝试直接用大模型总结一个议题下的多份英文技术提案，生成出来的中文结论很流畅，也很像那么回事。但在一次核对中，我发现摘要居然漏掉了同一家公司的连续三条提案——而恰恰是那几条前提条件，决定了方案在边界场景下能不能成立。</p>
+<p>这件事让我意识到：<strong>在专业工作里，让人放心的 AI 工具不是“写得最顺的”，而是“最容易回到原文核对的”。</strong></p>
+<p>后来我重写了提案分析的工作流，给自己定了一条硬规则：</p>
+<ol>
+<li><strong>逐条绑定文稿号（Tdoc）与公司名</strong>，不允许把不同来源的观点揉成一段模糊总结；</li>
+<li><strong>中文主张旁边强制附上对应的英文原句</strong>，读到任何一条关键结论，一眼就能对照原文检查有没有漏掉前提；</li>
+<li><strong>最终输出为可编辑的 Word 报告</strong>，而不是关在聊天窗口里的一次性文字，方便继续批注、删改和带进会议室。</li>
+</ol>
+<p>类似地，在做协议变更（Change Request）审查工具时，我也把规范版本、封面变更说明和正文修订拆成逐项清单，让报告先列出具体问题，再简列已通过的检查。</p>
+<p>探索 AI 时代普通人的上限，对我来说并不是把判断全部交给模型，而是把重复繁琐的检索和对照交给 AI，把最关键的核对与判断留给自己。</p> </article> <div class="article-foot"> <a class="more" href="/writing/" data-zh="← 全部文字" data-en="← All notes">← 全部文字</a> <a class="more" href="/about/#guestbook" data-zh="去留言墙聊两句 ↗" data-en="Leave a note ↗">去留言墙聊两句 ↗</a> </div> </main>  <footer class="inner" id="contact"> <div class="social"> <span class="email-wrap"> <a href="mailto:hyrzlj@hotmail.com"> <b id="email-label" style="font-weight:inherit" data-zh="邮箱" data-en="Email">邮箱</b> <span>hyrzlj@hotmail.com</span> </a> <button type="button" class="copy-email" id="copy-email" data-zh="复制" data-en="Copy" data-aria-zh="复制邮箱地址" data-aria-en="Copy email address" aria-label="复制邮箱地址">复制</button> </span> <a href="https://www.linkedin.com/in/jing-liang-16329b458/" rel="me noopener noreferrer" target="_blank">LinkedIn <span>Jing Liang</span></a> <a href="https://github.com/Jing-Liang" rel="me noopener noreferrer" target="_blank">GitHub <span>Jing-Liang</span></a> <a href="https://xhslink.com/o/5o5QyRN19dX" rel="me noopener noreferrer" target="_blank"><span class="soc-name" data-zh="小红书" data-en="Xiaohongshu">小红书</span><span>蓝移</span></a> <a href="https://www.douban.com/people/65727426/" rel="me noopener noreferrer" target="_blank"><span class="soc-name" data-zh="豆瓣" data-en="Douban">豆瓣</span><span>乱风吹</span></a> </div> <div class="footer-actions"> <button type="button" class="copy-email share-page" id="share-page" data-zh="分享本页" data-en="Share" data-aria-zh="分享当前页面" data-aria-en="Share this page" aria-label="分享当前页面">分享本页</button> <a class="back" href="/about/#guestbook" data-zh="留句话" data-en="Guestbook">留句话</a> <a class="back" href="/" data-zh="返回首页" data-en="Home">返回首页</a> </div> </footer> <script>
+    (() => {
+      function applyGlobalLang() {
+        const english = window.__lj.english;
+        document.documentElement.lang = english ? 'en' : 'zh-CN';
+        document.title = english ? document.body.dataset.titleEn : document.body.dataset.titleZh;
+        const md = document.querySelector('meta[name="description"]');
+        if (md) md.content = english ? document.body.dataset.descEn : document.body.dataset.descZh;
+
+        const sw = document.getElementById('switch');
+        if (sw) {
+          sw.lang = english ? 'zh-CN' : 'en';
+          sw.textContent = english ? '中文' : 'EN';
+          sw.setAttribute('aria-label', english ? '切换到中文' : 'Switch to English');
+        }
+
+        document.querySelectorAll('[data-zh]').forEach(el => {
+          if (el.dataset.copied) return;
+          el.textContent = english ? el.dataset.en : el.dataset.zh;
+        });
+        document.querySelectorAll('[data-html-zh]').forEach(el => {
+          el.innerHTML = english ? el.dataset.htmlEn : el.dataset.htmlZh;
+        });
+        document.querySelectorAll('[data-aria-zh]').forEach(el => {
+          el.setAttribute('aria-label', english ? el.dataset.ariaEn : el.dataset.ariaZh);
+        });
+        document.querySelectorAll('[data-placeholder-zh]').forEach(el => {
+          el.placeholder = english ? el.dataset.placeholderEn : el.dataset.placeholderZh;
+        });
+        document.querySelectorAll('[data-alt-zh]').forEach(el => {
+          el.alt = english ? el.dataset.altEn : el.dataset.altZh;
+        });
+
+        window.__lj.listeners.forEach(fn => { try { fn(english); } catch {} });
+      }
+
+      document.getElementById('switch')?.addEventListener('click', () => {
+        window.__lj.english = !window.__lj.english;
+        const english = window.__lj.english;
+        try { localStorage.setItem('lj_lang', english ? 'en' : 'zh'); } catch {}
+        const url = new URL(location.href);
+        url.searchParams.set('lang', english ? 'en' : 'zh');
+        try { history.replaceState(null, '', url); } catch {}
+        applyGlobalLang();
+      });
+
+      const copyBtn = document.getElementById('copy-email');
+      copyBtn?.addEventListener('click', async () => {
+        const english = window.__lj.english;
+        try { await navigator.clipboard.writeText('hyrzlj@hotmail.com'); } catch {
+          const i = document.createElement('input'); i.value = 'hyrzlj@hotmail.com'; document.body.append(i); i.select(); document.execCommand('copy'); i.remove();
+        }
+        copyBtn.dataset.copied = '1';
+        copyBtn.textContent = english ? 'Copied' : '已复制';
+        clearTimeout(copyBtn._t);
+        copyBtn._t = setTimeout(() => { delete copyBtn.dataset.copied; copyBtn.textContent = window.__lj.english ? 'Copy' : '复制'; }, 1800);
+      });
+
+      const shareBtn = document.getElementById('share-page');
+      shareBtn?.addEventListener('click', async () => {
+        const english = window.__lj.english;
+        const shareUrl = location.origin + location.pathname + (english ? '?lang=en' : '');
+        const shareData = { title: document.title, text: document.querySelector('meta[name="description"]')?.content || '', url: shareUrl };
+        if (navigator.share) {
+          try { await navigator.share(shareData); return; } catch (err) { if (err?.name === 'AbortError') return; }
+        }
+        try { await navigator.clipboard.writeText(shareUrl); } catch {
+          const i = document.createElement('input'); i.value = shareUrl; document.body.append(i); i.select(); document.execCommand('copy'); i.remove();
+        }
+        shareBtn.dataset.copied = '1';
+        shareBtn.textContent = english ? 'Link copied' : '已复制链接';
+        clearTimeout(shareBtn._t);
+        shareBtn._t = setTimeout(() => { delete shareBtn.dataset.copied; shareBtn.textContent = window.__lj.english ? 'Share' : '分享本页'; }, 1800);
+      });
+
+      window.__lj.apply = applyGlobalLang;
+      applyGlobalLang();
+    })();
+  </script> </body> </html>

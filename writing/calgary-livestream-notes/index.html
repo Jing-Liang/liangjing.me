@@ -1,0 +1,104 @@
+<!DOCTYPE html><html lang="zh-CN"> <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>卡尔加里现场：把出差相机变成双机位导播台 · 梁敬</title><link rel="canonical" href="https://liangjing.me/writing/calgary-livestream-notes/"><!-- Permanent Marker font: Apache License 2.0 (see /assets/LICENSE-Marker.txt) --><link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+PHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTMiIGZpbGw9IiMwOTI1NDEiLz48cGF0aCBkPSJNMTIgMThIMjZWMzZDMjYgNDYgMTkgNTAgMTIgNDhWNDJDMTEgNDMgMTggNDMgMTggMzZWMThIMTJaIiBmaWxsPSIjZmZjZTE5Ii8+PHBhdGggZD0iTTMyIDE4SDM5VjQxSDUyVjQ3SDMyVjE4WiIgZmlsbD0iI2ZmZmZmZiIvPjwvc3ZnPg=="><meta name="description" content="一台原本用来拍风景的 Pocket 4、一部手机、一台电脑，加上几周麻将直播练出来的 OBS 经验，凑出了一场工程师乐队的海外现场直播。"><meta property="og:title" content="卡尔加里现场：把出差相机变成双机位导播台 · 梁敬"><meta property="og:type" content="website"><meta property="og:url" content="https://liangjing.me/writing/calgary-livestream-notes/"><meta property="og:site_name" content="梁敬 · Jing Liang"><meta property="og:image" content="https://liangjing.me/assets/share.jpg"><meta property="og:description" content="一台原本用来拍风景的 Pocket 4、一部手机、一台电脑，加上几周麻将直播练出来的 OBS 经验，凑出了一场工程师乐队的海外现场直播。"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Calgary Live: Turning a Travel Camera into a Two-Camera Desk · Jing Liang"><meta name="twitter:description" content="A Pocket 4 packed for scenery, a phone, a laptop, and a few weeks of OBS practice from streaming mahjong came together for an engineers' band livestream in Calgary."><meta name="twitter:image" content="https://liangjing.me/assets/share.jpg"><link rel="stylesheet" href="/assets/site.css"></head> <body id="top" data-title-zh="卡尔加里现场：把出差相机变成双机位导播台 · 梁敬" data-title-en="Calgary Live: Turning a Travel Camera into a Two-Camera Desk · Jing Liang" data-desc-zh="一台原本用来拍风景的 Pocket 4、一部手机、一台电脑，加上几周麻将直播练出来的 OBS 经验，凑出了一场工程师乐队的海外现场直播。" data-desc-en="A Pocket 4 packed for scenery, a phone, a laptop, and a few weeks of OBS practice from streaming mahjong came together for an engineers' band livestream in Calgary."> <!-- WeChat / mobile crawler thumbnail helper (visually hidden without display:none) --> <img src="/assets/share.jpg" alt="" aria-hidden="true" width="1" height="1" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;overflow:hidden"> <header class="outer"> <a href="/" class="brand" lang="en" data-aria-zh="梁敬 · 返回首页" data-aria-en="Jing Liang · Home" aria-label="梁敬 · 返回首页"> <span class="star" aria-hidden="true">*</span><span class="brand-name">Jing Liang</span> </a> <nav aria-label="主导航" data-aria-zh="主导航" data-aria-en="Main navigation"> <a href="/work/" data-zh="工作" data-en="Work">工作</a> <a href="/projects/" data-zh="作品" data-en="Projects">作品</a> <a href="/writing/" aria-current="page" data-zh="文字" data-en="Notes">文字</a> <a href="/travel/" data-zh="足迹" data-en="Travel">足迹</a> <a href="/about/" data-zh="关于我" data-en="About">关于我</a> <button id="switch" type="button" lang="en" aria-label="Switch to English">EN</button> </nav> </header> <script>
+    (() => {
+      const qs = new URLSearchParams(location.search);
+      const qLang = qs.get('lang');
+      if (qLang === 'en' || qLang === 'zh') {
+        try { localStorage.setItem('lj_lang', qLang); } catch {}
+      }
+      let english = qLang ? qLang === 'en' : (() => { try { return localStorage.getItem('lj_lang') === 'en'; } catch { return false; } })();
+
+      window.__lj = {
+        get english() { return english; },
+        set english(v) { english = Boolean(v); },
+        tr(zh, en) { return english ? en : zh; },
+        listeners: [],
+        onLang(fn) { this.listeners.push(fn); },
+      };
+    })();
+  </script>  <main id="profile" class="inner article-page"> <div class="article-head"> <div class="writing-meta"> <span class="writing-tag" data-zh="长文" data-en="Essay">长文</span> <time>2026-11</time> </div> <h1 data-zh="卡尔加里现场：把出差相机变成双机位导播台" data-en="Calgary Live: Turning a Travel Camera into a Two-Camera Desk">卡尔加里现场：把出差相机变成双机位导播台</h1> <p class="article-lead" data-zh="一台原本用来拍风景的 Pocket 4、一部手机、一台电脑，加上几周麻将直播练出来的 OBS 经验，凑出了一场工程师乐队的海外现场直播。" data-en="A Pocket 4 packed for scenery, a phone, a laptop, and a few weeks of OBS practice from streaming mahjong came together for an engineers' band livestream in Calgary.">一台原本用来拍风景的 Pocket 4、一部手机、一台电脑，加上几周麻将直播练出来的 OBS 经验，凑出了一场工程师乐队的海外现场直播。</p> </div> <article class="article-body"> <p>大学时我喜欢唱歌。后来，参加 3GPP 通信标准会议的一群工程师组了一支乐队，出差碰面时我常顺手帮大家拍照、拍视频。</p>
+<p>这次去加拿大卡尔加里，行李箱里原本只装了一台平时用来拍风景的 Pocket 4。但到了现场，我接下了一个新任务：把这场乐队演出实时播出去，让没能到现场的同事也能在线看。</p>
+<p>平时拍旅行视频，按下录制键就能走；可一旦变成现场直播，整件事完全换了一套逻辑：</p>
+<ul>
+<li><strong>双机位接入与切换</strong>：Pocket 4 负责主画面，手机作为第二机位，怎么同时接进电脑里的 OBS、怎么在演奏间隙平滑切画面，都得在开场前从头跑通；</li>
+<li><strong>声音与画面同步</strong>：开场后最容易暴露的往往不是画质，而是声音——现场直录和画面延迟对不对得上，要在屏幕那头的人听到之前就反复确认；</li>
+<li><strong>意想不到的前期积累</strong>：好在接手这场演出之前，我有过几周直播麻将的经历，电脑里的 OBS 是现成的，才不至于临阵从零装软件。</li>
+</ul>
+<p>那天晚上，台上是一群做移动通信标准的工程师在演奏，我坐在台下的工作台前盯着两路画面。虽然没有专业导播车，但当屏幕另一端的人发来消息说“听得很清楚”时，那种跨界折腾成功的快乐，和发完一篇技术提案一样扎实。</p> </article> <div class="article-foot"> <a class="more" href="/writing/" data-zh="← 全部文字" data-en="← All notes">← 全部文字</a> <a class="more" href="/about/#guestbook" data-zh="去留言墙聊两句 ↗" data-en="Leave a note ↗">去留言墙聊两句 ↗</a> </div> </main>  <footer class="inner" id="contact"> <div class="social"> <span class="email-wrap"> <a href="mailto:hyrzlj@hotmail.com"> <b id="email-label" style="font-weight:inherit" data-zh="邮箱" data-en="Email">邮箱</b> <span>hyrzlj@hotmail.com</span> </a> <button type="button" class="copy-email" id="copy-email" data-zh="复制" data-en="Copy" data-aria-zh="复制邮箱地址" data-aria-en="Copy email address" aria-label="复制邮箱地址">复制</button> </span> <a href="https://www.linkedin.com/in/jing-liang-16329b458/" rel="me noopener noreferrer" target="_blank">LinkedIn <span>Jing Liang</span></a> <a href="https://github.com/Jing-Liang" rel="me noopener noreferrer" target="_blank">GitHub <span>Jing-Liang</span></a> <a href="https://xhslink.com/o/5o5QyRN19dX" rel="me noopener noreferrer" target="_blank"><span class="soc-name" data-zh="小红书" data-en="Xiaohongshu">小红书</span><span>蓝移</span></a> <a href="https://www.douban.com/people/65727426/" rel="me noopener noreferrer" target="_blank"><span class="soc-name" data-zh="豆瓣" data-en="Douban">豆瓣</span><span>乱风吹</span></a> </div> <div class="footer-actions"> <button type="button" class="copy-email share-page" id="share-page" data-zh="分享本页" data-en="Share" data-aria-zh="分享当前页面" data-aria-en="Share this page" aria-label="分享当前页面">分享本页</button> <a class="back" href="/about/#guestbook" data-zh="留句话" data-en="Guestbook">留句话</a> <a class="back" href="/" data-zh="返回首页" data-en="Home">返回首页</a> </div> </footer> <script>
+    (() => {
+      function applyGlobalLang() {
+        const english = window.__lj.english;
+        document.documentElement.lang = english ? 'en' : 'zh-CN';
+        document.title = english ? document.body.dataset.titleEn : document.body.dataset.titleZh;
+        const md = document.querySelector('meta[name="description"]');
+        if (md) md.content = english ? document.body.dataset.descEn : document.body.dataset.descZh;
+
+        const sw = document.getElementById('switch');
+        if (sw) {
+          sw.lang = english ? 'zh-CN' : 'en';
+          sw.textContent = english ? '中文' : 'EN';
+          sw.setAttribute('aria-label', english ? '切换到中文' : 'Switch to English');
+        }
+
+        document.querySelectorAll('[data-zh]').forEach(el => {
+          if (el.dataset.copied) return;
+          el.textContent = english ? el.dataset.en : el.dataset.zh;
+        });
+        document.querySelectorAll('[data-html-zh]').forEach(el => {
+          el.innerHTML = english ? el.dataset.htmlEn : el.dataset.htmlZh;
+        });
+        document.querySelectorAll('[data-aria-zh]').forEach(el => {
+          el.setAttribute('aria-label', english ? el.dataset.ariaEn : el.dataset.ariaZh);
+        });
+        document.querySelectorAll('[data-placeholder-zh]').forEach(el => {
+          el.placeholder = english ? el.dataset.placeholderEn : el.dataset.placeholderZh;
+        });
+        document.querySelectorAll('[data-alt-zh]').forEach(el => {
+          el.alt = english ? el.dataset.altEn : el.dataset.altZh;
+        });
+
+        window.__lj.listeners.forEach(fn => { try { fn(english); } catch {} });
+      }
+
+      document.getElementById('switch')?.addEventListener('click', () => {
+        window.__lj.english = !window.__lj.english;
+        const english = window.__lj.english;
+        try { localStorage.setItem('lj_lang', english ? 'en' : 'zh'); } catch {}
+        const url = new URL(location.href);
+        url.searchParams.set('lang', english ? 'en' : 'zh');
+        try { history.replaceState(null, '', url); } catch {}
+        applyGlobalLang();
+      });
+
+      const copyBtn = document.getElementById('copy-email');
+      copyBtn?.addEventListener('click', async () => {
+        const english = window.__lj.english;
+        try { await navigator.clipboard.writeText('hyrzlj@hotmail.com'); } catch {
+          const i = document.createElement('input'); i.value = 'hyrzlj@hotmail.com'; document.body.append(i); i.select(); document.execCommand('copy'); i.remove();
+        }
+        copyBtn.dataset.copied = '1';
+        copyBtn.textContent = english ? 'Copied' : '已复制';
+        clearTimeout(copyBtn._t);
+        copyBtn._t = setTimeout(() => { delete copyBtn.dataset.copied; copyBtn.textContent = window.__lj.english ? 'Copy' : '复制'; }, 1800);
+      });
+
+      const shareBtn = document.getElementById('share-page');
+      shareBtn?.addEventListener('click', async () => {
+        const english = window.__lj.english;
+        const shareUrl = location.origin + location.pathname + (english ? '?lang=en' : '');
+        const shareData = { title: document.title, text: document.querySelector('meta[name="description"]')?.content || '', url: shareUrl };
+        if (navigator.share) {
+          try { await navigator.share(shareData); return; } catch (err) { if (err?.name === 'AbortError') return; }
+        }
+        try { await navigator.clipboard.writeText(shareUrl); } catch {
+          const i = document.createElement('input'); i.value = shareUrl; document.body.append(i); i.select(); document.execCommand('copy'); i.remove();
+        }
+        shareBtn.dataset.copied = '1';
+        shareBtn.textContent = english ? 'Link copied' : '已复制链接';
+        clearTimeout(shareBtn._t);
+        shareBtn._t = setTimeout(() => { delete shareBtn.dataset.copied; shareBtn.textContent = window.__lj.english ? 'Share' : '分享本页'; }, 1800);
+      });
+
+      window.__lj.apply = applyGlobalLang;
+      applyGlobalLang();
+    })();
+  </script> </body> </html>
