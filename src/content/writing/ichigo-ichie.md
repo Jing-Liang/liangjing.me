@@ -1,10 +1,11 @@
 ---
-title: 关于这个小站与「一期一会」
-titleEn: On This Site and Crossing Paths
-summary: 十年 5G/6G 通信工程师、刚起步的自媒体博主、70% INFP 与 30% ENFJ——为什么想在 AI 时代认真搭一个属于自己的网站。
-summaryEn: A decade in 5G/6G standards, starting out as a creator, 70% INFP and 30% ENFJ—why I wanted a grounded corner of the web in the age of AI.
+title: "为什么想搭一个小站，以及「一期一会」"
+titleEn: "Why I Built This Little Site & Crossing Paths"
+summary: "十年 5G/6G 通信工程师、刚起步的自媒体博主、70% INFP 与 30% ENFJ——为什么想在 AI 时代认真搭一个属于自己的网站。"
+summaryEn: "A decade in 5G/6G standards, starting out as a creator, 70% INFP and 30% ENFJ—why I wanted a grounded corner of the web in the age of AI."
 date: "2026-12"
 kind: note
+pinned: true
 draft: false
 ---
 

@@ -10,6 +10,7 @@ const writing = defineCollection({
     summaryEn: z.string().optional(),
     date: z.string(),
     kind: z.enum(['essay', 'note', 'archive']).default('essay'),
+    pinned: z.boolean().default(false),
     draft: z.boolean().default(false),
   }),
 });

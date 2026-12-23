@@ -4,7 +4,10 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
 
 const posts = (await getCollection('writing'))
   .filter(e => !e.data.draft)
-  .sort((a, b) => b.data.date.localeCompare(a.data.date));
+  .sort((a, b) => {
+    if (a.data.pinned !== b.data.pinned) return a.data.pinned ? -1 : 1;
+    return b.data.date.localeCompare(a.data.date);
+  });
 
 const kindLabels: Record<string, { zh: string; en: string }> = {
   essay: { zh: '长文', en: 'Essay' },
@@ -26,7 +29,7 @@ const filterDefs = [
   descriptionZh="梁敬 Jing Liang 的长文复盘、思考随笔与精选记录：通信与 AI 实践、旅行影像幕后与生活感悟。"
   descriptionEn="Essays, reflections, and short notes by Jing Liang on 3GPP, AI workflows, travel films, and life."
   canonicalPath="/writing/"
-  activeNav="writing"
+  activeNav="projects"
 >
   <main id="archive" class="inner">
     <div class="heading">
@@ -53,6 +56,7 @@ const filterDefs = [
           <article class="writing-item" data-kind={post.data.kind}>
             <a href={`/writing/${post.id}/`}>
               <div class="writing-meta">
+                {post.data.pinned && <span class="pin-badge" data-zh="置顶" data-en="Pinned">置顶</span>}
                 <span class="writing-tag" data-zh={k.zh} data-en={k.en}>{k.zh}</span>
                 <time>{post.data.date}</time>
               </div>

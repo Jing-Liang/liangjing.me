@@ -106,7 +106,7 @@ const { storyModeCapable = false } = Astro.props;
       },
     };
 
-    document.querySelectorAll('.work').forEach(w => {
+    document.querySelectorAll('button.work').forEach(w => {
       w.addEventListener('click', () => window.__ljModal.showWork(w));
     });
     modal.addEventListener('click', e => {

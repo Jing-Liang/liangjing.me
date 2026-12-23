@@ -1,18 +1,34 @@
 ---
+import { getCollection } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import ProjectCard, { type ProjectItem } from '../../components/ProjectCard.astro';
 import DetailModal from '../../components/DetailModal.astro';
 import projectsData from '../../data/projects.json';
 
 const items = projectsData.items as ProjectItem[];
-const activeCats = new Set(items.map(i => i.category));
-const categories = projectsData.categories.filter(c => c.id === 'all' || activeCats.has(c.id));
+const posts = (await getCollection('writing'))
+  .filter(e => !e.data.draft)
+  .sort((a, b) => {
+    if (a.data.pinned !== b.data.pinned) return a.data.pinned ? -1 : 1;
+    return b.data.date.localeCompare(a.data.date);
+  });
+
+const kindLabels: Record<string, { zh: string; en: string }> = {
+  essay: { zh: '长文', en: 'Essay' },
+  note: { zh: '随想', en: 'Short note' },
+  archive: { zh: '旧时归档', en: 'Archive' },
+};
+
+const categories = [
+  ...projectsData.categories,
+  ...(posts.length > 0 ? [{ id: 'writing', zh: '文字与随笔', en: 'Writing' }] : []),
+];
 ---
 <BaseLayout
   titleZh="作品集 · 梁敬 Jing Liang"
   titleEn="Projects · Jing Liang"
-  descriptionZh="梁敬 Jing Liang 的作品展厅：AI 与工具（3GPP Skills / 提示词）、自媒体与旅行影像、以及动手造物实验。"
-  descriptionEn="Projects by Jing Liang: AI tools and 3GPP skills, travel films and media, and hands-on making experiments."
+  descriptionZh="梁敬 Jing Liang 的作品展厅：AI 与工具（3GPP Skills / 提示词）、自媒体与旅行影像、文字与随笔。"
+  descriptionEn="Projects by Jing Liang: AI tools and 3GPP skills, travel films and media, and essays & notes."
   canonicalPath="/projects/"
   activeNav="projects"
 >
@@ -33,7 +49,31 @@ const categories = projectsData.categories.filter(c => c.id === 'all' || activeC
         ))}
       </div>
     </div>
+
     <div class="grid">
+      {posts.map(post => {
+        const k = kindLabels[post.data.kind] || kindLabels.essay;
+        return (
+          <a class="work work-writing" href={`/writing/${post.id}/`} data-type="writing">
+            <span class="cover writing-cover">
+              <span class="writing-card-top">
+                {post.data.pinned && (
+                  <span class="pin-badge" data-zh="置顶" data-en="Pinned">置顶</span>
+                )}
+                <span class="writing-tag" data-zh={k.zh} data-en={k.en}>{k.zh}</span>
+                <time>{post.data.date}</time>
+              </span>
+              <strong class="writing-card-title" data-zh={post.data.title} data-en={post.data.titleEn || post.data.title}>{post.data.title}</strong>
+              <span class="writing-card-excerpt" data-zh={post.data.summary} data-en={post.data.summaryEn || post.data.summary}>{post.data.summary}</span>
+            </span>
+            <span class="caption">
+              <span class="name" data-zh={post.data.title} data-en={post.data.titleEn || post.data.title}>{post.data.title}</span>
+              <small data-zh={post.data.pinned ? `置顶 · ${k.zh}` : k.zh} data-en={post.data.pinned ? `Pinned · ${k.en}` : k.en}>{post.data.pinned ? `置顶 · ${k.zh}` : k.zh}</small>
+              <span class="read-arrow" aria-hidden="true">↗</span>
+            </span>
+          </a>
+        );
+      })}
       {items.map(item => <ProjectCard item={item} />)}
     </div>
   </main>
