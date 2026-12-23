@@ -6,6 +6,9 @@ import DetailModal from '../../components/DetailModal.astro';
 import projectsData from '../../data/projects.json';
 
 const items = projectsData.items as ProjectItem[];
+const aiItems = items.filter(i => i.category === 'ai');
+const mediaItems = items.filter(i => i.category === 'media');
+
 const posts = (await getCollection('writing'))
   .filter(e => !e.data.draft)
   .sort((a, b) => {
@@ -20,7 +23,9 @@ const kindLabels: Record<string, { zh: string; en: string }> = {
 };
 
 const categories = [
-  ...projectsData.categories,
+  { id: 'all', zh: '全部', en: 'All' },
+  ...(aiItems.length > 0 ? [{ id: 'ai', zh: 'AI 与工具', en: 'AI & Tools' }] : []),
+  ...(mediaItems.length > 0 ? [{ id: 'media', zh: '自媒体与影像', en: 'Media & Films' }] : []),
   ...(posts.length > 0 ? [{ id: 'writing', zh: '文字与随笔', en: 'Writing' }] : []),
 ];
 ---
@@ -50,31 +55,68 @@ const categories = [
       </div>
     </div>
 
-    <div class="grid">
-      {posts.map(post => {
-        const k = kindLabels[post.data.kind] || kindLabels.essay;
-        return (
-          <a class="work work-writing" href={`/writing/${post.id}/`} data-type="writing">
-            <span class="cover writing-cover">
-              <span class="writing-card-top">
-                {post.data.pinned && (
-                  <span class="pin-badge" data-zh="置顶" data-en="Pinned">置顶</span>
-                )}
-                <span class="writing-tag" data-zh={k.zh} data-en={k.en}>{k.zh}</span>
-                <time>{post.data.date}</time>
-              </span>
-              <strong class="writing-card-title" data-zh={post.data.title} data-en={post.data.titleEn || post.data.title}>{post.data.title}</strong>
-              <span class="writing-card-excerpt" data-zh={post.data.summary} data-en={post.data.summaryEn || post.data.summary}>{post.data.summary}</span>
-            </span>
-            <span class="caption">
-              <span class="name" data-zh={post.data.title} data-en={post.data.titleEn || post.data.title}>{post.data.title}</span>
-              <small data-zh={post.data.pinned ? `置顶 · ${k.zh}` : k.zh} data-en={post.data.pinned ? `Pinned · ${k.en}` : k.en}>{post.data.pinned ? `置顶 · ${k.zh}` : k.zh}</small>
-              <span class="read-arrow" aria-hidden="true">↗</span>
-            </span>
-          </a>
-        );
-      })}
-      {items.map(item => <ProjectCard item={item} />)}
+    <div class="proj-sections" id="proj-sections">
+      {aiItems.length > 0 && (
+        <section class="proj-section" data-section="ai">
+          <div class="proj-section-head">
+            <div class="proj-section-title">
+              <h2 data-zh="AI 与工具" data-en="AI & Tools">AI 与工具</h2>
+              <span class="proj-count">{aiItems.length}</span>
+            </div>
+            <p data-zh="面向 3GPP 标准工作与日常提效的 AI 工作流" data-en="AI workflows built for 3GPP standards and everyday leverage">面向 3GPP 标准工作与日常提效的 AI 工作流</p>
+          </div>
+          <div class="grid">
+            {aiItems.map(item => <ProjectCard item={item} />)}
+          </div>
+        </section>
+      )}
+
+      {mediaItems.length > 0 && (
+        <section class="proj-section" data-section="media">
+          <div class="proj-section-head">
+            <div class="proj-section-title">
+              <h2 data-zh="自媒体与影像" data-en="Media & Films">自媒体与影像</h2>
+              <span class="proj-count">{mediaItems.length}</span>
+            </div>
+            <p data-zh="旅行短片、代表视频与镜头记录" data-en="Travel films, featured clips, and visual notes">旅行短片、代表视频与镜头记录</p>
+          </div>
+          <div class="grid">
+            {mediaItems.map(item => <ProjectCard item={item} />)}
+          </div>
+        </section>
+      )}
+
+      {posts.length > 0 && (
+        <section class="proj-section" data-section="writing">
+          <div class="proj-section-head">
+            <div class="proj-section-title">
+              <h2 data-zh="文字与随笔" data-en="Writing">文字与随笔</h2>
+              <span class="proj-count">{posts.length}</span>
+            </div>
+            <p data-zh="长文复盘、思考随笔与精选记录" data-en="Essays, reflections, and short notes">长文复盘、思考随笔与精选记录</p>
+          </div>
+          <div class="writing-list">
+            {posts.map(post => {
+              const k = kindLabels[post.data.kind] || kindLabels.essay;
+              return (
+                <article class="writing-item">
+                  <a href={`/writing/${post.id}/`}>
+                    <div class="writing-meta">
+                      {post.data.pinned && (
+                        <span class="pin-badge" data-zh="置顶" data-en="Pinned">置顶</span>
+                      )}
+                      <span class="writing-tag" data-zh={k.zh} data-en={k.en}>{k.zh}</span>
+                      <time>{post.data.date}</time>
+                    </div>
+                    <h3 data-zh={post.data.title} data-en={post.data.titleEn || post.data.title}>{post.data.title}</h3>
+                    <p data-zh={post.data.summary} data-en={post.data.summaryEn || post.data.summary}>{post.data.summary}</p>
+                  </a>
+                </article>
+              );
+            })}
+          </div>
+        </section>
+      )}
     </div>
   </main>
 
@@ -83,12 +125,16 @@ const categories = [
   <script is:inline>
     (() => {
       const filters = [...document.querySelectorAll('.filters button')];
-      const works = [...document.querySelectorAll('#archive .work')];
+      const sections = [...document.querySelectorAll('.proj-section')];
+      const container = document.getElementById('proj-sections');
+
       function applyFilter(cat) {
         const valid = filters.some(b => b.dataset.filter === cat) ? cat : 'all';
         filters.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.filter === valid)));
-        works.forEach(w => { w.hidden = valid !== 'all' && w.dataset.type !== valid; });
+        sections.forEach(s => { s.hidden = valid !== 'all' && s.dataset.section !== valid; });
+        container?.classList.toggle('single-mode', valid !== 'all');
       }
+
       filters.forEach(b => b.addEventListener('click', () => applyFilter(b.dataset.filter)));
       const qFilter = new URLSearchParams(location.search).get('filter');
       if (qFilter) applyFilter(qFilter);
