@@ -1,0 +1,12 @@
+{
+  "flights": {
+    "enabled": false,
+    "totalKm": 0,
+    "segments": 0,
+    "countries": 0,
+    "cities": 0,
+    "hours": 0
+  },
+  "places": [],
+  "visitedCities": []
+}
