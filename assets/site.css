@@ -216,7 +216,7 @@ body{--serif:"Songti SC","STSong",serif;--navy:#092541}
 .map-title p{color:#d1dce8;font-size:15px}
 .atlas{display:grid;grid-template-columns:62% minmax(0,1fr);gap:6%;align-items:center;padding:clamp(45px,4.5vw,85px) 0 40px}
 .world{aspect-ratio:1600/760;position:relative;width:100%}
-.world canvas{position:absolute;inset:0;width:100%;height:100%}
+.world canvas,.world svg{position:absolute;inset:0;width:100%;height:100%;display:block}
 .pin{position:absolute;transform:translate(-50%,-50%);width:clamp(28px,2.4vw,42px);aspect-ratio:1;display:grid;place-items:center;border-radius:50%}
 .pin:before{content:"";width:clamp(9px,.96vw,16px);aspect-ratio:1;border-radius:50%;background:var(--yellow);box-shadow:0 0 0 2px #0c2c4f;transition:.2s}
 .pin[aria-pressed=true]:before{background:#fff;box-shadow:0 0 0 4px var(--yellow),0 0 0 10px #ffce1940}
