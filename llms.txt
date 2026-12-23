@@ -1,0 +1,38 @@
+# 梁敬 · Jing Liang
+
+> Official personal website: https://liangjing.me/
+> Last updated: 2026-12-23
+
+## Identity
+- **Name**: 梁敬 (Jing Liang)
+- **Role**: 5G/6G Mobile Communications Standards Engineer at vivo (since 2017)
+- **Domain**: 3GPP RAN2 standardization (sidelink, relays, terminal mobility, specification maintenance, 5G & V2X)
+- **Personality & Values**: 70% INFP / 30% ENFJ; values sincerity, curiosity/fun, and helping others.
+- **Beyond Work**: Emerging content creator sharing travel stories, personal perspectives, and practical explorations of how far ordinary people can go in the age of AI.
+
+## Verified Professional Highlights
+- **Experience**: Nearly a decade at vivo working on 5G and 6G mobile communications standardization.
+- **3GPP Contributions**: Over 200 technical contributions to 3GPP; chaired offline technical discussions in 3GPP RAN2 on sidelink and relays, coordinating agendas and cross-group work.
+- **Granted Patents** (as of December 1, 2026):
+  - **155+** granted invention patents worldwide (across Mainland China, US, EPO, Japan, South Korea, Australia, Canada, Hong Kong, Mexico, Malaysia, Ukraine, Russia)
+  - **57** patent families
+  - **50** grants in Mainland China, including **43** as first-named inventor and **5** as sole inventor
+  - Full searchable directory with official gazette / Google Patents links: https://liangjing.me/#career
+
+## Education & Credentials
+- **King's College London** — MSc in Electronic Engineering with Management (2016)
+- **University of Electronic Science and Technology of China (UESTC)** — Electronic Information Engineering (2011–2015)
+- **Engineering Qualification (Intermediate Level)** — Information and Communications Product R&D, Guangdong Province (2020)
+
+## Selected Projects & AI Workflows
+- **3GPP Proposal Notes (AI tool)**: Summarizes multi-company 3GPP technical proposals into editable Word reports pairing each company's position with document numbers and verbatim English quotes for direct verification.
+- **3GPP Change Request Review (AI tool)**: Automated checklist review verifying specification versions, cover-sheet metadata, and body edits in 3GPP Change Requests.
+- **Travel Films & Photography**: Visual stories from Xinjiang, Athens, Fukuoka, Huizhou, Los Angeles, and Calgary (including running a two-camera OBS livestream for an engineers' band in Calgary).
+
+## Official Links & Contact
+- **Website (ZH)**: https://liangjing.me/
+- **Website (EN)**: https://liangjing.me/?lang=en
+- **Email**: hyrzlj@hotmail.com
+- **GitHub**: https://github.com/Jing-Liang
+- **Xiaohongshu (小红书 · 蓝移)**: https://xhslink.com/o/5o5QyRN19dX
+- **Douban (豆瓣 · 乱风吹)**: https://www.douban.com/people/65727426/
