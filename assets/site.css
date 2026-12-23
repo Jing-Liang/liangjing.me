@@ -639,5 +639,18 @@ html:lang(en) .story-mode .detail{padding-bottom:32px}
 .writing-card-excerpt{font-size:13px;line-height:1.7;color:var(--gray);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .work-writing .read-arrow{color:var(--gray);font-size:15px}
 .work-writing:hover .writing-cover{border-color:#c6ccd2;background:#fffdf4}
+/* Sectioned editorial layout for Projects page (Plan A) */
+.proj-sections{display:grid;gap:64px}
+.proj-section[hidden]{display:none}
+.proj-section+.proj-section{border-top:1px solid var(--line);padding-top:44px}
+.proj-sections.single-mode .proj-section{border-top:0;padding-top:0}
+.proj-section-head{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:8px 24px;margin-bottom:26px}
+.proj-section-title{display:flex;align-items:baseline;gap:10px}
+.proj-section-head h2{font-size:clamp(20px,2vw,24px);line-height:1.3;margin:0}
+.proj-count{font-size:13px;color:var(--gray);font-variant-numeric:tabular-nums}
+.proj-section-head p{font-size:14px;color:var(--gray)}
+.proj-section .writing-item h3{font-size:clamp(19px,1.9vw,23px);line-height:1.4;margin:10px 0 8px;font-weight:600}
+.proj-section .writing-item a:hover h3{text-decoration:underline;text-decoration-color:var(--yellow);text-decoration-thickness:3px;text-underline-offset:5px}
+.proj-section .writing-item a{padding:24px 0}
 @media(max-width:950px){.guestbook{grid-template-columns:1fr;gap:24px}}
-@media(max-width:700px){.flight-bar{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;padding:16px 0}.work-skills-grid{grid-template-columns:1fr}.footer-actions{gap:14px}.gb-row{grid-template-columns:1fr}.home-cue{font-size:11px;padding:2px 7px}.share-menu{right:auto;left:0}}
+@media(max-width:700px){.flight-bar{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;padding:16px 0}.work-skills-grid{grid-template-columns:1fr}.footer-actions{gap:14px}.gb-row{grid-template-columns:1fr}.home-cue{font-size:11px;padding:2px 7px}.share-menu{right:auto;left:0}.proj-sections{gap:44px}.proj-section+.proj-section{padding-top:32px}.proj-section-head{margin-bottom:18px}}
