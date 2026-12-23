@@ -83,15 +83,6 @@ const workSkills = (projectsData.items as ProjectItem[]).filter(i => i.showInWor
       </div>
     </section>
 
-    {workSkills.length > 0 && (
-      <section class="chapter">
-        <h2 data-zh="3GPP 与 AI 工具" data-en="3GPP AI Skills">3GPP 与 AI 工具</h2>
-        <div class="work-skills-grid">
-          {workSkills.map(item => <ProjectCard item={item} />)}
-        </div>
-      </section>
-    )}
-
     <section class="chapter portfolio">
       <div>
         <h2 data-zh={cb.t59.zh} data-en={cb.t59.en}>{cb.t59.zh}</h2>
@@ -138,6 +129,15 @@ const workSkills = (projectsData.items as ProjectItem[]).filter(i => i.showInWor
       <button type="button" id="again" class="more">{cb.t72.zh}</button>
       <p class="sources" data-zh={cb.t73.zh} data-en={cb.t73.en}>{cb.t73.zh}</p>
     </div>
+
+    {workSkills.length > 0 && (
+      <section class="chapter">
+        <h2 data-zh="3GPP 与 AI 工具" data-en="3GPP AI Skills">3GPP 与 AI 工具</h2>
+        <div class="work-skills-grid">
+          {workSkills.map(item => <ProjectCard item={item} />)}
+        </div>
+      </section>
+    )}
   </main>
 
   <DetailModal />

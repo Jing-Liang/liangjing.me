@@ -652,5 +652,64 @@ html:lang(en) .story-mode .detail{padding-bottom:32px}
 .proj-section .writing-item h3{font-size:clamp(19px,1.9vw,23px);line-height:1.4;margin:10px 0 8px;font-weight:600}
 .proj-section .writing-item a:hover h3{text-decoration:underline;text-decoration-color:var(--yellow);text-decoration-thickness:3px;text-underline-offset:5px}
 .proj-section .writing-item a{padding:24px 0}
+/* Global touch-safe & no-wrap helpers */
+header nav a,.home-cue,.copy-email,.share-page,.filters button,footer .back{white-space:nowrap}
+.home-cue{display:inline-flex;align-items:center}
 @media(max-width:950px){.guestbook{grid-template-columns:1fr;gap:24px}}
-@media(max-width:700px){.flight-bar{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;padding:16px 0}.work-skills-grid{grid-template-columns:1fr}.footer-actions{gap:14px}.gb-row{grid-template-columns:1fr}.home-cue{font-size:11px;padding:2px 7px}.share-menu{right:auto;left:0}.proj-sections{gap:44px}.proj-section+.proj-section{padding-top:32px}.proj-section-head{margin-bottom:18px}}
+@media(max-width:700px){
+  /* 1. Compact single-line mobile header (prevents ZH/EN subpage nav wrap) */
+  header{gap:8px}
+  header .brand{gap:6px;flex:none}
+  body[data-home="0"] header .brand-name{display:none}
+  body[data-home="0"] header .star{font-size:32px;transform:translateY(3px) rotate(-8deg)}
+  .home-cue{font-size:12px;padding:4px 10px;min-height:32px;margin-left:0}
+  header nav{gap:clamp(10px,3vw,18px);flex-wrap:nowrap}
+  header nav a{font-size:14px;line-height:44px;padding:0}
+  #switch{min-height:44px;font-size:13px}
+  #switch:before{margin-right:clamp(8px,2.2vw,14px)}
+
+  /* 2. Stacked editorial mobile footer (fixes Copy vertical wrap & EN Home clipping) */
+  footer#contact{flex-direction:column;align-items:stretch;gap:20px;padding:26px 0 36px}
+  footer#contact .social{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 20px;width:100%}
+  footer#contact .email-wrap{grid-column:1 / -1;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 12px;padding-bottom:14px;border-bottom:1px solid var(--line)}
+  footer#contact .email-wrap a{display:flex;flex-direction:column;gap:2px}
+  footer#contact .social>a{display:flex;flex-direction:column;gap:2px;font-size:15px;padding:4px 0}
+  footer#contact .social>a span:last-child{font-size:13px}
+  .copy-email,.share-page{min-height:36px;padding:5px 13px;font-size:13px;display:inline-flex;align-items:center;justify-content:center}
+  .footer-actions{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding-top:14px;border-top:1px solid var(--line)}
+  .footer-actions .back{min-height:40px;display:inline-flex;align-items:center;padding:6px 4px;font-size:14px}
+  .share-menu{right:auto;left:0;min-width:148px}
+  .share-menu button{min-height:40px;padding:8px 12px;font-size:14px}
+
+  /* 3. Projects heading + filter pills cleanly stacked on mobile */
+  #archive .heading{flex-direction:column;align-items:flex-start;gap:14px;margin-bottom:28px}
+  #archive .filters{display:flex;flex-wrap:wrap;gap:8px;width:100%}
+  #archive .filters button{min-height:36px;padding:6px 14px;font-size:13px;border:1px solid var(--line);border-radius:999px;line-height:1.3}
+  #archive .filters button[aria-pressed="true"]{background:var(--ink);color:#fff;border-color:var(--ink)}
+  #archive .filters button:after{display:none}
+  .proj-sections{gap:40px}
+  .proj-section+.proj-section{padding-top:30px}
+  .proj-section-head{margin-bottom:18px;gap:6px 16px}
+  .proj-section .writing-item a{padding:20px 0}
+
+  /* 4. Work, Travel, Article, and Guestbook mobile polish + prevent iOS input auto-zoom */
+  .flight-bar{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;padding:16px 0}
+  .work-skills-grid{grid-template-columns:1fr;gap:20px}
+  .more{min-height:40px;display:inline-flex;align-items:center}
+  .article-head{padding-bottom:22px}
+  .article-body{padding:24px 0;font-size:15.5px;line-height:1.85}
+  .article-foot{padding-top:18px;gap:12px}
+  .guestbook{margin-top:36px;padding-top:32px}
+  .gb-form{padding:16px}
+  .gb-row{grid-template-columns:1fr}
+  .gb-form input,.gb-form textarea,#keyword,.fields select{font-size:16px}
+  .gb-mode{min-height:38px;padding:6px 13px}
+  .gb-submit{min-height:44px;padding:10px 22px}
+  .gb-gh-link{min-height:38px;display:inline-flex;align-items:center}
+  .about-links{gap:16px;margin-top:20px}
+}
+@media(max-width:375px){
+  header nav{gap:9px}
+  header nav a{font-size:13.5px}
+  .home-cue{font-size:11.5px;padding:3px 8px}
+}
