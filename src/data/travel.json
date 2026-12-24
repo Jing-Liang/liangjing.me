@@ -235,7 +235,6 @@
       "image": "/assets/travel/live.webp",
       "altZh": "梁敬在卡尔加里 3GPP 工程师乐队演出现场合影",
       "altEn": "Jing Liang at the 3GPP RAN2 band concert in Calgary",
-      "filmId": "live",
       "portrait": false,
       "objectPosition": "50% 35%"
     },
@@ -510,7 +509,6 @@
       "image": "/assets/travel/la.webp",
       "altZh": "洛杉矶格里菲斯天文台的穹顶",
       "altEn": "The dome of Griffith Observatory in Los Angeles",
-      "filmId": "la",
       "portrait": false,
       "objectPosition": "50% 0%"
     },

@@ -165,7 +165,9 @@ const initial = postcards[0];
                 decoding="async"
                 style={`object-position:${p.objectPosition || '50% 42%'}`}
               />
-              {p.filmId && <span class="pc-film" data-zh="▶ 影像" data-en="▶ Film">▶ 影像</span>}
+              {Boolean(p.film || (p.filmId && filmMap[p.filmId])) && (
+                <span class="pc-film" data-play-film={p.id} data-zh="▶ 影像" data-en="▶ Film">▶ 影像</span>
+              )}
             </div>
             <div class="pc-meta">
               <strong data-zh={p.zh} data-en={p.en}>{p.zh}</strong>
@@ -221,21 +223,30 @@ const initial = postcards[0];
 
         const watchBtn = document.querySelector('.watch');
         const filmItem = p.filmId ? filmMap[p.filmId] : null;
-        watchBtn.hidden = !filmItem;
-        watchBtn.onclick = () => {
-          if (!filmItem) return;
+        const filmSrc = p.film || (filmItem ? filmItem.film : null);
+        watchBtn.hidden = !filmSrc;
+        function openFilmModal() {
+          if (!filmSrc) return;
           const v = document.createElement('video');
           v.controls = true; v.muted = true; v.playsInline = true;
-          v.poster = filmItem.cover; v.src = filmItem.film;
+          v.poster = (filmItem && filmItem.cover) || p.image;
+          v.src = filmSrc;
+          const modalTitle = filmItem
+            ? (english ? filmItem.titleEn : filmItem.titleZh)
+            : (english ? `${p.en} · ${p.countryEn}` : `${p.zh} · ${p.countryZh}`);
+          const modalDetail = filmItem
+            ? (english ? filmItem.detailEn : filmItem.detailZh)
+            : (english ? p.captionEn : p.captionZh);
           window.__ljModal.open(
             false,
-            english ? filmItem.titleEn : filmItem.titleZh,
-            [english ? filmItem.detailEn : filmItem.detailZh],
+            modalTitle,
+            [modalDetail],
             v,
-            english ? 'Travel film · Silent excerpt' : '旅行影像 · 无声片段'
+            english ? 'Travel film · Excerpt' : '旅行影像 · 片段'
           );
           v.play().catch(() => {});
-        };
+        }
+        watchBtn.onclick = openFilmModal;
 
         document.querySelectorAll('[data-place]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.place === key)));
 
@@ -292,7 +303,13 @@ const initial = postcards[0];
       });
 
       document.querySelectorAll('.pc-card').forEach(c => {
-        c.addEventListener('click', () => visit(c.dataset.place, true, true));
+        c.addEventListener('click', e => {
+          const hitBadge = e.target.closest('[data-play-film]');
+          visit(c.dataset.place, true, !hitBadge);
+          if (hitBadge) {
+            document.querySelector('.watch')?.click();
+          }
+        });
       });
 
       document.querySelectorAll('[data-region][role="tab"]').forEach(btn => {
