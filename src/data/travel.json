@@ -260,13 +260,13 @@
       "countryEn": "Canada",
       "lon": -114.07,
       "lat": 51.05,
-      "captionZh": "白天在 3GPP 会场讨论通信标准，晚上和全球同行一起在工程师乐队演出现场欢呼。",
-      "captionEn": "Standards debates by day, and a live 3GPP engineers' band concert by night in Calgary.",
+      "captionZh": "卡尔加里夜晚的 3GPP RAN2 工程师乐队演出现场，大屏亮起 R2 标志，台下全是同行欢呼。",
+      "captionEn": "The 3GPP RAN2 engineers’ band lighting up the stage in Calgary under the glowing R2 backdrop.",
       "image": "/assets/travel/live.webp",
-      "altZh": "梁敬在卡尔加里 3GPP 工程师乐队演出现场合影",
-      "altEn": "Jing Liang at the 3GPP RAN2 band concert in Calgary",
+      "altZh": "卡尔加里 3GPP 工程师乐队 R2 舞台演出现场",
+      "altEn": "3GPP RAN2 engineers band performing live onstage in Calgary",
       "portrait": false,
-      "objectPosition": "50% 35%",
+      "objectPosition": "50% 40%",
       "film": "/assets/travel-clips/live.mp4"
     },
     {
