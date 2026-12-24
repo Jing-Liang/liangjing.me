@@ -1,0 +1,7 @@
+{
+  "name": "liangjing-me",
+  "assets": {
+    "directory": "./",
+    "notFoundStrategy": "404Page"
+  }
+}
