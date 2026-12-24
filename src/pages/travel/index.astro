@@ -2,13 +2,16 @@
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import DetailModal from '../../components/DetailModal.astro';
 import travelData from '../../data/travel.json';
+import travelLqip from '../../data/travel-lqip.json';
 import projectsData from '../../data/projects.json';
 import worldMap from '../../data/world-map-path.json';
 import type { ProjectItem } from '../../components/ProjectCard.astro';
 
+const lqipMap = travelLqip as Record<string, string>;
 const postcards = travelData.postcards.map(p => ({
   ...p,
   thumb: p.image.replace('/assets/travel/', '/assets/travel/thumbs/'),
+  lqip: lqipMap[p.id] || '',
 }));
 const regions = travelData.regions;
 const flights = travelData.flights;
@@ -112,7 +115,7 @@ const initial = postcards[0];
 
         <div class="post" aria-live="polite">
           <figure class={initial.portrait ? 'is-portrait' : undefined}>
-            <div class="post-frame">
+            <div class="post-frame" style={initial.lqip ? `background-image:url(${initial.lqip});background-size:cover;background-position:center` : undefined}>
               <img src={initial.image} alt={initial.altZh} fetchpriority="high" decoding="async" />
               <span class="post-spinner" aria-hidden="true"></span>
             </div>
@@ -164,7 +167,7 @@ const initial = postcards[0];
             hidden={idx >= INITIAL_WALL_COUNT}
             aria-pressed="false"
           >
-            <div class="pc-thumb">
+            <div class="pc-thumb" style={p.lqip ? `background-image:url(${p.lqip});background-size:cover;background-position:center` : undefined}>
               <img
                 src={idx < INITIAL_WALL_COUNT ? p.thumb : undefined}
                 data-src={p.thumb}
@@ -290,10 +293,12 @@ const initial = postcards[0];
         const p = postcards[idx];
         const english = window.__lj.english;
         const fig = document.querySelector('.post figure');
+        const frame = fig.querySelector('.post-frame');
         const img = fig.querySelector('img');
         const token = ++loadToken;
 
         fig.classList.toggle('is-portrait', Boolean(p.portrait));
+        if (frame && p.lqip) frame.style.backgroundImage = `url(${p.lqip})`;
         img.alt = english ? p.altEn : p.altZh;
         img.style.objectPosition = p.objectPosition || '50% 42%';
         fig.querySelector('figcaption b').textContent = p.en;
@@ -302,7 +307,7 @@ const initial = postcards[0];
 
         // Instant zero-lag photo swap:
         // 1) If 840px main image is already cached -> swap in 0ms!
-        // 2) Otherwise -> immediately show already-cached 19KB thumb (if present) + subtle spinner, then swap to 840px seamlessly!
+        // 2) Otherwise -> immediately show already-cached 19KB thumb (or 159B inline LQIP!), then swap to 840px seamlessly!
         if (readyMain.has(p.image)) {
           delete fig.dataset.loading;
           img.src = p.image;
@@ -310,6 +315,8 @@ const initial = postcards[0];
           const cardImg = document.querySelector(`.pc-card[data-place="${key}"] img`);
           if (cardImg && cardImg.complete && cardImg.naturalWidth > 0) {
             img.src = p.thumb;
+          } else if (p.lqip) {
+            img.src = p.lqip;
           }
           fig.dataset.loading = 'true';
           preloadUrl(p.image).then(() => {
@@ -467,6 +474,25 @@ const initial = postcards[0];
         updatePinTips();
         visit(postcards[currentIdx].id, false, false);
       });
+
+      // Gentle background warmup: quietly cache top 12 postcards during browser idle time
+      // (skipped if user enabled Save-Data, pauses whenever video modal is open)
+      const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+      if (!conn || !conn.saveData) {
+        let warmIdx = 1;
+        const warmCap = Math.min(14, postcards.length);
+        function warmNext() {
+          if (warmIdx >= warmCap) return;
+          const modalOpen = document.querySelector('dialog')?.open;
+          if (modalOpen) { setTimeout(warmNext, 1200); return; }
+          const target = postcards[warmIdx++];
+          preloadUrl(target.image).finally(() => setTimeout(warmNext, 260));
+        }
+        window.addEventListener('load', () => {
+          const ric = window.requestIdleCallback || (fn => setTimeout(fn, 1400));
+          ric(() => setTimeout(warmNext, 1200));
+        }, { once: true });
+      }
     })();
   </script>
 </BaseLayout>
