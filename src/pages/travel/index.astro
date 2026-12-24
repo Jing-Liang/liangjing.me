@@ -25,8 +25,8 @@ const initial = postcards[0];
 <BaseLayout
   titleZh="旅行足迹 · 梁敬 Jing Liang"
   titleEn="Postcards · Jing Liang"
-  descriptionZh={`梁敬 Jing Liang 的世界旅行足迹与 ${postcards.length} 张城市明信片：横跨中国、亚洲、欧洲与北美的真实旅途记忆。`}
-  descriptionEn={`Interactive world map and ${postcards.length} travel postcards across China, Asia, Europe, and North America.`}
+  descriptionZh={`梁敬 Jing Liang 的世界旅行足迹与 ${postcards.length} 张城市明信片：横跨中国、亚洲、欧洲、北美与大洋洲的真实旅途记忆。`}
+  descriptionEn={`Interactive world map and ${postcards.length} travel postcards across China, Asia, Europe, North America, and Oceania.`}
   canonicalPath="/travel/"
   activeNav="travel"
 >
@@ -36,10 +36,10 @@ const initial = postcards[0];
         <div>
           <h2 data-zh="旅行足迹" data-en="Postcards">旅行足迹</h2>
           <p
-            data-zh={`${postcards.length} 座城市 · 横跨亚欧北美 · 点选地图光点或下方明信片墙翻看`}
-            data-en={`${postcards.length} cities across Asia, Europe & North America · Pick a pin or card below`}
+            data-zh={`${postcards.length} 座城市 · 横跨亚欧北美大洋洲 · 点选地图光点或下方明信片墙翻看`}
+            data-en={`${postcards.length} cities across 4 continents · Pick a pin or card below`}
           >
-            {postcards.length} 座城市 · 横跨亚欧北美 · 点选地图光点或下方明信片墙翻看
+            {postcards.length} 座城市 · 横跨亚欧北美大洋洲 · 点选地图光点或下方明信片墙翻看
           </p>
         </div>
         <div class="travel-regions" role="tablist" aria-label="按区域筛选足迹" data-aria-zh="按区域筛选足迹" data-aria-en="Filter destinations by region">
