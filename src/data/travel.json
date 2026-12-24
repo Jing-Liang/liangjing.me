@@ -8,12 +8,36 @@
     "hours": 0
   },
   "regions": [
-    { "id": "all", "zh": "全部", "en": "All" },
-    { "id": "china", "zh": "中国", "en": "China" },
-    { "id": "asia", "zh": "亚洲", "en": "Asia" },
-    { "id": "europe", "zh": "欧洲", "en": "Europe" },
-    { "id": "na", "zh": "北美", "en": "North America" },
-    { "id": "oceania", "zh": "大洋洲", "en": "Oceania" }
+    {
+      "id": "all",
+      "zh": "全部",
+      "en": "All"
+    },
+    {
+      "id": "china",
+      "zh": "中国",
+      "en": "China"
+    },
+    {
+      "id": "asia",
+      "zh": "亚洲",
+      "en": "Asia"
+    },
+    {
+      "id": "europe",
+      "zh": "欧洲",
+      "en": "Europe"
+    },
+    {
+      "id": "na",
+      "zh": "北美",
+      "en": "North America"
+    },
+    {
+      "id": "oceania",
+      "zh": "大洋洲",
+      "en": "Oceania"
+    }
   ],
   "postcards": [
     {
@@ -83,7 +107,8 @@
       "altZh": "阿姆斯特丹运河老桥与单车街景",
       "altEn": "Bicycles on a canal bridge in Amsterdam",
       "portrait": false,
-      "objectPosition": "50% 50%"
+      "objectPosition": "50% 50%",
+      "film": "/assets/travel-clips/amsterdam.mp4"
     },
     {
       "id": "tokyo",
@@ -117,7 +142,8 @@
       "altZh": "梁敬在京都秋日枫叶古道留影",
       "altEn": "Jing Liang on an autumn maple trail in Kyoto",
       "portrait": true,
-      "objectPosition": "50% 55%"
+      "objectPosition": "50% 55%",
+      "film": "/assets/travel-clips/kyoto.mp4"
     },
     {
       "id": "milan",
@@ -134,7 +160,8 @@
       "altZh": "梁敬与朋友在米兰圣西罗球场举起围巾合照",
       "altEn": "Jing Liang and friends holding a match scarf at San Siro in Milan",
       "portrait": false,
-      "objectPosition": "50% 35%"
+      "objectPosition": "50% 35%",
+      "film": "/assets/travel-clips/milan.mp4"
     },
     {
       "id": "malta",
@@ -151,7 +178,8 @@
       "altZh": "梁敬隔海远眺马耳他瓦莱塔穹顶",
       "altEn": "Jing Liang overlooking Valletta harbour and dome in Malta",
       "portrait": true,
-      "objectPosition": "50% 55%"
+      "objectPosition": "50% 55%",
+      "film": "/assets/travel-clips/malta.mp4"
     },
     {
       "id": "prague",
@@ -168,7 +196,8 @@
       "altZh": "秋日布拉格伏尔塔瓦河与查理大桥群",
       "altEn": "Bridges across the Vltava River in autumn Prague",
       "portrait": false,
-      "objectPosition": "50% 45%"
+      "objectPosition": "50% 45%",
+      "film": "/assets/travel-clips/prague.mp4"
     },
     {
       "id": "banff",
@@ -185,7 +214,8 @@
       "altZh": "班夫国家公园公路入口与落基山雪峰",
       "altEn": "Highway entrance to Banff National Park with snow-capped Rockies ahead",
       "portrait": false,
-      "objectPosition": "50% 45%"
+      "objectPosition": "50% 45%",
+      "film": "/assets/travel-clips/banff.mp4"
     },
     {
       "id": "queenstown",
@@ -236,7 +266,8 @@
       "altZh": "梁敬在卡尔加里 3GPP 工程师乐队演出现场合影",
       "altEn": "Jing Liang at the 3GPP RAN2 band concert in Calgary",
       "portrait": false,
-      "objectPosition": "50% 35%"
+      "objectPosition": "50% 35%",
+      "film": "/assets/travel-clips/live.mp4"
     },
     {
       "id": "singapore",
@@ -253,7 +284,8 @@
       "altZh": "新加坡鱼尾狮喷水与滨海湾天际线",
       "altEn": "The Merlion statue and Marina Bay skyline in Singapore",
       "portrait": false,
-      "objectPosition": "50% 45%"
+      "objectPosition": "50% 45%",
+      "film": "/assets/travel-clips/singapore.mp4"
     },
     {
       "id": "kl",
@@ -270,7 +302,8 @@
       "altZh": "梁敬在吉隆坡双子塔前自然留影",
       "altEn": "Jing Liang in front of the Petronas Twin Towers in Kuala Lumpur",
       "portrait": true,
-      "objectPosition": "50% 42%"
+      "objectPosition": "50% 42%",
+      "film": "/assets/travel-clips/kl.mp4"
     },
     {
       "id": "london",
@@ -338,7 +371,8 @@
       "altZh": "梁敬在冬日哥德堡雪后码头军舰前留影",
       "altEn": "Jing Liang on the snowy Gothenburg pier with a historic naval ship",
       "portrait": true,
-      "objectPosition": "50% 42%"
+      "objectPosition": "50% 42%",
+      "film": "/assets/travel-clips/gothenburg.mp4"
     },
     {
       "id": "maastricht",
@@ -355,7 +389,8 @@
       "altZh": "马斯特里赫特天堂书店哥特穹顶与书架",
       "altEn": "Inside the Dominicanen Bookstore in Maastricht",
       "portrait": false,
-      "objectPosition": "50% 45%"
+      "objectPosition": "50% 45%",
+      "film": "/assets/travel-clips/maastricht.mp4"
     },
     {
       "id": "ath",
@@ -442,7 +477,8 @@
       "altZh": "梁敬在济州岛海边咖啡馆窗台与橘子公仔合影",
       "altEn": "Jing Liang by a seaside cafe window with Jeju tangerine figurines",
       "portrait": false,
-      "objectPosition": "50% 45%"
+      "objectPosition": "50% 45%",
+      "film": "/assets/travel-clips/jeju.mp4"
     },
     {
       "id": "bangkok",
@@ -459,7 +495,8 @@
       "altZh": "湄南河与曼谷城市天际线",
       "altEn": "Chao Phraya River and Bangkok city skyline",
       "portrait": false,
-      "objectPosition": "50% 50%"
+      "objectPosition": "50% 50%",
+      "film": "/assets/travel-clips/bangkok.mp4"
     },
     {
       "id": "bengaluru",
@@ -493,7 +530,8 @@
       "altZh": "德州沃斯堡 Stockyards Station 西部老街",
       "altEn": "Stockyards Station in Fort Worth near Dallas",
       "portrait": false,
-      "objectPosition": "50% 45%"
+      "objectPosition": "50% 45%",
+      "film": "/assets/travel-clips/dallas.mp4"
     },
     {
       "id": "la",
@@ -510,7 +548,8 @@
       "altZh": "洛杉矶格里菲斯天文台的穹顶",
       "altEn": "The dome of Griffith Observatory in Los Angeles",
       "portrait": false,
-      "objectPosition": "50% 0%"
+      "objectPosition": "50% 0%",
+      "film": "/assets/travel-clips/la.mp4"
     },
     {
       "id": "guizhou",
@@ -527,7 +566,8 @@
       "altZh": "贵州镇远古镇舞阳河夜景",
       "altEn": "Night lights reflecting on the river in Zhenyuan Ancient Town, Guizhou",
       "portrait": false,
-      "objectPosition": "50% 50%"
+      "objectPosition": "50% 50%",
+      "film": "/assets/travel-clips/guizhou.mp4"
     },
     {
       "id": "quanzhou",
@@ -544,7 +584,8 @@
       "altZh": "梁敬在泉州体验蟳埔簪花留影",
       "altEn": "Jing Liang wearing traditional Xunpu Zanhua floral headdress in Quanzhou",
       "portrait": true,
-      "objectPosition": "50% 30%"
+      "objectPosition": "50% 30%",
+      "film": "/assets/travel-clips/quanzhou.mp4"
     },
     {
       "id": "chengdu",
@@ -561,7 +602,8 @@
       "altZh": "成都文殊坊牌楼与街头人文",
       "altEn": "Wenshu Fang archway and street scene in Chengdu",
       "portrait": false,
-      "objectPosition": "50% 45%"
+      "objectPosition": "50% 45%",
+      "film": "/assets/travel-clips/chengdu.mp4"
     },
     {
       "id": "dalian",
@@ -664,7 +706,8 @@
       "altZh": "晴空下的名古屋城天守阁全景",
       "altEn": "Nagoya Castle main keep under blue skies",
       "portrait": false,
-      "objectPosition": "50% 42%"
+      "objectPosition": "50% 42%",
+      "film": "/assets/travel-clips/nagoya.mp4"
     },
     {
       "id": "phuket",
@@ -681,7 +724,8 @@
       "altZh": "梁敬在普吉岛站在两头泰国大象中间微笑留影",
       "altEn": "Jing Liang smiling between two elephants in Phuket",
       "portrait": false,
-      "objectPosition": "50% 38%"
+      "objectPosition": "50% 38%",
+      "film": "/assets/travel-clips/phuket.mp4"
     },
     {
       "id": "bohol",
@@ -783,7 +827,8 @@
       "altZh": "澳门银河夜景地标",
       "altEn": "Galaxy Macau illuminated at night",
       "portrait": false,
-      "objectPosition": "50% 50%"
+      "objectPosition": "50% 50%",
+      "film": "/assets/travel-clips/macau.mp4"
     },
     {
       "id": "zhangjiakou",

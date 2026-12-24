@@ -228,7 +228,7 @@ const initial = postcards[0];
         function openFilmModal() {
           if (!filmSrc) return;
           const v = document.createElement('video');
-          v.controls = true; v.muted = true; v.playsInline = true;
+          v.controls = true; v.muted = true; v.playsInline = true; v.loop = true;
           v.poster = (filmItem && filmItem.cover) || p.image;
           v.src = filmSrc;
           const modalTitle = filmItem
