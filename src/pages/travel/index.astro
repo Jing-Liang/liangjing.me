@@ -6,7 +6,10 @@ import projectsData from '../../data/projects.json';
 import worldMap from '../../data/world-map-path.json';
 import type { ProjectItem } from '../../components/ProjectCard.astro';
 
-const postcards = travelData.postcards;
+const postcards = travelData.postcards.map(p => ({
+  ...p,
+  thumb: p.image.replace('/assets/travel/', '/assets/travel/thumbs/'),
+}));
 const regions = travelData.regions;
 const flights = travelData.flights;
 const filmMap = Object.fromEntries(
@@ -20,6 +23,7 @@ for (const p of postcards) {
   regionCounts[p.region] = (regionCounts[p.region] || 0) + 1;
 }
 
+const INITIAL_WALL_COUNT = 16;
 const initial = postcards[0];
 ---
 <BaseLayout
@@ -108,8 +112,11 @@ const initial = postcards[0];
 
         <div class="post" aria-live="polite">
           <figure class={initial.portrait ? 'is-portrait' : undefined}>
-            <img src={initial.image} alt={initial.altZh} fetchpriority="high" />
-            <figcaption><b lang="en">{initial.en}</b><span>{initial.zh}</span></figcaption>
+            <div class="post-frame">
+              <img src={initial.image} alt={initial.altZh} fetchpriority="high" decoding="async" />
+              <span class="post-spinner" aria-hidden="true"></span>
+            </div>
+            <figcaption><b lang="en">{initial.en}</b><span>{initial.zh} · {initial.countryZh}</span></figcaption>
           </figure>
           <p>{initial.captionZh}</p>
           <div class="post-controls">
@@ -147,17 +154,20 @@ const initial = postcards[0];
       </div>
 
       <div class="postcard-wall">
-        {postcards.map(p => (
+        {postcards.map((p, idx) => (
           <button
             type="button"
             class="pc-card"
             data-place={p.id}
             data-region={p.region}
+            data-idx={idx}
+            hidden={idx >= INITIAL_WALL_COUNT}
             aria-pressed="false"
           >
             <div class="pc-thumb">
               <img
-                src={p.image}
+                src={idx < INITIAL_WALL_COUNT ? p.thumb : undefined}
+                data-src={p.thumb}
                 alt={p.altZh}
                 data-alt-zh={p.altZh}
                 data-alt-en={p.altEn}
@@ -176,18 +186,94 @@ const initial = postcards[0];
           </button>
         ))}
       </div>
+
+      {postcards.length > INITIAL_WALL_COUNT && (
+        <div class="wall-more-wrap" id="wall-more-wrap">
+          <button
+            type="button"
+            class="wall-more-btn"
+            id="wall-more-btn"
+            data-zh={`展开全部 ${postcards.length} 座城市`}
+            data-en={`Show all ${postcards.length} cities`}
+          >
+            展开全部 {postcards.length} 座城市
+          </button>
+        </div>
+      )}
     </section>
   </main>
 
   <DetailModal />
 
-  <script is:inline define:vars={{ postcards, filmMap }}>
+  <script is:inline define:vars={{ postcards, filmMap, INITIAL_WALL_COUNT }}>
     (() => {
       let currentIdx = 0;
       let activeRegion = 'all';
+      let wallExpanded = false;
+      let loadToken = 0;
+      let prefetchTimer = null;
+
+      // In-memory image cache so switching back/forth or stepping neighbors is 0ms instant
+      const readyMain = new Set([postcards[0].image]);
+      const inflight = new Map();
+
+      function preloadUrl(url) {
+        if (!url || readyMain.has(url)) return Promise.resolve();
+        if (inflight.has(url)) return inflight.get(url);
+        const p = new Promise(resolve => {
+          const im = new Image();
+          im.decoding = 'async';
+          im.onload = () => {
+            readyMain.add(url);
+            inflight.delete(url);
+            if (im.decode) im.decode().catch(() => {}).finally(resolve);
+            else resolve();
+          };
+          im.onerror = () => { inflight.delete(url); resolve(); };
+          im.src = url;
+        });
+        inflight.set(url, p);
+        return p;
+      }
 
       function visibleList() {
         return activeRegion === 'all' ? postcards : postcards.filter(p => p.region === activeRegion);
+      }
+
+      function scheduleNeighborPrefetch() {
+        clearTimeout(prefetchTimer);
+        prefetchTimer = setTimeout(() => {
+          const list = visibleList();
+          if (list.length < 2) return;
+          const pos = list.findIndex(x => x.id === postcards[currentIdx].id);
+          if (pos < 0) return;
+          // Prefetch next 2 + prev 1 main images quietly in background
+          [1, -1, 2].forEach(offset => {
+            const target = list[(pos + offset + list.length) % list.length];
+            if (target) preloadUrl(target.image);
+          });
+        }, 120);
+      }
+
+      function hydrateCardImage(card) {
+        const im = card.querySelector('img');
+        if (im && !im.getAttribute('src') && im.dataset.src) {
+          im.src = im.dataset.src;
+        }
+      }
+
+      function updateWallVisibility() {
+        const moreWrap = document.getElementById('wall-more-wrap');
+        let hiddenCount = 0;
+        document.querySelectorAll('.pc-card').forEach(card => {
+          const matchRegion = activeRegion === 'all' || card.dataset.region === activeRegion;
+          const idx = Number(card.dataset.idx || 0);
+          const show = matchRegion && (activeRegion !== 'all' || wallExpanded || idx < INITIAL_WALL_COUNT);
+          card.hidden = !show;
+          if (show) hydrateCardImage(card);
+          else if (matchRegion) hiddenCount++;
+        });
+        if (moreWrap) moreWrap.hidden = hiddenCount === 0;
       }
 
       function updatePinTips() {
@@ -205,14 +291,33 @@ const initial = postcards[0];
         const english = window.__lj.english;
         const fig = document.querySelector('.post figure');
         const img = fig.querySelector('img');
+        const token = ++loadToken;
 
         fig.classList.toggle('is-portrait', Boolean(p.portrait));
-        img.src = p.image;
         img.alt = english ? p.altEn : p.altZh;
         img.style.objectPosition = p.objectPosition || '50% 42%';
         fig.querySelector('figcaption b').textContent = p.en;
         fig.querySelector('figcaption span').textContent = english ? p.countryEn : `${p.zh} · ${p.countryZh}`;
         document.querySelector('.post p').textContent = english ? p.captionEn : p.captionZh;
+
+        // Instant zero-lag photo swap:
+        // 1) If 840px main image is already cached -> swap in 0ms!
+        // 2) Otherwise -> immediately show already-cached 19KB thumb (if present) + subtle spinner, then swap to 840px seamlessly!
+        if (readyMain.has(p.image)) {
+          delete fig.dataset.loading;
+          img.src = p.image;
+        } else {
+          const cardImg = document.querySelector(`.pc-card[data-place="${key}"] img`);
+          if (cardImg && cardImg.complete && cardImg.naturalWidth > 0) {
+            img.src = p.thumb;
+          }
+          fig.dataset.loading = 'true';
+          preloadUrl(p.image).then(() => {
+            if (token !== loadToken) return; // User already moved on
+            img.src = p.image;
+            delete fig.dataset.loading;
+          });
+        }
 
         const list = visibleList();
         const pos = list.findIndex(x => x.id === key);
@@ -225,23 +330,46 @@ const initial = postcards[0];
         const filmItem = p.filmId ? filmMap[p.filmId] : null;
         const filmSrc = p.film || (filmItem ? filmItem.film : null);
         watchBtn.hidden = !filmSrc;
+
         function openFilmModal() {
           if (!filmSrc) return;
+          const stage = document.createElement('div');
+          stage.className = 'vid-stage';
+
           const v = document.createElement('video');
-          v.controls = true; v.muted = true; v.playsInline = true; v.loop = true;
-          v.poster = (filmItem && filmItem.cover) || p.image;
+          v.controls = true;
+          v.muted = true;
+          v.playsInline = true;
+          v.loop = true;
+          v.preload = 'auto';
+          v.poster = readyMain.has(p.image) ? p.image : p.thumb;
           v.src = filmSrc;
-          const modalTitle = filmItem
+
+          const loader = document.createElement('div');
+          loader.className = 'vid-loading';
+          loader.textContent = english ? 'Loading clip…' : '影像加载中…';
+
+          const hideLoader = () => { loader.hidden = true; };
+          v.addEventListener('playing', hideLoader, { once: true });
+          v.addEventListener('canplay', hideLoader, { once: true });
+          v.addEventListener('error', () => {
+            loader.textContent = english ? 'Tap play to retry' : '加载较慢，请点击播放重试';
+          });
+
+          stage.append(v, loader);
+
+          const modalTitle = filmItem && !p.film
             ? (english ? filmItem.titleEn : filmItem.titleZh)
             : (english ? `${p.en} · ${p.countryEn}` : `${p.zh} · ${p.countryZh}`);
-          const modalDetail = filmItem
+          const modalDetail = filmItem && !p.film
             ? (english ? filmItem.detailEn : filmItem.detailZh)
             : (english ? p.captionEn : p.captionZh);
+
           window.__ljModal.open(
             false,
             modalTitle,
             [modalDetail],
-            v,
+            stage,
             english ? 'Travel film · Excerpt' : '旅行影像 · 片段'
           );
           v.play().catch(() => {});
@@ -253,14 +381,15 @@ const initial = postcards[0];
         if (animate && !matchMedia('(prefers-reduced-motion:reduce)').matches) {
           const rot = p.portrait ? '2deg' : '4deg';
           fig.animate(
-            [{ opacity: 0.55, transform: 'translateY(8px) rotate(-1.5deg)' }, { opacity: 1, transform: `translateY(0) rotate(${rot})` }],
-            { duration: 300, easing: 'ease-out' }
+            [{ opacity: 0.72, transform: 'translateY(6px) rotate(-1deg)' }, { opacity: 1, transform: `translateY(0) rotate(${rot})` }],
+            { duration: 240, easing: 'ease-out' }
           );
         }
 
         if (scrollTop) {
           document.getElementById('travel')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
         }
+        scheduleNeighborPrefetch();
       }
 
       function setRegion(region) {
@@ -272,10 +401,7 @@ const initial = postcards[0];
           const match = region === 'all' || pin.dataset.region === region;
           pin.dataset.dim = match ? 'false' : 'true';
         });
-        document.querySelectorAll('.pc-card').forEach(card => {
-          const match = region === 'all' || card.dataset.region === region;
-          card.hidden = !match;
-        });
+        updateWallVisibility();
 
         const list = visibleList();
         if (list.length > 0 && !list.some(x => x.id === postcards[currentIdx].id)) {
@@ -316,6 +442,11 @@ const initial = postcards[0];
         btn.addEventListener('click', () => setRegion(btn.dataset.region));
       });
 
+      document.getElementById('wall-more-btn')?.addEventListener('click', () => {
+        wallExpanded = true;
+        updateWallVisibility();
+      });
+
       document.getElementById('prev-post')?.addEventListener('click', () => step(-1));
       document.getElementById('next-post')?.addEventListener('click', () => step(1));
 
@@ -330,6 +461,7 @@ const initial = postcards[0];
 
       const qPlace = new URLSearchParams(location.search).get('place');
       updatePinTips();
+      updateWallVisibility();
       visit(qPlace && postcards.some(p => p.id === qPlace) ? qPlace : postcards[0].id, false, false);
       window.__lj.onLang(() => {
         updatePinTips();

@@ -73,7 +73,8 @@
       "altEn": "Jing Liang sitting on a cliff rock overlooking Xinjiang spruce valleys",
       "filmId": "xin",
       "portrait": false,
-      "objectPosition": "50% 45%"
+      "objectPosition": "50% 45%",
+      "film": "/assets/travel-clips/xin.mp4"
     },
     {
       "id": "paris",
@@ -512,7 +513,8 @@
       "altEn": "Jing Liang by the seaside wooden shack in Fukuoka",
       "filmId": "fu",
       "portrait": false,
-      "objectPosition": "50% 35%"
+      "objectPosition": "50% 35%",
+      "film": "/assets/travel-clips/fu.mp4"
     },
     {
       "id": "jeju",
@@ -690,7 +692,8 @@
       "altEn": "An aerial view of the pier and beach at Xiaojing Bay in Huizhou",
       "filmId": "hz",
       "portrait": false,
-      "objectPosition": "50% 0%"
+      "objectPosition": "50% 0%",
+      "film": "/assets/travel-clips/hz.mp4"
     },
     {
       "id": "vancouver",
