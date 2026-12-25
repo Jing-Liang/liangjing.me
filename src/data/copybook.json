@@ -84,20 +84,20 @@
     "label": "第 1 条 · 内容"
   },
   "t11": {
-    "zh": "旅行",
-    "en": "Travel",
+    "zh": "搭建",
+    "en": "Building",
     "group": "近况",
     "label": "第 2 条 · 分类"
   },
   "t12": {
-    "zh": "为 2025 旅行混剪选配乐",
-    "en": "Finding the soundtrack for 2025",
+    "zh": "个人小站迭代、视频三期工作流与多 AI 协作",
+    "en": "Site rebuild, multi-platform video ops & multi-AI brain",
     "group": "近况",
     "label": "第 2 条 · 标题"
   },
   "t13": {
-    "zh": "我在翻一整年的旅行素材。想让沿途的画面自己讲故事，尽量少放字，把最喜欢的现场留给副歌。",
-    "en": "I’m going through a year’s worth of travel footage. I want the pictures to tell the story, so I’m keeping the captions to a minimum and saving my favorite shots for the chorus.",
+    "zh": "一边把个人网站升级到 Astro 静态架构并整理 50 座城市明信片与秒播影像，一边打磨视频剪辑三期工作流（4K 剪映草稿、一源多尺寸封面与多平台防风控分发），同时搭起 ai-hq 让多个 AI 共享偏好、技能与接力进度。",
+    "en": "Upgrading this site on Astro with 50 interactive travel postcards and fast-start clips, refining a Phase-3 video workflow (4K drafts, 3-ratio covers, and human-in-the-loop multi-platform publishing), and running ai-hq so multiple AI tools share memory, preferences, and handoffs.",
     "group": "近况",
     "label": "第 2 条 · 内容"
   },

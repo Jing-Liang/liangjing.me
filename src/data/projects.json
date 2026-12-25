@@ -86,6 +86,19 @@
       "subEn": "AI tool · 3GPP Skill",
       "detailZh": "一份协议修改文稿，封面上写的变更和正文对得上吗？我把规范版本、封面信息和正文修订整理成检查项。审查报告先列出具体问题，再简列已通过的检查。",
       "detailEn": "Does the change described on the cover match the edits inside? This tool checks the specification version, cover sheet and proposed edits. The report flags problems first, then lists the checks that passed."
+    },
+    {
+      "id": "kirby-3d",
+      "category": "ai",
+      "featured": false,
+      "showInWork": false,
+      "titleZh": "AI 辅助 3D 建模 · 卡比圣诞树",
+      "titleEn": "AI-Assisted 3D Modeling · Kirby Tree",
+      "subZh": "Blender + Python · 3D 打印实验",
+      "subEn": "Blender + Python · 3D print study",
+      "detailZh": "不会传统手工雕刻，也能从零做出可全彩 3D 打印的复杂摆件吗？我用 Codex 驱动 Blender Python 与 Sculta 脚本，逐部件搭建了含 22 个不同姿态卡比、星形底座、珠链与礼盒的圣诞树模型，导出 Cycles 渲染、Apple USDZ 预览与壁厚质检报告。",
+      "detailEn": "Can you build a complex, full-color 3D-printable figurine without traditional sculpting skills? Using Codex to drive Blender Python and Sculta scripts, I assembled a Kirby Christmas tree featuring 22 distinct Kirby poses, a star base, pearl garlands and gifts—complete with Cycles renders, Apple USDZ previews and wall-thickness print checks.",
+      "cover": "/assets/kirby-tree.webp"
     }
   ]
 }

@@ -40,7 +40,7 @@ const personLd = {
       { '@type': 'CollegeOrUniversity', name: 'University of Electronic Science and Technology of China' },
     ],
     knowsAbout: ['5G', '6G', '3GPP RAN2', 'Mobile Communications Standardization', 'AI Workflows', 'Travel Filmmaking'],
-    description: '十年 vivo 5G/6G 通信工程师，产出超过 200 篇 3GPP 技术文稿与 155+ 全球授权专利；工作之外分享旅行故事、观点，探索 AI 时代普通人的上限。',
+    description: '十年 vivo 5G/6G 通信工程师，产出超过 200 篇 3GPP 技术文稿与 150+ 全球授权专利；工作之外分享旅行故事、观点，探索 AI 时代普通人的上限。',
     sameAs: [
       'https://www.linkedin.com/in/jing-liang-16329b458/',
       'https://github.com/Jing-Liang',
@@ -230,8 +230,8 @@ const faviconHref =
         const shareTitle = isTargetHome ? (english ? 'Jing Liang' : '梁敬 · Jing Liang') : document.title;
         const shareText = isTargetHome
           ? (english
-              ? 'Jing Liang is a 5G/6G standards engineer at vivo with 200+ 3GPP contributions and 155+ global patents.'
-              : '梁敬 Jing Liang，十年 vivo 5G/6G 通信工程师，200+ 篇 3GPP 文稿与 155+ 全球授权专利；分享旅行影像与 AI 实践。')
+              ? 'Jing Liang is a 5G/6G standards engineer at vivo with 200+ 3GPP contributions and 150+ global patents.'
+              : '梁敬 Jing Liang，十年 vivo 5G/6G 通信工程师，200+ 篇 3GPP 文稿与 150+ 全球授权专利；分享旅行影像与 AI 实践。')
           : (document.querySelector('meta[name="description"]')?.content || '');
 
         if (shareMenu) { shareMenu.hidden = true; shareBtn?.setAttribute('aria-expanded', 'false'); }
