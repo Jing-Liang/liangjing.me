@@ -600,7 +600,13 @@ html:lang(en) .story-mode .detail{padding-bottom:32px}
 /* About guestbook & private message */
 .about-links{display:flex;flex-wrap:wrap;gap:24px;margin-top:26px}
 .about-links .more{margin-top:0}
-.guestbook{display:grid;grid-template-columns:280px 1fr;gap:48px;border-top:1px solid var(--line);padding-top:44px;margin-top:52px}
+.guestbook,.reach-section{display:grid;grid-template-columns:280px 1fr;gap:48px;border-top:1px solid var(--line);padding-top:44px;margin-top:52px}
+.reach-card{display:grid;gap:18px;padding:24px;border:1px solid var(--line);border-radius:12px;background:#fafbfc;align-content:start}
+.reach-lead{font-size:15px;line-height:1.7;color:var(--ink)}
+.reach-actions{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+.reach-links{display:flex;flex-wrap:wrap;gap:10px 22px;padding-top:14px;border-top:1px solid var(--line);font-size:14px}
+.reach-links a{color:var(--gray);transition:color .15s}
+.reach-links a:hover{color:var(--ink)}
 .gb-intro{color:var(--gray);font-size:14px;line-height:1.75;margin-top:12px}
 .gb-main{display:grid;gap:28px}
 .gb-wall{display:grid;gap:14px}
@@ -655,7 +661,7 @@ html:lang(en) .story-mode .detail{padding-bottom:32px}
 /* Global touch-safe & no-wrap helpers */
 header nav a,.home-cue,.copy-email,.share-page,.filters button,footer .back{white-space:nowrap}
 .home-cue{display:inline-flex;align-items:center}
-@media(max-width:950px){.guestbook{grid-template-columns:1fr;gap:24px}}
+@media(max-width:950px){.guestbook,.reach-section{grid-template-columns:1fr;gap:24px}}
 @media(max-width:700px){
   /* 1. Compact single-line mobile header (prevents ZH/EN subpage nav wrap) */
   header{gap:8px}
@@ -699,7 +705,8 @@ header nav a,.home-cue,.copy-email,.share-page,.filters button,footer .back{whit
   .article-head{padding-bottom:22px}
   .article-body{padding:24px 0;font-size:15.5px;line-height:1.85}
   .article-foot{padding-top:18px;gap:12px}
-  .guestbook{margin-top:36px;padding-top:32px}
+  .guestbook,.reach-section{margin-top:36px;padding-top:32px}
+  .reach-card{padding:18px}
   .gb-form{padding:16px}
   .gb-row{grid-template-columns:1fr}
   .gb-form input,.gb-form textarea,#keyword,.fields select{font-size:16px}
