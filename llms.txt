@@ -14,7 +14,7 @@
 - **Experience**: Nearly a decade at vivo working on 5G and 6G mobile communications standardization.
 - **3GPP Contributions**: Over 200 technical contributions to 3GPP; chaired offline technical discussions in 3GPP RAN2 on sidelink and relays, coordinating agendas and cross-group work.
 - **Granted Patents** (as of December 1, 2026):
-  - **155+** granted invention patents worldwide (across Mainland China, US, EPO, Japan, South Korea, Australia, Canada, Hong Kong, Mexico, Malaysia, Ukraine, Russia)
+  - **150+** granted invention patents worldwide (across Mainland China, US, EPO, Japan, South Korea, Australia, Canada, Hong Kong, Mexico, Malaysia, Ukraine, Russia)
   - **57** patent families
   - **50** grants in Mainland China, including **43** as first-named inventor and **5** as sole inventor
   - Full searchable directory with official gazette / Google Patents links: https://liangjing.me/#career

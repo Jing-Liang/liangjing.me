@@ -15,7 +15,7 @@
         onLang(fn) { this.listeners.push(fn); },
       };
     })();
-  </script>  <main id="profile" class="inner article-page"> <div class="article-head"> <div class="writing-meta"> <span class="pin-badge" data-zh="置顶" data-en="Pinned">置顶</span> <span class="writing-tag" data-zh="随想" data-en="Short note">随想</span> <time>2026-12</time> </div> <h1 data-zh="为什么想搭一个小站，以及「一期一会」" data-en="Why I Built This Little Site &#38; Crossing Paths">为什么想搭一个小站，以及「一期一会」</h1> <p class="article-lead" data-zh="十年 5G/6G 通信工程师、刚起步的自媒体博主、70% INFP 与 30% ENFJ——为什么想在 AI 时代认真搭一个属于自己的网站。" data-en="A decade in 5G/6G standards, starting out as a creator, 70% INFP and 30% ENFJ—why I wanted a grounded corner of the web in the age of AI.">十年 5G/6G 通信工程师、刚起步的自媒体博主、70% INFP 与 30% ENFJ——为什么想在 AI 时代认真搭一个属于自己的网站。</p> </div> <article class="article-body"> <p>在 vivo 做了十年 5G/6G 通信工程师，产出超过 200 篇 3GPP 技术文稿与 155+ 全球授权专利。这些数字很硬核，但它们只是我人生的一部分。</p>
+  </script>  <main id="profile" class="inner article-page"> <div class="article-head"> <div class="writing-meta"> <span class="pin-badge" data-zh="置顶" data-en="Pinned">置顶</span> <span class="writing-tag" data-zh="随想" data-en="Short note">随想</span> <time>2026-12</time> </div> <h1 data-zh="为什么想搭一个小站，以及「一期一会」" data-en="Why I Built This Little Site &#38; Crossing Paths">为什么想搭一个小站，以及「一期一会」</h1> <p class="article-lead" data-zh="十年 5G/6G 通信工程师、刚起步的自媒体博主、70% INFP 与 30% ENFJ——为什么想在 AI 时代认真搭一个属于自己的网站。" data-en="A decade in 5G/6G standards, starting out as a creator, 70% INFP and 30% ENFJ—why I wanted a grounded corner of the web in the age of AI.">十年 5G/6G 通信工程师、刚起步的自媒体博主、70% INFP 与 30% ENFJ——为什么想在 AI 时代认真搭一个属于自己的网站。</p> </div> <article class="article-body"> <p>在 vivo 做了十年 5G/6G 通信工程师，产出超过 200 篇 3GPP 技术文稿与 150+ 全球授权专利。这些数字很硬核，但它们只是我人生的一部分。</p>
 <p>工作之外，我还是个刚起步的自媒体博主，喜欢带着相机和无人机去看看世界，分享旅行故事和观点，也在认真探索 AI 时代普通人的上限。</p>
 <p>之所以想从头搭一个属于自己的网站，是因为在信息碎片化和 AI 检索的时代，我希望无论你是朋友、同行、招聘方，还是偶然刷到我视频的陌生人，打开 <code>liangjing.me</code> 都能看到一个真实、完整、可核对的我——既有严谨的专利和标准工作，也有安集海大峡谷被风吹掉帽子的航拍、雷诺出差自己做早饭的相册，以及差一点去做游戏产品的年轻想法。</p>
 <p>70% 的 INFP 与 30% 的 ENFJ，追寻的人生品质是真诚、有趣和乐于助人。</p>
@@ -88,8 +88,8 @@
         const shareTitle = isTargetHome ? (english ? 'Jing Liang' : '梁敬 · Jing Liang') : document.title;
         const shareText = isTargetHome
           ? (english
-              ? 'Jing Liang is a 5G/6G standards engineer at vivo with 200+ 3GPP contributions and 155+ global patents.'
-              : '梁敬 Jing Liang，十年 vivo 5G/6G 通信工程师，200+ 篇 3GPP 文稿与 155+ 全球授权专利；分享旅行影像与 AI 实践。')
+              ? 'Jing Liang is a 5G/6G standards engineer at vivo with 200+ 3GPP contributions and 150+ global patents.'
+              : '梁敬 Jing Liang，十年 vivo 5G/6G 通信工程师，200+ 篇 3GPP 文稿与 150+ 全球授权专利；分享旅行影像与 AI 实践。')
           : (document.querySelector('meta[name="description"]')?.content || '');
 
         if (shareMenu) { shareMenu.hidden = true; shareBtn?.setAttribute('aria-expanded', 'false'); }
