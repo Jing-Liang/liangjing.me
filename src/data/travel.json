@@ -1336,6 +1336,41 @@
       "altEn": "A wild monkey sitting on a railing overlooking Zhangjiajie’s towering sandstone peaks",
       "portrait": true,
       "objectPosition": "50% 45%"
+    },
+    {
+      "id": "jiangxi",
+      "region": "china",
+      "zh": "江西",
+      "en": "Nanchang, Jiangxi",
+      "countryZh": "中国",
+      "countryEn": "China",
+      "lon": 115.88,
+      "lat": 28.68,
+      "captionZh": "夜游南昌滕王阁，金绿飞檐在夜色里层层亮起，登阁远眺就是赣江游船与八一大桥的灯火。",
+      "captionEn": "Tengwang Pavilion glowing gold and jade over Nanchang at night, overlooking the Gan River and Bayi Bridge.",
+      "image": "/assets/travel/jiangxi.webp",
+      "altZh": "夜色中金绿亮灯的南昌滕王阁全景与双翼回廊",
+      "altEn": "Illuminated Tengwang Pavilion panorama at night in Nanchang, Jiangxi",
+      "portrait": false,
+      "objectPosition": "50% 45%",
+      "film": "/assets/travel-clips/jiangxi.mp4"
+    },
+    {
+      "id": "zhuhai",
+      "region": "china",
+      "zh": "珠海",
+      "en": "Zhuhai",
+      "countryZh": "中国",
+      "countryEn": "China",
+      "lon": 113.59,
+      "lat": 22.26,
+      "captionZh": "傍晚沿着情侣路走到爱情邮局，白色灯塔在粉金色晚霞里刚刚亮起暖灯，海风温柔极了。",
+      "captionEn": "Walking down Lover’s Road at dusk as the white lighthouse at Love Post Office lights up against a pastel sunset.",
+      "image": "/assets/travel/zhuhai.webp",
+      "altZh": "珠海情侣路爱情邮局白色灯塔与蓝调粉金晚霞",
+      "altEn": "White lighthouse at Love Post Office in Zhuhai against a pastel twilight sky",
+      "portrait": true,
+      "objectPosition": "50% 45%"
     }
   ],
   "visitedGroups": []
