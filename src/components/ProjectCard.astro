@@ -4,7 +4,7 @@ export interface ProjectItem {
   category: string;
   featured?: boolean;
   showInWork?: boolean;
-  poster?: 'proposal' | 'review';
+  poster?: 'proposal' | 'review' | 'patent' | 'diagram' | 'aihq' | 'video';
   titleZh: string;
   titleEn: string;
   subZh: string;
@@ -52,6 +52,46 @@ const catEn = item.category === 'ai' ? 'AI & Tools' : item.category === 'making'
   ) : item.poster === 'review' ? (
     <span class="cover" aria-hidden="true">
       <span class="poster review"><span class="paper"><b>Change<br />Request</b><em></em></span><i>Check!</i></span>
+    </span>
+  ) : item.poster === 'patent' ? (
+    <span class="cover" aria-hidden="true">
+      <span class="poster patent">
+        <span class="dossier"><b>PATENT</b><em></em><em></em></span>
+        <span class="lens"></span>
+        <i>Prior Art</i>
+      </span>
+    </span>
+  ) : item.poster === 'diagram' ? (
+    <span class="cover" aria-hidden="true">
+      <span class="poster diagram">
+        <span class="nodes">
+          <span>UE</span><span class="arrow"></span><span>gNB</span><span class="arrow"></span><span>CN</span>
+        </span>
+        <b>SVG</b>
+        <i>Signaling</i>
+      </span>
+    </span>
+  ) : item.poster === 'aihq' ? (
+    <span class="cover" aria-hidden="true">
+      <span class="poster aihq">
+        <span class="hub">NOW.md</span>
+        <span class="orbit o1">Codex</span>
+        <span class="orbit o2">AGY</span>
+        <span class="orbit o3">Grok</span>
+        <i>ai-hq</i>
+      </span>
+    </span>
+  ) : item.poster === 'video' ? (
+    <span class="cover" aria-hidden="true">
+      <span class="poster video">
+        <span class="tracks">
+          <span class="tr tr1"><em></em><b></b></span>
+          <span class="tr tr2"><b></b><em></em></span>
+          <span class="tr tr3"><em></em></span>
+        </span>
+        <span class="playhead"></span>
+        <i>Studio</i>
+      </span>
     </span>
   ) : (
     <span class="cover">
