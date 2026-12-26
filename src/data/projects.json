@@ -44,7 +44,8 @@
       "subZh": "AI Skill · 3GPP",
       "subEn": "AI Skill · 3GPP",
       "detailZh": "几家公司讨论同一个议题，分歧常常藏在一句附加条件里。这套 Skill 支持直接拖入本地文稿文件夹，零外部工具即可把各公司主张、文稿号与英文原句整理成可编辑 Word 与 HTML 报告，方便随时回原文核对。",
-      "detailEn": "Two proposals can sound identical until you get to the fine print. Drop a folder of Tdocs and this skill puts each company's position next to its Tdoc ID and exact English quote in an editable Word & HTML report."
+      "detailEn": "Two proposals can sound identical until you get to the fine print. Drop a folder of Tdocs and this skill puts each company's position next to its Tdoc ID and exact English quote in an editable Word & HTML report.",
+      "githubUrl": "https://github.com/Jing-Liang/ai-skills/tree/main/skills/3gpp-agenda-analysis"
     },
     {
       "id": "xin",
@@ -85,7 +86,8 @@
       "subZh": "AI Skill · 3GPP v2",
       "subEn": "AI Skill · 3GPP v2",
       "detailZh": "一份协议修改文稿，封面上写的变更和正文修订对得上吗？新版 v2 报告在顶部直接给出可否提交的红/绿判定、可边改 Word 边打勾的修稿清单，按 shall / 建议 / 技术疑点三色区分，每处改法均支持一键复制。",
-      "detailEn": "Does the change described on the cover match the tracked edits inside? The v2 report opens with a clear submission-readiness banner, a checkable fix list, severity-coded cards, and one-click copyable diffs."
+      "detailEn": "Does the change described on the cover match the tracked edits inside? The v2 report opens with a clear submission-readiness banner, a checkable fix list, severity-coded cards, and one-click copyable diffs.",
+      "githubUrl": "https://github.com/Jing-Liang/ai-skills/tree/main/skills/3gpp-cr-review"
     },
     {
       "id": "patent-search",
@@ -98,7 +100,8 @@
       "subZh": "AI Skill · 免费库优先",
       "subEn": "AI Skill · Free DBs first",
       "detailZh": "调研一项无线技术时，既要查 3GPP 提案演进，也要做现有技术专利检索。这套 Skill 采用可插拔数据源：默认直连 Google Patents、Lens.org、Espacenet 与 3GPP FTP 免费跑通，若有商业专利库也支持无缝叠加导出，输出带左侧目录的 HTML 调研报告。",
-      "detailEn": "A pluggable research workflow pairing 3GPP contribution tracking with prior-art patent search. Runs out of the box on free public databases (Google Patents, Lens, Espacenet, 3GPP FTP), with optional commercial DB enrichment and a clean HTML report."
+      "detailEn": "A pluggable research workflow pairing 3GPP contribution tracking with prior-art patent search. Runs out of the box on free public databases (Google Patents, Lens, Espacenet, 3GPP FTP), with optional commercial DB enrichment and a clean HTML report.",
+      "githubUrl": "https://github.com/Jing-Liang/ai-skills/tree/main/skills/3gpp-patent-search"
     },
     {
       "id": "diagram",
@@ -111,7 +114,8 @@
       "subZh": "AI Skill · SVG 绘图",
       "subEn": "AI Skill · Editable SVG",
       "detailZh": "写技术文稿或专利交底书，画信令时序图和网络拓扑图往往最费时间。这套 Skill 把协议架构图与信令图合二为一，内置 UE / gNB / DU / CU / Relay 元件风格，纯 Python 生成文字可编辑的 SVG 与高清 PNG，可直接插进 Word 或 PPT。",
-      "detailEn": "Generates crisp, Word-ready 3GPP signaling ladders and wireless topology diagrams in editable SVG and high-DPI PNG—combining clean white-background engineering aesthetics with zero heavy external dependencies."
+      "detailEn": "Generates crisp, Word-ready 3GPP signaling ladders and wireless topology diagrams in editable SVG and high-DPI PNG—combining clean white-background engineering aesthetics with zero heavy external dependencies.",
+      "githubUrl": "https://github.com/Jing-Liang/ai-skills/tree/main/skills/3gpp-diagram"
     },
     {
       "id": "ai-hq",
@@ -124,7 +128,8 @@
       "subZh": "AI Skill · 跨工具协作",
       "subEn": "AI Skill · Cross-AI Ops",
       "detailZh": "平时在 Codex、Antigravity、ChatGPT 和 Grok 之间切换，最头疼的是每次换工具都要重新交代背景。我设计了一套轻量的 Git 共享大脑协议：用一屏以内的 NOW.md、按需读取的偏好手册与五步 Handoff 交接卡，让任意新 AI 一句话就能无缝接棒。",
-      "detailEn": "Switching between Codex, Antigravity, ChatGPT and Grok shouldn't mean repeating context every session. ai-hq is a lightweight Git-backed shared brain with a one-screen NOW.md radar, on-demand preference manuals, and 5-line Handoff cards."
+      "detailEn": "Switching between Codex, Antigravity, ChatGPT and Grok shouldn't mean repeating context every session. ai-hq is a lightweight Git-backed shared brain with a one-screen NOW.md radar, on-demand preference manuals, and 5-line Handoff cards.",
+      "githubUrl": "https://github.com/Jing-Liang/ai-skills/tree/main/skills/ai-hq-starter"
     },
     {
       "id": "video-studio",
@@ -137,7 +142,8 @@
       "subZh": "AI Skill · 编导剪辑",
       "subEn": "AI Skill · Filmmaking",
       "detailZh": "面向个人口播与旅行视频创作者的通用 AI 编导工作流：覆盖选题钩子、A/B-roll 分镜设计、时间码审片表、字幕样式与三比例封面质检，不绑定特定剪辑软件，剪映、CapCut、Premiere 与 Remotion 都能开箱套用。",
-      "detailEn": "An editor-agnostic AI filmmaking workflow for solo creators—covering hooks, A/B-roll storyboards, timecoded review logs, subtitle styling, and multi-aspect cover checklists across CapCut, Premiere, and Remotion."
+      "detailEn": "An editor-agnostic AI filmmaking workflow for solo creators—covering hooks, A/B-roll storyboards, timecoded review logs, subtitle styling, and multi-aspect cover checklists across CapCut, Premiere, and Remotion.",
+      "githubUrl": "https://github.com/Jing-Liang/ai-skills/tree/main/skills/creator-video-studio"
     },
     {
       "id": "kirby-3d",
