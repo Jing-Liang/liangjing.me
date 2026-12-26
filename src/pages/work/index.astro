@@ -8,14 +8,20 @@ import tdocsData from '../../../public/data/tdocs.json';
 
 const cb = copybook as Record<string, { zh: string; en: string }>;
 const workSkills = (projectsData.items as ProjectItem[]).filter(i => i.showInWork);
-const offlineDocs = tdocsData.docs.filter((d: any) => d.kind === 'offline');
+const rapporteurs = tdocsData.rapporteurs || [];
 const tdocStats = tdocsData.stats;
+
+const roleMeta: Record<string, { zh: string; en: string; cls: string }> = {
+  f2f: { zh: 'Official F2F 主持', en: 'Official F2F Chair', cls: 'kind-f2f' },
+  offline: { zh: 'Offline 主持', en: 'Offline Chair', cls: 'kind-offline' },
+  email: { zh: 'Email 主持', en: 'Email Rapporteur', cls: 'kind-email' },
+};
 ---
 <BaseLayout
   titleZh="工作与专利 · 梁敬 Jing Liang"
   titleEn="Work and patents · Jing Liang"
-  descriptionZh="十年 vivo 5G/6G 通信标准化工程师，200+ 篇 3GPP 技术文稿，57 个专利族、150+ 全球授权发明专利可检索目录与 3GPP AI 工具实践。"
-  descriptionEn="Ten years on 5G/6G mobile standards at vivo, 200+ 3GPP technical contributions, 150+ global granted patents across 57 families, and AI tools for 3GPP workflows."
+  descriptionZh="十年 vivo 5G/6G 通信标准化工程师，200+ 篇 3GPP 技术文稿，15 项 Offline/邮件主持，57 个专利族、150+ 全球授权发明专利可检索目录与 3GPP AI 工具实践。"
+  descriptionEn="Ten years on 5G/6G mobile standards at vivo, 200+ 3GPP technical contributions, 15 chaired offline/email sessions, 150+ global granted patents across 57 families, and AI tools for 3GPP workflows."
   canonicalPath="/work/"
   activeNav="work"
 >
@@ -89,52 +95,74 @@ const tdocStats = tdocsData.stats;
     <section class="chapter portfolio tdoc-chapter" id="tdocs">
       <div>
         <h2 data-zh="3GPP 文稿与主持" data-en="3GPP Contributions">3GPP 文稿与主持</h2>
-        <small data-zh="仅收录 3GPP 官网公开归档的个人独立文稿（暂不含合写文稿），点击编号或标题可直达 3GPP 官方归档原件。" data-en="Solo-authored contributions publicly archived on 3GPP.org (co-authored papers excluded). Click any entry to open the official 3GPP archive.">仅收录 3GPP 官网公开归档的个人独立文稿（暂不含合写文稿），点击编号或标题可直达 3GPP 官方归档原件。</small>
+        <small data-zh="仅收录 3GPP 官网公开归档的个人独立文稿（暂不含合写文稿）与个人担任 Rapporteur 的 Offline / 邮件专题主持。点击任意条目可先在站内预览正文，按需下载官方原档。" data-en="Solo-authored contributions archived on 3GPP.org (co-authored papers excluded) and chaired offline/email rapporteur threads. Click any item to preview inline first, with optional download.">仅收录 3GPP 官网公开归档的个人独立文稿（暂不含合写文稿）与个人担任 Rapporteur 的 Offline / 邮件专题主持。点击任意条目可先在站内预览正文，按需下载官方原档。</small>
       </div>
       <div>
         <div class="stats">
           <div><b>{tdocStats.total}</b><span data-zh="篇公开文稿" data-en="Public Tdocs">篇公开文稿</span></div>
           <div><b>{tdocStats.meetings}</b><span data-zh="次国际会议" data-en="3GPP meetings">次国际会议</span></div>
-          <div><b>{tdocStats.offline}</b><span data-zh="篇 Offline 主持" data-en="Offline summaries">篇 Offline 主持</span></div>
+          <div><b>{tdocStats.offline}</b><span data-zh="项 Offline/邮件主持" data-en="Chaired threads">项 Offline/邮件主持</span></div>
           <div><b>{tdocStats.cr}</b><span data-zh="篇协议 CR 修订" data-en="Spec CRs">篇协议 CR 修订</span></div>
         </div>
 
         <div class="offline-box">
           <div class="offline-head">
-            <h3 data-zh="Offline 与专题讨论主持汇总" data-en="Chaired Offline & Email Summaries">Offline 与专题讨论主持汇总</h3>
-            <span class="offline-hint" data-zh="点击打开 3GPP 原档 ↗" data-en="Opens 3GPP.org archive ↗">点击打开 3GPP 原档 ↗</span>
+            <h3 data-zh="Offline 现场与邮件专题主持（Rapporteur）" data-en="Chaired Offline & Email Discussions (Rapporteur)">Offline 现场与邮件专题主持（Rapporteur）</h3>
+            <span class="offline-hint" data-zh="点击先预览正文，可选下载原档" data-en="Click to preview inline · optional download">点击先预览正文，可选下载原档</span>
           </div>
           <div class="offline-grid" id="offline-grid">
-            {offlineDocs.map((doc: any, idx: number) => (
-              <a
-                class="offline-card"
-                href={doc.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                data-extra={idx >= 4 ? '1' : undefined}
-                hidden={idx >= 4}
-              >
-                <div class="offline-top">
-                  <span class="tdoc-badge kind-offline" data-zh="Offline 主持" data-en="Moderator">Offline 主持</span>
-                  <span class="offline-meta">{doc.meeting} · {doc.year}</span>
-                </div>
-                <strong class="offline-title">{doc.title}</strong>
-                <div class="offline-foot">
-                  <span class="offline-id">{doc.id} ↗</span>
-                  <span class="offline-cat" data-zh={doc.catZh} data-en={doc.catEn}>{doc.catZh}</span>
-                </div>
-              </a>
-            ))}
+            {rapporteurs.map((r: any, idx: number) => {
+              const rm = roleMeta[r.role] || roleMeta.offline;
+              return (
+                <button
+                  type="button"
+                  class="offline-card"
+                  data-rap-id={r.id}
+                  data-tdoc-id={r.tdocId || ''}
+                  data-role={r.role}
+                  data-thread={r.thread}
+                  data-title={r.title}
+                  data-meeting={r.meeting}
+                  data-year={String(r.year)}
+                  data-cat-zh={r.catZh}
+                  data-cat-en={r.catEn}
+                  data-note-zh={r.noteZh || ''}
+                  data-note-en={r.noteEn || ''}
+                  data-url={r.url || ''}
+                  data-extra={idx >= 4 ? '1' : undefined}
+                  hidden={idx >= 4}
+                  aria-haspopup="dialog"
+                >
+                  <div class="offline-top">
+                    <span class={`tdoc-badge ${rm.cls}`} data-zh={rm.zh} data-en={rm.en}>{rm.zh}</span>
+                    <span class="offline-meta">{r.meeting} · {r.year}</span>
+                  </div>
+                  <div class="offline-thread">{r.thread}</div>
+                  <strong class="offline-title">{r.title}</strong>
+                  <div class="offline-foot">
+                    <span class="offline-id">
+                      {r.tdocId ? (
+                        <span data-zh={`${r.tdocId} · 预览`} data-en={`${r.tdocId} · Preview`}>{r.tdocId} · 预览</span>
+                      ) : (
+                        <span data-zh="邮件专题 · 查看说明" data-en="Email thread · Details">邮件专题 · 查看说明</span>
+                      )}
+                    </span>
+                    <span class="offline-cat" data-zh={r.catZh} data-en={r.catEn}>{r.catZh}</span>
+                  </div>
+                </button>
+              );
+            })}
           </div>
-          {offlineDocs.length > 4 && (
+          {rapporteurs.length > 4 && (
             <button
               type="button"
               id="offline-toggle"
               class="more offline-more"
               aria-expanded="false"
-              data-zh={`展开全部 ${offlineDocs.length} 篇主持汇总 ↓`}
-              data-en={`Show all ${offlineDocs.length} chaired summaries ↓`}
-            >展开全部 {offlineDocs.length} 篇主持汇总 ↓</button>
+              data-total={String(rapporteurs.length)}
+              data-zh={`展开全部 ${rapporteurs.length} 项主持记录 ↓`}
+              data-en={`Show all ${rapporteurs.length} chaired sessions ↓`}
+            >展开全部 {rapporteurs.length} 项主持记录 ↓</button>
           )}
         </div>
 
@@ -144,6 +172,7 @@ const tdocStats = tdocsData.stats;
           class="more"
           aria-expanded="false"
           aria-controls="tdoc-list"
+          data-total={String(tdocStats.total)}
         >查阅全部 {tdocStats.total} 篇文稿目录 ＋</button>
       </div>
     </section>
@@ -162,10 +191,10 @@ const tdocStats = tdocsData.stats;
         />
         <select id="tdoc-kind" aria-label="文稿类型" data-aria-zh="文稿类型" data-aria-en="Document type">
           <option value="" data-zh="全部类型" data-en="All types">全部类型</option>
-          <option value="offline" data-zh={`Offline 主持汇总 · ${tdocStats.offline}`} data-en={`Offline summary · ${tdocStats.offline}`}>Offline 主持汇总 · {tdocStats.offline}</option>
+          <option value="offline" data-zh="Offline 汇总文稿 · 9" data-en="Offline summary · 9">Offline 汇总文稿 · 9</option>
           <option value="cr" data-zh={`协议变更 CR · ${tdocStats.cr}`} data-en={`Spec CR · ${tdocStats.cr}`}>协议变更 CR · {tdocStats.cr}</option>
           <option value="ls" data-zh={`跨组联络函 LS · ${tdocStats.ls}`} data-en={`Liaison LS · ${tdocStats.ls}`}>跨组联络函 LS · {tdocStats.ls}</option>
-          <option value="proposal" data-zh={`技术讨论提案 · ${tdocStats.total - tdocStats.offline - tdocStats.cr - tdocStats.ls}`} data-en={`Discussion paper · ${tdocStats.total - tdocStats.offline - tdocStats.cr - tdocStats.ls}`}>技术讨论提案 · {tdocStats.total - tdocStats.offline - tdocStats.cr - tdocStats.ls}</option>
+          <option value="proposal" data-zh={`技术讨论提案 · ${tdocStats.total - 9 - tdocStats.cr - tdocStats.ls}`} data-en={`Discussion paper · ${tdocStats.total - 9 - tdocStats.cr - tdocStats.ls}`}>技术讨论提案 · {tdocStats.total - 9 - tdocStats.cr - tdocStats.ls}</option>
         </select>
         <select id="tdoc-cat" aria-label="技术方向" data-aria-zh="技术方向" data-aria-en="Technical topic">
           <option value="" data-zh="全部技术方向" data-en="All topics">全部技术方向</option>
@@ -177,7 +206,7 @@ const tdocStats = tdocsData.stats;
       </div>
       <div id="tdoc-results" class="tdoc-results"></div>
       <button type="button" id="tdoc-more" class="more">再看 10 篇 ↓</button>
-      <p class="sources" data-zh="数据来源：3GPP 官方 FTP 公开归档（www.3gpp.org/ftp/）。点击条目将直接下载或打开对应的官方压缩包。" data-en="Source: official 3GPP public FTP archive (www.3gpp.org/ftp/). Clicking any entry opens the official archived package.">数据来源：3GPP 官方 FTP 公开归档（www.3gpp.org/ftp/）。点击条目将直接下载或打开对应的官方压缩包。</p>
+      <p class="sources" data-zh="数据来源：3GPP 官方 FTP 公开归档（www.3gpp.org/ftp/）。点击条目优先在站内预览正文，需要原件时再点弹窗内下载按钮。" data-en="Source: official 3GPP public FTP archive (www.3gpp.org/ftp/). Clicking any entry opens an inline preview first, with optional official .zip download.">数据来源：3GPP 官方 FTP 公开归档（www.3gpp.org/ftp/）。点击条目优先在站内预览正文，需要原件时再点弹窗内下载按钮。</p>
     </div>
 
     <section class="chapter portfolio">
@@ -236,6 +265,30 @@ const tdocStats = tdocsData.stats;
       </section>
     )}
   </main>
+
+  <!-- 3GPP Inline Document Preview Modal (Preview first, Optional Download) -->
+  <dialog id="tdoc-modal" class="tdoc-modal" aria-labelledby="tdoc-pv-title">
+    <div class="tdoc-pv-bar">
+      <div class="tdoc-pv-ident">
+        <span id="tdoc-pv-badge" class="tdoc-badge kind-offline"></span>
+        <strong id="tdoc-pv-id"></strong>
+        <span id="tdoc-pv-meeting" class="tdoc-pv-meeting"></span>
+      </div>
+      <div class="tdoc-pv-actions">
+        <a id="tdoc-pv-dl" class="tdoc-pv-dl" href="#" target="_blank" rel="noopener noreferrer" hidden>下载官方原档 (.zip) ↓</a>
+        <button type="button" class="close tdoc-pv-close" aria-label="关闭预览" data-aria-zh="关闭预览" data-aria-en="Close preview"></button>
+      </div>
+    </div>
+    <div class="tdoc-pv-scroll">
+      <div class="tdoc-pv-head">
+        <div id="tdoc-pv-thread" class="tdoc-pv-thread" hidden></div>
+        <h3 id="tdoc-pv-title"></h3>
+        <p id="tdoc-pv-note" class="tdoc-pv-rap-note" hidden></p>
+        <div id="tdoc-pv-meta" class="tdoc-pv-meta"></div>
+      </div>
+      <div id="tdoc-pv-body" class="tdoc-pv-body"></div>
+    </div>
+  </dialog>
 
   <DetailModal />
 
@@ -325,7 +378,125 @@ const tdocStats = tdocsData.stats;
       });
       patentLabel();
 
-      // 3GPP Contributions & Offline Directory
+      // 3GPP Inline Document Preview Modal (Preview first, Optional Download)
+      const pvModal = document.getElementById('tdoc-modal');
+      const pvBadge = document.getElementById('tdoc-pv-badge');
+      const pvId = document.getElementById('tdoc-pv-id');
+      const pvMeeting = document.getElementById('tdoc-pv-meeting');
+      const pvDl = document.getElementById('tdoc-pv-dl');
+      const pvThread = document.getElementById('tdoc-pv-thread');
+      const pvTitle = document.getElementById('tdoc-pv-title');
+      const pvNote = document.getElementById('tdoc-pv-note');
+      const pvMeta = document.getElementById('tdoc-pv-meta');
+      const pvBody = document.getElementById('tdoc-pv-body');
+      const pvScroll = pvModal.querySelector('.tdoc-pv-scroll');
+      const pvCache = new Map();
+
+      const kindBadge = k => ({
+        f2f: [tr('Official F2F 主持', 'Official F2F Chair'), 'kind-f2f'],
+        offline: [tr('Offline 主持', 'Offline Chair'), 'kind-offline'],
+        email: [tr('Email 主持', 'Email Rapporteur'), 'kind-email'],
+        cr: [tr('CR 变更', 'CR'), 'kind-cr'],
+        ls: [tr('LS 联络', 'LS'), 'kind-ls'],
+        proposal: [tr('技术提案', 'Paper'), 'kind-prop'],
+      }[k] || [k, 'kind-prop']);
+
+      async function openTdocPreview(info) {
+        const [lbl, cls] = kindBadge(info.badgeKind);
+        pvBadge.className = 'tdoc-badge ' + cls;
+        pvBadge.textContent = lbl;
+        pvId.textContent = info.tdocId || info.meeting;
+        pvMeeting.textContent = info.tdocId ? `${info.meeting} · ${info.year}` : `${info.year}`;
+
+        if (info.thread) {
+          pvThread.textContent = info.thread;
+          pvThread.hidden = false;
+        } else {
+          pvThread.hidden = true;
+        }
+        pvTitle.textContent = info.title || '';
+
+        const noteTxt = tr(info.noteZh || '', info.noteEn || info.noteZh || '');
+        if (noteTxt) {
+          pvNote.textContent = noteTxt;
+          pvNote.hidden = false;
+        } else {
+          pvNote.hidden = true;
+        }
+
+        const isZip = info.url && info.url.endsWith('.zip');
+        if (info.url) {
+          pvDl.href = info.url;
+          pvDl.textContent = isZip
+            ? tr('下载官方原档 (.zip) ↓', 'Download official .zip ↓')
+            : tr('查看 3GPP 官网目录 ↗', 'Open 3GPP archive ↗');
+          pvDl.hidden = false;
+        } else {
+          pvDl.hidden = true;
+        }
+
+        const catTxt = tr(info.catZh || '', info.catEn || info.catZh || '');
+        const dirUrl = isZip ? info.url.slice(0, info.url.lastIndexOf('/') + 1) : info.url;
+        const baseMeta = [];
+        if (catTxt) baseMeta.push(`<span>${escapeHtml(catTxt)}</span>`);
+        if (dirUrl) baseMeta.push(`<a href="${escapeHtml(dirUrl)}" target="_blank" rel="noopener noreferrer">${tr('3GPP 官方会议归档 ↗', '3GPP Meeting Folder ↗')}</a>`);
+        pvMeta.innerHTML = baseMeta.join('');
+
+        if (!pvModal.open) pvModal.showModal();
+        pvScroll.scrollTop = 0;
+
+        if (!info.tdocId) {
+          pvBody.innerHTML = `<div class="pv-email-card"><p>${escapeHtml(tr(
+            '该条为 3GPP RAN2 官方邮件讨论（Email Rapporteur）主持记录，在会议邮件列表中协调各方讨论与文稿合意，未单独编列汇总 Tdoc 压缩包。可通过上方链接访问对应会议的 3GPP 官方归档目录。',
+            'This record was chaired as an official 3GPP RAN2 email rapporteur thread without a standalone summary zip package. Use the link above to browse the official 3GPP meeting archive.'
+          ))}</p></div>`;
+          return;
+        }
+
+        pvBody.innerHTML = `<div class="pv-loading">${tr('正在加载正文预览…', 'Loading document preview…')}</div>`;
+        try {
+          let pv = pvCache.get(info.tdocId);
+          if (!pv) {
+            const res = await fetch(`/data/tdoc-previews/${encodeURIComponent(info.tdocId)}.json`);
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            pv = await res.json();
+            pvCache.set(info.tdocId, pv);
+          }
+          const extraMeta = [...baseMeta];
+          if (pv.meta?.agenda) extraMeta.unshift(`<span>Agenda ${escapeHtml(pv.meta.agenda)}</span>`);
+          if (pv.meta?.docFor) extraMeta.push(`<span>${escapeHtml(pv.meta.docFor)}</span>`);
+          if (pv.filename) extraMeta.push(`<span class="pv-fname">${escapeHtml(pv.filename)} (${pv.zipKB} KB)</span>`);
+          pvMeta.innerHTML = extraMeta.join('');
+          pvBody.innerHTML = pv.html || `<p class="pv-empty">${tr('暂无可解析正文，请点击右上角下载官方原档查看。', 'No extractable text preview available; please download the official archive above.')}</p>`;
+        } catch {
+          pvBody.innerHTML = `<p class="pv-empty">${tr('正文预览加载失败，请点击右上角按钮直接下载 3GPP 官方原档。', 'Could not load inline preview. You can still download the official 3GPP archive above.')}</p>`;
+        }
+      }
+
+      pvModal.addEventListener('click', e => {
+        if (e.target === pvModal || e.target.closest('.close')) pvModal.close();
+      });
+
+      // Bind all 15 Rapporteur / Offline cards
+      document.querySelectorAll('#offline-grid .offline-card').forEach(card => {
+        card.addEventListener('click', () => {
+          openTdocPreview({
+            badgeKind: card.dataset.role || 'offline',
+            tdocId: card.dataset.tdocId || '',
+            thread: card.dataset.thread || '',
+            title: card.dataset.title || '',
+            meeting: card.dataset.meeting || '',
+            year: card.dataset.year || '',
+            catZh: card.dataset.catZh || '',
+            catEn: card.dataset.catEn || '',
+            noteZh: card.dataset.noteZh || '',
+            noteEn: card.dataset.noteEn || '',
+            url: card.dataset.url || '',
+          });
+        });
+      });
+
+      // 3GPP Contributions Directory
       let tdocs = [];
       let tdocsLoaded = false;
       let tdocCap = 10;
@@ -340,15 +511,8 @@ const tdocStats = tdocsData.stats;
       const offToggle = document.getElementById('offline-toggle');
       const offExtras = [...document.querySelectorAll('#offline-grid [data-extra="1"]')];
 
-      const kindBadge = k => ({
-        offline: [tr('Offline 主持', 'Moderator'), 'kind-offline'],
-        cr: [tr('CR 变更', 'CR'), 'kind-cr'],
-        ls: [tr('LS 联络', 'LS'), 'kind-ls'],
-        proposal: [tr('技术提案', 'Paper'), 'kind-prop'],
-      }[k] || [k, 'kind-prop']);
-
       function tdocToggleLabel() {
-        const totalN = tToggle.dataset.total || '219';
+        const totalN = tToggle.dataset.total || '216';
         tToggle.textContent = tPanel.hidden
           ? tr(`查阅全部 ${totalN} 篇文稿目录 ＋`, `Browse all ${totalN} Tdocs ＋`)
           : tr('收起 3GPP 文稿目录 －', 'Close Tdoc directory −');
@@ -356,42 +520,61 @@ const tdocStats = tdocsData.stats;
 
       if (offToggle) {
         let offOpen = false;
+        const totalRap = offToggle.dataset.total || String(offExtras.length + 4);
         const syncOff = () => {
           offExtras.forEach(el => { el.hidden = !offOpen; });
           offToggle.setAttribute('aria-expanded', String(offOpen));
           offToggle.textContent = offOpen
-            ? tr('收起其余主持汇总 ↑', 'Collapse summaries ↑')
-            : tr(`展开全部 ${offExtras.length + 4} 篇主持汇总 ↓`, `Show all ${offExtras.length + 4} chaired summaries ↓`);
+            ? tr('收起其余主持记录 ↑', 'Collapse chaired sessions ↑')
+            : tr(`展开全部 ${totalRap} 项主持记录 ↓`, `Show all ${totalRap} chaired sessions ↓`);
         };
         offToggle.onclick = () => { offOpen = !offOpen; syncOff(); };
         window.__lj.onLang(syncOff);
       }
 
+      let currentFiltered = [];
       function renderTdocs() {
         if (!tdocsLoaded) return;
         const en = window.__lj.english;
         const q = tInput.value.toLowerCase().trim();
-        const filtered = tdocs.filter(d =>
+        currentFiltered = tdocs.filter(d =>
           (!tKind.value || d.kind === tKind.value) &&
           (!tCat.value || d.cat === tCat.value) &&
           (!q || d.id.toLowerCase().includes(q) || d.title.toLowerCase().includes(q) || d.meeting.toLowerCase().includes(q) || d.catZh.toLowerCase().includes(q) || d.catEn.toLowerCase().includes(q))
         );
         document.getElementById('tdoc-total').textContent = en
-          ? (filtered.length ? `${filtered.length} ${filtered.length === 1 ? 'contribution' : 'contributions'}` : 'No matching contributions.')
-          : (filtered.length ? `共匹配 ${filtered.length} 篇 3GPP 文稿` : '没有匹配的文稿，试试其他关键词');
+          ? (currentFiltered.length ? `${currentFiltered.length} ${currentFiltered.length === 1 ? 'contribution' : 'contributions'}` : 'No matching contributions.')
+          : (currentFiltered.length ? `共匹配 ${currentFiltered.length} 篇 3GPP 文稿（点击即可预览正文）` : '没有匹配的文稿，试试其他关键词');
 
-        tOut.innerHTML = filtered.slice(0, tdocCap).map(d => {
+        tOut.innerHTML = currentFiltered.slice(0, tdocCap).map((d, idx) => {
           const [lbl, cls] = kindBadge(d.kind);
           const catTxt = en ? d.catEn : d.catZh;
-          return `<a class="tdoc-row" target="_blank" rel="noopener noreferrer" href="${escapeHtml(d.url)}">` +
-            `<span class="tdoc-id-col"><strong>${escapeHtml(d.id)} ↗</strong><span class="tdoc-badge ${cls}">${escapeHtml(lbl)}</span></span>` +
+          return `<button type="button" class="tdoc-row" data-idx="${idx}" aria-haspopup="dialog">` +
+            `<span class="tdoc-id-col"><strong>${escapeHtml(d.id)}</strong><span class="tdoc-badge ${cls}">${escapeHtml(lbl)}</span></span>` +
             `<span class="tdoc-title-col">${escapeHtml(d.title)}</span>` +
-            `<span class="tdoc-meta-col"><time>${escapeHtml(d.meeting)}</time><small>${escapeHtml(catTxt)}</small></span>` +
-          `</a>`;
+            `<span class="tdoc-meta-col"><time>${escapeHtml(d.meeting)}</time><small>${escapeHtml(catTxt)} · ${tr('预览', 'Preview')}</small></span>` +
+          `</button>`;
         }).join('');
 
-        tMore.hidden = filtered.length <= tdocCap;
-        const rem = Math.min(10, Math.max(0, filtered.length - tdocCap));
+        tOut.querySelectorAll('.tdoc-row').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const doc = currentFiltered[Number(btn.dataset.idx)];
+            if (!doc) return;
+            openTdocPreview({
+              badgeKind: doc.kind,
+              tdocId: doc.id,
+              title: doc.title,
+              meeting: doc.meeting,
+              year: doc.year,
+              catZh: doc.catZh,
+              catEn: doc.catEn,
+              url: doc.url,
+            });
+          });
+        });
+
+        tMore.hidden = currentFiltered.length <= tdocCap;
+        const rem = Math.min(10, Math.max(0, currentFiltered.length - tdocCap));
         tMore.textContent = tr(`再看 ${rem} 篇 ↓`, `Show ${rem} more ↓`);
       }
 

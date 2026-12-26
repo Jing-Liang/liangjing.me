@@ -4,7 +4,7 @@ interface Props {
 }
 const { storyModeCapable = false } = Astro.props;
 ---
-<dialog aria-labelledby="dialog-heading">
+<dialog id="detail-modal" aria-labelledby="dialog-heading">
   <button class="close" type="button" aria-label="关闭" data-aria-zh="关闭" data-aria-en="Close"></button>
   <div class="art"></div>
   <div class="detail" aria-live="polite">
@@ -20,7 +20,7 @@ const { storyModeCapable = false } = Astro.props;
 
 <script is:inline>
   (() => {
-    const modal = document.querySelector('dialog');
+    const modal = document.getElementById('detail-modal');
     if (!modal) return;
     const art = modal.querySelector('.art');
     const copy = modal.querySelector('.copy');

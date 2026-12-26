@@ -1,11 +1,12 @@
 {
   "stats": {
-    "total": 219,
+    "total": 216,
     "meetings": 53,
-    "offline": 9,
+    "offline": 15,
     "cr": 18,
-    "ls": 17,
-    "years": "2017–2026"
+    "ls": 16,
+    "firstYear": 2017,
+    "lastYear": 2026
   },
   "docs": [
     {
@@ -109,7 +110,7 @@
     },
     {
       "id": "R2-2504523",
-      "title": "Discussion on service continuity for scenario C and D",
+      "title": "Discussion on remaining issues on paging",
       "meeting": "RAN2#130",
       "year": 2025,
       "cat": "relay",
@@ -120,7 +121,7 @@
     },
     {
       "id": "R2-2504522",
-      "title": "Discussion on remaining issues on paging",
+      "title": "Discussion on remaining issues on intermediate relay UE (re)selection and discovery",
       "meeting": "RAN2#130",
       "year": 2025,
       "cat": "relay",
@@ -130,29 +131,7 @@
       "url": "https://www.3gpp.org/ftp/tsg_ran/WG2_RL2/TSGR2_130/Docs/R2-2504522.zip"
     },
     {
-      "id": "R2-2504040",
-      "title": "Discussion on remaining issues on intermediate relay UE (re)selection and discovery",
-      "meeting": "RAN2#130",
-      "year": 2025,
-      "cat": "relay",
-      "catZh": "Sidelink Relay",
-      "catEn": "Sidelink Relay",
-      "kind": "proposal",
-      "url": "https://www.3gpp.org/ftp/tsg_ran/WG2_RL2/TSGR2_130/Docs/R2-2504040.zip"
-    },
-    {
       "id": "R2-2503618",
-      "title": "Discussion on conditional LTM",
-      "meeting": "RAN2#130",
-      "year": 2025,
-      "cat": "mobility",
-      "catZh": "R18–R19 移动性",
-      "catEn": "Rel-18/19 Mobility",
-      "kind": "proposal",
-      "url": "https://www.3gpp.org/ftp/tsg_ran/WG2_RL2/TSGR2_130/Docs/R2-2503618.zip"
-    },
-    {
-      "id": "R2-2503617",
       "title": "Discussion on LTM measurement event evaluation and reporting",
       "meeting": "RAN2#130",
       "year": 2025,
@@ -160,7 +139,7 @@
       "catZh": "R18–R19 移动性",
       "catEn": "Rel-18/19 Mobility",
       "kind": "proposal",
-      "url": "https://www.3gpp.org/ftp/tsg_ran/WG2_RL2/TSGR2_130/Docs/R2-2503617.zip"
+      "url": "https://www.3gpp.org/ftp/tsg_ran/WG2_RL2/TSGR2_130/Docs/R2-2503618.zip"
     },
     {
       "id": "R2-2502420",
@@ -876,17 +855,6 @@
       "catEn": "Rel-18/19 Mobility",
       "kind": "proposal",
       "url": "https://www.3gpp.org/ftp/tsg_ran/WG2_RL2/TSGR2_119-e/Docs/R2-2207754.zip"
-    },
-    {
-      "id": "R2-2206418",
-      "title": "Reply LS to SA2 on Tx Profile",
-      "meeting": "RAN2#118-e",
-      "year": 2022,
-      "cat": "v2x",
-      "catZh": "V2X / Sidelink",
-      "catEn": "V2X & Sidelink",
-      "kind": "ls",
-      "url": "https://www.3gpp.org/ftp/tsg_ran/WG2_RL2/TSGR2_118-e/Docs/R2-2206418.zip"
     },
     {
       "id": "R2-2206243",
@@ -2416,6 +2384,220 @@
       "catEn": "5G NR Foundations",
       "kind": "proposal",
       "url": "https://www.3gpp.org/ftp/tsg_ran/WG2_RL2/TSGR2_AHs/2017_06_NR/Docs/R2-1706967.zip"
+    }
+  ],
+  "rapporteurs": [
+    {
+      "id": "rap-129-410",
+      "role": "f2f",
+      "thread": "[AT129][410][Relay]",
+      "title": "Intermediate relay UE (re)selection",
+      "meeting": "RAN2#129",
+      "year": 2025,
+      "catZh": "中继 / Relay",
+      "catEn": "Relay & U2U",
+      "tdocId": "R2-2501433",
+      "noteZh": "官方 F2F 线下专题主持，输出 7 页汇总 Slides 并在 RAN2#129 汇报",
+      "noteEn": "Official face-to-face offline moderator in Athens; chaired summary deck (R2-2501433).",
+      "url": "https://www.3gpp.org/ftp/tsg_ran/WG2_RL2/TSGR2_129/Docs/R2-2501433.zip"
+    },
+    {
+      "id": "rap-124-409",
+      "role": "f2f",
+      "thread": "[AT124][409][Relay]",
+      "title": "QoS aspects for UE-to-UE Relay",
+      "meeting": "RAN2#124",
+      "year": 2023,
+      "catZh": "中继 / Relay",
+      "catEn": "Relay & U2U",
+      "tdocId": "R2-2313808",
+      "noteZh": "官方 F2F 线下专题主持，推进 U2U Relay 附加 QoS 议题收敛（基于 R2-2312094）",
+      "noteEn": "Official face-to-face offline session moderating additional QoS aspects for U2U relay.",
+      "url": "https://www.3gpp.org/ftp/tsg_ran/WG2_RL2/TSGR2_124/Docs/R2-2313808.zip"
+    },
+    {
+      "id": "rap-120-406",
+      "role": "offline",
+      "thread": "[Pre120][406][Relay]",
+      "title": "Summary of agenda item 8.9.2 on UE-to-UE relay",
+      "meeting": "RAN2#120",
+      "year": 2022,
+      "catZh": "中继 / Relay",
+      "catEn": "Relay & U2U",
+      "tdocId": "R2-2213121",
+      "noteZh": "RAN2#120 会前主议题 Rapporteur，汇总全球厂商在 UE-to-UE Relay 议题的全部提案",
+      "noteEn": "Pre-meeting rapporteur summarizing global contributions on UE-to-UE relay (AI 8.9.2).",
+      "url": "https://www.3gpp.org/ftp/tsg_ran/WG2_RL2/TSGR2_120/Docs/R2-2213121.zip"
+    },
+    {
+      "id": "rap-118e-610",
+      "role": "offline",
+      "thread": "[Pre118-e][610][Relay]",
+      "title": "Summary of AI 6.7.2.5 on discovery and (re)selection",
+      "meeting": "RAN2#118-e",
+      "year": 2022,
+      "catZh": "中继 / Relay",
+      "catEn": "Relay & U2U",
+      "tdocId": "R2-2206056",
+      "noteZh": "RAN2#118-e 会前专题汇总主持，整理发现与重选全部公司观点与分歧",
+      "noteEn": "Pre-meeting rapporteur summarizing AI 6.7.2.5 on relay discovery and (re)selection.",
+      "url": "https://www.3gpp.org/ftp/tsg_ran/WG2_RL2/TSGR2_118-e/Docs/R2-2206056.zip"
+    },
+    {
+      "id": "rap-118e-621",
+      "role": "email",
+      "thread": "[AT118-e][621][Relay]",
+      "title": "Initial comments on discovery and (re)selection",
+      "meeting": "RAN2#118-e",
+      "year": 2022,
+      "catZh": "中继 / Relay",
+      "catEn": "Relay & U2U",
+      "tdocId": "R2-2206243",
+      "noteZh": "会中邮件讨论 Rapporteur，汇总各公司对 AI 6.7.2.5 初步结论的反馈并推动收敛",
+      "noteEn": "In-meeting email rapporteur consolidating company feedback on AI 6.7.2.5.",
+      "url": "https://www.3gpp.org/ftp/tsg_ran/WG2_RL2/TSGR2_118-e/Docs/R2-2206243.zip"
+    },
+    {
+      "id": "rap-118e-705",
+      "role": "email",
+      "thread": "[AT118-e][705][V2X/SL]",
+      "title": "Response LS on TX profile",
+      "meeting": "RAN2#118-e",
+      "year": 2022,
+      "catZh": "V2X / 侧链",
+      "catEn": "V2X / Sidelink",
+      "tdocId": "R2-2205265",
+      "noteZh": "主持跨组联络函邮件讨论，起草 RAN2 回复 SA2 / CT1 关于 TX Profile 的联络函",
+      "noteEn": "Chaired email thread drafting the RAN2 reply liaison statement to SA2/CT1 on TX profile.",
+      "url": "https://www.3gpp.org/ftp/tsg_ran/WG2_RL2/TSGR2_118-e/Docs/R2-2205265.zip"
+    },
+    {
+      "id": "rap-117e-714",
+      "role": "email",
+      "thread": "[POST117-e][714][V2X/SL]",
+      "title": "LS to RAN1 on V2X / Sidelink",
+      "meeting": "RAN2#117-e",
+      "year": 2022,
+      "catZh": "V2X / 侧链",
+      "catEn": "V2X / Sidelink",
+      "tdocId": "",
+      "archiveUrl": "https://www.3gpp.org/ftp/tsg_ran/WG2_RL2/TSGR2_117-e/Docs/",
+      "noteZh": "RAN2#117-e 会后邮件讨论 Rapporteur，协调起草发往 RAN1 的 V2X/Sidelink 联络函",
+      "noteEn": "Post-meeting email rapporteur coordinating the V2X/Sidelink liaison statement to RAN1.",
+      "url": "https://www.3gpp.org/ftp/tsg_ran/WG2_RL2/TSGR2_117-e/Docs/"
+    },
+    {
+      "id": "rap-116bise-620",
+      "role": "email",
+      "thread": "[AT116bis-e][620][Relay]",
+      "title": "LS to SA2 on discovery and data associated to different L2IDs",
+      "meeting": "RAN2#116bis-e",
+      "year": 2022,
+      "catZh": "中继 / Relay",
+      "catEn": "Relay & U2U",
+      "tdocId": "R2-2201779",
+      "noteZh": "主持跨组联络函邮件讨论，产出 RAN2 发往 SA2 的多 L2 ID 发现与数据联络函",
+      "noteEn": "Email rapporteur finalizing the RAN2 LS to SA2 on discovery and data L2 IDs.",
+      "url": "https://www.3gpp.org/ftp/tsg_ran/WG2_RL2/TSGR2_116bis-e/Docs/R2-2201779.zip"
+    },
+    {
+      "id": "rap-116e-628",
+      "role": "offline",
+      "thread": "[AT116-e][628][Relay]",
+      "title": "Signalling from relay UE for cell (re)selection and failure cases",
+      "meeting": "RAN2#116-e",
+      "year": 2021,
+      "catZh": "中继 / Relay",
+      "catEn": "Relay & U2U",
+      "tdocId": "R2-2111382",
+      "noteZh": "会中专题讨论 Rapporteur，主导中继 UE 小区重选与失败场景信令方案收敛",
+      "noteEn": "Chaired in-meeting discussion on relay UE signalling for cell (re)selection and failures.",
+      "url": "https://www.3gpp.org/ftp/tsg_ran/WG2_RL2/TSGR2_116-e/Docs/R2-2111382.zip"
+    },
+    {
+      "id": "rap-116e-606",
+      "role": "offline",
+      "thread": "[116e][Offline-606][Relay]",
+      "title": "Summary of Agenda item 8.7.3.2: Relay (re)selection",
+      "meeting": "RAN2#116-e",
+      "year": 2021,
+      "catZh": "中继 / Relay",
+      "catEn": "Relay & U2U",
+      "tdocId": "R2-2111223",
+      "noteZh": "Offline-606 主持汇总，统合 Rel-17 Sidelink Relay 选择与重选议题各方提案",
+      "noteEn": "Moderator of Offline-606 summarizing AI 8.7.3.2 on Rel-17 relay selection and reselection.",
+      "url": "https://www.3gpp.org/ftp/tsg_ran/WG2_RL2/TSGR2_116-e/Docs/R2-2111223.zip"
+    },
+    {
+      "id": "rap-115e-715",
+      "role": "offline",
+      "thread": "[POST115-e][715][V2X/SL]",
+      "title": "Determination of SL DRX timer length and start time",
+      "meeting": "RAN2#116-e",
+      "year": 2021,
+      "catZh": "V2X / 侧链",
+      "catEn": "V2X / Sidelink",
+      "tdocId": "R2-2110680",
+      "noteZh": "会后邮件讨论主持，收敛 Sidelink DRX 定时器长度与启动时刻机制并输出汇总文稿",
+      "noteEn": "Post-meeting email rapporteur resolving Sidelink DRX timer length and start time.",
+      "url": "https://www.3gpp.org/ftp/tsg_ran/WG2_RL2/TSGR2_116-e/Docs/R2-2110680.zip"
+    },
+    {
+      "id": "rap-113e-713",
+      "role": "offline",
+      "thread": "[AT113-e][713][V2X/SL]",
+      "title": "TX resource (re)selection w/ HARQ feedback consideration",
+      "meeting": "RAN2#113-e",
+      "year": 2021,
+      "catZh": "V2X / 侧链",
+      "catEn": "V2X / Sidelink",
+      "tdocId": "R2-2102193",
+      "noteZh": "会中专题主持，统筹结合 HARQ 反馈的侧链发射资源重选机制并完成汇总",
+      "noteEn": "Moderated discussion on sidelink TX resource (re)selection with HARQ feedback.",
+      "url": "https://www.3gpp.org/ftp/tsg_ran/WG2_RL2/TSGR2_113-e/Docs/R2-2102193.zip"
+    },
+    {
+      "id": "rap-113e-705",
+      "role": "offline",
+      "thread": "[AT113-e][705][V2X/SL]",
+      "title": "RLC Re-establishment for V2X / Sidelink",
+      "meeting": "RAN2#113-e",
+      "year": 2021,
+      "catZh": "V2X / 侧链",
+      "catEn": "V2X / Sidelink",
+      "tdocId": "R2-2102181",
+      "noteZh": "会中专题主持，梳理 V2X/Sidelink RLC 重建流程细节并汇总各方共识",
+      "noteEn": "Chaired email discussion and summary on V2X/Sidelink RLC re-establishment.",
+      "url": "https://www.3gpp.org/ftp/tsg_ran/WG2_RL2/TSGR2_113-e/Docs/R2-2102181.zip"
+    },
+    {
+      "id": "rap-113e-015",
+      "role": "email",
+      "thread": "[AT113-e][015][NR16 V2X MOB DCCA]",
+      "title": "RRC II · Stage-2 CR on DAPS HO configuration",
+      "meeting": "RAN2#113-e",
+      "year": 2021,
+      "catZh": "移动性与切换",
+      "catEn": "Mobility & HO",
+      "tdocId": "R2-2102448",
+      "noteZh": "在 [AT113-e][015] 邮件讨论中负责 Stage-2 CR，最终作为 TS 38.300 CR0346（R2-2102448）获得通过",
+      "noteEn": "Led the Stage-2 CR track in email thread [AT113-e][015], finally agreed as TS 38.300 CR0346 (R2-2102448).",
+      "url": "https://www.3gpp.org/ftp/tsg_ran/WG2_RL2/TSGR2_113-e/Docs/R2-2102448.zip"
+    },
+    {
+      "id": "rap-109e-706",
+      "role": "email",
+      "thread": "[Ext109e][706][V2X]",
+      "title": "Rel-16 TS 37.324 SDAP CR email discussion",
+      "meeting": "RAN2#109-e",
+      "year": 2020,
+      "catZh": "V2X / 侧链",
+      "catEn": "V2X / Sidelink",
+      "tdocId": "",
+      "archiveUrl": "https://www.3gpp.org/ftp/tsg_ran/WG2_RL2/TSGR2_109e/Docs/",
+      "noteZh": "RAN2#109-e 延长邮件讨论 Rapporteur，负责协调 Rel-16 TS 37.324（SDAP）V2X 协议变更修订",
+      "noteEn": "Extended RAN2#109-e email rapporteur coordinating the Rel-16 TS 37.324 SDAP CR for NR V2X.",
+      "url": "https://www.3gpp.org/ftp/tsg_ran/WG2_RL2/TSGR2_109e/Docs/"
     }
   ]
 }
