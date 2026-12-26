@@ -61,7 +61,7 @@ nav a[aria-current]{font-weight:600}
 .filters button{font-size:15px;padding:8px 0;color:#6b6e74}
 .filters button[aria-pressed=true]{font-weight:600;color:#141519;text-decoration:underline 3px var(--yellow);text-underline-offset:6px}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:38px 26px}
-.work{text-align:left;display:block}
+.work{text-align:left;display:block;align-self:start}
 .cover{display:block;aspect-ratio:1.68;overflow:hidden;background:#f4f5f6;border-radius:5px;container-type:inline-size;position:relative}
 .cover>img{object-fit:cover;width:100%;height:100%;transition:transform .45s}
 .caption{margin-top:14px;font-size:19px;font-weight:550;gap:10px}
@@ -78,6 +78,43 @@ nav a[aria-current]{font-weight:600}
 .paper:after{display:block;content:'';height:32cqw;margin:0 5cqw;background:repeating-linear-gradient(#ccd1d6 0 1cqw,transparent 1cqw 3.5cqw)}
 .paper em{position:absolute;display:block;top:23.4cqw;left:5cqw;width:25cqw;height:2cqw;background:#ffcf12b8;transform:rotate(-2deg)}
 .review i{font:normal 11cqw/1 Marker;position:absolute;right:10%;bottom:14%;transform:rotate(-11deg);color:#174990}
+/* 4 new A-tier Skill editorial posters */
+.patent{background:#f5f1e4;color:#0e2747;background-image:linear-gradient(#0e274712 1px,transparent 1px),linear-gradient(90deg,#0e274712 1px,transparent 1px);background-size:7cqw 7cqw}
+.patent .dossier{display:block;position:absolute;left:7%;top:11%;width:45%;height:68%;background:#0e2a50;color:#fff;border-radius:2cqw;padding:4.6cqw 5cqw;transform:rotate(-4deg);box-shadow:0 2.5cqw 6cqw #0925412e}
+.patent .dossier b{display:block;font:700 6.4cqw/1 Arial,sans-serif;letter-spacing:-.04em;color:#ffce19;margin-bottom:3.6cqw}
+.patent .dossier em{display:block;height:1.7cqw;border-radius:1cqw;background:#ffffff42;margin-bottom:2.6cqw;width:82%}
+.patent .dossier em:last-child{width:56%;background:#89c2ff73}
+.patent .lens{display:block;position:absolute;right:12%;top:13%;width:21cqw;height:21cqw;border-radius:50%;border:2.5cqw solid #0e2a50;background:#ffce19cc;box-shadow:0 2cqw 5cqw #09254126}
+.patent .lens:after{content:'';position:absolute;width:9.5cqw;height:2.5cqw;background:#0e2a50;border-radius:2cqw;right:-7.2cqw;bottom:-3cqw;transform:rotate(42deg)}
+.patent i{position:absolute;right:6.5%;bottom:10%;font:normal 8cqw/1 Marker;color:#0e2a50;transform:rotate(-6deg);text-shadow:0 0 1.4cqw #f5f1e4}
+.diagram{background:linear-gradient(135deg,#092340,#123a63);color:#fff}
+.diagram:before{content:'';position:absolute;inset:0;background-image:radial-gradient(#9cc8f733 1px,transparent 1px);background-size:5.4cqw 5.4cqw}
+.diagram .nodes{position:absolute;top:24%;left:8%;right:8%;display:flex;align-items:center;justify-content:space-between;gap:2cqw}
+.diagram .nodes>span:not(.arrow){display:grid;place-items:center;width:19cqw;height:12.5cqw;border-radius:2cqw;border:.55cqw solid #8ec2f7;background:#0e2e52;font:700 4.6cqw/1 Arial,sans-serif;letter-spacing:.02em;color:#fff;box-shadow:0 1.4cqw 3.4cqw #030e1c4a}
+.diagram .nodes .arrow{flex:1;height:.6cqw;background:repeating-linear-gradient(90deg,#ffce19 0 2.4cqw,transparent 2.4cqw 4.2cqw);position:relative}
+.diagram .nodes .arrow:after{content:'';position:absolute;right:-.3cqw;top:50%;transform:translateY(-50%);border-left:2.4cqw solid #ffce19;border-top:1.4cqw solid transparent;border-bottom:1.4cqw solid transparent}
+.diagram b{position:absolute;left:8%;bottom:14%;font:700 11.5cqw/1 Arial,sans-serif;letter-spacing:-.05em;color:#ffffff2e}
+.diagram i{position:absolute;right:8%;bottom:15%;font:normal 8.2cqw/1 Marker;color:#ffce19;transform:rotate(-6deg)}
+.aihq{background:radial-gradient(circle at 36% 42%,#1f3554,#0d1724 78%);color:#fff}
+.aihq:before{content:'';position:absolute;left:50%;top:46%;width:44cqw;height:44cqw;transform:translate(-50%,-50%);border-radius:50%;border:.5cqw dashed #ffce195c}
+.aihq .hub{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%) rotate(-3deg);padding:2.6cqw 4.8cqw;border-radius:99cqw;background:#ffce19;color:#0b1f38;font:700 4.8cqw/1 ui-monospace,SFMono-Regular,Menlo,monospace;box-shadow:0 2cqw 6cqw #0000004d}
+.aihq .orbit{position:absolute;padding:1.6cqw 3.4cqw;border-radius:99cqw;background:#ffffff17;border:.4cqw solid #9cc7f759;font:600 3.7cqw/1 Arial,sans-serif;color:#e6f0fb}
+.aihq .o1{top:14%;left:15%;transform:rotate(-6deg)}
+.aihq .o2{top:16%;right:14%;transform:rotate(5deg)}
+.aihq .o3{bottom:17%;left:17%;transform:rotate(4deg)}
+.aihq i{position:absolute;right:8%;bottom:12%;font:normal 8.6cqw/1 Marker;color:#ffce19;transform:rotate(-7deg)}
+.video{background:linear-gradient(135deg,#17202b,#253344);color:#fff}
+.video .tracks{position:absolute;left:8%;right:8%;top:19%;display:grid;gap:3.2cqw}
+.video .tr{display:flex;gap:2.2cqw;height:6.6cqw}
+.video .tr em,.video .tr b{display:block;border-radius:1.4cqw;height:100%}
+.video .tr1 em{flex:1.6;background:#ffce19}
+.video .tr1 b{flex:1;background:#ffce1955}
+.video .tr2 b{flex:.7;background:#68aef844}
+.video .tr2 em{flex:1.8;background:#68aef8}
+.video .tr3 em{width:74%;background:#59d4a5b5}
+.video .playhead{position:absolute;left:43%;top:10%;bottom:24%;width:.65cqw;background:#ff5c5c}
+.video .playhead:before{content:'';position:absolute;top:-1.4cqw;left:50%;transform:translateX(-50%);border-top:2.8cqw solid #ff5c5c;border-left:1.9cqw solid transparent;border-right:1.9cqw solid transparent}
+.video i{position:absolute;right:8%;bottom:11%;font:normal 9cqw/1 Marker;color:#ffce19;transform:rotate(-6deg)}
 .plus,.close{width:19px;height:19px;position:relative;transition:transform .3s}
 .plus:before,.plus:after,.close:before,.close:after{content:"";position:absolute;inset:48% 5% auto;height:1.6px;background:currentColor}
 .plus:after,.close:after{transform:rotate(90deg)}
