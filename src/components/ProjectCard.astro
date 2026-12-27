@@ -23,6 +23,9 @@ export interface ProjectItem {
   externalUrl?: string;
   externalLabelZh?: string;
   externalLabelEn?: string;
+  secondaryUrl?: string;
+  secondaryLabelZh?: string;
+  secondaryLabelEn?: string;
   githubUrl?: string;
   githubLabelZh?: string;
   githubLabelEn?: string;
@@ -59,6 +62,9 @@ const catEn = item.category === 'ai' ? 'AI & Tools' : item.category === 'making'
   data-external-url={item.externalUrl || ''}
   data-external-zh={item.externalLabelZh || '看完整版 ↗'}
   data-external-en={item.externalLabelEn || 'Watch full version ↗'}
+  data-secondary-url={item.secondaryUrl || ''}
+  data-secondary-zh={item.secondaryLabelZh || ''}
+  data-secondary-en={item.secondaryLabelEn || ''}
   data-github-url={item.githubUrl || ''}
   data-github-zh={item.githubLabelZh || '去 GitHub 下载 Skill ↗'}
   data-github-en={item.githubLabelEn || 'Download Skill on GitHub ↗'}

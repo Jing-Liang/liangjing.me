@@ -66,58 +66,40 @@
     "label": ""
   },
   "t8": {
-    "zh": "剪辑",
-    "en": "Editing",
-    "group": "近况",
-    "label": "第 1 条 · 分类"
+    "zh": "视频与造物",
+    "en": "Media & 3D"
   },
   "t9": {
-    "zh": "把演出直播剪成幕后短片",
-    "en": "Behind the scenes of a live show",
-    "group": "近况",
-    "label": "第 1 条 · 标题"
+    "zh": "卡尔加里直播幕后与卡比 3D 建模短视频",
+    "en": "Calgary Livestream Behind-the-Scenes & Kirby 3D Short"
   },
   "t10": {
-    "zh": "只有一台口袋相机、一部手机和一台电脑，怎么把整场演出送到屏幕那头？我在整理第一次做现场导播的经历，从两路画面接入，到开场后才发现的声音问题。",
-    "en": "How do you stream a whole concert with a pocket camera, a phone and a laptop? I’m cutting a short film about my first time directing a livestream, from setting up two camera feeds to tracking down an audio problem we only caught once the band started playing.",
-    "group": "近况",
-    "label": "第 1 条 · 内容"
+    "zh": "刚跑通加拿大工程师乐队跨国多机位直播幕后的 4K 剪映草稿与五平台分发；眼下正在把 Codex 驱动 Blender 搭建的 22 只卡比圣诞树 3D 打印实验，剪成下一支自媒体短片。",
+    "en": "Wrapped the 4K edit and multi-platform release of the Calgary engineers' band livestream behind-the-scenes; now cutting a short film about modeling a 22-pose Kirby Christmas tree in Blender with AI."
   },
   "t11": {
-    "zh": "搭建",
-    "en": "Building",
-    "group": "近况",
-    "label": "第 2 条 · 分类"
+    "zh": "开源工具",
+    "en": "Open Source"
   },
   "t12": {
-    "zh": "个人小站迭代、视频三期工作流与多 AI 协作",
-    "en": "Site rebuild, multi-platform video ops & multi-AI brain",
-    "group": "近况",
-    "label": "第 2 条 · 标题"
+    "zh": "7 个开源 AI Skill、Publish Studio 与多 AI 协作",
+    "en": "7 Open-Source AI Skills, Publish Studio & ai-hq"
   },
   "t13": {
-    "zh": "一边把个人网站升级到 Astro 静态架构并整理 50 座城市明信片与秒播影像，一边打磨视频剪辑三期工作流（4K 剪映草稿、一源多尺寸封面与多平台防风控分发），同时搭起 ai-hq 让多个 AI 共享偏好、技能与接力进度。",
-    "en": "Upgrading this site on Astro with 50 interactive travel postcards and fast-start clips, refining a Phase-3 video workflow (4K drafts, 3-ratio covers, and human-in-the-loop multi-platform publishing), and running ai-hq so multiple AI tools share memory, preferences, and handoffs.",
-    "group": "近况",
-    "label": "第 2 条 · 内容"
+    "zh": "把日常打磨出的 3GPP 提案分析、CR 审查、专利检索、自媒体拆轨与视频编导等 7 套 Skill（均附通用提示词）以及多平台发布复盘台完整脱敏开源，并用 ai-hq 跑通跨 AI 共享记忆与接力。",
+    "en": "Open-sourced 7 battle-tested AI skills (each with a copyable universal prompt) plus Creator Publish Studio for draft-safe multi-platform ops, all coordinated across AI agents via ai-hq."
   },
   "t14": {
-    "zh": "工具",
-    "en": "Tools",
-    "group": "近况",
-    "label": "第 3 条 · 分类"
+    "zh": "足迹小站",
+    "en": "Travel & Site"
   },
   "t15": {
-    "zh": "给 AI 摘要补上原文出处",
-    "en": "Giving AI summaries a paper trail",
-    "group": "近况",
-    "label": "第 3 条 · 标题"
+    "zh": "92 座城市明信片与 56 段现场原声影像",
+    "en": "92 City Postcards & 56 Original-Audio Clips"
   },
   "t16": {
-    "zh": "一次试用里，摘要漏掉了同一家公司的三条提案。我把公司、文稿号、中文主张和英文原句放在一起。现在读到一条结论，就能对照原文检查它有没有漏掉前提。",
-    "en": "During a test run, the summary skipped three proposals from the same company. Now each entry pairs the company name and document number with a summary in Chinese and the original passage in English. It’s much easier to spot a missing condition that way.",
-    "group": "近况",
-    "label": "第 3 条 · 内容"
+    "zh": "翻遍极空间与十几年手机相册，把个人网站旅行页一口气补全到 92 座城市、62 段高清快启影像（其中 56 段保留现场原声）与多次到访时间标签，记录工作与出差之外的真实世界。",
+    "en": "Audited a decade of NAS and phone archives to expand the travel map to 92 cities, 62 fast-start clips (56 with original audio), and multi-visit date tags."
   },
   "t17": {
     "zh": "精选作品",

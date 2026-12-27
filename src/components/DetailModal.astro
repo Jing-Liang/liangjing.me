@@ -85,7 +85,7 @@ const { storyModeCapable = false } = Astro.props;
           }
 
           // Dual-track action bar: GitHub Skill + One-click Copy Universal Prompt + Expandable Preview
-          if (extra.externalUrl || extra.githubUrl || extra.promptText) {
+          if (extra.externalUrl || extra.secondaryUrl || extra.githubUrl || extra.promptText) {
             const bar = document.createElement('div');
             bar.className = 'work-links';
 
@@ -95,6 +95,13 @@ const { storyModeCapable = false } = Astro.props;
               a.href = extra.externalUrl; a.target = '_blank'; a.rel = 'noopener noreferrer';
               a.textContent = tr(extra.externalZh || '看完整版 ↗', extra.externalEn || 'Watch full version ↗');
               bar.append(a);
+            }
+            if (extra.secondaryUrl) {
+              const a2 = document.createElement('a');
+              a2.className = 'btn-sec';
+              a2.href = extra.secondaryUrl; a2.target = '_blank'; a2.rel = 'noopener noreferrer';
+              a2.textContent = tr(extra.secondaryZh || '另一平台完整版 ↗', extra.secondaryEn || 'Watch on alternate platform ↗');
+              bar.append(a2);
             }
             if (extra.githubUrl) {
               const a = document.createElement('a');
@@ -203,6 +210,9 @@ const { storyModeCapable = false } = Astro.props;
           externalUrl: work.dataset.externalUrl,
           externalZh: work.dataset.externalZh,
           externalEn: work.dataset.externalEn,
+          secondaryUrl: work.dataset.secondaryUrl,
+          secondaryZh: work.dataset.secondaryZh,
+          secondaryEn: work.dataset.secondaryEn,
           githubUrl: work.dataset.githubUrl,
           githubZh: work.dataset.githubZh,
           githubEn: work.dataset.githubEn,

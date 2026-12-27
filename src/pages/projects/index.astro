@@ -8,6 +8,7 @@ import projectsData from '../../data/projects.json';
 const items = projectsData.items as ProjectItem[];
 const aiItems = items.filter(i => i.category === 'ai');
 const mediaItems = items.filter(i => i.category === 'media');
+const externalMedia = (projectsData as any).externalMedia || [];
 
 const posts = (await getCollection('writing'))
   .filter(e => !e.data.draft)
@@ -83,6 +84,26 @@ const categories = [
           <div class="grid">
             {mediaItems.map(item => <ProjectCard item={item} />)}
           </div>
+          {externalMedia.length > 0 && (
+            <div class="media-ext">
+              <div class="media-ext-head">
+                <h3 data-zh="更多平台代表作品外链" data-en="More Featured Posts Across Platforms">更多平台代表作品外链</h3>
+                <span data-zh="点击直达原平台观看完整视频或图文" data-en="Open directly on Bilibili, Xiaohongshu, or Douyin">点击直达原平台观看完整视频或图文</span>
+              </div>
+              <ul class="media-ext-list">
+                {externalMedia.map((m: any) => (
+                  <li>
+                    <a href={m.url} target="_blank" rel="noopener noreferrer">
+                      <span class="m-plat" data-zh={m.platZh} data-en={m.platEn}>{m.platZh}</span>
+                      <span class="m-title" data-zh={m.titleZh} data-en={m.titleEn}>{m.titleZh}</span>
+                      <span class="m-stat" data-zh={m.statZh} data-en={m.statEn}>{m.statZh}</span>
+                      <span class="m-arr" aria-hidden="true">↗</span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
         </section>
       )}
 

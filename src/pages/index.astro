@@ -243,10 +243,9 @@ const toHtml = (txt: string) => txt.replaceAll('\n', '<br>');
       readerLink?.addEventListener('click', e => {
         const target = storyData[storyIndex].href;
         if (target.startsWith('film:')) {
-          e.preventDefault();
           const id = target.split(':')[1];
           const card = document.querySelector(`.work[data-id="${id}"]`);
-          if (card) { window.__ljModal.showWork(card); document.querySelector('dialog .close')?.focus(); }
+          if (card) { e.preventDefault(); window.__ljModal.showWork(card); document.querySelector('dialog .close')?.focus(); }
           return;
         }
         if (target === '#now') {
