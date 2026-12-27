@@ -605,11 +605,31 @@ html:lang(en) .story-mode .detail{padding-bottom:32px}
 .pin.visited:hover,.pin.visited:focus-visible{transform:translate(-50%,-50%) scale(1.35);border-color:var(--ink);opacity:1}
 .pin.visited::after{content:attr(data-tip);position:absolute;bottom:14px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;font-size:12px;white-space:nowrap;padding:3px 8px;border-radius:6px;opacity:0;pointer-events:none;transition:opacity .15s}
 .pin.visited:hover::after,.pin.visited:focus-visible::after{opacity:1}
-.work-links{display:flex;flex-wrap:wrap;gap:14px;margin-top:18px;align-items:center}
-.work-links a{font-size:14px;font-weight:500;border-bottom:2px solid var(--yellow);padding-bottom:2px}
-.work-links .copy-prompt{font-size:13px;border:1px solid var(--line);border-radius:999px;padding:4px 12px;color:var(--ink)}
-.work-links .copy-prompt:hover{border-color:var(--ink)}
-.prompt-preview{margin-top:14px;padding:12px 14px;border-radius:8px;background:#f6f7f8;border:1px solid var(--line);font:13px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre-wrap;max-height:220px;overflow:auto;color:#1f2328}
+.work-links{display:flex;flex-wrap:wrap;gap:10px 12px;margin:16px 8px 4px;align-items:center}
+.work-links .btn-gh{display:inline-flex;align-items:center;font-size:13.5px;font-weight:600;padding:7px 14px;border-radius:999px;background:#0e2747;color:#fff;border:1px solid #0e2747;text-decoration:none;transition:transform .15s,opacity .15s}
+.work-links .btn-gh:hover{opacity:.9;transform:translateY(-1px)}
+.work-links .copy-prompt{display:inline-flex;align-items:center;font-size:13.5px;font-weight:600;border:1.5px solid #0e2747;border-radius:999px;padding:6.5px 14px;background:var(--yellow);color:#0e2747;cursor:pointer;transition:transform .15s,background .15s}
+.work-links .copy-prompt:hover{transform:translateY(-1px)}
+.work-links .copy-prompt.copied{background:#16a34a;border-color:#16a34a;color:#fff}
+.work-links .toggle-prompt{font-size:13px;color:var(--gray);border:1px solid var(--line);border-radius:999px;padding:6px 12px;background:#fff;cursor:pointer}
+.work-links .toggle-prompt:hover{color:var(--ink);border-color:var(--ink)}
+.io-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 8px 4px}
+.io-box{background:#f7f8fa;border:1px solid var(--line);border-radius:10px;padding:11px 13px;line-height:1.6}
+.io-box.io-out{background:#f5f9ff;border-color:#d6e4f5}
+.io-box strong{display:block;font-size:12px;letter-spacing:.02em;color:#0e2747;margin-bottom:4px}
+.io-box span{display:block;font-size:13px;color:#32373e}
+.preview-frame{display:block;width:100%}
+.preview-zoom-btn{display:block;width:100%;position:relative;border-radius:8px;overflow:hidden;border:1px solid var(--line);background:#f4f5f6;cursor:zoom-in;padding:0}
+.preview-zoom-btn img{display:block;width:100%;height:auto;transition:transform .28s}
+.preview-zoom-btn:hover img{transform:scale(1.012)}
+.preview-badge{position:absolute;right:10px;bottom:10px;background:rgba(14,39,71,.86);color:#fff;font-size:12px;font-weight:500;padding:5px 11px;border-radius:999px;backdrop-filter:blur(6px)}
+.preview-cap{margin:8px 4px 0;font-size:12.5px;color:var(--gray);line-height:1.5}
+.zoom-modal{width:min(96vw,1320px);max-width:96vw;max-height:94dvh;padding:10px;background:#0b111c;border-radius:12px;overflow:auto}
+.zoom-modal::backdrop{background:rgba(5,9,18,.88)}
+.zoom-modal img{display:block;width:100%;height:auto;border-radius:6px;cursor:zoom-out}
+.zoom-close{position:fixed;top:18px;right:20px;color:#fff;background:rgba(14,23,42,.82);border-radius:50%;z-index:5}
+.prompt-preview{margin:12px 8px 4px;padding:13px 15px;border-radius:10px;background:#f6f7f8;border:1px solid var(--line);font:12.5px/1.65 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre-wrap;max-height:260px;overflow:auto;color:#1f2328}
+@media(max-width:640px){.io-grid{grid-template-columns:1fr}.work-links{margin-left:8px;margin-right:8px}}
 .footer-actions{display:flex;align-items:center;gap:18px;flex:none}
 .social a .soc-name{color:inherit;font-size:inherit}
 .work-skills-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
