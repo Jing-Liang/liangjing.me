@@ -57,6 +57,24 @@ const { storyModeCapable = false } = Astro.props;
         });
 
         if (extra) {
+          // Paired postcard thumbnail + caption card for travel video modals
+          if (extra.postcardRef && extra.postcardRef.thumb) {
+            const ref = document.createElement('div');
+            ref.className = 'vid-postcard-ref';
+            const th = document.createElement('img');
+            th.src = extra.postcardRef.thumb;
+            th.alt = extra.postcardRef.alt || '';
+            const info = document.createElement('div');
+            info.className = 'vid-pc-info';
+            const lbl = document.createElement('strong');
+            lbl.textContent = tr('同城明信片', 'Paired Postcard');
+            const cap = document.createElement('p');
+            cap.textContent = extra.postcardRef.caption || '';
+            info.append(lbl, cap);
+            ref.append(th, info);
+            nodes.push(ref);
+          }
+
           // Structured Input / Output spec grid
           if (extra.inputText || extra.outputText) {
             const grid = document.createElement('div');

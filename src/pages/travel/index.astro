@@ -407,9 +407,16 @@ const initial = postcards[0];
           window.__ljModal.open(
             false,
             modalTitle,
-            [modalDetail],
+            [],
             stage,
-            modalCat
+            modalCat,
+            {
+              postcardRef: {
+                thumb: readyMain.has(p.image) ? p.image : p.thumb,
+                alt: english ? p.altEn : p.altZh,
+                caption: modalDetail,
+              },
+            }
           );
           v.play().catch(() => {});
         }
