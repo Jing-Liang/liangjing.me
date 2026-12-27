@@ -591,7 +591,8 @@
       "objectPosition": "50% 35%",
       "film": "/assets/travel-clips/fu.mp4",
       "visitedZh": "2024.05",
-      "visitedEn": "May 2024"
+      "visitedEn": "May 2024",
+      "filmAudio": false
     },
     {
       "id": "jeju",
@@ -673,7 +674,8 @@
       "objectPosition": "50% 45%",
       "film": "/assets/travel-clips/dallas.mp4",
       "visitedZh": "2025.11",
-      "visitedEn": "Nov 2025"
+      "visitedEn": "Nov 2025",
+      "filmAudio": true
     },
     {
       "id": "la",
@@ -901,7 +903,8 @@
       "objectPosition": "50% 38%",
       "film": "/assets/travel-clips/phuket.mp4",
       "visitedZh": "2025.07",
-      "visitedEn": "Jul 2025"
+      "visitedEn": "Jul 2025",
+      "filmAudio": true
     },
     {
       "id": "bohol",
@@ -979,7 +982,9 @@
       "portrait": false,
       "objectPosition": "50% 50%",
       "visitedZh": "2013.03 · 2019.10 · 2025.10",
-      "visitedEn": "2013 · 2019 · 2025"
+      "visitedEn": "2013 · 2019 · 2025",
+      "film": "/assets/travel-clips/chongqing.mp4",
+      "filmAudio": true
     },
     {
       "id": "xian",
@@ -1765,6 +1770,44 @@
       "objectPosition": "50% 42%",
       "visitedZh": "2013.10",
       "visitedEn": "Oct 2013"
+    },
+    {
+      "id": "madrid",
+      "region": "europe",
+      "zh": "马德里",
+      "en": "Madrid",
+      "countryZh": "西班牙",
+      "countryEn": "Spain",
+      "lon": -3.7,
+      "lat": 40.42,
+      "visitedZh": "2016.05",
+      "visitedEn": "May 2016",
+      "captionZh": "和朋友们把脚尖聚在太阳门广场的「零公里」铜牌上，马德里的午后明亮又热闹。",
+      "captionEn": "Standing with friends around Spain's Kilometer Zero marker at Puerta del Sol in Madrid.",
+      "image": "/assets/travel/madrid.webp",
+      "altZh": "马德里太阳门广场西班牙公路零公里地标与朋友合影",
+      "altEn": "Friends gathered around the Kilometer Zero plaque at Puerta del Sol in Madrid",
+      "portrait": false,
+      "objectPosition": "50% 42%"
+    },
+    {
+      "id": "nanjing",
+      "region": "china",
+      "zh": "南京",
+      "en": "Nanjing",
+      "countryZh": "中国",
+      "countryEn": "China",
+      "lon": 118.8,
+      "lat": 32.06,
+      "visitedZh": "2010.08",
+      "visitedEn": "Aug 2010",
+      "captionZh": "夜色降临秦淮河畔，画舫载着满河灯影缓缓划过夫子庙。",
+      "captionEn": "Lantern-lit boats drifting along the Qinhuai River past Confucius Temple at night in Nanjing.",
+      "image": "/assets/travel/nanjing.webp",
+      "altZh": "南京秦淮河夫子庙夜色画舫与水中灯光倒影",
+      "altEn": "Night view of lantern boats on the Qinhuai River in Nanjing",
+      "portrait": false,
+      "objectPosition": "50% 42%"
     }
   ],
   "visitedGroups": []
