@@ -11,13 +11,24 @@ export interface ProjectItem {
   subEn: string;
   detailZh: string;
   detailEn: string;
+  inputZh?: string;
+  inputEn?: string;
+  outputZh?: string;
+  outputEn?: string;
   cover?: string;
+  previewImage?: string;
+  previewCaptionZh?: string;
+  previewCaptionEn?: string;
   film?: string;
   externalUrl?: string;
   externalLabelZh?: string;
   externalLabelEn?: string;
   githubUrl?: string;
+  githubLabelZh?: string;
+  githubLabelEn?: string;
   promptText?: string;
+  promptLabelZh?: string;
+  promptLabelEn?: string;
 }
 
 interface Props {
@@ -36,24 +47,35 @@ const catEn = item.category === 'ai' ? 'AI & Tools' : item.category === 'making'
   data-film={item.film || ''}
   data-detail-zh={item.detailZh}
   data-detail-en={item.detailEn}
+  data-input-zh={item.inputZh || ''}
+  data-input-en={item.inputEn || ''}
+  data-output-zh={item.outputZh || ''}
+  data-output-en={item.outputEn || ''}
+  data-preview-image={item.previewImage || ''}
+  data-preview-cap-zh={item.previewCaptionZh || ''}
+  data-preview-cap-en={item.previewCaptionEn || ''}
   data-cat-zh={catZh}
   data-cat-en={catEn}
   data-external-url={item.externalUrl || ''}
   data-external-zh={item.externalLabelZh || '看完整版 ↗'}
   data-external-en={item.externalLabelEn || 'Watch full version ↗'}
   data-github-url={item.githubUrl || ''}
+  data-github-zh={item.githubLabelZh || '去 GitHub 下载 Skill ↗'}
+  data-github-en={item.githubLabelEn || 'Download Skill on GitHub ↗'}
   data-prompt={item.promptText || ''}
+  data-prompt-zh={item.promptLabelZh || '一键复制通用提示词'}
+  data-prompt-en={item.promptLabelEn || 'Copy universal prompt'}
   aria-haspopup="dialog"
 >
-  {item.poster === 'proposal' ? (
+  {!item.cover && item.poster === 'proposal' ? (
     <span class="cover" aria-hidden="true">
       <span class="poster proposal"><b>3GPP</b><i>Proposal<br />Notes</i></span>
     </span>
-  ) : item.poster === 'review' ? (
+  ) : !item.cover && item.poster === 'review' ? (
     <span class="cover" aria-hidden="true">
       <span class="poster review"><span class="paper"><b>Change<br />Request</b><em></em></span><i>Check!</i></span>
     </span>
-  ) : item.poster === 'patent' ? (
+  ) : !item.cover && item.poster === 'patent' ? (
     <span class="cover" aria-hidden="true">
       <span class="poster patent">
         <span class="dossier"><b>PATENT</b><em></em><em></em></span>
@@ -61,7 +83,7 @@ const catEn = item.category === 'ai' ? 'AI & Tools' : item.category === 'making'
         <i>Prior Art</i>
       </span>
     </span>
-  ) : item.poster === 'diagram' ? (
+  ) : !item.cover && item.poster === 'diagram' ? (
     <span class="cover" aria-hidden="true">
       <span class="poster diagram">
         <span class="nodes">
@@ -71,7 +93,7 @@ const catEn = item.category === 'ai' ? 'AI & Tools' : item.category === 'making'
         <i>Signaling</i>
       </span>
     </span>
-  ) : item.poster === 'aihq' ? (
+  ) : !item.cover && item.poster === 'aihq' ? (
     <span class="cover" aria-hidden="true">
       <span class="poster aihq">
         <span class="hub">NOW.md</span>
@@ -81,7 +103,7 @@ const catEn = item.category === 'ai' ? 'AI & Tools' : item.category === 'making'
         <i>ai-hq</i>
       </span>
     </span>
-  ) : item.poster === 'video' ? (
+  ) : !item.cover && item.poster === 'video' ? (
     <span class="cover" aria-hidden="true">
       <span class="poster video">
         <span class="tracks">
@@ -93,7 +115,7 @@ const catEn = item.category === 'ai' ? 'AI & Tools' : item.category === 'making'
         <i>Studio</i>
       </span>
     </span>
-  ) : item.poster === 'audio' ? (
+  ) : !item.cover && item.poster === 'audio' ? (
     <span class="cover" aria-hidden="true">
       <span class="poster audio">
         <span class="wave">

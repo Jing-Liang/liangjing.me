@@ -18,6 +18,11 @@ const { storyModeCapable = false } = Astro.props;
   </div>
 </dialog>
 
+<dialog id="img-zoom-modal" class="zoom-modal" aria-label="查看大图">
+  <button class="close zoom-close" type="button" aria-label="关闭大图"></button>
+  <img id="img-zoom-el" alt="" />
+</dialog>
+
 <script is:inline>
   (() => {
     const modal = document.getElementById('detail-modal');
@@ -25,7 +30,18 @@ const { storyModeCapable = false } = Astro.props;
     const art = modal.querySelector('.art');
     const copy = modal.querySelector('.copy');
     const reader = modal.querySelector('.reading');
+    const zoomModal = document.getElementById('img-zoom-modal');
+    const zoomEl = document.getElementById('img-zoom-el');
     const tr = (a, b) => (window.__lj ? window.__lj.tr(a, b) : a);
+
+    if (zoomModal) {
+      zoomModal.addEventListener('click', e => {
+        if (e.target === zoomModal || e.target.closest('.zoom-close') || e.target === zoomEl) {
+          zoomModal.close();
+          if (zoomEl) zoomEl.removeAttribute('src');
+        }
+      });
+    }
 
     window.__ljModal = {
       modal,
@@ -39,42 +55,91 @@ const { storyModeCapable = false } = Astro.props;
           p.textContent = line;
           return p;
         });
+
         if (extra) {
-          if (extra.promptText) {
-            const pre = document.createElement('pre');
-            pre.className = 'prompt-preview';
-            pre.textContent = extra.promptText;
-            nodes.push(pre);
+          // Structured Input / Output spec grid
+          if (extra.inputText || extra.outputText) {
+            const grid = document.createElement('div');
+            grid.className = 'io-grid';
+            if (extra.inputText) {
+              const box = document.createElement('div');
+              box.className = 'io-box';
+              const h = document.createElement('strong');
+              h.textContent = tr('输入 / 前置条件', 'Input & Prerequisites');
+              const d = document.createElement('span');
+              d.textContent = extra.inputText;
+              box.append(h, d);
+              grid.append(box);
+            }
+            if (extra.outputText) {
+              const box = document.createElement('div');
+              box.className = 'io-box io-out';
+              const h = document.createElement('strong');
+              h.textContent = tr('输出成品', 'Output Deliverables');
+              const d = document.createElement('span');
+              d.textContent = extra.outputText;
+              box.append(h, d);
+              grid.append(box);
+            }
+            nodes.push(grid);
           }
+
+          // Dual-track action bar: GitHub Skill + One-click Copy Universal Prompt + Expandable Preview
           if (extra.externalUrl || extra.githubUrl || extra.promptText) {
             const bar = document.createElement('div');
             bar.className = 'work-links';
+
             if (extra.externalUrl) {
               const a = document.createElement('a');
+              a.className = 'btn-gh';
               a.href = extra.externalUrl; a.target = '_blank'; a.rel = 'noopener noreferrer';
               a.textContent = tr(extra.externalZh || '看完整版 ↗', extra.externalEn || 'Watch full version ↗');
               bar.append(a);
             }
             if (extra.githubUrl) {
               const a = document.createElement('a');
+              a.className = 'btn-gh';
               a.href = extra.githubUrl; a.target = '_blank'; a.rel = 'noopener noreferrer';
-              a.textContent = tr('去 GitHub 查看/下载 ↗', 'View on GitHub ↗');
+              a.textContent = tr(extra.githubZh || '去 GitHub 下载 Skill ↗', extra.githubEn || 'Download Skill on GitHub ↗');
               bar.append(a);
             }
+
+            let pre = null;
             if (extra.promptText) {
+              const copyLabel = tr(extra.promptZh || '一键复制通用提示词', extra.promptEn || 'Copy universal prompt');
               const btn = document.createElement('button');
               btn.type = 'button'; btn.className = 'copy-prompt';
-              btn.textContent = tr('复制提示词', 'Copy prompt');
+              btn.textContent = copyLabel;
               btn.onclick = async () => {
-                try { await navigator.clipboard.writeText(extra.promptText); } catch {}
-                btn.textContent = tr('已复制', 'Copied');
-                setTimeout(() => { btn.textContent = tr('复制提示词', 'Copy prompt'); }, 1800);
+                try { await navigator.clipboard.writeText(extra.promptText); } catch {
+                  const ta = document.createElement('textarea'); ta.value = extra.promptText; document.body.append(ta); ta.select(); document.execCommand('copy'); ta.remove();
+                }
+                btn.textContent = tr('已复制 ✓ 直接粘贴到任意 AI', 'Copied ✓ Paste into any AI');
+                btn.classList.add('copied');
+                setTimeout(() => { btn.textContent = copyLabel; btn.classList.remove('copied'); }, 2200);
               };
               bar.append(btn);
+
+              const tog = document.createElement('button');
+              tog.type = 'button'; tog.className = 'toggle-prompt';
+              tog.textContent = tr('展开查看提示词 ▾', 'Preview prompt ▾');
+              pre = document.createElement('pre');
+              pre.className = 'prompt-preview';
+              pre.textContent = extra.promptText;
+              pre.hidden = true;
+              tog.onclick = () => {
+                pre.hidden = !pre.hidden;
+                tog.textContent = pre.hidden
+                  ? tr('展开查看提示词 ▾', 'Preview prompt ▾')
+                  : tr('收起提示词 ▴', 'Hide prompt ▴');
+              };
+              bar.append(tog);
             }
             nodes.push(bar);
+            if (pre) nodes.push(pre);
           }
         }
+
         copy.replaceChildren(...nodes);
         art.replaceChildren(visual);
         if (!modal.open) modal.showModal();
@@ -83,6 +148,7 @@ const { storyModeCapable = false } = Astro.props;
       showWork(work) {
         let visual = work.querySelector('.cover').cloneNode(true);
         const filmSrc = work.dataset.film;
+        const previewImg = work.dataset.previewImage;
         if (filmSrc) {
           visual = document.createElement('video');
           visual.controls = true;
@@ -91,16 +157,58 @@ const { storyModeCapable = false } = Astro.props;
           const img = work.querySelector('img');
           if (img) visual.poster = img.src;
           visual.src = filmSrc;
+        } else if (previewImg) {
+          const wrap = document.createElement('div');
+          wrap.className = 'preview-frame';
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'preview-zoom-btn';
+          btn.setAttribute('aria-label', tr('点击放大查看高清输出截图', 'Click to zoom full output screenshot'));
+          const img = document.createElement('img');
+          img.src = previewImg;
+          img.alt = work.querySelector('.name').textContent || '';
+          const badge = document.createElement('span');
+          badge.className = 'preview-badge';
+          badge.textContent = tr('🔍 真实输出效果 · 点击查看大图', '🔍 Real output · Click to zoom');
+          btn.append(img, badge);
+          btn.onclick = () => {
+            if (zoomModal && zoomEl) {
+              zoomEl.src = previewImg;
+              zoomEl.alt = img.alt;
+              zoomModal.showModal();
+            } else {
+              window.open(previewImg, '_blank', 'noopener');
+            }
+          };
+          wrap.append(btn);
+          const cap = tr(work.dataset.previewCapZh || '', work.dataset.previewCapEn || '');
+          if (cap) {
+            const c = document.createElement('div');
+            c.className = 'preview-cap';
+            c.textContent = cap;
+            wrap.append(c);
+          }
+          visual = wrap;
         }
+
         const title = work.querySelector('.name').textContent;
         const detail = tr(work.dataset.detailZh || '', work.dataset.detailEn || work.dataset.detailZh || '');
         const cat = tr(work.dataset.catZh || '作品', work.dataset.catEn || 'Project');
+        const inputText = tr(work.dataset.inputZh || '', work.dataset.inputEn || '');
+        const outputText = tr(work.dataset.outputZh || '', work.dataset.outputEn || '');
+
         this.open(false, title, [detail], visual, cat, {
+          inputText,
+          outputText,
           externalUrl: work.dataset.externalUrl,
           externalZh: work.dataset.externalZh,
           externalEn: work.dataset.externalEn,
           githubUrl: work.dataset.githubUrl,
+          githubZh: work.dataset.githubZh,
+          githubEn: work.dataset.githubEn,
           promptText: work.dataset.prompt,
+          promptZh: work.dataset.promptZh,
+          promptEn: work.dataset.promptEn,
         });
         if (filmSrc && visual.play) visual.play().catch(() => {});
       },
