@@ -140,7 +140,9 @@
       "portrait": false,
       "objectPosition": "50% 45%",
       "visitedZh": "2016.09 · 2026.10",
-      "visitedEn": "2016.09 · 2026.10"
+      "visitedEn": "2016.09 · 2026.10",
+      "film": "/assets/travel-clips/tokyo.mp4",
+      "filmAudio": true
     },
     {
       "id": "kyoto",
@@ -160,7 +162,8 @@
       "objectPosition": "50% 55%",
       "film": "/assets/travel-clips/kyoto.mp4",
       "visitedZh": "2016.09 · 2026.12",
-      "visitedEn": "2016.09 · 2026.12"
+      "visitedEn": "2016.09 · 2026.12",
+      "filmAudio": true
     },
     {
       "id": "milan",
@@ -171,12 +174,12 @@
       "countryEn": "Italy",
       "lon": 9.19,
       "lat": 45.46,
-      "captionZh": "在圣西罗球场看一场 AC 米兰主场，和同行拉起围巾留下这场意甲记忆。",
-      "captionEn": "Matchday at Stadio San Siro — holding up an AC Milan scarf in the stands.",
+      "captionZh": "米兰大教堂哥特尖塔与老钟楼在阳光下交错出精致剪影。",
+      "captionEn": "Gothic spires and the historic clock face rising above Milan's Duomo.",
       "image": "/assets/travel/milan.webp",
-      "altZh": "梁敬与朋友在米兰圣西罗球场举起围巾合照",
-      "altEn": "Jing Liang and friends holding a match scarf at San Siro in Milan",
-      "portrait": false,
+      "altZh": "米兰大教堂哥特尖塔与钟楼特写",
+      "altEn": "Gothic spires and clock face of Milan Cathedral",
+      "portrait": true,
       "objectPosition": "50% 35%",
       "film": "/assets/travel-clips/milan.mp4",
       "filmAudio": true,
@@ -306,7 +309,8 @@
       "objectPosition": "50% 40%",
       "film": "/assets/travel-clips/live.mp4",
       "visitedZh": "2026.11",
-      "visitedEn": "Nov 2026"
+      "visitedEn": "Nov 2026",
+      "filmAudio": true
     },
     {
       "id": "singapore",
@@ -429,7 +433,8 @@
       "objectPosition": "50% 42%",
       "film": "/assets/travel-clips/gothenburg.mp4",
       "visitedZh": "2026.02",
-      "visitedEn": "Feb 2026"
+      "visitedEn": "Feb 2026",
+      "filmAudio": true
     },
     {
       "id": "maastricht",
@@ -449,7 +454,8 @@
       "objectPosition": "50% 45%",
       "film": "/assets/travel-clips/maastricht.mp4",
       "visitedZh": "2024.08 · 2026.08",
-      "visitedEn": "2024.08 · 2026.08"
+      "visitedEn": "2024.08 · 2026.08",
+      "filmAudio": true
     },
     {
       "id": "ath",
@@ -549,7 +555,9 @@
       "portrait": false,
       "objectPosition": "50% 55%",
       "visitedZh": "2025.09",
-      "visitedEn": "Sep 2025"
+      "visitedEn": "Sep 2025",
+      "film": "/assets/travel-clips/kobe.mp4",
+      "filmAudio": true
     },
     {
       "id": "osaka",
@@ -612,7 +620,8 @@
       "objectPosition": "50% 45%",
       "film": "/assets/travel-clips/jeju.mp4",
       "visitedZh": "2026.10",
-      "visitedEn": "Oct 2026"
+      "visitedEn": "Oct 2026",
+      "filmAudio": true
     },
     {
       "id": "bangkok",
@@ -832,12 +841,12 @@
       "countryEn": "Switzerland",
       "lon": 8.54,
       "lat": 47.37,
-      "captionZh": "漫步到苏黎世瑞士国家博物馆的石砌古堡庭院，秋日空气清透安静。",
-      "captionEn": "In the stone courtyard of the Swiss National Museum in Zurich on a crisp autumn morning.",
+      "captionZh": "蓝调夜色落满利马特河畔，老城暖灯在微澜水面上摇曳。",
+      "captionEn": "Warm twilight lights reflecting along the Limmat River in Zurich.",
       "image": "/assets/travel/zurich.webp",
-      "altZh": "梁敬在苏黎世瑞士国家博物馆古堡庭院留影",
-      "altEn": "Jing Liang in front of the Swiss National Museum in Zurich",
-      "portrait": true,
+      "altZh": "苏黎世利马特河蓝调夜景倒影",
+      "altEn": "Blue-hour lights reflected along the Limmat River in Zurich",
+      "portrait": false,
       "objectPosition": "50% 45%",
       "film": "/assets/travel-clips/zurich.mp4",
       "filmAudio": true,
@@ -894,11 +903,11 @@
       "countryEn": "Thailand",
       "lon": 98.35,
       "lat": 7.88,
-      "captionZh": "在普吉岛的热带丛林里和两头温顺的泰国大象合影，是最开心的一次偶遇。",
-      "captionEn": "Smiling between two gentle elephants in the tropical greenery of Phuket.",
+      "captionZh": "普吉岛海浪上踏板冲浪，海风与白浪把盛夏拉到最满。",
+      "captionEn": "Catching waves on a surfboard along the sunlit Phuket coast.",
       "image": "/assets/travel/phuket.webp",
-      "altZh": "梁敬在普吉岛站在两头泰国大象中间微笑留影",
-      "altEn": "Jing Liang smiling between two elephants in Phuket",
+      "altZh": "梁敬在普吉岛冲浪踏浪瞬间",
+      "altEn": "Jing Liang surfing the waves in Phuket",
       "portrait": false,
       "objectPosition": "50% 38%",
       "film": "/assets/travel-clips/phuket.mp4",
@@ -1043,7 +1052,9 @@
       "portrait": false,
       "objectPosition": "50% 42%",
       "visitedZh": "2025.08 · 2026.07",
-      "visitedEn": "2025.08 · 2026.07"
+      "visitedEn": "2025.08 · 2026.07",
+      "film": "/assets/travel-clips/zhangjiakou.mp4",
+      "filmAudio": true
     },
     {
       "id": "huangshan",
@@ -1084,7 +1095,8 @@
       "objectPosition": "50% 45%",
       "film": "/assets/travel-clips/dubai.mp4",
       "visitedZh": "2025.05",
-      "visitedEn": "May 2025"
+      "visitedEn": "May 2025",
+      "filmAudio": true
     },
     {
       "id": "berlin",
@@ -1236,7 +1248,9 @@
       "portrait": false,
       "objectPosition": "50% 45%",
       "visitedZh": "2017–2026 多次",
-      "visitedEn": "2017–2026 Multiple"
+      "visitedEn": "2017–2026 Multiple",
+      "film": "/assets/travel-clips/hongkong.mp4",
+      "filmAudio": true
     },
     {
       "id": "shenzhen",
@@ -1255,7 +1269,9 @@
       "portrait": false,
       "objectPosition": "50% 45%",
       "visitedZh": "常居地",
-      "visitedEn": "Home Base"
+      "visitedEn": "Home Base",
+      "film": "/assets/travel-clips/shenzhen.mp4",
+      "filmAudio": true
     },
     {
       "id": "yunnan",
@@ -1316,7 +1332,9 @@
       "portrait": false,
       "objectPosition": "50% 45%",
       "visitedZh": "2017.10 · 2018.08 · 2024.04",
-      "visitedEn": "2017 · 2018 · 2024"
+      "visitedEn": "2017 · 2018 · 2024",
+      "film": "/assets/travel-clips/changsha.mp4",
+      "filmAudio": true
     },
     {
       "id": "xiamen",
@@ -1397,7 +1415,8 @@
       "objectPosition": "50% 45%",
       "film": "/assets/travel-clips/frankfurt.mp4",
       "visitedZh": "2019.08 · 2024.08",
-      "visitedEn": "2019.08 · 2024.08"
+      "visitedEn": "2019.08 · 2024.08",
+      "filmAudio": true
     },
     {
       "id": "lucerne",
@@ -1457,7 +1476,8 @@
       "objectPosition": "50% 45%",
       "film": "/assets/travel-clips/shanghai.mp4",
       "visitedZh": "2010 · 2023 · 2025",
-      "visitedEn": "2010 · 2023 · 2025"
+      "visitedEn": "2010 · 2023 · 2025",
+      "filmAudio": true
     },
     {
       "id": "guangzhou",
@@ -1558,7 +1578,8 @@
       "objectPosition": "50% 45%",
       "film": "/assets/travel-clips/jiangxi.mp4",
       "visitedZh": "2024.09",
-      "visitedEn": "Sep 2024"
+      "visitedEn": "Sep 2024",
+      "filmAudio": true
     },
     {
       "id": "zhuhai",
@@ -1577,7 +1598,9 @@
       "portrait": true,
       "objectPosition": "50% 45%",
       "visitedZh": "2015 · 2021 · 2024 · 2025",
-      "visitedEn": "2015 · 2021 · 2024 · 2025"
+      "visitedEn": "2015 · 2021 · 2024 · 2025",
+      "film": "/assets/travel-clips/zhuhai.mp4",
+      "filmAudio": true
     },
     {
       "id": "toulouse",
@@ -1617,7 +1640,9 @@
       "portrait": false,
       "objectPosition": "50% 42%",
       "visitedZh": "2017.07",
-      "visitedEn": "Jul 2017"
+      "visitedEn": "Jul 2017",
+      "film": "/assets/travel-clips/qingdao.mp4",
+      "filmAudio": true
     },
     {
       "id": "sabah",
@@ -1808,6 +1833,48 @@
       "altEn": "Night view of lantern boats on the Qinhuai River in Nanjing",
       "portrait": false,
       "objectPosition": "50% 42%"
+    },
+    {
+      "id": "seoul",
+      "region": "asia",
+      "zh": "首尔",
+      "en": "Seoul",
+      "countryZh": "韩国",
+      "countryEn": "South Korea",
+      "lon": 126.98,
+      "lat": 37.57,
+      "visitedZh": "2023.05 · 2023.06",
+      "visitedEn": "May & Jun 2023",
+      "captionZh": "从南山首尔塔俯瞰汉江两岸，万家灯火铺满整座城市的夜空。",
+      "captionEn": "City lights stretching across Seoul from the N Seoul Tower overlook at dusk.",
+      "image": "/assets/travel/seoul.webp",
+      "altZh": "南山首尔塔俯瞰首尔万家灯火夜景全景",
+      "altEn": "Panoramic night view of Seoul from N Seoul Tower",
+      "portrait": false,
+      "objectPosition": "50% 42%",
+      "film": "/assets/travel-clips/seoul.mp4",
+      "filmAudio": true
+    },
+    {
+      "id": "suzhou",
+      "region": "china",
+      "zh": "苏州",
+      "en": "Suzhou",
+      "countryZh": "中国",
+      "countryEn": "China",
+      "lon": 120.59,
+      "lat": 31.3,
+      "visitedZh": "2010.08",
+      "visitedEn": "Aug 2010",
+      "captionZh": "小桥流水映着粉墙黛瓦，江南水乡的夏日慢时光定格在河畔石桥上。",
+      "captionEn": "Whitewashed walls, stone bridges, and tranquil canals capturing Suzhou's timeless pace.",
+      "image": "/assets/travel/suzhou.webp",
+      "altZh": "苏州江南水乡古桥河畔留影",
+      "altEn": "By a historic stone bridge and canal in Suzhou",
+      "portrait": false,
+      "objectPosition": "50% 42%",
+      "film": "/assets/travel-clips/suzhou.mp4",
+      "filmAudio": true
     }
   ],
   "visitedGroups": []
