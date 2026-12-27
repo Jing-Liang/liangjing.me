@@ -120,6 +120,7 @@ const initial = postcards[0];
               <span class="post-spinner" aria-hidden="true"></span>
             </div>
             <figcaption><b lang="en">{initial.en}</b><span>{initial.zh} · {initial.countryZh}</span></figcaption>
+            <div class="post-visited" id="post-visited">{initial.visitedZh || ''}</div>
           </figure>
           <p>{initial.captionZh}</p>
           <div class="post-controls">
@@ -183,8 +184,13 @@ const initial = postcards[0];
               )}
             </div>
             <div class="pc-meta">
-              <strong data-zh={p.zh} data-en={p.en}>{p.zh}</strong>
-              <span data-zh={p.countryZh} data-en={p.countryEn}>{p.countryZh}</span>
+              <div class="pc-row">
+                <strong data-zh={p.zh} data-en={p.en}>{p.zh}</strong>
+                <span data-zh={p.countryZh} data-en={p.countryEn}>{p.countryZh}</span>
+              </div>
+              {p.visitedZh && (
+                <time class="pc-date" data-zh={p.visitedZh} data-en={p.visitedEn || p.visitedZh}>{p.visitedZh}</time>
+              )}
             </div>
           </button>
         ))}
@@ -303,6 +309,8 @@ const initial = postcards[0];
         img.style.objectPosition = p.objectPosition || '50% 42%';
         fig.querySelector('figcaption b').textContent = p.en;
         fig.querySelector('figcaption span').textContent = english ? p.countryEn : `${p.zh} · ${p.countryZh}`;
+        const visitedEl = document.getElementById('post-visited');
+        if (visitedEl) visitedEl.textContent = english ? (p.visitedEn || p.visitedZh || '') : (p.visitedZh || '');
         document.querySelector('.post p').textContent = english ? p.captionEn : p.captionZh;
 
         // Instant zero-lag photo swap:
@@ -365,19 +373,43 @@ const initial = postcards[0];
 
           stage.append(v, loader);
 
+          if (p.filmAudio) {
+            const soundBtn = document.createElement('button');
+            soundBtn.type = 'button';
+            soundBtn.className = 'vid-sound-btn';
+            const syncSoundBtn = () => {
+              const on = !v.muted && v.volume > 0;
+              soundBtn.classList.toggle('is-on', on);
+              soundBtn.textContent = on
+                ? (english ? '🔊 Sound On' : '🔊 已开启原声')
+                : (english ? '🔇 Tap for Sound' : '🔇 点击开启原声');
+            };
+            soundBtn.addEventListener('click', () => {
+              v.muted = !v.muted;
+              if (!v.muted) v.volume = 1;
+              if (v.paused) v.play().catch(() => {});
+              syncSoundBtn();
+            });
+            v.addEventListener('volumechange', syncSoundBtn);
+            syncSoundBtn();
+            stage.append(soundBtn);
+          }
+
           const modalTitle = filmItem && !p.film
             ? (english ? filmItem.titleEn : filmItem.titleZh)
             : (english ? `${p.en} · ${p.countryEn}` : `${p.zh} · ${p.countryZh}`);
           const modalDetail = filmItem && !p.film
             ? (english ? filmItem.detailEn : filmItem.detailZh)
             : (english ? p.captionEn : p.captionZh);
+          const dateTag = english ? (p.visitedEn || p.visitedZh || '') : (p.visitedZh || '');
+          const modalCat = (english ? 'Travel film' : '旅行影像') + (dateTag ? ` · ${dateTag}` : '');
 
           window.__ljModal.open(
             false,
             modalTitle,
             [modalDetail],
             stage,
-            english ? 'Travel film · Excerpt' : '旅行影像 · 片段'
+            modalCat
           );
           v.play().catch(() => {});
         }

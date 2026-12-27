@@ -55,7 +55,9 @@
       "altZh": "哈尔施塔特湖畔教堂全景与梁敬靠栏杆留影",
       "altEn": "Jing Liang by the railing overlooking Hallstatt lake and church spire",
       "portrait": false,
-      "objectPosition": "50% 45%"
+      "objectPosition": "50% 45%",
+      "visitedZh": "2016.04",
+      "visitedEn": "Apr 2016"
     },
     {
       "id": "xin",
@@ -74,7 +76,10 @@
       "filmId": "xin",
       "portrait": false,
       "objectPosition": "50% 45%",
-      "film": "/assets/travel-clips/xin.mp4"
+      "film": "/assets/travel-clips/xin.mp4",
+      "filmAudio": true,
+      "visitedZh": "2025.06",
+      "visitedEn": "Jun 2025"
     },
     {
       "id": "paris",
@@ -91,7 +96,11 @@
       "altZh": "夜色中闪耀的巴黎埃菲尔铁塔",
       "altEn": "The Eiffel Tower illuminated at night in Paris",
       "portrait": true,
-      "objectPosition": "50% 45%"
+      "objectPosition": "50% 45%",
+      "film": "/assets/travel-clips/paris.mp4",
+      "filmAudio": true,
+      "visitedZh": "2016.04 · 2019.02 · 2022.11",
+      "visitedEn": "2016 · 2019 · 2022"
     },
     {
       "id": "amsterdam",
@@ -109,7 +118,10 @@
       "altEn": "Bicycles on a canal bridge in Amsterdam",
       "portrait": false,
       "objectPosition": "50% 50%",
-      "film": "/assets/travel-clips/amsterdam.mp4"
+      "film": "/assets/travel-clips/amsterdam.mp4",
+      "filmAudio": true,
+      "visitedZh": "2015.12 · 2024.08",
+      "visitedEn": "2015.12 · 2024.08"
     },
     {
       "id": "tokyo",
@@ -126,7 +138,9 @@
       "altZh": "雾夜阶梯框景中的东京塔",
       "altEn": "Tokyo Tower framed by a dark staircase in evening mist",
       "portrait": false,
-      "objectPosition": "50% 45%"
+      "objectPosition": "50% 45%",
+      "visitedZh": "2016.09 · 2026.10",
+      "visitedEn": "2016.09 · 2026.10"
     },
     {
       "id": "kyoto",
@@ -144,7 +158,9 @@
       "altEn": "Jing Liang on an autumn maple trail in Kyoto",
       "portrait": true,
       "objectPosition": "50% 55%",
-      "film": "/assets/travel-clips/kyoto.mp4"
+      "film": "/assets/travel-clips/kyoto.mp4",
+      "visitedZh": "2016.09 · 2026.12",
+      "visitedEn": "2016.09 · 2026.12"
     },
     {
       "id": "milan",
@@ -162,7 +178,10 @@
       "altEn": "Jing Liang and friends holding a match scarf at San Siro in Milan",
       "portrait": false,
       "objectPosition": "50% 35%",
-      "film": "/assets/travel-clips/milan.mp4"
+      "film": "/assets/travel-clips/milan.mp4",
+      "filmAudio": true,
+      "visitedZh": "2026.04",
+      "visitedEn": "Apr 2026"
     },
     {
       "id": "malta",
@@ -180,7 +199,10 @@
       "altEn": "Jing Liang overlooking Valletta harbour and dome in Malta",
       "portrait": true,
       "objectPosition": "50% 55%",
-      "film": "/assets/travel-clips/malta.mp4"
+      "film": "/assets/travel-clips/malta.mp4",
+      "filmAudio": true,
+      "visitedZh": "2025.05 · 2026.04",
+      "visitedEn": "2025.05 · 2026.04"
     },
     {
       "id": "prague",
@@ -198,7 +220,10 @@
       "altEn": "Bridges across the Vltava River in autumn Prague",
       "portrait": false,
       "objectPosition": "50% 45%",
-      "film": "/assets/travel-clips/prague.mp4"
+      "film": "/assets/travel-clips/prague.mp4",
+      "filmAudio": true,
+      "visitedZh": "2015.12 · 2019.08 · 2025.10",
+      "visitedEn": "2015 · 2019 · 2025"
     },
     {
       "id": "banff",
@@ -216,7 +241,10 @@
       "altEn": "Highway entrance to Banff National Park with snow-capped Rockies ahead",
       "portrait": false,
       "objectPosition": "50% 45%",
-      "film": "/assets/travel-clips/banff.mp4"
+      "film": "/assets/travel-clips/banff.mp4",
+      "filmAudio": true,
+      "visitedZh": "2026.11",
+      "visitedEn": "Nov 2026"
     },
     {
       "id": "queenstown",
@@ -233,7 +261,11 @@
       "altZh": "彩虹横跨新西兰皇后镇瓦卡蒂普湖与雪山全景",
       "altEn": "Rainbow over Lake Wakatipu and Queenstown in New Zealand",
       "portrait": false,
-      "objectPosition": "50% 45%"
+      "objectPosition": "50% 45%",
+      "film": "/assets/travel-clips/queenstown.mp4",
+      "filmAudio": true,
+      "visitedZh": "2019.07",
+      "visitedEn": "Jul 2019"
     },
     {
       "id": "hobbiton",
@@ -250,7 +282,11 @@
       "altZh": "新西兰霍比特人村经典黄色圆门与绿丘",
       "altEn": "Iconic yellow round door at Hobbiton in New Zealand",
       "portrait": false,
-      "objectPosition": "50% 50%"
+      "objectPosition": "50% 50%",
+      "film": "/assets/travel-clips/hobbiton.mp4",
+      "filmAudio": true,
+      "visitedZh": "2019.06",
+      "visitedEn": "Jun 2019"
     },
     {
       "id": "live",
@@ -268,7 +304,9 @@
       "altEn": "3GPP RAN2 engineers band performing live onstage in Calgary",
       "portrait": false,
       "objectPosition": "50% 40%",
-      "film": "/assets/travel-clips/live.mp4"
+      "film": "/assets/travel-clips/live.mp4",
+      "visitedZh": "2026.11",
+      "visitedEn": "Nov 2026"
     },
     {
       "id": "singapore",
@@ -286,7 +324,10 @@
       "altEn": "The Merlion statue and Marina Bay skyline in Singapore",
       "portrait": false,
       "objectPosition": "50% 45%",
-      "film": "/assets/travel-clips/singapore.mp4"
+      "film": "/assets/travel-clips/singapore.mp4",
+      "filmAudio": true,
+      "visitedZh": "2025.05 · 2025.08",
+      "visitedEn": "2025.05 · 2025.08"
     },
     {
       "id": "kl",
@@ -304,7 +345,10 @@
       "altEn": "Jing Liang in front of the Petronas Twin Towers in Kuala Lumpur",
       "portrait": true,
       "objectPosition": "50% 42%",
-      "film": "/assets/travel-clips/kl.mp4"
+      "film": "/assets/travel-clips/kl.mp4",
+      "filmAudio": true,
+      "visitedZh": "2014.01 · 2025.08",
+      "visitedEn": "2014.01 · 2025.08"
     },
     {
       "id": "london",
@@ -321,7 +365,11 @@
       "altZh": "泰晤士河畔与伦敦眼远景",
       "altEn": "River Thames and the London Eye",
       "portrait": false,
-      "objectPosition": "50% 45%"
+      "objectPosition": "50% 45%",
+      "film": "/assets/travel-clips/london.mp4",
+      "filmAudio": true,
+      "visitedZh": "2015–2016 留学",
+      "visitedEn": "2015–2016 Study"
     },
     {
       "id": "edinburgh",
@@ -338,7 +386,9 @@
       "altZh": "爱丁堡卡尔顿山俯瞰老城",
       "altEn": "View over Edinburgh from Calton Hill",
       "portrait": false,
-      "objectPosition": "50% 45%"
+      "objectPosition": "50% 45%",
+      "visitedZh": "2016.02",
+      "visitedEn": "Feb 2016"
     },
     {
       "id": "interlaken",
@@ -355,7 +405,11 @@
       "altZh": "梁敬在因特拉肯少女峰观景台留影",
       "altEn": "Jing Liang on the Jungfraujoch viewing deck near Interlaken",
       "portrait": false,
-      "objectPosition": "50% 30%"
+      "objectPosition": "50% 30%",
+      "film": "/assets/travel-clips/interlaken.mp4",
+      "filmAudio": true,
+      "visitedZh": "2016.04",
+      "visitedEn": "Apr 2016"
     },
     {
       "id": "gothenburg",
@@ -373,7 +427,9 @@
       "altEn": "Jing Liang on the snowy Gothenburg pier with a historic naval ship",
       "portrait": true,
       "objectPosition": "50% 42%",
-      "film": "/assets/travel-clips/gothenburg.mp4"
+      "film": "/assets/travel-clips/gothenburg.mp4",
+      "visitedZh": "2026.02",
+      "visitedEn": "Feb 2026"
     },
     {
       "id": "maastricht",
@@ -391,7 +447,9 @@
       "altEn": "Inside the Dominicanen Bookstore in Maastricht",
       "portrait": false,
       "objectPosition": "50% 45%",
-      "film": "/assets/travel-clips/maastricht.mp4"
+      "film": "/assets/travel-clips/maastricht.mp4",
+      "visitedZh": "2024.08 · 2026.08",
+      "visitedEn": "2024.08 · 2026.08"
     },
     {
       "id": "ath",
@@ -410,7 +468,10 @@
       "filmId": "ath",
       "film": "/assets/travel-clips/ath.mp4",
       "portrait": false,
-      "objectPosition": "50% 45%"
+      "objectPosition": "50% 45%",
+      "filmAudio": true,
+      "visitedZh": "2016.09 · 2019.02 · 2024.03 · 2025.02",
+      "visitedEn": "2016 · 2019 · 2024 · 2025"
     },
     {
       "id": "barcelona",
@@ -427,7 +488,9 @@
       "altZh": "巴塞罗那高迪圣家堂建筑外观",
       "altEn": "Exterior of Sagrada Família in Barcelona",
       "portrait": false,
-      "objectPosition": "50% 40%"
+      "objectPosition": "50% 40%",
+      "visitedZh": "2016.05",
+      "visitedEn": "May 2016"
     },
     {
       "id": "seville",
@@ -444,7 +507,9 @@
       "altZh": "晴空下的塞维利亚西班牙广场全景",
       "altEn": "Plaza de España under clear blue skies in Seville",
       "portrait": false,
-      "objectPosition": "50% 45%"
+      "objectPosition": "50% 45%",
+      "visitedZh": "2016.05",
+      "visitedEn": "May 2016"
     },
     {
       "id": "ni",
@@ -461,7 +526,11 @@
       "altZh": "北爱尔兰卡里克索桥与北大西洋碧蓝悬崖海湾",
       "altEn": "Carrick-a-Rede rope bridge and coastal cliffs in Northern Ireland",
       "portrait": false,
-      "objectPosition": "50% 48%"
+      "objectPosition": "50% 48%",
+      "film": "/assets/travel-clips/ni.mp4",
+      "filmAudio": true,
+      "visitedZh": "2016.07",
+      "visitedEn": "Jul 2016"
     },
     {
       "id": "kobe",
@@ -478,7 +547,9 @@
       "altZh": "神户摩耶山俯瞰海湾夜景",
       "altEn": "Night panorama over Kobe and Osaka Bay from Mount Maya",
       "portrait": false,
-      "objectPosition": "50% 55%"
+      "objectPosition": "50% 55%",
+      "visitedZh": "2025.09",
+      "visitedEn": "Sep 2025"
     },
     {
       "id": "osaka",
@@ -495,7 +566,11 @@
       "altZh": "大阪世博会吉祥物前合影",
       "altEn": "Photo with the Osaka Expo 2025 mascot",
       "portrait": false,
-      "objectPosition": "50% 35%"
+      "objectPosition": "50% 35%",
+      "film": "/assets/travel-clips/osaka.mp4",
+      "filmAudio": true,
+      "visitedZh": "2016.09 · 2025.09",
+      "visitedEn": "2016.09 · 2025.09"
     },
     {
       "id": "fu",
@@ -514,7 +589,9 @@
       "filmId": "fu",
       "portrait": false,
       "objectPosition": "50% 35%",
-      "film": "/assets/travel-clips/fu.mp4"
+      "film": "/assets/travel-clips/fu.mp4",
+      "visitedZh": "2024.05",
+      "visitedEn": "May 2024"
     },
     {
       "id": "jeju",
@@ -532,7 +609,9 @@
       "altEn": "Jing Liang by a seaside cafe window with Jeju tangerine figurines",
       "portrait": false,
       "objectPosition": "50% 45%",
-      "film": "/assets/travel-clips/jeju.mp4"
+      "film": "/assets/travel-clips/jeju.mp4",
+      "visitedZh": "2026.10",
+      "visitedEn": "Oct 2026"
     },
     {
       "id": "bangkok",
@@ -550,7 +629,10 @@
       "altEn": "Chao Phraya River and Bangkok city skyline",
       "portrait": false,
       "objectPosition": "50% 50%",
-      "film": "/assets/travel-clips/bangkok.mp4"
+      "film": "/assets/travel-clips/bangkok.mp4",
+      "filmAudio": true,
+      "visitedZh": "2026.02",
+      "visitedEn": "Feb 2026"
     },
     {
       "id": "bengaluru",
@@ -567,7 +649,11 @@
       "altZh": "3GPP 班加罗尔 6G 大会印度古典舞开幕现场",
       "altEn": "Indian classical dance opening ceremony at the 3GPP 6G meeting in Bengaluru",
       "portrait": false,
-      "objectPosition": "50% 45%"
+      "objectPosition": "50% 45%",
+      "film": "/assets/travel-clips/bengaluru.mp4",
+      "filmAudio": true,
+      "visitedZh": "2025.08",
+      "visitedEn": "Aug 2025"
     },
     {
       "id": "dallas",
@@ -585,7 +671,9 @@
       "altEn": "Stockyards Station in Fort Worth near Dallas",
       "portrait": false,
       "objectPosition": "50% 45%",
-      "film": "/assets/travel-clips/dallas.mp4"
+      "film": "/assets/travel-clips/dallas.mp4",
+      "visitedZh": "2025.11",
+      "visitedEn": "Nov 2025"
     },
     {
       "id": "la",
@@ -603,7 +691,10 @@
       "altEn": "The dome of Griffith Observatory in Los Angeles",
       "portrait": false,
       "objectPosition": "50% 0%",
-      "film": "/assets/travel-clips/la.mp4"
+      "film": "/assets/travel-clips/la.mp4",
+      "filmAudio": true,
+      "visitedZh": "2019.05 · 2024.11",
+      "visitedEn": "2019.05 · 2024.11"
     },
     {
       "id": "guizhou",
@@ -621,7 +712,10 @@
       "altEn": "Night lights reflecting on the river in Zhenyuan Ancient Town, Guizhou",
       "portrait": false,
       "objectPosition": "50% 50%",
-      "film": "/assets/travel-clips/guizhou.mp4"
+      "film": "/assets/travel-clips/guizhou.mp4",
+      "filmAudio": true,
+      "visitedZh": "2026.05",
+      "visitedEn": "May 2026"
     },
     {
       "id": "quanzhou",
@@ -639,7 +733,10 @@
       "altEn": "Jing Liang wearing traditional Xunpu Zanhua floral headdress in Quanzhou",
       "portrait": true,
       "objectPosition": "50% 30%",
-      "film": "/assets/travel-clips/quanzhou.mp4"
+      "film": "/assets/travel-clips/quanzhou.mp4",
+      "filmAudio": true,
+      "visitedZh": "2025.07",
+      "visitedEn": "Jul 2025"
     },
     {
       "id": "chengdu",
@@ -657,7 +754,10 @@
       "altEn": "Wenshu Fang archway and street scene in Chengdu",
       "portrait": false,
       "objectPosition": "50% 45%",
-      "film": "/assets/travel-clips/chengdu.mp4"
+      "film": "/assets/travel-clips/chengdu.mp4",
+      "filmAudio": true,
+      "visitedZh": "2012–2026 多次",
+      "visitedEn": "2012–2026 Multiple"
     },
     {
       "id": "dalian",
@@ -674,7 +774,11 @@
       "altZh": "大连星海湾跨海大桥与展翅海鸥",
       "altEn": "Seagull flying in front of Xinghai Bay Bridge in Dalian",
       "portrait": false,
-      "objectPosition": "50% 45%"
+      "objectPosition": "50% 45%",
+      "film": "/assets/travel-clips/dalian.mp4",
+      "filmAudio": true,
+      "visitedZh": "2026.05",
+      "visitedEn": "May 2026"
     },
     {
       "id": "hz",
@@ -693,7 +797,10 @@
       "filmId": "hz",
       "portrait": false,
       "objectPosition": "50% 0%",
-      "film": "/assets/travel-clips/hz.mp4"
+      "film": "/assets/travel-clips/hz.mp4",
+      "filmAudio": true,
+      "visitedZh": "2020.12 · 2025.04",
+      "visitedEn": "2020.12 · 2025.04"
     },
     {
       "id": "vancouver",
@@ -710,7 +817,9 @@
       "altZh": "梁敬在温哥华五帆广场前自然留影",
       "altEn": "Jing Liang at Canada Place in Vancouver",
       "portrait": true,
-      "objectPosition": "50% 45%"
+      "objectPosition": "50% 45%",
+      "visitedZh": "2026.11",
+      "visitedEn": "Nov 2026"
     },
     {
       "id": "zurich",
@@ -727,7 +836,11 @@
       "altZh": "梁敬在苏黎世瑞士国家博物馆古堡庭院留影",
       "altEn": "Jing Liang in front of the Swiss National Museum in Zurich",
       "portrait": true,
-      "objectPosition": "50% 45%"
+      "objectPosition": "50% 45%",
+      "film": "/assets/travel-clips/zurich.mp4",
+      "filmAudio": true,
+      "visitedZh": "2016.04 · 2025.10",
+      "visitedEn": "2016.04 · 2025.10"
     },
     {
       "id": "brussels",
@@ -744,7 +857,11 @@
       "altZh": "布鲁塞尔街头巨型蓝精灵地标雕塑",
       "altEn": "Giant Smurf landmark sculpture in Brussels",
       "portrait": false,
-      "objectPosition": "50% 45%"
+      "objectPosition": "50% 45%",
+      "film": "/assets/travel-clips/brussels.mp4",
+      "filmAudio": true,
+      "visitedZh": "2026.08",
+      "visitedEn": "Aug 2026"
     },
     {
       "id": "nagoya",
@@ -762,7 +879,9 @@
       "altEn": "Nagoya Castle main keep under blue skies",
       "portrait": false,
       "objectPosition": "50% 42%",
-      "film": "/assets/travel-clips/nagoya.mp4"
+      "film": "/assets/travel-clips/nagoya.mp4",
+      "visitedZh": "2026.01 · 2026.05 · 2026.07 · 2026.09",
+      "visitedEn": "2026 (4×)"
     },
     {
       "id": "phuket",
@@ -780,7 +899,9 @@
       "altEn": "Jing Liang smiling between two elephants in Phuket",
       "portrait": false,
       "objectPosition": "50% 38%",
-      "film": "/assets/travel-clips/phuket.mp4"
+      "film": "/assets/travel-clips/phuket.mp4",
+      "visitedZh": "2025.07",
+      "visitedEn": "Jul 2025"
     },
     {
       "id": "bohol",
@@ -797,7 +918,9 @@
       "altZh": "梁敬与朋友坐菲律宾传统螃蟹船出海",
       "altEn": "Jing Liang and friends aboard a traditional bangka boat in Bohol, Philippines",
       "portrait": false,
-      "objectPosition": "50% 40%"
+      "objectPosition": "50% 40%",
+      "visitedZh": "2018.02 · 2024.02",
+      "visitedEn": "2018.02 · 2024.02"
     },
     {
       "id": "guilin",
@@ -814,7 +937,9 @@
       "altZh": "手持 20 元人民币与桂林兴坪漓江实景同框",
       "altEn": "Matching a 20-yuan banknote with the Li River karst mountains in Guilin",
       "portrait": false,
-      "objectPosition": "50% 45%"
+      "objectPosition": "50% 45%",
+      "visitedZh": "2018.06",
+      "visitedEn": "Jun 2018"
     },
     {
       "id": "hangzhou",
@@ -831,7 +956,11 @@
       "altZh": "杭州西湖古亭框景落日雷峰塔剪影",
       "altEn": "Sunset silhouette of Leifeng Pagoda framed by a pavilion at West Lake, Hangzhou",
       "portrait": false,
-      "objectPosition": "50% 45%"
+      "objectPosition": "50% 45%",
+      "film": "/assets/travel-clips/hangzhou.mp4",
+      "filmAudio": true,
+      "visitedZh": "2010.08 · 2023.03 · 2025.08",
+      "visitedEn": "2010 · 2023 · 2025"
     },
     {
       "id": "chongqing",
@@ -848,7 +977,9 @@
       "altZh": "重庆洪崖洞金色吊脚楼与嘉陵江夜景",
       "altEn": "Hongyadong illuminated along the river at night in Chongqing",
       "portrait": false,
-      "objectPosition": "50% 50%"
+      "objectPosition": "50% 50%",
+      "visitedZh": "2013.03 · 2019.10 · 2025.10",
+      "visitedEn": "2013 · 2019 · 2025"
     },
     {
       "id": "xian",
@@ -865,7 +996,9 @@
       "altZh": "西安钟楼与古城车流街景",
       "altEn": "The Bell Tower and street scene in central Xi'an",
       "portrait": false,
-      "objectPosition": "50% 45%"
+      "objectPosition": "50% 45%",
+      "visitedZh": "2019.04",
+      "visitedEn": "Apr 2019"
     },
     {
       "id": "macau",
@@ -883,7 +1016,10 @@
       "altEn": "Galaxy Macau illuminated at night",
       "portrait": false,
       "objectPosition": "50% 50%",
-      "film": "/assets/travel-clips/macau.mp4"
+      "film": "/assets/travel-clips/macau.mp4",
+      "filmAudio": true,
+      "visitedZh": "2019 · 2021 · 2024 · 2025",
+      "visitedEn": "2019 · 2021 · 2024 · 2025"
     },
     {
       "id": "zhangjiakou",
@@ -900,7 +1036,9 @@
       "altZh": "梁敬在张家口崇礼缆车山巅全景留影",
       "altEn": "Jing Liang at the mountain summit overlooking green valleys in Chongli, Zhangjiakou",
       "portrait": false,
-      "objectPosition": "50% 42%"
+      "objectPosition": "50% 42%",
+      "visitedZh": "2025.08 · 2026.07",
+      "visitedEn": "2025.08 · 2026.07"
     },
     {
       "id": "huangshan",
@@ -918,7 +1056,10 @@
       "altEn": "Jing Liang among misty peaks and pines at Huangshan",
       "film": "/assets/travel-clips/huangshan.mp4",
       "portrait": true,
-      "objectPosition": "50% 42%"
+      "objectPosition": "50% 42%",
+      "filmAudio": true,
+      "visitedZh": "2018.12 · 2024.10",
+      "visitedEn": "2018.12 · 2024.10"
     },
     {
       "id": "dubai",
@@ -936,7 +1077,9 @@
       "altEn": "Burj Khalifa towering into twilight from a Dubai walkway",
       "portrait": false,
       "objectPosition": "50% 45%",
-      "film": "/assets/travel-clips/dubai.mp4"
+      "film": "/assets/travel-clips/dubai.mp4",
+      "visitedZh": "2025.05",
+      "visitedEn": "May 2025"
     },
     {
       "id": "berlin",
@@ -953,7 +1096,9 @@
       "altZh": "晴空暖阳下的柏林德国国会大厦",
       "altEn": "The Reichstag building in Berlin under crisp blue skies",
       "portrait": false,
-      "objectPosition": "50% 45%"
+      "objectPosition": "50% 45%",
+      "visitedZh": "2015.12",
+      "visitedEn": "Dec 2015"
     },
     {
       "id": "dresden",
@@ -970,7 +1115,9 @@
       "altZh": "易北河落日倒映德累斯顿老城天际线",
       "altEn": "Sunset over the Elbe River reflecting Dresden’s historic skyline",
       "portrait": false,
-      "objectPosition": "50% 45%"
+      "objectPosition": "50% 45%",
+      "visitedZh": "2015.12",
+      "visitedEn": "Dec 2015"
     },
     {
       "id": "vienna",
@@ -987,7 +1134,9 @@
       "altZh": "维也纳美泉宫与开阔广场全景",
       "altEn": "Schönbrunn Palace and its wide courtyard in Vienna",
       "portrait": false,
-      "objectPosition": "50% 45%"
+      "objectPosition": "50% 45%",
+      "visitedZh": "2016.04",
+      "visitedEn": "Apr 2016"
     },
     {
       "id": "santorini",
@@ -1004,7 +1153,9 @@
       "altZh": "圣托里尼伊亚蓝顶教堂、白色钟楼与爱琴海",
       "altEn": "Blue-domed church and white bell tower overlooking the caldera in Santorini",
       "portrait": true,
-      "objectPosition": "50% 45%"
+      "objectPosition": "50% 45%",
+      "visitedZh": "2016.09",
+      "visitedEn": "Sep 2016"
     },
     {
       "id": "zakynthos",
@@ -1021,7 +1172,9 @@
       "altZh": "希腊扎金索斯沉船湾斑驳锈船与沙滩",
       "altEn": "The iconic shipwreck on Navagio Beach in Zakynthos",
       "portrait": false,
-      "objectPosition": "50% 45%"
+      "objectPosition": "50% 45%",
+      "visitedZh": "2016.09",
+      "visitedEn": "Sep 2016"
     },
     {
       "id": "cotswolds",
@@ -1038,7 +1191,9 @@
       "altZh": "梁敬靠在英国科茨沃尔德蜂蜜色石墙老街边",
       "altEn": "Jing Liang leaning against a honey-stone cottage wall in the Cotswolds",
       "portrait": true,
-      "objectPosition": "50% 45%"
+      "objectPosition": "50% 45%",
+      "visitedZh": "2016.05",
+      "visitedEn": "May 2016"
     },
     {
       "id": "cornwall",
@@ -1055,7 +1210,9 @@
       "altZh": "英国康沃尔礁石观海人群与远处的圣迈克尔山古堡",
       "altEn": "People sitting on coastal rocks facing St Michael’s Mount in Cornwall",
       "portrait": false,
-      "objectPosition": "50% 45%"
+      "objectPosition": "50% 45%",
+      "visitedZh": "2016.07",
+      "visitedEn": "Jul 2016"
     },
     {
       "id": "hongkong",
@@ -1072,7 +1229,9 @@
       "altZh": "香港维多利亚港海面红日落海",
       "altEn": "Crimson sunset over Victoria Harbour in Hong Kong",
       "portrait": false,
-      "objectPosition": "50% 45%"
+      "objectPosition": "50% 45%",
+      "visitedZh": "2017–2026 多次",
+      "visitedEn": "2017–2026 Multiple"
     },
     {
       "id": "shenzhen",
@@ -1089,7 +1248,9 @@
       "altZh": "深圳西涌礁石海岸与海面渔船",
       "altEn": "Rocky coast and fishing boats at Xichong Beach in Shenzhen",
       "portrait": false,
-      "objectPosition": "50% 45%"
+      "objectPosition": "50% 45%",
+      "visitedZh": "常居地",
+      "visitedEn": "Home Base"
     },
     {
       "id": "yunnan",
@@ -1107,7 +1268,10 @@
       "altEn": "Cycling with friends along the Erhai Lake path in Dali, Yunnan",
       "portrait": false,
       "objectPosition": "50% 45%",
-      "film": "/assets/travel-clips/yunnan.mp4"
+      "film": "/assets/travel-clips/yunnan.mp4",
+      "filmAudio": true,
+      "visitedZh": "2010.08 · 2011.06 · 2022.05",
+      "visitedEn": "2010 · 2011 · 2022"
     },
     {
       "id": "wuhan",
@@ -1124,7 +1288,11 @@
       "altZh": "武汉长江大桥与远处的龟山电视塔",
       "altEn": "Wuhan Yangtze River Bridge and distant Guishan TV Tower",
       "portrait": false,
-      "objectPosition": "50% 45%"
+      "objectPosition": "50% 45%",
+      "film": "/assets/travel-clips/wuhan.mp4",
+      "filmAudio": true,
+      "visitedZh": "2015.05 · 2023.05 · 2024.09 · 2025.04",
+      "visitedEn": "2015 · 2023 · 2024 · 2025"
     },
     {
       "id": "changsha",
@@ -1141,7 +1309,9 @@
       "altZh": "长沙岳麓山爱晚亭翠绿飞檐与游人",
       "altEn": "Aiwan Pavilion nestled in the greenery of Yuelu Mountain, Changsha",
       "portrait": false,
-      "objectPosition": "50% 45%"
+      "objectPosition": "50% 45%",
+      "visitedZh": "2017.10 · 2018.08 · 2024.04",
+      "visitedEn": "2017 · 2018 · 2024"
     },
     {
       "id": "xiamen",
@@ -1158,7 +1328,11 @@
       "altZh": "梁敬在厦门大学芙蓉涂鸦隧道留影",
       "altEn": "Jing Liang inside the mural-covered Furong Tunnel at Xiamen University",
       "portrait": false,
-      "objectPosition": "50% 45%"
+      "objectPosition": "50% 45%",
+      "film": "/assets/travel-clips/xiamen.mp4",
+      "filmAudio": true,
+      "visitedZh": "2013.05 · 2023.10",
+      "visitedEn": "2013.05 · 2023.10"
     },
     {
       "id": "chicago",
@@ -1176,7 +1350,9 @@
       "altEn": "Golden night skyline over Michigan Avenue from 360 Chicago",
       "portrait": false,
       "objectPosition": "50% 45%",
-      "film": "/assets/travel-clips/chicago.mp4"
+      "film": "/assets/travel-clips/chicago.mp4",
+      "visitedZh": "2023.11",
+      "visitedEn": "Nov 2023"
     },
     {
       "id": "orlando",
@@ -1194,7 +1370,9 @@
       "altEn": "The Tree of Life under blue skies at Disney Animal Kingdom in Orlando",
       "portrait": false,
       "objectPosition": "50% 45%",
-      "film": "/assets/travel-clips/orlando.mp4"
+      "film": "/assets/travel-clips/orlando.mp4",
+      "visitedZh": "2024.11",
+      "visitedEn": "Nov 2024"
     },
     {
       "id": "frankfurt",
@@ -1212,7 +1390,9 @@
       "altEn": "Aerial drone view of Frankfurt Cathedral surrounded by old-town roofs",
       "portrait": false,
       "objectPosition": "50% 45%",
-      "film": "/assets/travel-clips/frankfurt.mp4"
+      "film": "/assets/travel-clips/frankfurt.mp4",
+      "visitedZh": "2019.08 · 2024.08",
+      "visitedEn": "2019.08 · 2024.08"
     },
     {
       "id": "lucerne",
@@ -1229,7 +1409,9 @@
       "altZh": "瑞士卢塞恩石壁上的濒死狮子雕像与平静水池倒影",
       "altEn": "The Lion Monument carved into the rock face above its reflecting pool in Lucerne",
       "portrait": false,
-      "objectPosition": "50% 45%"
+      "objectPosition": "50% 45%",
+      "visitedZh": "2016.04",
+      "visitedEn": "Apr 2016"
     },
     {
       "id": "beijing",
@@ -1247,7 +1429,10 @@
       "altEn": "Panoramic view over the golden roofs of the Forbidden City from Jingshan Hill",
       "portrait": true,
       "objectPosition": "50% 45%",
-      "film": "/assets/travel-clips/beijing.mp4"
+      "film": "/assets/travel-clips/beijing.mp4",
+      "filmAudio": true,
+      "visitedZh": "2013–2026 多次",
+      "visitedEn": "2013–2026 Multiple"
     },
     {
       "id": "shanghai",
@@ -1265,7 +1450,9 @@
       "altEn": "Fireworks exploding over the illuminated castle at Shanghai Disneyland",
       "portrait": false,
       "objectPosition": "50% 45%",
-      "film": "/assets/travel-clips/shanghai.mp4"
+      "film": "/assets/travel-clips/shanghai.mp4",
+      "visitedZh": "2010 · 2023 · 2025",
+      "visitedEn": "2010 · 2023 · 2025"
     },
     {
       "id": "guangzhou",
@@ -1282,7 +1469,11 @@
       "altZh": "广州余荫山房岭南青砖花窗与三角梅园林全景",
       "altEn": "Traditional Lingnan courtyard with bougainvillea and brick walls at Yuyin Garden, Guangzhou",
       "portrait": false,
-      "objectPosition": "50% 45%"
+      "objectPosition": "50% 45%",
+      "film": "/assets/travel-clips/guangzhou.mp4",
+      "filmAudio": true,
+      "visitedZh": "2017–2026 多次",
+      "visitedEn": "2017–2026 Multiple"
     },
     {
       "id": "hainan",
@@ -1300,7 +1491,9 @@
       "altEn": "White sandy beach, turquoise water, and coastal pavilion in Hainan",
       "portrait": false,
       "objectPosition": "50% 45%",
-      "film": "/assets/travel-clips/hainan.mp4"
+      "film": "/assets/travel-clips/hainan.mp4",
+      "visitedZh": "2018.04 · 2023.03",
+      "visitedEn": "2018.04 · 2023.03"
     },
     {
       "id": "fenghuang",
@@ -1318,7 +1511,10 @@
       "altEn": "Stilt houses and green hills reflected in the emerald Tuojiang River, Fenghuang",
       "portrait": false,
       "objectPosition": "50% 45%",
-      "film": "/assets/travel-clips/fenghuang.mp4"
+      "film": "/assets/travel-clips/fenghuang.mp4",
+      "filmAudio": true,
+      "visitedZh": "2020.06",
+      "visitedEn": "Jun 2020"
     },
     {
       "id": "zhangjiajie",
@@ -1335,7 +1531,9 @@
       "altZh": "张家界悬崖栏杆上的野生小猴与身后壮阔峰林",
       "altEn": "A wild monkey sitting on a railing overlooking Zhangjiajie’s towering sandstone peaks",
       "portrait": true,
-      "objectPosition": "50% 45%"
+      "objectPosition": "50% 45%",
+      "visitedZh": "2020.06",
+      "visitedEn": "Jun 2020"
     },
     {
       "id": "jiangxi",
@@ -1353,7 +1551,9 @@
       "altEn": "Illuminated Tengwang Pavilion panorama at night in Nanchang, Jiangxi",
       "portrait": false,
       "objectPosition": "50% 45%",
-      "film": "/assets/travel-clips/jiangxi.mp4"
+      "film": "/assets/travel-clips/jiangxi.mp4",
+      "visitedZh": "2024.09",
+      "visitedEn": "Sep 2024"
     },
     {
       "id": "zhuhai",
@@ -1370,7 +1570,201 @@
       "altZh": "珠海情侣路爱情邮局白色灯塔与蓝调粉金晚霞",
       "altEn": "White lighthouse at Love Post Office in Zhuhai against a pastel twilight sky",
       "portrait": true,
-      "objectPosition": "50% 45%"
+      "objectPosition": "50% 45%",
+      "visitedZh": "2015 · 2021 · 2024 · 2025",
+      "visitedEn": "2015 · 2021 · 2024 · 2025"
+    },
+    {
+      "id": "toulouse",
+      "region": "europe",
+      "zh": "图卢兹",
+      "en": "Toulouse",
+      "countryZh": "法国",
+      "countryEn": "France",
+      "lon": 1.44,
+      "lat": 43.6,
+      "captionZh": "加龙河畔的秋日暖阳，法桐叶落满河堤，整座玫瑰之城慢了下来。",
+      "captionEn": "Warm autumn sunlight along the Garonne River as Toulouse slows down for the afternoon.",
+      "image": "/assets/travel/toulouse.webp",
+      "altZh": "法国图卢兹加龙河畔秋日晒太阳的人群与河岸风景",
+      "altEn": "Locals relaxing along the sunny autumn banks of the Garonne River in Toulouse",
+      "portrait": false,
+      "objectPosition": "50% 42%",
+      "film": "/assets/travel-clips/toulouse.mp4",
+      "filmAudio": true,
+      "visitedZh": "2022.11 · 2023.08",
+      "visitedEn": "2022.11 · 2023.08"
+    },
+    {
+      "id": "qingdao",
+      "region": "china",
+      "zh": "青岛",
+      "en": "Qingdao",
+      "countryZh": "中国",
+      "countryEn": "China",
+      "lon": 120.38,
+      "lat": 36.07,
+      "captionZh": "海风吹过五四广场，「五月的风」在蔚蓝海岸边格外醒目。",
+      "captionEn": "Sea breeze sweeping past the May Wind sculpture along Qingdao's coastline.",
+      "image": "/assets/travel/qingdao.webp",
+      "altZh": "青岛五四广场五月的风红色雕塑与海滨天际线",
+      "altEn": "The May Wind red sculpture at May Fourth Square in Qingdao",
+      "portrait": false,
+      "objectPosition": "50% 42%",
+      "visitedZh": "2017.07",
+      "visitedEn": "Jul 2017"
+    },
+    {
+      "id": "sabah",
+      "region": "asia",
+      "zh": "沙巴 · 亚庇",
+      "en": "Kota Kinabalu",
+      "countryZh": "马来西亚",
+      "countryEn": "Malaysia",
+      "lon": 116.07,
+      "lat": 5.98,
+      "captionZh": "丹绒亚路海滩的晚霞烧红了整片南中国海，沙滩上排满静静看日落的人影。",
+      "captionEn": "Silhouettes lining Tanjung Aru Beach as sunset sets the South China Sea ablaze.",
+      "image": "/assets/travel/sabah.webp",
+      "altZh": "马来西亚沙巴丹绒亚路海滩绝美日落与人群剪影",
+      "altEn": "Stunning sunset over Tanjung Aru Beach in Kota Kinabalu, Sabah",
+      "portrait": false,
+      "objectPosition": "50% 42%",
+      "visitedZh": "2014.01",
+      "visitedEn": "Jan 2014"
+    },
+    {
+      "id": "penang",
+      "region": "asia",
+      "zh": "槟城",
+      "en": "Penang",
+      "countryZh": "马来西亚",
+      "countryEn": "Malaysia",
+      "lon": 100.33,
+      "lat": 5.41,
+      "captionZh": "乔治市的南洋骑楼与褪色中文招牌，把旧时光留在了阳光明晃晃的街头。",
+      "captionEn": "Sun-drenched shophouses and weathered heritage signs across George Town, Penang.",
+      "image": "/assets/travel/penang.webp",
+      "altZh": "马来西亚槟城乔治市南洋骑楼老街风景",
+      "altEn": "Heritage shophouses along the streets of George Town, Penang",
+      "portrait": false,
+      "objectPosition": "50% 42%",
+      "visitedZh": "2014.02",
+      "visitedEn": "Feb 2014"
+    },
+    {
+      "id": "malacca",
+      "region": "asia",
+      "zh": "马六甲",
+      "en": "Malacca",
+      "countryZh": "马来西亚",
+      "countryEn": "Malaysia",
+      "lon": 102.25,
+      "lat": 2.19,
+      "captionZh": "涨潮时分，马六甲海峡水上清真寺宛如漂浮在海面上的白色宫殿。",
+      "captionEn": "The Melaka Straits Mosque appearing to float above the rising tide.",
+      "image": "/assets/travel/malacca.webp",
+      "altZh": "马来西亚马六甲海峡水上清真寺海景地标",
+      "altEn": "Melaka Straits Mosque overlooking the sea in Malacca",
+      "portrait": false,
+      "objectPosition": "50% 42%",
+      "visitedZh": "2014.02",
+      "visitedEn": "Feb 2014"
+    },
+    {
+      "id": "brighton",
+      "region": "europe",
+      "zh": "布莱顿 · 七姐妹白崖",
+      "en": "Brighton & Seven Sisters",
+      "countryZh": "英国",
+      "countryEn": "UK",
+      "lon": 0.15,
+      "lat": 50.75,
+      "captionZh": "英吉利海峡的冷风拂过白色断崖，站在世界尽头般安静的草坡上远望。",
+      "captionEn": "Cold Channel winds sweeping over the white chalk cliffs of Seven Sisters near Brighton.",
+      "image": "/assets/travel/brighton.webp",
+      "altZh": "梁敬站在英国七姐妹白崖与英吉利海峡前的留影",
+      "altEn": "Standing before the white chalk cliffs of Seven Sisters along England's south coast",
+      "portrait": false,
+      "objectPosition": "50% 42%",
+      "visitedZh": "2015.11",
+      "visitedEn": "Nov 2015"
+    },
+    {
+      "id": "cambridge",
+      "region": "europe",
+      "zh": "剑桥",
+      "en": "Cambridge",
+      "countryZh": "英国",
+      "countryEn": "UK",
+      "lon": 0.12,
+      "lat": 52.21,
+      "captionZh": "绿草坪尽头矗立着国王学院礼拜堂，八月的剑桥空气里都是学术与青草香。",
+      "captionEn": "King's College Chapel rising beyond the manicured green lawn on an August day in Cambridge.",
+      "image": "/assets/travel/cambridge.webp",
+      "altZh": "英国剑桥国王学院礼拜堂与草坪全景",
+      "altEn": "King's College Chapel across the green lawn in Cambridge",
+      "portrait": false,
+      "objectPosition": "50% 42%",
+      "visitedZh": "2016.08",
+      "visitedEn": "Aug 2016"
+    },
+    {
+      "id": "cardiff",
+      "region": "europe",
+      "zh": "卡迪夫",
+      "en": "Cardiff",
+      "countryZh": "英国",
+      "countryEn": "UK",
+      "lon": -3.18,
+      "lat": 51.48,
+      "captionZh": "专程奔赴威尔士打卡《神秘博士》实景展馆，走进发光的 TARDIS 控制台核心舱。",
+      "captionEn": "Inside the glowing TARDIS console room at the Doctor Who Experience in Cardiff.",
+      "image": "/assets/travel/cardiff.webp",
+      "altZh": "英国威尔士卡迪夫神秘博士展馆 TARDIS 控制台实景",
+      "altEn": "Inside the glowing TARDIS console room in Cardiff, Wales",
+      "portrait": false,
+      "objectPosition": "50% 42%",
+      "visitedZh": "2016.08",
+      "visitedEn": "Aug 2016"
+    },
+    {
+      "id": "wuxi",
+      "region": "china",
+      "zh": "无锡",
+      "en": "Wuxi",
+      "countryZh": "中国",
+      "countryEn": "China",
+      "lon": 120.31,
+      "lat": 31.49,
+      "captionZh": "盛夏太湖畔水天一色，湖风轻拂里的江南旧日记忆。",
+      "captionEn": "Summer skies meeting the misty expanse of Lake Tai in Wuxi.",
+      "image": "/assets/travel/wuxi.webp",
+      "altZh": "无锡太湖畔晴空与湖景留影",
+      "altEn": "By the sunlit shores of Lake Tai in Wuxi",
+      "portrait": false,
+      "objectPosition": "50% 42%",
+      "visitedZh": "2010.08",
+      "visitedEn": "Aug 2010"
+    },
+    {
+      "id": "bipenggou",
+      "region": "china",
+      "zh": "毕棚沟 · 羌寨",
+      "en": "Bipenggou",
+      "countryZh": "中国",
+      "countryEn": "China",
+      "lon": 102.89,
+      "lat": 31.27,
+      "captionZh": "秋意初起的川西高原，雪峰与彩林静静倒映在毕棚沟如镜的湖面上。",
+      "captionEn": "Snow-dusted peaks and early autumn forests mirrored in the still waters of Bipenggou.",
+      "image": "/assets/travel/bipenggou.webp",
+      "altZh": "四川毕棚沟雪山彩林与镜面湖泊倒影",
+      "altEn": "Snow peaks and autumn forest reflected in a glassy mountain lake at Bipenggou",
+      "portrait": false,
+      "objectPosition": "50% 42%",
+      "visitedZh": "2013.10",
+      "visitedEn": "Oct 2013"
     }
   ],
   "visitedGroups": []
