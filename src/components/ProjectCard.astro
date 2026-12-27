@@ -4,7 +4,7 @@ export interface ProjectItem {
   category: string;
   featured?: boolean;
   showInWork?: boolean;
-  poster?: 'proposal' | 'review' | 'patent' | 'diagram' | 'aihq' | 'video';
+  poster?: 'proposal' | 'review' | 'patent' | 'diagram' | 'aihq' | 'video' | 'audio';
   titleZh: string;
   titleEn: string;
   subZh: string;
@@ -91,6 +91,20 @@ const catEn = item.category === 'ai' ? 'AI & Tools' : item.category === 'making'
         </span>
         <span class="playhead"></span>
         <i>Studio</i>
+      </span>
+    </span>
+  ) : item.poster === 'audio' ? (
+    <span class="cover" aria-hidden="true">
+      <span class="poster audio">
+        <span class="wave">
+          <em style="--h:34%"></em><em style="--h:68%"></em><em style="--h:92%"></em><em style="--h:56%"></em><em style="--h:78%"></em>
+          <span class="cut"></span>
+          <em style="--h:44%"></em><em style="--h:86%"></em><em style="--h:100%"></em><em style="--h:62%"></em><em style="--h:40%"></em>
+          <span class="cut"></span>
+          <em style="--h:72%"></em><em style="--h:52%"></em><em style="--h:82%"></em>
+        </span>
+        <b>.M4A</b>
+        <i>Split!</i>
       </span>
     </span>
   ) : (

@@ -146,6 +146,20 @@
       "githubUrl": "https://github.com/Jing-Liang/ai-skills/tree/main/skills/creator-video-studio"
     },
     {
+      "id": "music-splitter",
+      "category": "ai",
+      "featured": false,
+      "showInWork": false,
+      "poster": "audio",
+      "titleZh": "自媒体音乐 · 录屏拆轨与署名",
+      "titleEn": "Creator Audio · Recording Splitter",
+      "subZh": "AI Skill · 音频提取",
+      "subEn": "AI Skill · Lossless Audio",
+      "detailZh": "前提由人完成三件事：配置音频 MIDI 路由、排好播放列表、用 OBS 录下整段 .mov；后面的繁琐步骤全部交给这套 Skill。它彻底省掉「导入剪映再逐首导出」——自动检测静音边界、区分歌曲自带停顿与误录重播废段、听音联网识别准确歌名/版本与艺人，直接无损拆分出带完整元数据的独立 .m4a（支持随时补录顺延编号），原始录屏全程只读。",
+      "detailEn": "Human prerequisites first: configure Audio MIDI routing, line up a playlist, and capture one continuous session in OBS. This skill automates everything after—replacing manual NLE slicing with ffmpeg silence detection, separating real musical pauses from accidental replays, identifying exact titles/versions/artists, and exporting lossless .m4a tracks with full metadata while keeping source recordings read-only.",
+      "githubUrl": "https://github.com/Jing-Liang/ai-skills/tree/main/skills/mov-audio-splitter"
+    },
+    {
       "id": "kirby-3d",
       "category": "ai",
       "featured": false,
