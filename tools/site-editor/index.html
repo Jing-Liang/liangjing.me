@@ -1409,6 +1409,21 @@
       pill.textContent = dirty ? '有未保存修改' : '已同步';
       pill.classList.toggle('dirty', dirty);
       updateStoryStripDots();
+      if (dirty) {
+        clearTimeout(markDirty._draftTimer);
+        markDirty._draftTimer = setTimeout(() => {
+          try {
+            localStorage.setItem('jl_studio_draft_recovery', JSON.stringify({
+              savedAt: Date.now(),
+              copybook: state.copybook,
+              about: state.about,
+              writings: state.writings,
+            }));
+          } catch {}
+        }, 800);
+      } else {
+        try { localStorage.removeItem('jl_studio_draft_recovery'); } catch {}
+      }
     }
 
     function autoGrow(el) {
@@ -2372,39 +2387,52 @@
       btn.disabled = true;
       const oldText = btn.textContent;
       try {
+        // STEP 1: Persist user's Chinese text to disk IMMEDIATELY before any slow AI call (zero data loss!)
+        btn.textContent = '保存中...';
+        const doPostSave = async (saveNote) => {
+          const res = await fetch('/api/save', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              note: saveNote,
+              copybook: state.copybook,
+              about: state.about,
+              travel: state.travel,
+              writings: state.writings,
+            }),
+          });
+          const data = await res.json();
+          if (!res.ok || !data.ok) throw new Error(data.error || '保存失败');
+          if (Array.isArray(data.writings)) state.writings = data.writings;
+          state.backups = data.backups || [];
+          return data;
+        };
+
+        await doPostSave(note);
+        try { localStorage.removeItem('jl_studio_draft_recovery'); } catch {}
+
+        // STEP 2: If auto-translate is enabled, translate modified Chinese fields & save English too
         let translatedCount = 0;
         if (!skipAutoEn && state.autoEn && state.pendingEn.size > 0) {
           btn.textContent = '✨ 正在自动翻英文...';
           const ids = [...state.pendingEn];
           const ok = await translateFieldIds(ids, true);
-          if (ok) translatedCount = ids.length;
+          if (ok) {
+            translatedCount = ids.length;
+            await doPostSave(note + '（自动同步英文）');
+          }
         }
-        btn.textContent = '保存中...';
-        const res = await fetch('/api/save', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            note,
-            copybook: state.copybook,
-            about: state.about,
-            travel: state.travel,
-            writings: state.writings,
-          }),
-        });
-        const data = await res.json();
-        if (!res.ok || !data.ok) throw new Error(data.error || '保存失败');
-        if (Array.isArray(data.writings)) state.writings = data.writings;
+
         state.savedSnapshot = {
           copybook: JSON.stringify(state.copybook),
           about: JSON.stringify(state.about),
           travel: JSON.stringify(state.travel),
           writings: JSON.stringify(state.writings),
         };
-        state.backups = data.backups || [];
         if (state.activeTab === 'writing') renderWritingTab();
         markDirty();
         toast(translatedCount > 0
-          ? `已自动同步 ${translatedCount} 处英文并保存到源码 ✓`
+          ? `中文已安全落盘，并自动同步 ${translatedCount} 处英文 ✓`
           : '已保存到源码，并自动创建一份历史备份 ✓');
         return true;
       } catch (e) {
@@ -2567,6 +2595,21 @@
         travel: JSON.stringify(state.travel),
         writings: JSON.stringify(state.writings),
       };
+      try {
+        const recRaw = localStorage.getItem('jl_studio_draft_recovery');
+        if (recRaw) {
+          const rec = JSON.parse(recRaw);
+          if (rec && rec.savedAt && Date.now() - rec.savedAt < 7 * 86400 * 1000) {
+            if (confirm('检测到上次有尚未保存到硬盘的浏览器草稿，是否立即恢复？')) {
+              if (rec.copybook) state.copybook = rec.copybook;
+              if (rec.about) state.about = rec.about;
+              if (rec.writings) state.writings = rec.writings;
+            } else {
+              localStorage.removeItem('jl_studio_draft_recovery');
+            }
+          }
+        }
+      } catch {}
       renderAll();
       markDirty();
 
