@@ -10,6 +10,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const REPO_ROOT = path.resolve(__dirname, '../..');
 const DATA_DIR = path.join(REPO_ROOT, 'src', 'data');
+const WRITING_DIR = path.join(REPO_ROOT, 'src', 'content', 'writing');
 const PUBLIC_DIR = path.join(REPO_ROOT, 'public');
 const BACKUP_DIR = path.join(REPO_ROOT, '.studio-backups');
 const UI_HTML = path.join(__dirname, 'index.html');
@@ -57,6 +58,97 @@ function writeJsonAtomic(filePath, data) {
   fs.renameSync(tmp, filePath);
 }
 
+function writeTextAtomic(filePath, text) {
+  const tmp = `${filePath}.${process.pid}.${Date.now()}.tmp`;
+  fs.writeFileSync(tmp, text, 'utf8');
+  fs.renameSync(tmp, filePath);
+}
+
+function unquoteYaml(val) {
+  const s = val.trim();
+  if ((s.startsWith('"') && s.endsWith('"')) || (s.startsWith("'") && s.endsWith("'"))) {
+    try {
+      if (s.startsWith('"')) return JSON.parse(s);
+      return s.slice(1, -1).replace(/''/g, "'");
+    } catch {
+      return s.slice(1, -1);
+    }
+  }
+  return s;
+}
+
+function parseWritingFile(slug, raw) {
+  const m = raw.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/);
+  const meta = {
+    title: slug,
+    titleEn: '',
+    summary: '',
+    summaryEn: '',
+    date: new Date().toISOString().slice(0, 7),
+    kind: 'essay',
+    pinned: false,
+    draft: false,
+  };
+  let body = raw;
+  if (m) {
+    body = m[2].replace(/^\r?\n+/, '');
+    for (const line of m[1].split(/\r?\n/)) {
+      const idx = line.indexOf(':');
+      if (idx === -1) continue;
+      const k = line.slice(0, idx).trim();
+      const v = line.slice(idx + 1).trim();
+      if (k === 'pinned' || k === 'draft') meta[k] = v === 'true';
+      else if (k === 'kind') meta[k] = ['essay', 'note', 'archive'].includes(unquoteYaml(v)) ? unquoteYaml(v) : 'essay';
+      else if (k in meta) meta[k] = unquoteYaml(v);
+    }
+  }
+  return { slug, ...meta, body };
+}
+
+function serializeWriting(doc) {
+  const q = (s) => JSON.stringify(String(s ?? ''));
+  const lines = [
+    '---',
+    `title: ${q(doc.title || '')}`,
+  ];
+  if (doc.titleEn && doc.titleEn.trim()) lines.push(`titleEn: ${q(doc.titleEn.trim())}`);
+  lines.push(`summary: ${q(doc.summary || '')}`);
+  if (doc.summaryEn && doc.summaryEn.trim()) lines.push(`summaryEn: ${q(doc.summaryEn.trim())}`);
+  lines.push(`date: ${q(doc.date || new Date().toISOString().slice(0, 7))}`);
+  lines.push(`kind: ${['essay', 'note', 'archive'].includes(doc.kind) ? doc.kind : 'essay'}`);
+  if (doc.pinned) lines.push('pinned: true');
+  lines.push(`draft: ${doc.draft ? 'true' : 'false'}`);
+  lines.push('---', '', String(doc.body || '').replace(/\r\n/g, '\n').trim(), '');
+  return lines.join('\n');
+}
+
+function listWritings() {
+  if (!fs.existsSync(WRITING_DIR)) return [];
+  return fs
+    .readdirSync(WRITING_DIR)
+    .filter((f) => f.endsWith('.md') && !f.startsWith('_'))
+    .map((f) => {
+      const slug = f.replace(/\.md$/, '');
+      const raw = fs.readFileSync(path.join(WRITING_DIR, f), 'utf8');
+      return parseWritingFile(slug, raw);
+    })
+    .sort((a, b) => {
+      if (Boolean(a.pinned) !== Boolean(b.pinned)) return a.pinned ? -1 : 1;
+      return String(b.date || '').localeCompare(String(a.date || ''));
+    });
+}
+
+function readRawWritingsMap() {
+  const out = {};
+  if (!fs.existsSync(WRITING_DIR)) return out;
+  for (const f of fs.readdirSync(WRITING_DIR)) {
+    if (f.endsWith('.md') && !f.startsWith('_')) {
+      out[f] = fs.readFileSync(path.join(WRITING_DIR, f), 'utf8');
+    }
+  }
+  return out;
+}
+
 function listBackups() {
   if (!fs.existsSync(BACKUP_DIR)) return [];
   return fs
@@ -93,6 +185,7 @@ function createBackup(note = '保存前自动备份') {
     copybook: readJson(DATA_FILES.copybook),
     about: readJson(DATA_FILES.about),
     travel: readJson(DATA_FILES.travel),
+    writings: readRawWritingsMap(),
   };
   writeJsonAtomic(path.join(BACKUP_DIR, id), snapshot);
   const all = fs.readdirSync(BACKUP_DIR).filter((n) => n.endsWith('.json')).sort().reverse();
@@ -304,6 +397,7 @@ const server = http.createServer(async (req, res) => {
         copybook: readJson(DATA_FILES.copybook),
         about: readJson(DATA_FILES.about),
         travel: readJson(DATA_FILES.travel),
+        writings: listWritings(),
         projectOptions,
         backups: listBackups(),
         astroRunning,
@@ -344,10 +438,48 @@ const server = http.createServer(async (req, res) => {
         writeIfChanged('travel', body.travel);
       }
 
+      if (Array.isArray(body.writings)) {
+        fs.mkdirSync(WRITING_DIR, { recursive: true });
+        for (const doc of body.writings) {
+          const slug = String(doc?.slug || '').trim().toLowerCase();
+          if (!/^[a-z0-9][a-z0-9-]{0,79}$/.test(slug)) {
+            throw new Error(`文章链接名 (slug) 只能包含小写字母、数字和短横线：${slug}`);
+          }
+          const fp = path.join(WRITING_DIR, `${slug}.md`);
+          const nextContent = serializeWriting(doc);
+          const prevContent = fs.existsSync(fp) ? fs.readFileSync(fp, 'utf8') : null;
+          if (prevContent !== nextContent) {
+            if (!backupId) backupId = createBackup(body.note || '编辑器保存前自动备份');
+            writeTextAtomic(fp, nextContent);
+            saved.push(`src/content/writing/${slug}.md`);
+          }
+        }
+      }
+
       return sendJson(res, 200, {
         ok: true,
         saved,
         backupId,
+        writings: listWritings(),
+        backups: listBackups(),
+      });
+    }
+
+    if (req.method === 'POST' && pathname === '/api/writing/delete') {
+      const body = JSON.parse(await readBody(req));
+      const slug = String(body.slug || '').trim().toLowerCase();
+      if (!/^[a-z0-9][a-z0-9-]{0,79}$/.test(slug)) {
+        return sendJson(res, 400, { ok: false, error: '无效的文章 slug' });
+      }
+      const fp = path.join(WRITING_DIR, `${slug}.md`);
+      if (!fs.existsSync(fp)) {
+        return sendJson(res, 404, { ok: false, error: '文章不存在' });
+      }
+      createBackup(`删除文章 ${slug}.md 前自动备份`);
+      fs.unlinkSync(fp);
+      return sendJson(res, 200, {
+        ok: true,
+        writings: listWritings(),
         backups: listBackups(),
       });
     }
@@ -367,11 +499,25 @@ const server = http.createServer(async (req, res) => {
       if (snap.copybook) writeJsonAtomic(DATA_FILES.copybook, snap.copybook);
       if (snap.about) writeJsonAtomic(DATA_FILES.about, snap.about);
       if (snap.travel) writeJsonAtomic(DATA_FILES.travel, snap.travel);
+      if (snap.writings && typeof snap.writings === 'object') {
+        fs.mkdirSync(WRITING_DIR, { recursive: true });
+        for (const f of fs.readdirSync(WRITING_DIR)) {
+          if (f.endsWith('.md') && !f.startsWith('_') && !(f in snap.writings)) {
+            fs.unlinkSync(path.join(WRITING_DIR, f));
+          }
+        }
+        for (const [f, content] of Object.entries(snap.writings)) {
+          if (/^[a-z0-9][a-z0-9-]{0,79}\.md$/.test(f)) {
+            writeTextAtomic(path.join(WRITING_DIR, f), content);
+          }
+        }
+      }
       return sendJson(res, 200, {
         ok: true,
         copybook: readJson(DATA_FILES.copybook),
         about: readJson(DATA_FILES.about),
         travel: readJson(DATA_FILES.travel),
+        writings: listWritings(),
         backups: listBackups(),
       });
     }
@@ -389,9 +535,9 @@ const server = http.createServer(async (req, res) => {
       const buildOut = await runCmd('npm', ['run', 'build']);
       logs.push('[astro build]\n' + buildOut.split('\n').slice(-6).join('\n'));
 
-      const status = await runCmd('git', ['status', '--porcelain', 'src/data']);
+      const status = await runCmd('git', ['status', '--porcelain', 'src/data', 'src/content/writing']);
       if (status.trim()) {
-        await runCmd('git', ['add', 'src/data']);
+        await runCmd('git', ['add', 'src/data', 'src/content/writing']);
         const commitOut = await runCmd('git', ['commit', '-m', commitMsg]);
         logs.push('[git commit astro]\n' + commitOut);
         const pushAstro = await runCmd('git', ['push', 'origin', 'astro']);
