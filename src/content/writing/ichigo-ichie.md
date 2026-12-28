@@ -24,3 +24,21 @@ draft: false
 
 阿蓝
 2026年12月28日
+
+<!-- en -->
+
+Not long ago, I listened to an episode of *Next Token* where the hosts talked about what it meant to build a personal website. Their point was simple: in the age of AI, it has become far easier to piece someone together from every trace they have ever left online. Faced with that, people tend to split into two camps—one tries to guard their privacy and erase whatever they can, while the other chooses to embrace AI openly. The logic behind the second camp makes sense to me: if others are going to form a picture of who you are anyway, it might as well come accurately from your own voice.
+
+While putting this site together, I slipped into a state of flow I had rarely felt before. It brought me straight back to my teenage years tinkering with my Qzone page—picking out a theme, arranging little widgets on the homepage, choosing the background song visitors would hear the moment they landed, and writing down all sorts of thoughts that feel terribly naive now, yet somehow more vivid than ever.
+
+Building a website is still hard, because it reveals your taste, how well you actually know yourself, how much context from your own past you've bothered to keep, and what you truly want to say to the world. By contrast, buying a domain, deploying and shipping, wiring up features, filing for ICP registration, or renting a server—trust me, AI can handle all of that for you. The harder question, just as I said, is deciding what you want to show the world. I've also shared the practical playbook behind building this site on my Projects page, in case it helps you.
+Through this process, I ended up looking back on my own life in a quiet way, and started thinking about how I want to make the years ahead fuller.
+
+Whether you are an employer, a collaborator, a close friend, family, or someone I have only just met, I hope this little site gives you a more complete picture of who I am—if you're curious. I know that in this day and age, most people don't have much curiosity left for others. So if you've read this far, it means there is at least some small thread connecting us, and that makes me genuinely happy.
+
+And you, my friend—are you also struggling to search for your own meaning in this age of AI? Believe me, whenever I rack my brains wondering whether I've actually accomplished anything so far or what I have to show for my years, I feel just as tangled as you do. Slowly I've felt out a few rough edges, though most of it is still blurry. I keep asking myself what kind of work and what kind of relationship truly fit me, and I still don't have a final answer. If you feel like trying, maybe do what I'm doing: sort through yourself piece by piece. Even without knowing the exact road ahead, thinking about the kind of daily life you love, naming a few qualities you want to live by, or even drafting a letter to the future or a bucket list—all of those are ways in. Humans can't stop asking what their lives mean, and there are so many people out there carrying that exact same question. I hope knowing you aren't alone in it brings even a tiny bit of comfort.
+
+Finally, thank you for reading to the end. For the introduction on the homepage and every piece in this section, I'm typing the Chinese original word by word myself, without letting AI polish it. Adding a comment section seems to complicate website registration here, so I've left it out for now—if anything resonates, I'm sure our paths will cross and we'll get a chance to talk. Whether we end up walking in the same direction or not, I sincerely hope your days are bright and full of joy.
+
+Alan (A-Lan)
+December 28, 2026
