@@ -2264,6 +2264,10 @@
       }
 
       $('#btn-del-writing').addEventListener('click', async () => {
+        if (state.translating) {
+          toast('正在自动翻英文并保存，请等几秒完成后再删除', true);
+          return;
+        }
         if (!confirm(`确认删除文章「${doc.title || doc.slug}」？（删除前会自动存入历史备份，随时可恢复）`)) return;
         if (doc._isNew) {
           state.writings = state.writings.filter((w) => w.slug !== doc.slug);
@@ -2279,9 +2283,12 @@
         });
         const data = await res.json();
         if (!res.ok || !data.ok) { toast('删除失败：' + (data.error || ''), true); return; }
-        state.writings = data.writings || [];
+        // Keep unsaved edits on other essays instead of overwriting state.writings from disk
+        state.writings = state.writings.filter((w) => w.slug !== doc.slug);
         state.backups = data.backups || [];
-        state.savedSnapshot.writings = JSON.stringify(state.writings);
+        state.pendingEn.delete(`wr:${doc.slug}:title`);
+        state.pendingEn.delete(`wr:${doc.slug}:summary`);
+        updateSyncBtn();
         state.activeWritingSlug = state.writings[0]?.slug || '';
         renderWritingTab();
         markDirty();
@@ -2502,8 +2509,8 @@
         });
         const data = await res.json();
         if (!res.ok || !data.ok) throw new Error(data.error || '发布失败');
-        logEl.textContent = data.logs || '发布成功！';
-        toast('liangjing.me 已成功构建并推送上线 🚀');
+        logEl.textContent = (data.logs || '发布成功！') + '\n\n✅ 提示：GitHub Pages 构建通常需要 30~60 秒生效，稍后在网站按 ⌘⇧R 强制刷新即可看到最新内容。';
+        toast('已推送上线 🚀（约 30~60 秒生效，请强刷网页）');
       } catch (e) {
         logEl.textContent = '发布出错：\n' + e.message;
         toast('发布失败，请查看日志', true);
