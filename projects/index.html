@@ -691,8 +691,19 @@
       }
 
       filters.forEach(b => b.addEventListener('click', () => applyFilter(b.dataset.filter)));
-      const qFilter = new URLSearchParams(location.search).get('filter');
+      const params = new URLSearchParams(location.search);
+      const qFilter = params.get('filter');
       if (qFilter) applyFilter(qFilter);
+      const qWork = params.get('work');
+      if (qWork) {
+        const card = document.querySelector(`.work[data-id="${CSS.escape(qWork)}"]`);
+        if (card) {
+          requestAnimationFrame(() => {
+            card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            window.__ljModal?.showWork(card);
+          });
+        }
+      }
     })();
   </script>  <footer class="inner" id="contact"> <div class="social"> <span class="email-wrap"> <a href="mailto:hyrzlj@hotmail.com"> <b id="email-label" style="font-weight:inherit" data-zh="邮箱" data-en="Email">邮箱</b> <span>hyrzlj@hotmail.com</span> </a> <button type="button" class="copy-email" id="copy-email" data-zh="复制" data-en="Copy" data-aria-zh="复制邮箱地址" data-aria-en="Copy email address" aria-label="复制邮箱地址">复制</button> </span> <a href="https://www.linkedin.com/in/jing-liang-16329b458/" rel="me noopener noreferrer" target="_blank">LinkedIn <span>Jing Liang</span></a> <a href="https://github.com/Jing-Liang" rel="me noopener noreferrer" target="_blank">GitHub <span>Jing-Liang</span></a> <a href="https://xhslink.com/o/5o5QyRN19dX" rel="me noopener noreferrer" target="_blank"><span class="soc-name" data-zh="小红书" data-en="Xiaohongshu">小红书</span><span>蓝移</span></a> <a href="https://www.douban.com/people/65727426/" rel="me noopener noreferrer" target="_blank"><span class="soc-name" data-zh="豆瓣" data-en="Douban">豆瓣</span><span>乱风吹</span></a> </div> <div class="footer-actions"> <span class="share-wrap"> <button type="button" class="copy-email share-page" id="share-page" aria-haspopup="menu" aria-expanded="false" data-zh="分享" data-en="Share" data-aria-zh="分享页面" data-aria-en="Share page" aria-label="分享页面">分享</button> <div class="share-menu" id="share-menu" role="menu" hidden> <button type="button" role="menuitem" data-share="current" data-zh="分享本页" data-en="Share this page">分享本页</button> <button type="button" role="menuitem" data-share="home" data-zh="分享首页" data-en="Share homepage">分享首页</button> </div> </span> <a class="back" href="/" data-zh="返回首页" data-en="Home">返回首页</a> </div> </footer> <script>
     (() => {
