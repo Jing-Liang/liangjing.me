@@ -642,58 +642,60 @@
     "label": "3GPP · "
   },
   "s01": {
-    "zh": "从辩论场到标准会",
-    "en": "From the debate team to 3GPP",
+    "zh": "从辩论场到标准会议",
+    "en": "From the Debate Stage to Standards Meetings",
     "group": "小物故事",
     "label": "3GPP · 标题"
   },
   "s02": {
-    "zh": "大学时，我跟着电子科技大学辩论队去打比赛。后来，在 3GPP 的会议上，我开始用英语介绍技术提案，也主持过旁链路和中继的讨论。",
-    "en": "I debated for my university. Years later, I found myself presenting proposals in English at 3GPP meetings and chairing discussions on sidelink and relays.",
+    "zh": "大学的时候，在电子科大学院辩论队和校辩论队度过了快乐而充实的四年，接受了系统的逻辑和表达训练，也认识了一帮志同道合的朋友。可以说这段经历让我受用终身。进入3GPP做5G工程师，用英文写论据论点，配合online的呈现与反驳，某种程度上又怎么不是辩论的延续呢？",
+    "en": "In college, I spent four happy, fulfilling years on both my department's and UESTC's debate teams—getting rigorous training in logic and rhetoric, and meeting a group of kindred spirits. It's an experience that has stayed with me ever since. Later, joining 3GPP as a 5G engineer—drafting arguments in English, presenting them, and fielding rebuttals online—felt, in its own way, like a continuation of those debate days.",
     "group": "小物故事",
     "label": "3GPP · 上段"
   },
   "s03": {
-    "zh": "后来我做提案分析工具时，给它定了一条规则。写出每家公司的主张，也要附上英文原句。有时候，只漏读一个条件，就会错过一处分歧。",
-    "en": "When I built a tool to compare proposals, I gave it one rule. Quote the original text alongside each company’s position. Miss a single condition and you might miss the very thing people disagree on.",
+    "zh": "我以前总是不愿意用工作的身份来定义自己，大概是觉得‘工程师’这个身份太无聊，也老是觉得自己没有真的在‘改变世界’，甚至偶尔也怀疑自己究竟做了多少paper work。只是没想到一做就是十年。既然时间过去这么久，恐怕我也必须正视，我在这上面付出的青春和时光。",
+    "en": "For a long time, I resisted defining myself by my job. Maybe \"engineer\" sounded too mundane, or maybe I never felt like I was actually \"changing the world\"—some days I even wondered how much of it was just paperwork. Still, ten years slipped by before I knew it. After all this time, I suppose I have to reckon with the youth and years I've poured into this.",
     "group": "小物故事",
     "label": "3GPP · 下段"
   },
   "s04": {
     "zh": "看工作经历",
-    "en": "My work",
+    "en": "View work history",
     "group": "",
-    "label": "3GPP · undefined"
+    "label": "3GPP · undefined",
+    "href": "/work/"
   },
   "s10": {
-    "zh": "口袋相机",
-    "en": "Pocket camera",
+    "zh": "Pocket3/4",
+    "en": "Pocket 3/4",
     "group": "",
     "label": "口袋相机 · "
   },
   "s11": {
-    "zh": "出差拍风景的相机，成了直播机位",
-    "en": "An unexpected gig for my pocket camera",
+    "zh": "从不爱拍照到各种设备都如数家珍",
+    "en": "From never taking photos to knowing every piece of gear inside out",
     "group": "小物故事",
     "label": "口袋相机 · 标题"
   },
   "s12": {
-    "zh": "去加拿大时，我带了一台原本用来拍风景的 Pocket 4。到了卡尔加里，它要和手机一起，拍一场工程师乐队的演出。",
-    "en": "I packed a Pocket 4 for the scenery in Canada. In Calgary, it joined my phone on a two-camera shoot for a band of engineers.",
+    "zh": "我对影像的态度以前一直仅仅是‘记录生活’。不纠结构图，也没有分享欲，不为‘出片’花时间。2024年一个偶然的想法我买了pocket3，为了让自己出差路上的景色可以留下来，结果insta 360 go3，action 5pro，无人机，又买了苹果16，学了影视飓风的拍摄课程……一切突然朝着另一个方向飞速发展。",
+    "en": "For a long time, photography was just a way to document life. I never fussed over composition, felt no urge to share, and certainly didn't spend time chasing 'good shots.' Then in 2024, on a whim, I bought a Pocket 3 so I could hold on to the views from my business trips. Before I knew it, there was an Insta360 GO 3, an Action 5 Pro, a drone, an iPhone 16, and filmmaking courses from MediaStorm—everything suddenly snowballed in a completely different direction.",
     "group": "小物故事",
     "label": "口袋相机 · 上段"
   },
   "s13": {
-    "zh": "平时按下录制键就能走。这一次，两个机位的声音和画面能不能对上，要在观众看到之前就试好。",
-    "en": "Normally I can hit record and walk away. This time, I had to make sure the picture and sound stayed in sync across both feeds before we went live.",
+    "zh": "我现在的感受稍微有点不同：感受现场和活在当下仍然很重要，但是我不再相信自己的记忆。过往那些珍贵的旅行也好，生活片段也好，也会觉得如果当时有拍视频而不只是照片，一定会更加生动吧？我在30岁开始，努力留下自己和亲朋好友的人生记忆，希望有一天可以回看现在，并为这个决定感到开心。",
+    "en": "I feel a little differently about it now. Being present and soaking in the moment still matters, but I no longer trust my own memory. Looking back at cherished trips and everyday slices of life, I often wonder how much more vivid they'd be if I had shot video instead of just photos. Starting at thirty, I've made a conscious effort to capture memories of myself and the people I love—hoping that one day I'll look back on this time and be glad I did.",
     "group": "小物故事",
     "label": "口袋相机 · 下段"
   },
   "s14": {
-    "zh": "读直播手记",
-    "en": "Behind the scenes",
+    "zh": "看最近的一次pocket4直播经历",
+    "en": "See my latest Pocket 4 livestream",
     "group": "",
-    "label": "口袋相机 · undefined"
+    "label": "口袋相机 · undefined",
+    "href": "/projects/?work=netherlands-drone"
   },
   "s20": {
     "zh": "无人机",
@@ -708,14 +710,14 @@
     "label": "无人机 · 标题"
   },
   "s22": {
-    "zh": "整理新疆的航拍素材时，几个文件名连起来，几乎就是一张分镜表。喀拉峻是草原、栈道和松树林。到了赛里木湖，镜头从人身边慢慢拉远。",
-    "en": "The filenames from my drone flights in Xinjiang read like a storyboard. Grasslands, boardwalks and pine trees in Kalajun. A slow pullback from a figure by Sayram Lake.",
+    "zh": "无人机是我拍摄计划的其中一部分。买了DJI neo，DJI flip，以及DJI mini3，后来又换到mini5 pro。细数一下无人机的拍摄，广州的某个湖飞进去，泉州关帝庙上空飞丢了一个，雅典山坡的树上挂过一个，还有一次挂在老家一个树上折腾了很久才弄下来…也是挺有趣的经验。也买了遥控手柄准备学穿越机，可惜一直搁置，从来没有练习过。",
+    "en": "Drones have always been part of my filming plans. I went through a DJI Neo, a DJI Flip, and a DJI Mini 3 before upgrading to the Mini 5 Pro. Looking back, my track record is pretty eventful: I've flown one straight into a lake in Guangzhou, lost another over Guandi Temple in Quanzhou, got one tangled in a tree on a hillside in Athens, and spent ages rescuing another from a tree back home... all pretty memorable experiences in their own way. I even bought a controller to learn FPV flying, though it's been sitting untouched ever since—I still haven't practiced once.",
     "group": "小物故事",
     "label": "无人机 · 上段"
   },
   "s23": {
-    "zh": "还有一段安集海大峡谷。那天风有多大？我在文件名里特地记了四个字，帽子掉了。",
-    "en": "How windy was it at Anjihai Grand Canyon? I left myself a note in the filename. “Hat blew off.”",
+    "zh": "无人机让人真的可以从另一个视角看这个世界，看到那么多美丽却又渺小的风景。也让我在自由奔跑在新疆各个草原的时候，总是身后跟着一双眼睛，记录下我所有的足迹。像个矜矜业业的宠物朋友。",
+    "en": "A drone genuinely lets you see the world from another perspective—taking in landscapes that are breathtaking yet humbling in scale. And whenever I'm running freely across the grasslands of Xinjiang, there's always a pair of eyes trailing behind me, tracing every footstep—like a dutiful little pet tagging along.",
     "group": "小物故事",
     "label": "无人机 · 下段"
   },
@@ -723,7 +725,8 @@
     "zh": "看新疆片段",
     "en": "Watch the Xinjiang clip",
     "group": "",
-    "label": "无人机 · undefined"
+    "label": "无人机 · undefined",
+    "href": "/projects/?work=xin"
   },
   "s30": {
     "zh": "行李箱",
@@ -732,20 +735,20 @@
     "label": "行李箱 · "
   },
   "s31": {
-    "zh": "出差照片里的一顿早饭",
-    "en": "Breakfast in Reno",
+    "zh": "渐渐习惯在飞机上的生活",
+    "en": "Getting used to life in the air",
     "group": "小物故事",
     "label": "行李箱 · 标题"
   },
   "s32": {
-    "zh": "翻以前的出差照片，除了会议和合影，还有两张的名字特别具体。「Reno 冰箱囤一周食物」「Reno 自己准备早餐」。",
-    "en": "Among the meeting photos and group shots from old work trips, two filenames caught my eye. “Reno, a week’s worth of food in the fridge” and “Reno, making my own breakfast.”",
+    "zh": "上周和同事吃饭，他说现在10个小时的飞机他已经轻轻松松，因为从波士顿飞回北京，飞机上要16个小时。3GPP的工作，每年6次会议，3次欧洲1次北美1次亚洲1次中国。去了很多以前在欧洲没去过的国家，像是美国加拿大印度，再加上自己出门旅游的时间，就让人感觉一直在路上。",
+    "en": "Over dinner last week, a colleague told me that a ten-hour flight feels like nothing to him now—after all, flying back from Boston to Beijing takes sixteen. With 3GPP, there are six meetings a year: three in Europe, one in North America, one in Asia, and one in China. It has taken me to plenty of places I never visited during my years in Europe—the US, Canada, India. Add in my own trips, and it starts to feel like I'm always on the road.",
     "group": "小物故事",
     "label": "行李箱 · 上段"
   },
   "s33": {
-    "zh": "再往后翻，是好几张「布拉格广场聚餐」。会议上讨论了什么，可以去查纪要。那趟出门吃了些什么，得看相册。",
-    "en": "A little further along, there’s a whole series called “Dinner on the square in Prague.” The minutes tell me what we discussed. For what we ate, I need the photos.",
+    "zh": "我现在已经有完整的出门行李清单可以照着勾选，身上背的头枕降噪耳机平板电脑眼罩也一应俱全。但还是时常想起那些在家中的时光，书桌前看动漫的暑假、晚上边吃零食边看的电视剧、电脑主机前面小小的脑袋一打游戏就是一整天。也许我还是那个宅男。",
+    "en": "By now, I have a full packing checklist I can tick off without thinking, and my carry-on is always stocked with a neck pillow, noise-canceling headphones, a tablet, and an eye mask. Still, I often find myself thinking back to quiet days at home—summer breaks spent watching anime at my desk, late-night TV dramas with snacks within reach, and a small head parked in front of a desktop tower, playing games all day long. Maybe I'm still that homebody at heart.",
     "group": "小物故事",
     "label": "行李箱 · 下段"
   },
@@ -762,28 +765,29 @@
     "label": "红中 · "
   },
   "s41": {
-    "zh": "麻将直播，后来派上了用场",
-    "en": "Mahjong was good practice",
+    "zh": "智力竞技是浪费时间吗？",
+    "en": "Are mind sports a waste of time?",
     "group": "小物故事",
     "label": "红中 · 标题"
   },
   "s42": {
-    "zh": "在接手加拿大那场乐队直播之前，我有过几周的直播经验。播的是麻将。",
-    "en": "Before I took on the concert livestream in Canada, I’d had a few weeks of practice streaming something else entirely. Mahjong.",
+    "zh": "国际麻将联盟的考级认证里，我是四川麻将业余9级和立直麻将的业余8级。德州扑克从大三接触，没参加什么比赛，倒是走遍了英国韩国美国澳门的很多赌场。毕业的第一份兼职是在传奇扑克当裁判和荷官。除了棋牌，也对桌游、社交聚会游戏一度非常感兴趣。",
+    "en": "Under the Mahjong International League's rating system, I'm an Amateur Level 9 in Sichuan Mahjong and Amateur Level 8 in Riichi Mahjong. I picked up Texas Hold'em in my junior year of college—never entered many tournaments, though I did make the rounds at casinos across the UK, South Korea, the US, and Macau. My first part-time gig after graduating was working as a referee and dealer for Legend Poker. Beyond mahjong and poker, I also went through a big phase with board games and social party games.",
     "group": "小物故事",
     "label": "红中 · 上段"
   },
   "s43": {
-    "zh": "等到要播一整场演出，电脑里的直播软件 OBS 倒是现成的。怎么接入两路画面、怎么切机位，就得从头学了。",
-    "en": "At least I already had OBS installed. Getting two cameras into it and switching between them live? That I had to learn from scratch.",
+    "zh": "我以前老觉得自己聪明，聪明，那就应该玩智力竞技，游戏，那就应该尊重规则。到30多岁，也慢慢明白了，朋友有时候大过游戏，休闲有时候好过动脑子，更重要的是我最近刚刚明白，也许创造游戏比玩游戏更有价值。我们还要成长。",
+    "en": "I used to think I was pretty smart—and if you're smart, you ought to play mind sports; if you're playing a game, you ought to respect the rules. Somewhere in my thirties, it slowly sank in: friends sometimes matter more than the game, unwinding sometimes beats overthinking, and—something I've only just come to realize—maybe creating games is more worthwhile than playing them. We still have growing up to do.",
     "group": "小物故事",
     "label": "红中 · 下段"
   },
   "s44": {
-    "zh": "读直播手记",
-    "en": "Behind the scenes",
+    "zh": "看3D建模卡比手办",
+    "en": "See the 3D-modeled Kirby figure",
     "group": "",
-    "label": "红中 · undefined"
+    "label": "红中 · undefined",
+    "href": "/projects/?work=kirby-3d"
   },
   "s50": {
     "zh": "耳机",
@@ -792,20 +796,20 @@
     "label": "耳机 · "
   },
   "s51": {
-    "zh": "这一次，我坐在台下的工作台前",
-    "en": "A seat at the mixing desk",
+    "zh": "音乐是我们灵魂的出口",
+    "en": "Music is an outlet for the soul",
     "group": "小物故事",
     "label": "耳机 · 标题"
   },
   "s52": {
-    "zh": "大学时，我喜欢唱歌。后来，参加通信标准会议的一群工程师组了乐队，我帮大家拍照、拍视频。",
-    "en": "I loved singing in college. Years later, some of the engineers I met at standards meetings formed a band, and I started taking photos and shooting video for them.",
+    "zh": "小时候学钢琴，学得又好又开心，结果因为搬家等原因中断，一直觉得好可惜。高二又尝试学，刚交完某个月的学费，我就再没去那家琴房，因为功课忙，也可能是因为给我的懒找借口。音乐是灵药，我有无数的记忆都在那些千禧年附近的华语歌曲和动漫歌曲里，直到现在，音综（我是歌手）也仍然是我接触新的歌曲的重要选择。",
+    "en": "I took piano lessons as a kid—I was pretty good at it and loved every minute—until a move and a few other things forced me to stop, which I've always regretted. I gave it another shot in eleventh grade, paid for a month of lessons, and then never set foot in that studio again; schoolwork was piling up, though maybe that was just an excuse for being lazy. Music is a kind of medicine. Countless memories of mine live inside turn-of-the-millennium Mandopop and anime soundtracks, and even now, music variety shows like I Am a Singer remain one of my favorite ways to discover new songs.",
     "group": "小物故事",
     "label": "耳机 · 上段"
   },
   "s53": {
-    "zh": "到了卡尔加里，我坐在工作台前做直播。台上在演奏，电脑上同时开着两个机位。那晚，我的任务是让屏幕另一端的人也听到这场演出。",
-    "en": "In Calgary, I ran the livestream. While the band played, I had two camera feeds on my laptop and a job to do. Make sure everyone watching from home could hear the show.",
+    "zh": "谁又能想到我现在工作的一部分就是和乐队一起感受现场表演呢？高中给周杰伦的《小小》填过词，在AI的时代，我想，我也要去拥抱SUNO了，但音乐不死，给我们的感动也会常在。",
+    "en": "Who would have thought that part of my job now is soaking up live shows alongside bands? Back in high school, I wrote my own lyrics to Jay Chou's \"Xiao Xiao.\" Now, in the age of AI, I suppose I'll be embracing Suno too—yet music never dies, and neither does the way it moves us.",
     "group": "小物故事",
     "label": "耳机 · 下段"
   },
@@ -813,7 +817,8 @@
     "zh": "去卡尔加里",
     "en": "Visit Calgary",
     "group": "",
-    "label": "耳机 · undefined"
+    "label": "耳机 · undefined",
+    "href": "/projects/?work=calgary-band"
   },
   "s60": {
     "zh": "游戏手柄",
@@ -822,20 +827,20 @@
     "label": "游戏手柄 · "
   },
   "s61": {
-    "zh": "差一点，我去做了游戏",
-    "en": "I nearly went into games",
+    "zh": "游戏人生",
+    "en": "A Life in Games",
     "group": "小物故事",
     "label": "游戏手柄 · 标题"
   },
   "s62": {
-    "zh": "初中开始玩《梦幻西游》。到找工作时，我认真考虑过游戏产品岗位，甚至在求职稿里拆解了 FIFA Online。",
-    "en": "I started playing Fantasy Westward Journey in middle school. By the time I was looking for work, I was seriously considering a product role in games. I even wrote an analysis of FIFA Online for a job application.",
+    "zh": "红色警戒，梦幻西游，冒险岛，DOTA，英雄联盟。游戏几乎伴随着我的一生。初中周五回姑姑家可以每天打七八个小时的梦幻西游，到了高中，期末考试结束必须网吧DOTA包宿。英雄联盟更夸张，打了整整十年，从成都的宿舍打到伦敦的宿舍，再打到深圳的出租屋，也去了北京的现场和深圳的电影院线下观赛。但是一样有结束的一天。",
+    "en": "Red Alert, Fantasy Westward Journey, MapleStory, DOTA, League of Legends—games have been with me for almost my entire life. In middle school, I'd head over to my aunt's on Fridays and play Fantasy Westward Journey for seven or eight hours a day. By high school, finishing final exams meant an obligatory all-nighter playing DOTA at an internet café. League of Legends was even wilder: I played it for ten straight years, from my dorm in Chengdu to my dorm in London, and then to rented apartments in Shenzhen. I even went to live tournaments in Beijing and watched matches at cinema screenings in Shenzhen. Still, even that had to end someday.",
     "group": "小物故事",
     "label": "游戏手柄 · 上段"
   },
   "s63": {
-    "zh": "为什么有人喜欢亲自控球，有人光是排兵布阵就能玩得很投入？这道题写进了当年的求职稿。后来，我去做了通信标准。",
-    "en": "Why do some people want the ball at their feet while others are just as happy picking a formation? That was the question I tried to answer. I ended up working on mobile standards.",
+    "zh": "30岁陆续有了switch，PS5，买了塞尔达，死亡搁浅，老头环，黑神话悟空，没一个通关，才发现那些美丽而沉浸的游戏时光，确实回不去了。而现在我手机里还留着的，是英雄联盟手游，雀魂，和终末地。也许中年就是会对游戏慢慢失去兴趣，我也确实‘浪费’了很多时间，但是，我也能回忆起那些年少时候的游戏时光，那是，真的好开心。",
+    "en": "Around thirty, I gradually picked up a Switch and a PS5, bought Zelda, Death Stranding, Elden Ring, and Black Myth: Wukong—and didn't finish a single one. That's when it hit me that those beautiful, deeply immersive hours of gaming were truly gone for good. These days, the only games left on my phone are League of Legends: Wild Rift, Mahjong Soul, and Arknights: Endfield. Maybe middle age just means slowly losing interest in games. I did 'waste' plenty of time on them, sure—but whenever I look back on those younger days spent playing, I remember how genuinely happy I was.",
     "group": "小物故事",
     "label": "游戏手柄 · 下段"
   },
@@ -843,6 +848,7 @@
     "zh": "看我的经历",
     "en": "More about me",
     "group": "",
-    "label": "游戏手柄 · undefined"
+    "label": "游戏手柄 · undefined",
+    "href": ""
   }
 }
