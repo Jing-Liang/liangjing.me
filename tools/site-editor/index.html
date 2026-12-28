@@ -1099,7 +1099,7 @@
             <p>支持直接修改现有文章、新建文章、设置置顶/草稿，以及实时预览 Markdown 排版；直连 <code>src/content/writing/*.md</code>。</p>
           </div>
           <div style="display:flex;gap:8px;align-items:center;">
-            <button id="btn-translate-writing" class="btn btn-ai btn-sm" type="button">✨ AI 同步本篇英文标题/摘要</button>
+            <button id="btn-translate-writing" class="btn btn-ai btn-sm" type="button">✨ AI 同步本篇全部英文（含正文）</button>
             <button id="btn-new-writing" class="btn btn-primary btn-sm" type="button">+ 新建一篇文章</button>
           </div>
         </div>
@@ -1327,6 +1327,9 @@
         }
         if (prop === 'summary') {
           return { zh: doc.summary || '', context: `Essay summary (${slug})`, setEn: (v) => { doc.summaryEn = v; } };
+        }
+        if (prop === 'body') {
+          return { zh: doc.body || '', context: `Full personal essay Markdown body (${slug}). Preserve all paragraph breaks, candid personal voice, and Markdown formatting.`, setEn: (v) => { doc.bodyEn = v; } };
         }
       }
       if (id.startsWith('tr:')) {
@@ -2214,13 +2217,26 @@
         </div>
 
         <div class="field-block" style="margin-top:16px;">
-          <label class="field-label">
-            <span>正文内容（支持 Markdown：**加粗**、- 列表、1. 编号、> 引用、## 小标题）</span>
-            <span class="field-meta" id="wr-word-count">${(doc.body || '').length} 字</span>
-          </label>
-          ${state.writingPreviewMode
-            ? `<div class="md-preview">${renderSimpleMarkdown(doc.body)}</div>`
-            : `<textarea id="wr-body" style="min-height:360px;font-size:15px;line-height:1.85;" placeholder="直接像写日记一样写就行，回车分段...">${esc(doc.body || '')}</textarea>`}
+          <div class="field-row">
+            <div>
+              <label class="field-label">
+                <span><span class="lang-tag">中文</span>正文内容（支持 Markdown：**加粗**、- 列表、1. 编号、> 引用、## 小标题）</span>
+                <span class="field-meta" id="wr-word-count">${(doc.body || '').length} 字</span>
+              </label>
+              ${state.writingPreviewMode
+                ? `<div class="md-preview">${renderSimpleMarkdown(doc.body)}</div>`
+                : `<textarea id="wr-body" style="min-height:360px;font-size:15px;line-height:1.85;" placeholder="直接像写日记一样写就行，回车分段...">${esc(doc.body || '')}</textarea>`}
+            </div>
+            <div class="en-col">
+              <label class="field-label">
+                <span><span class="lang-tag en">EN</span>英文正文（切换网站 EN 时展示）</span>
+                <span class="field-meta" id="wr-word-count-en">${(doc.bodyEn || '').length} chars</span>
+              </label>
+              ${state.writingPreviewMode
+                ? `<div class="md-preview">${renderSimpleMarkdown(doc.bodyEn)}</div>`
+                : `<textarea id="wr-body-en" style="min-height:360px;font-size:14.5px;line-height:1.8;" placeholder="英文正文会自动翻译填充，也可直接微调...">${esc(doc.bodyEn || '')}</textarea>`}
+            </div>
+          </div>
         </div>
       `;
 
@@ -2274,6 +2290,16 @@
         bodyEl.addEventListener('input', (e) => {
           doc.body = e.target.value;
           $('#wr-word-count').textContent = `${doc.body.length} 字`;
+          trackLangChange(`wr:${doc.slug}:body`, 'zh');
+          markDirty();
+        });
+      }
+      const bodyEnEl = $('#wr-body-en');
+      if (bodyEnEl) {
+        bodyEnEl.addEventListener('input', (e) => {
+          doc.bodyEn = e.target.value;
+          $('#wr-word-count-en').textContent = `${doc.bodyEn.length} chars`;
+          trackLangChange(`wr:${doc.slug}:body`, 'en');
           markDirty();
         });
       }
@@ -2303,6 +2329,7 @@
         state.backups = data.backups || [];
         state.pendingEn.delete(`wr:${doc.slug}:title`);
         state.pendingEn.delete(`wr:${doc.slug}:summary`);
+        state.pendingEn.delete(`wr:${doc.slug}:body`);
         updateSyncBtn();
         state.activeWritingSlug = state.writings[0]?.slug || '';
         renderWritingTab();
@@ -2658,6 +2685,7 @@
           pinned: false,
           draft: false,
           body: '',
+          bodyEn: '',
           _isNew: true,
         });
         state.activeWritingSlug = slug;
@@ -2668,9 +2696,13 @@
       });
       $('#btn-translate-writing').addEventListener('click', async () => {
         if (!state.activeWritingSlug) return;
-        const ids = [`wr:${state.activeWritingSlug}:title`, `wr:${state.activeWritingSlug}:summary`];
+        const ids = [
+          `wr:${state.activeWritingSlug}:title`,
+          `wr:${state.activeWritingSlug}:summary`,
+          `wr:${state.activeWritingSlug}:body`,
+        ];
         const ok = await translateFieldIds(ids, false);
-        if (ok) await saveAll('AI 同步随笔标题与摘要英文', true);
+        if (ok) await saveAll('AI 同步随笔全部英文（含正文）', true);
       });
       $('#btn-translate-story').addEventListener('click', async () => {
         const ids = STORY_META[state.activeStory].keys.map((k) => 'cb:' + k);
@@ -2684,6 +2716,12 @@
             ids = STORY_META[state.activeStory].keys.map((k) => 'cb:' + k);
           } else if (state.activeTab === 'home') {
             ids = ['intro1','intro2','t6','t8','t9','t10','t11','t12','t13','t14','t15','t16'].map((k) => 'cb:' + k);
+          } else if (state.activeTab === 'writing' && state.activeWritingSlug) {
+            ids = [
+              `wr:${state.activeWritingSlug}:title`,
+              `wr:${state.activeWritingSlug}:summary`,
+              `wr:${state.activeWritingSlug}:body`,
+            ];
           } else {
             toast('当前没有待同步的中文改动；改完中文后点这里或直接 ⌘S 就会自动翻英文');
             return;

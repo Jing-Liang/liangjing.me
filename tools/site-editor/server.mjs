@@ -102,7 +102,11 @@ function parseWritingFile(slug, raw) {
       else if (k in meta) meta[k] = unquoteYaml(v);
     }
   }
-  return { slug, ...meta, body };
+  const rawBody = body.replace(/\r\n/g, '\n');
+  const split = rawBody.split(/\n<!--\s*en\s*-->\n/i);
+  const bodyZh = (split[0] || '').trim();
+  const bodyEn = (split[1] || '').trim();
+  return { slug, ...meta, body: bodyZh, bodyEn };
 }
 
 function serializeWriting(doc) {
@@ -118,7 +122,11 @@ function serializeWriting(doc) {
   lines.push(`kind: ${['essay', 'note', 'archive'].includes(doc.kind) ? doc.kind : 'essay'}`);
   if (doc.pinned) lines.push('pinned: true');
   lines.push(`draft: ${doc.draft ? 'true' : 'false'}`);
-  lines.push('---', '', String(doc.body || '').replace(/\r\n/g, '\n').trim(), '');
+  lines.push('---', '', String(doc.body || '').replace(/\r\n/g, '\n').trim());
+  if (doc.bodyEn && doc.bodyEn.trim()) {
+    lines.push('', '<!-- en -->', '', String(doc.bodyEn).replace(/\r\n/g, '\n').trim());
+  }
+  lines.push('');
   return lines.join('\n');
 }
 
