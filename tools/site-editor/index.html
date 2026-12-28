@@ -1028,14 +1028,32 @@
 
   <script>
     const STORY_META = [
-      { idx: 0, img: '/assets/3.png', fallbackName: '3GPP', keys: ['s00','s01','s02','s03','s04'], linkDesc: '跳转：工作经历 (/work/)' },
-      { idx: 1, img: '/assets/4.png', fallbackName: '口袋相机', keys: ['s10','s11','s12','s13','s14'], linkDesc: '跳转：最近在做什么 (#now)' },
-      { idx: 2, img: '/assets/5.png', fallbackName: '无人机', keys: ['s20','s21','s22','s23','s24'], linkDesc: '跳转：新疆航拍影片 (film:xin)' },
-      { idx: 3, img: '/assets/6.png', fallbackName: '行李箱', keys: ['s30','s31','s32','s33','s34'], linkDesc: '跳转：足迹页 (/travel/)' },
-      { idx: 4, img: '/assets/7.png', fallbackName: '红中', keys: ['s40','s41','s42','s43','s44'], linkDesc: '跳转：最近在做什么 (#now)' },
-      { idx: 5, img: '/assets/8.png', fallbackName: '耳机', keys: ['s50','s51','s52','s53','s54'], linkDesc: '跳转：卡尔加里演出 (/travel/?place=live)' },
-      { idx: 6, img: '/assets/9.png', fallbackName: '游戏手柄', keys: ['s60','s61','s62','s63','s64'], linkDesc: '跳转：关于我 (/about/)' },
+      { idx: 0, img: '/assets/3.png', fallbackName: '3GPP', keys: ['s00','s01','s02','s03','s04'], defaultHref: '/work/' },
+      { idx: 1, img: '/assets/4.png', fallbackName: '口袋相机', keys: ['s10','s11','s12','s13','s14'], defaultHref: '#now' },
+      { idx: 2, img: '/assets/5.png', fallbackName: '无人机', keys: ['s20','s21','s22','s23','s24'], defaultHref: '/travel/?place=xin' },
+      { idx: 3, img: '/assets/6.png', fallbackName: '行李箱', keys: ['s30','s31','s32','s33','s34'], defaultHref: '/travel/' },
+      { idx: 4, img: '/assets/7.png', fallbackName: '红中', keys: ['s40','s41','s42','s43','s44'], defaultHref: '#now' },
+      { idx: 5, img: '/assets/8.png', fallbackName: '耳机', keys: ['s50','s51','s52','s53','s54'], defaultHref: '/travel/?place=live' },
+      { idx: 6, img: '/assets/9.png', fallbackName: '游戏手柄', keys: ['s60','s61','s62','s63','s64'], defaultHref: '/about/' },
     ];
+
+    const HREF_PRESETS = [
+      { value: '/work/', label: '工作经历 (/work/)' },
+      { value: '/projects/', label: '作品集 (/projects/)' },
+      { value: '/travel/', label: '足迹页 (/travel/)' },
+      { value: '/travel/?place=live', label: '足迹 · 卡尔加里演出 (/travel/?place=live)' },
+      { value: '/travel/?place=xin', label: '足迹 · 新疆航拍 (/travel/?place=xin)' },
+      { value: '/about/', label: '关于我 (/about/)' },
+      { value: '#now', label: '首页 · 最近在做什么 (#now)' },
+      { value: '__custom__', label: '自定义路径或外链（如抖音/小红书/B站 URL）' },
+    ];
+
+    function getStoryHref(idx) {
+      const m = STORY_META[idx];
+      const entry = state.copybook?.[m.keys[4]];
+      if (entry && typeof entry.href === 'string') return entry.href;
+      return m.defaultHref;
+    }
 
     const state = {
       copybook: null,
@@ -1232,7 +1250,8 @@
       const orig = JSON.parse(state.savedSnapshot.copybook);
       return STORY_META[idx].keys.some((k) =>
         (state.copybook[k]?.zh || '') !== (orig[k]?.zh || '') ||
-        (state.copybook[k]?.en || '') !== (orig[k]?.en || '')
+        (state.copybook[k]?.en || '') !== (orig[k]?.en || '') ||
+        (state.copybook[k]?.href ?? null) !== (orig[k]?.href ?? null)
       );
     }
 
@@ -1274,12 +1293,20 @@
       const meta = STORY_META[state.activeStory];
       const lang = state.previewLang;
       const [k0, k1, k2, k3, k4] = meta.keys;
+      const href = getStoryHref(state.activeStory).trim();
+      const ctaText = (state.copybook[k4]?.[lang] || '').trim();
       $('#pv-img').src = meta.img;
       $('#pv-kicker').textContent = state.copybook[k0]?.[lang] || '';
       $('#pv-title').textContent = state.copybook[k1]?.[lang] || '';
       $('#pv-p1').textContent = state.copybook[k2]?.[lang] || '';
       $('#pv-p2').textContent = state.copybook[k3]?.[lang] || '';
-      $('#pv-cta').textContent = (state.copybook[k4]?.[lang] || '') + ' →';
+      const ctaEl = $('#pv-cta');
+      if (!href || !ctaText) {
+        ctaEl.style.display = 'none';
+      } else {
+        ctaEl.style.display = 'inline-flex';
+        ctaEl.textContent = ctaText + (/^https?:\/\//i.test(href) ? ' ↗' : ' →');
+      }
       $('#pv-next').textContent = lang === 'zh' ? '换一个故事 →' : 'Next story →';
     }
 
@@ -1291,8 +1318,14 @@
         { key: k1, label: '故事标题', hint: '一眼记住这句话', multiline: false },
         { key: k2, label: '第一段故事', hint: '起承：背景与当时发生了什么', multiline: true },
         { key: k3, label: '第二段故事', hint: '转合：细节、转折或留下的回味', multiline: true },
-        { key: k4, label: '底部按钮文字', hint: meta.linkDesc, multiline: false },
       ];
+
+      const curHref = getStoryHref(state.activeStory);
+      const ctaEnabled = curHref.trim().length > 0;
+      const presetVals = HREF_PRESETS.filter((p) => p.value !== '__custom__').map((p) => p.value);
+      const selectedPreset = presetVals.includes(curHref) ? curHref : '__custom__';
+      const ctaZh = state.copybook[k4]?.zh || '';
+      const ctaEn = state.copybook[k4]?.en || '';
 
       const card = $('#story-editor-card');
       card.innerHTML = `
@@ -1301,7 +1334,7 @@
             <img src="${meta.img}" alt="" />
             <span>0${meta.idx + 1} · ${esc(state.copybook[k0]?.zh || meta.fallbackName)}</span>
           </h2>
-          <span class="card-sub">${esc(meta.linkDesc)}</span>
+          <span class="card-sub">${ctaEnabled ? '跳转：' + esc(curHref) : '已隐藏底部按钮'}</span>
         </div>
         ${fields.map((f) => {
           const zh = state.copybook[f.key]?.zh || '';
@@ -1333,12 +1366,98 @@
             </div>
           `;
         }).join('')}
+
+        <div class="sub-item" style="margin-top:18px;margin-bottom:4px;">
+          <div class="sub-item-head" style="margin-bottom:${ctaEnabled ? '12px' : '0'};">
+            <label style="display:inline-flex;align-items:center;gap:8px;cursor:pointer;font-weight:700;font-size:13.5px;">
+              <input id="story-cta-toggle" type="checkbox" ${ctaEnabled ? 'checked' : ''} style="accent-color:var(--ink);width:16px;height:16px;cursor:pointer;" />
+              <span>显示底部跳转按钮</span>
+            </label>
+            <span class="card-sub">${ctaEnabled ? '取消勾选即可隐藏此按钮' : '已取消：弹窗底部只留「下一件小物」'}</span>
+          </div>
+
+          <div id="story-cta-fields" class="${ctaEnabled ? '' : 'hidden'}">
+            <div class="field-block">
+              <div class="field-row">
+                <div>
+                  <label class="field-label">
+                    <span><span class="lang-tag">中文</span>底部按钮文字</span>
+                    <span class="field-meta" data-count="${k4}:zh">${ctaZh.length} 字 · 可自由改写</span>
+                  </label>
+                  <input type="text" data-cb-key="${k4}" data-lang="zh" value="${esc(ctaZh)}" placeholder="例如：看工作经历 / 去看这条视频" />
+                </div>
+                <div class="en-col">
+                  <label class="field-label">
+                    <span><span class="lang-tag en">EN</span>底部按钮文字</span>
+                    <span class="field-meta" data-count="${k4}:en">${ctaEn.length} chars</span>
+                  </label>
+                  <input type="text" data-cb-key="${k4}" data-lang="en" value="${esc(ctaEn)}" placeholder="e.g. My work" />
+                </div>
+              </div>
+            </div>
+
+            <div class="field-block" style="margin-bottom:0;">
+              <label class="field-label">
+                <span>按钮跳转目标</span>
+                <span class="field-meta">支持站内页面，或直接填外部网址（自动新窗口打开）</span>
+              </label>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+                <select id="story-href-preset" style="font-size:13.5px;padding:8px 10px;">
+                  ${HREF_PRESETS.map((p) => `<option value="${esc(p.value)}" ${p.value === selectedPreset ? 'selected' : ''}>${esc(p.label)}</option>`).join('')}
+                </select>
+                <input id="story-href-input" type="text" style="font-size:13.5px;padding:8px 10px;" value="${esc(curHref)}" placeholder="/work/ 或 https://..." />
+              </div>
+            </div>
+          </div>
+        </div>
+
         <div class="pager">
           <button type="button" class="btn btn-sm" id="btn-prev-story">← 上一件小物</button>
           <span class="card-sub">第 ${meta.idx + 1} / 7 件</span>
           <button type="button" class="btn btn-sm" id="btn-next-story">下一件小物 →</button>
         </div>
       `;
+
+      const ctaToggle = $('#story-cta-toggle');
+      const hrefPreset = $('#story-href-preset');
+      const hrefInput = $('#story-href-input');
+
+      ctaToggle.addEventListener('change', () => {
+        state.copybook[k4] = state.copybook[k4] || { zh: '', en: '' };
+        if (ctaToggle.checked) {
+          state.copybook[k4].href = meta.defaultHref || '/about/';
+          if (!state.copybook[k4].zh) state.copybook[k4].zh = '了解更多';
+        } else {
+          state.copybook[k4].href = '';
+        }
+        renderActiveStory();
+        markDirty();
+      });
+
+      if (hrefPreset && hrefInput) {
+        hrefPreset.addEventListener('change', () => {
+          state.copybook[k4] = state.copybook[k4] || { zh: '', en: '' };
+          if (hrefPreset.value !== '__custom__') {
+            state.copybook[k4].href = hrefPreset.value;
+            hrefInput.value = hrefPreset.value;
+            card.querySelector('.card-head .card-sub').textContent = '跳转：' + hrefPreset.value;
+            updateStoryPreview();
+            markDirty();
+          } else {
+            hrefInput.focus();
+            hrefInput.select();
+          }
+        });
+        hrefInput.addEventListener('input', () => {
+          state.copybook[k4] = state.copybook[k4] || { zh: '', en: '' };
+          const val = hrefInput.value.trim();
+          state.copybook[k4].href = val;
+          hrefPreset.value = presetVals.includes(val) ? val : '__custom__';
+          card.querySelector('.card-head .card-sub').textContent = val ? '跳转：' + val : '已隐藏底部按钮';
+          updateStoryPreview();
+          markDirty();
+        });
+      }
 
       card.querySelectorAll('[data-cb-key]').forEach((el) => {
         autoGrow(el);
@@ -1352,7 +1471,7 @@
           if (cnt) {
             if (lang === 'zh') {
               const f = fields.find((x) => x.key === k);
-              cnt.textContent = `${el.value.length} 字 · ${f.hint}`;
+              cnt.textContent = f ? `${el.value.length} 字 · ${f.hint}` : `${el.value.length} 字 · 可自由改写`;
             } else {
               cnt.textContent = `${el.value.length} chars`;
             }

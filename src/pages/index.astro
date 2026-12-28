@@ -17,12 +17,16 @@ const stories = [
   { img: '/assets/9.png', w: 288, h: 244, style: '--x:93%;--y:64%;--w:8.7%;--turn:-13deg;--mx:34%;--my:91%;--mw:20%', keys: ['s60','s61','s62','s63','s64'], href: '/about/' },
 ];
 
-const cb = copybook as Record<string, { zh: string; en: string }>;
-const storyData = stories.map(s => ({
-  zh: s.keys.map(k => cb[k].zh),
-  en: s.keys.map(k => cb[k].en),
-  href: s.href,
-}));
+const cb = copybook as Record<string, { zh: string; en: string; href?: string }>;
+const storyData = stories.map(s => {
+  const cta = cb[s.keys[4]];
+  const resolvedHref = cta && typeof cta.href === 'string' ? cta.href : s.href;
+  return {
+    zh: s.keys.map(k => cb[k]?.zh ?? ''),
+    en: s.keys.map(k => cb[k]?.en ?? ''),
+    href: resolvedHref,
+  };
+});
 
 const toHtml = (txt: string) => txt.replaceAll('\n', '<br>');
 ---
@@ -232,8 +236,22 @@ const toHtml = (txt: string) => txt.replaceAll('\n', '<br>');
         const s = storyData[idx];
         const [category, title, one, two, action] = window.__lj.english ? s.en : s.zh;
         if (readerLink) {
-          readerLink.textContent = action;
-          readerLink.href = s.href.startsWith('film:') ? '/projects/' : s.href;
+          const href = (s.href || '').trim();
+          const label = (action || '').trim();
+          if (!href || !label) {
+            readerLink.hidden = true;
+          } else {
+            readerLink.hidden = false;
+            readerLink.textContent = label;
+            readerLink.href = href.startsWith('film:') ? '/projects/' : href;
+            if (/^https?:\/\//i.test(href)) {
+              readerLink.target = '_blank';
+              readerLink.rel = 'noopener noreferrer';
+            } else {
+              readerLink.removeAttribute('target');
+              readerLink.removeAttribute('rel');
+            }
+          }
         }
         window.__ljModal.open(true, title, [one, two], items[idx].querySelector('img').cloneNode(), category);
       }
