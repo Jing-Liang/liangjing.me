@@ -41,6 +41,11 @@ let port = Number(process.env.STUDIO_PORT || 4328);
 const ASTRO_PORT = Number(process.env.ASTRO_PORT || 4321);
 let astroProc = null;
 
+const EXEC_ENV = {
+  ...process.env,
+  PATH: `${process.env.HOME}/.local/bin:/opt/homebrew/bin:/usr/local/bin:${process.env.PATH || ''}`,
+};
+
 function readJson(filePath) {
   return JSON.parse(fs.readFileSync(filePath, 'utf8'));
 }
@@ -89,7 +94,6 @@ function createBackup(note = '保存前自动备份') {
     travel: readJson(DATA_FILES.travel),
   };
   writeJsonAtomic(path.join(BACKUP_DIR, id), snapshot);
-  // Keep latest 50 snapshots
   const all = fs.readdirSync(BACKUP_DIR).filter((n) => n.endsWith('.json')).sort().reverse();
   for (const old of all.slice(50)) {
     try { fs.unlinkSync(path.join(BACKUP_DIR, old)); } catch {}
@@ -116,6 +120,7 @@ async function ensureAstroDev() {
       cwd: REPO_ROOT,
       stdio: 'ignore',
       detached: false,
+      env: EXEC_ENV,
     });
     astroProc.on('exit', () => { astroProc = null; });
   }
@@ -128,16 +133,99 @@ async function ensureAstroDev() {
   return { running: false, url: `http://127.0.0.1:${ASTRO_PORT}/` };
 }
 
-function runCmd(cmd, args, cwd = REPO_ROOT) {
+function runCmd(cmd, args, cwd = REPO_ROOT, timeout = 120000) {
   return new Promise((resolve, reject) => {
-    execFile(cmd, args, { cwd, maxBuffer: 10 * 1024 * 1024, env: { ...process.env, PATH: `${process.env.HOME}/.local/bin:/opt/homebrew/bin:/usr/local/bin:${process.env.PATH}` } }, (err, stdout, stderr) => {
+    execFile(cmd, args, { cwd, maxBuffer: 10 * 1024 * 1024, timeout, env: EXEC_ENV }, (err, stdout, stderr) => {
       if (err) {
         reject(new Error((stderr || stdout || err.message).trim()));
       } else {
-        resolve((stdout + '\n' + stderr).trim());
+        resolve((stdout || '').trim());
       }
     });
   });
+}
+
+function extractJsonObject(raw) {
+  const cleaned = raw
+    .replace(/Finishing session…/g, '')
+    .replace(/```json\s*/gi, '')
+    .replace(/```\s*/g, '')
+    .trim();
+  try {
+    return JSON.parse(cleaned);
+  } catch {}
+  const start = cleaned.indexOf('{');
+  const end = cleaned.lastIndexOf('}');
+  if (start !== -1 && end > start) {
+    return JSON.parse(cleaned.slice(start, end + 1));
+  }
+  throw new Error('模型返回结果不是有效 JSON：' + cleaned.slice(0, 200));
+}
+
+function buildTranslationPrompt(items) {
+  const payload = items.map((it) => ({
+    id: it.id,
+    context: it.context || '',
+    zh: it.zh,
+  }));
+  return [
+    'You are translating Chinese personal-website copy for Jing Liang (liangjing.me) into natural, idiomatic English.',
+    'Style guide:',
+    '- Warm, candid, understated first-person editorial voice (like a thoughtful independent magazine essay, NEVER stiff marketing copy or literal translationese).',
+    '- Keep short labels/buttons crisp and punchy.',
+    '- Preserve intentional line breaks (\\n) where present.',
+    '- Use accurate domain/personal terms: 3GPP, 5G/6G, vivo, UESTC (University of Electronic Science and Technology of China), King\'s College London, Pocket 4, OBS, INFP, ENFJ, FIFA Online, Douban.',
+    '- Return ONLY a valid JSON object mapping each input "id" to its English translation string. No markdown fences, no commentary.',
+    '',
+    'Input JSON:',
+    JSON.stringify(payload, null, 2),
+  ].join('\n');
+}
+
+async function translateWithEngine(engine, prompt) {
+  const homeBin = path.join(process.env.HOME || '', '.local', 'bin');
+  if (engine === 'agy') {
+    const bin = fs.existsSync(path.join(homeBin, 'agy')) ? path.join(homeBin, 'agy') : 'agy';
+    return await runCmd(bin, ['--effort', 'low', '--disable-slash-commands', `-p=${prompt}`], REPO_ROOT, 90000);
+  }
+  if (engine === 'grok') {
+    const bin = fs.existsSync(path.join(homeBin, 'grok')) ? path.join(homeBin, 'grok') : 'grok';
+    return await runCmd(bin, ['-p', '--disable-web-search', prompt], REPO_ROOT, 90000);
+  }
+  if (engine === 'codex') {
+    const bin = fs.existsSync(path.join(homeBin, 'codex')) ? path.join(homeBin, 'codex') : 'codex';
+    return await runCmd(bin, ['exec', '--skip-git-repo-check', prompt], REPO_ROOT, 90000);
+  }
+  throw new Error('Unknown translation engine: ' + engine);
+}
+
+async function translateBatch(items, preferred = 'auto') {
+  if (!Array.isArray(items) || items.length === 0) {
+    return { engine: 'none', translations: {} };
+  }
+  const prompt = buildTranslationPrompt(items);
+  const order = preferred === 'auto' ? ['agy', 'grok', 'codex'] : [preferred, 'agy', 'grok', 'codex'].filter((v, i, a) => a.indexOf(v) === i);
+  const errors = [];
+
+  for (const engine of order) {
+    try {
+      const raw = await translateWithEngine(engine, prompt);
+      const parsed = extractJsonObject(raw);
+      const translations = {};
+      for (const it of items) {
+        if (typeof parsed[it.id] === 'string' && parsed[it.id].trim()) {
+          translations[it.id] = parsed[it.id].trim();
+        }
+      }
+      if (Object.keys(translations).length > 0) {
+        return { engine, translations };
+      }
+      errors.push(`${engine}: empty translation map`);
+    } catch (e) {
+      errors.push(`${engine}: ${e.message.slice(0, 160)}`);
+    }
+  }
+  throw new Error('所有本地 AI 翻译引擎均失败：\n' + errors.join('\n'));
 }
 
 function readBody(req, limitBytes = 12 * 1024 * 1024) {
@@ -216,25 +304,36 @@ const server = http.createServer(async (req, res) => {
       });
     }
 
+    if (req.method === 'POST' && pathname === '/api/translate') {
+      const body = JSON.parse(await readBody(req));
+      const items = (body.items || []).filter((it) => it && it.id && typeof it.zh === 'string' && it.zh.trim());
+      if (items.length === 0) {
+        return sendJson(res, 200, { ok: true, engine: 'none', translations: {} });
+      }
+      const result = await translateBatch(items, body.engine || 'auto');
+      return sendJson(res, 200, { ok: true, ...result });
+    }
+
     if (req.method === 'POST' && pathname === '/api/save') {
       const raw = await readBody(req);
       const body = JSON.parse(raw);
       const saved = [];
-      const backupId = createBackup(body.note || '编辑器保存前自动备份');
+      let backupId = null;
 
-      if (body.copybook && typeof body.copybook === 'object') {
-        const current = readJson(DATA_FILES.copybook);
-        const merged = { ...current, ...body.copybook };
-        writeJsonAtomic(DATA_FILES.copybook, merged);
-        saved.push('src/data/copybook.json');
-      }
-      if (body.about && typeof body.about === 'object') {
-        writeJsonAtomic(DATA_FILES.about, body.about);
-        saved.push('src/data/about.json');
-      }
-      if (body.travel && typeof body.travel === 'object' && Array.isArray(body.travel.postcards)) {
-        writeJsonAtomic(DATA_FILES.travel, body.travel);
-        saved.push('src/data/travel.json');
+      const writeIfChanged = (key, incoming) => {
+        if (!incoming || typeof incoming !== 'object') return;
+        const current = readJson(DATA_FILES[key]);
+        const nextObj = key === 'copybook' ? { ...current, ...incoming } : incoming;
+        if (JSON.stringify(current) === JSON.stringify(nextObj)) return;
+        if (!backupId) backupId = createBackup(body.note || '编辑器保存前自动备份');
+        writeJsonAtomic(DATA_FILES[key], nextObj);
+        saved.push(`src/data/${key}.json`);
+      };
+
+      writeIfChanged('copybook', body.copybook);
+      writeIfChanged('about', body.about);
+      if (body.travel && Array.isArray(body.travel.postcards)) {
+        writeIfChanged('travel', body.travel);
       }
 
       return sendJson(res, 200, {
@@ -279,11 +378,9 @@ const server = http.createServer(async (req, res) => {
       const commitMsg = String(body.message || 'content: update site copy via local editor').slice(0, 140);
       const logs = [];
 
-      // 1. Build Astro first to guarantee zero syntax/build errors
       const buildOut = await runCmd('npm', ['run', 'build']);
       logs.push('[astro build]\n' + buildOut.split('\n').slice(-6).join('\n'));
 
-      // 2. Commit src/data changes on astro branch if dirty
       const status = await runCmd('git', ['status', '--porcelain', 'src/data']);
       if (status.trim()) {
         await runCmd('git', ['add', 'src/data']);
@@ -293,7 +390,6 @@ const server = http.createServer(async (req, res) => {
         logs.push('[git push astro]\n' + (pushAstro || 'ok'));
       }
 
-      // 3. Publish dist/ to main
       const deployOut = await runCmd('bash', ['scripts/publish-main.sh']);
       logs.push('[publish main]\n' + (deployOut || 'deployed'));
 
@@ -324,6 +420,7 @@ server.on('listening', () => {
   console.log(`\n✨ liangjing.me 内容编辑器已启动：${url}`);
   console.log(`   数据目录：${DATA_DIR}`);
   console.log(`   自动备份：${BACKUP_DIR}`);
+  console.log('   已启用本机 AI 自动英译（agy → grok → codex 自动兜底）');
   console.log('   按 Control + C 结束服务。\n');
   if (process.argv.includes('--open')) {
     spawn('/usr/bin/open', [url], { stdio: 'ignore' });
