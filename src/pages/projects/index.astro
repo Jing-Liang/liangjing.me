@@ -157,8 +157,19 @@ const categories = [
       }
 
       filters.forEach(b => b.addEventListener('click', () => applyFilter(b.dataset.filter)));
-      const qFilter = new URLSearchParams(location.search).get('filter');
+      const params = new URLSearchParams(location.search);
+      const qFilter = params.get('filter');
       if (qFilter) applyFilter(qFilter);
+      const qWork = params.get('work');
+      if (qWork) {
+        const card = document.querySelector(`.work[data-id="${CSS.escape(qWork)}"]`);
+        if (card) {
+          requestAnimationFrame(() => {
+            card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            window.__ljModal?.showWork(card);
+          });
+        }
+      }
     })();
   </script>
 </BaseLayout>

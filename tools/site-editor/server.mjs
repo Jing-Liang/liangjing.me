@@ -18,6 +18,7 @@ const DATA_FILES = {
   copybook: path.join(DATA_DIR, 'copybook.json'),
   about: path.join(DATA_DIR, 'about.json'),
   travel: path.join(DATA_DIR, 'travel.json'),
+  projects: path.join(DATA_DIR, 'projects.json'),
 };
 
 const MIME = {
@@ -293,10 +294,17 @@ const server = http.createServer(async (req, res) => {
 
     if (req.method === 'GET' && pathname === '/api/data') {
       const astroRunning = await isPortOpen(ASTRO_PORT);
+      const projectsRaw = readJson(DATA_FILES.projects);
+      const projectOptions = (projectsRaw.items || []).map((it) => ({
+        id: it.id,
+        category: it.category,
+        titleZh: it.titleZh,
+      }));
       return sendJson(res, 200, {
         copybook: readJson(DATA_FILES.copybook),
         about: readJson(DATA_FILES.about),
         travel: readJson(DATA_FILES.travel),
+        projectOptions,
         backups: listBackups(),
         astroRunning,
         astroUrl: `http://127.0.0.1:${ASTRO_PORT}/`,

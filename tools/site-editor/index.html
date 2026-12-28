@@ -1037,16 +1037,36 @@
       { idx: 6, img: '/assets/9.png', fallbackName: '游戏手柄', keys: ['s60','s61','s62','s63','s64'], defaultHref: '/about/' },
     ];
 
-    const HREF_PRESETS = [
+    const PAGE_PRESETS = [
       { value: '/work/', label: '工作经历 (/work/)' },
-      { value: '/projects/', label: '作品集 (/projects/)' },
+      { value: '/projects/', label: '作品集 · 全部 (/projects/)' },
+      { value: '/projects/?filter=media', label: '作品集 · 自媒体与影像 (/projects/?filter=media)' },
+      { value: '/projects/?filter=ai', label: '作品集 · AI 与工具 (/projects/?filter=ai)' },
       { value: '/travel/', label: '足迹页 (/travel/)' },
       { value: '/travel/?place=live', label: '足迹 · 卡尔加里演出 (/travel/?place=live)' },
       { value: '/travel/?place=xin', label: '足迹 · 新疆航拍 (/travel/?place=xin)' },
       { value: '/about/', label: '关于我 (/about/)' },
       { value: '#now', label: '首页 · 最近在做什么 (#now)' },
-      { value: '__custom__', label: '自定义路径或外链（如抖音/小红书/B站 URL）' },
+      { value: '/writing/calgary-livestream-notes/', label: '文章 · 卡尔加里直播手记' },
+      { value: '/writing/ai-3gpp-citations/', label: '文章 · 用 AI 读 3GPP 提案为什么必须回原文' },
+      { value: '/writing/ichigo-ichie/', label: '文章 · 一期一会' },
     ];
+
+    function buildHrefGroups() {
+      const mediaWorks = (state.projectOptions || [])
+        .filter((p) => p.category === 'media')
+        .map((p) => ({ value: `/projects/?work=${p.id}`, label: `🎬 ${p.titleZh}` }));
+      const aiWorks = (state.projectOptions || [])
+        .filter((p) => p.category === 'ai')
+        .map((p) => ({ value: `/projects/?work=${p.id}`, label: `🤖 ${p.titleZh}` }));
+      const groups = [
+        { label: '站内页面与文章', options: PAGE_PRESETS },
+        ...(mediaWorks.length ? [{ label: '作品页 · 自媒体与影像（直达弹窗）', options: mediaWorks }] : []),
+        ...(aiWorks.length ? [{ label: '作品页 · AI 与工具（直达弹窗）', options: aiWorks }] : []),
+        { label: '自定义', options: [{ value: '__custom__', label: '自定义站内路径或外链（如抖音/小红书/B站 URL）' }] },
+      ];
+      return groups;
+    }
 
     function getStoryHref(idx) {
       const m = STORY_META[idx];
@@ -1059,6 +1079,7 @@
       copybook: null,
       about: null,
       travel: null,
+      projectOptions: [],
       savedSnapshot: { copybook: '', about: '', travel: '' },
       backups: [],
       activeTab: 'stories',
@@ -1322,7 +1343,8 @@
 
       const curHref = getStoryHref(state.activeStory);
       const ctaEnabled = curHref.trim().length > 0;
-      const presetVals = HREF_PRESETS.filter((p) => p.value !== '__custom__').map((p) => p.value);
+      const hrefGroups = buildHrefGroups();
+      const presetVals = hrefGroups.flatMap((g) => g.options.map((o) => o.value)).filter((v) => v !== '__custom__');
       const selectedPreset = presetVals.includes(curHref) ? curHref : '__custom__';
       const ctaZh = state.copybook[k4]?.zh || '';
       const ctaEn = state.copybook[k4]?.en || '';
@@ -1403,7 +1425,7 @@
               </label>
               <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
                 <select id="story-href-preset" style="font-size:13.5px;padding:8px 10px;">
-                  ${HREF_PRESETS.map((p) => `<option value="${esc(p.value)}" ${p.value === selectedPreset ? 'selected' : ''}>${esc(p.label)}</option>`).join('')}
+                  ${hrefGroups.map((g) => `<optgroup label="${esc(g.label)}">${g.options.map((p) => `<option value="${esc(p.value)}" ${p.value === selectedPreset ? 'selected' : ''}>${esc(p.label)}</option>`).join('')}</optgroup>`).join('')}
                 </select>
                 <input id="story-href-input" type="text" style="font-size:13.5px;padding:8px 10px;" value="${esc(curHref)}" placeholder="/work/ 或 https://..." />
               </div>
@@ -2127,6 +2149,7 @@
       state.copybook = data.copybook;
       state.about = data.about;
       state.travel = data.travel;
+      state.projectOptions = data.projectOptions || [];
       state.backups = data.backups || [];
       state.savedSnapshot = {
         copybook: JSON.stringify(state.copybook),
