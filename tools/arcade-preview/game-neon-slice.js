@@ -2,62 +2,87 @@
   const host = document.getElementById('panel-neon-slice');
   if (!host) return;
 
-  const LS_KEY = 'lj_arcade_neon_slice_v1';
+  const LS_KEY = 'lj_arcade_neon_slice_v2';
   const tr = (zh, en) => (window.__lj && window.__lj.english ? en : zh);
 
   const TIERS = [
-    { id: 'UR', cls: 't-ur', minScore: 1500, titleZh: 'UR · 灵魂切手·真·阿蓝知己', titleEn: 'UR · Soul Slicer', subZh: '≥1500 分 · 一眼看穿全部刻板印象', subEn: '≥1500 pts · Zero stereotypes left' },
-    { id: 'SSR', cls: 't-ssr', minScore: 950, titleZh: 'SSR · 霓虹街头读心术', titleEn: 'SSR · Street Mind-Reader', subZh: '≥950 分 · 涂鸦墙已炸满全场', subEn: '≥950 pts · Wall painted neon' },
-    { id: 'SR', cls: 't-sr', minScore: 500, titleZh: 'SR · 避坑大师（不信秒回）', titleEn: 'SR · Stereotype Dodger', subZh: '≥500 分 · 成功躲过格子衫陷阱', subEn: '≥500 pts · Dodged the traps' },
-    { id: 'R', cls: 't-r', minScore: 0, titleZh: 'R · 刻板印象受害者', titleEn: 'R · Stereotype Rookie', subZh: '参与即得 · 再划一刀认识阿蓝', subEn: 'Rookie · Slice again!' },
+    { id: 'UR', cls: 't-ur', minHits: 6, titleZh: 'UR · 霓虹壁画大师·阿蓝知己', titleEn: 'UR · Mural Master', subZh: '6/6 全切对 · 整面涂鸦墙完美解锁', subEn: '6/6 Correct · Complete Mural' },
+    { id: 'SSR', cls: 't-ssr', minHits: 4, titleZh: 'SSR · 街头真相快刀手', titleEn: 'SSR · Truth Slicer', subZh: '4–5 题切对 · 精准避开刻板印象', subEn: '4–5 Correct' },
+    { id: 'SR', cls: 't-sr', minHits: 2, titleZh: 'SR · 半熟街坊朋友', titleEn: 'SR · Alley Friend', subZh: '2–3 题切对 · 再切一轮全记住！', subEn: '2–3 Correct' },
+    { id: 'R', cls: 't-r', minHits: 0, titleZh: 'R · 刻板印象受害者', titleEn: 'R · Rookie Slicer', subZh: '参与即得 · 看清大灯牌再挥刀', subEn: 'Read the neon signs and slice!' },
   ];
 
-  // True Alan tags (SLICE for colorful graffiti splatter + points!)
-  const TRUE_TAGS = [
-    { txt: '70% INFP', color: '#00f5d4', sub: '内心戏超足' },
-    { txt: '四川麻将 9 级', color: '#ff2a85', sub: '牌桌狠人' },
-    { txt: '92 城足迹', color: '#ffce19', sub: '护照盖满' },
-    { txt: '8.7kg 蓝猫奴', color: '#a3e635', sub: '猫压棋盘' },
-    { txt: '当过扑克荷官', color: '#c084fc', sub: '反差兼职' },
-    { txt: '无人机挂树 4 次', color: '#ff6b00', sub: '雅典/泉州名场面' },
-    { txt: '3GPP 200+ 文稿', color: '#38bdf8', sub: '十年 5G/6G' },
-    { txt: '45km 公益走完', color: '#f43f5e', sub: '铁脚板' },
-    { txt: 'Pocket3/4 狂魔', color: '#facc15', sub: '30岁开始记生活' },
-    { txt: '辩论队出身', color: '#34d399', sub: '英文开会继续辩' },
-    { txt: '一期一会', color: '#fb7185', sub: '彼此照亮' },
-    { txt: '爱乐之城粉', color: '#818cf8', sub: '格里菲斯天文台' },
-  ];
-
-  // Fake stereotypes (DON'T SLICE — funny Alan rebuttal + screen shake!)
-  const TRAP_TAGS = [
-    { txt: '微信 3 秒必回', roast: '哈哈醒醒！我上周的消息今天还在草稿箱里！' },
-    { txt: '天天穿格子衫', roast: '刻板印象警告！出差拍大片怎么能穿格子衫！' },
-    { txt: '无人机零炸机', roast: '广州湖底和雅典树梢表示强烈抗议！' },
-    { txt: '纯 E 人社交悍匪', roast: '70% INFP！聚会两小时需要回家充三天电！' },
-    { txt: '纯写代码不出门', roast: '一年飞 6 次国际会+92 座城，行李箱焊手里了！' },
-  ];
-
-  const FEVER_QUIZ = [
+  // 6 Clear, Slow, Readable Question Rounds — slicing the RIGHT giant neon poster paints 1/6 of the street-art mural!
+  const ROUNDS = [
     {
-      q: '⚡ 黄金喷漆狂热二选一：阿蓝 30 岁之后最大的变化是？',
-      a: { txt: 'A. 从不爱拍照 → 疯狂留存亲友视频记忆', ok: true },
-      b: { txt: 'B. 彻底戒掉所有游戏和旅行', ok: false },
+      q: '第 1 / 6 题：阿蓝在 3GPP 工程师之外，曾经干过最反差的兼职是？',
+      muralTitle: '🃏 扑克荷官 & 麻将 9 级',
+      muralColor: '#ff2a85',
+      roast: '真事！毕业第一份兼职就在传奇扑克当裁判和发牌荷官，还是四川麻将业余 9 级！',
+      opts: [
+        { txt: '🃏 扑克荷官 & 裁判', ok: true, col: '#ff2a85' },
+        { txt: '🎸 酒吧驻唱吉他手', ok: false, col: '#38bdf8' },
+        { txt: '🧸 穿卡比服发传单', ok: false, col: '#a855f7' },
+      ],
     },
     {
-      q: '⚡ 黄金喷漆狂热二选一：阿蓝对“智力竞技”最新的感悟是？',
-      a: { txt: 'A. 朋友大过游戏，创造游戏比赢更有价值', ok: true },
-      b: { txt: 'B. 必须每把牌都算到小数点后四位', ok: false },
+      q: '第 2 / 6 题：给阿蓝发微信，最符合现实的“朋友生存指南”是？',
+      muralTitle: '💬 意念慢回 · 见面超真诚',
+      muralColor: '#00f5d4',
+      roast: '70% INFP 的老毛病：脑内已经回完 500 字，手上忘记按发送，但真有事绝不掉链子！',
+      opts: [
+        { txt: '⏳ 慢半拍靠意念回', ok: true, col: '#00f5d4' },
+        { txt: '⚡ 3 秒必回秒读机', ok: false, col: '#f59e0b' },
+        { txt: '🎙️ 每次发 60 秒语音', ok: false, col: '#ec4899' },
+      ],
     },
     {
-      q: '⚡ 黄金喷漆狂热二选一：阿蓝抖音播放最高（25.66 万）的视频拍了啥？',
-      a: { txt: 'A. 把中国无人机交给荷兰小孩拍小镇', ok: true },
-      b: { txt: 'B. 如何在工位泡出完美速溶咖啡', ok: false },
+      q: '第 3 / 6 题：阿蓝买过 4 台大疆无人机，战绩最贴切的说法是？',
+      muralTitle: '🚁 雅典挂树 · 广州落湖',
+      muralColor: '#ffce19',
+      roast: '广州进湖、泉州飞丢、雅典挂树、老家挂树——4 次名场面，但新疆航拍真的绝美！',
+      opts: [
+        { txt: '🌳 挂树进湖 4 连击', ok: true, col: '#ffce19' },
+        { txt: '🏆 零炸机航拍教官', ok: false, col: '#22d3ee' },
+        { txt: '📦 买来至今没拆封', ok: false, col: '#c084fc' },
+      ],
+    },
+    {
+      q: '第 4 / 6 题：阿蓝家里真正的话事人，压在棋盘上让人动弹不得的是？',
+      muralTitle: '🐱 8.7kg 蓝猫大王',
+      muralColor: '#a3e635',
+      roast: '一只足足 8.7kg 的蓝猫主子！走路自带低音炮，一屁股能盖住 9 个格子！',
+      opts: [
+        { txt: '🐱 8.7kg 蓝猫主子', ok: true, col: '#a3e635' },
+        { txt: '🐶 早上 5 点拆家柴犬', ok: false, col: '#fb923c' },
+        { txt: '🦜 会背 3GPP 的鹦鹉', ok: false, col: '#f472b6' },
+      ],
+    },
+    {
+      q: '第 5 / 6 题：阿蓝抖音播放最高（25.66 万）的爆款视频拍了什么？',
+      muralTitle: '🇳🇱 荷兰小孩拍中国无人机',
+      muralColor: '#c084fc',
+      roast: '把中国无人机交给荷兰小镇小孩操控，拍出了超治愈的奇遇短片！',
+      opts: [
+        { txt: '🇳🇱 荷兰小孩玩无人机', ok: true, col: '#c084fc' },
+        { txt: '☕ 工位手冲咖啡教程', ok: false, col: '#34d399' },
+        { txt: '💻 10 小时敲代码直播', ok: false, col: '#f43f5e' },
+      ],
+    },
+    {
+      q: '第 6 / 6 题：三十多岁后，阿蓝对“玩游戏与人生”最新的感悟是？',
+      muralTitle: '✨ 创造快乐 · 一期一会',
+      muralColor: '#ff6b00',
+      roast: '朋友大过输赢，创造游戏比玩游戏更有价值——希望哪怕一期一会，我们也曾彼此照亮！',
+      opts: [
+        { txt: '✨ 创造快乐比赢重要', ok: true, col: '#ff6b00' },
+        { txt: '🧮 每局必算赢率夺冠', ok: false, col: '#60a5fa' },
+        { txt: '🚫 彻底戒掉所有游戏', ok: false, col: '#e879f9' },
+      ],
     },
   ];
 
-  // Web Audio Synth (Blade swoosh + Neon Spray Pop + Pitch-up Combo + Buzzer!)
-  let sfxOn = true;
-  let actx = null;
+  let sfxOn = true, actx = null;
   function getCtx() {
     if (!sfxOn) return null;
     try {
@@ -66,54 +91,32 @@
       return actx;
     } catch { return null; }
   }
-  const PENT = [330, 392, 440, 523.25, 587.33, 659.25, 783.99, 880, 1046.5];
-  function playSliceHit(combo) {
+  const PENT = [330, 392, 440, 523.25, 587.33, 659.25, 783.99, 1046.5];
+  function playGoodSlice(combo) {
     const c = getCtx(); if (!c) return;
     const now = c.currentTime;
-    const freq = PENT[Math.min(combo, PENT.length - 1)];
-    const o = c.createOscillator(), g = c.createGain();
-    o.type = 'triangle';
-    o.frequency.setValueAtTime(freq, now);
-    o.frequency.exponentialRampToValueAtTime(freq * 1.4, now + 0.09);
-    g.gain.setValueAtTime(0.14, now);
-    g.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
-    o.connect(g).connect(c.destination);
-    o.start(now); o.stop(now + 0.17);
-  }
-  function playTrapBuzz() {
-    const c = getCtx(); if (!c) return;
-    const now = c.currentTime;
-    const o = c.createOscillator(), g = c.createGain();
-    o.type = 'sawtooth';
-    o.frequency.setValueAtTime(160, now);
-    o.frequency.linearRampToValueAtTime(85, now + 0.25);
-    g.gain.setValueAtTime(0.14, now);
-    g.gain.exponentialRampToValueAtTime(0.001, now + 0.27);
-    o.connect(g).connect(c.destination);
-    o.start(now); o.stop(now + 0.28);
-  }
-  function playFeverFanfare() {
-    const c = getCtx(); if (!c) return;
-    const now = c.currentTime;
-    [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+    const f = PENT[Math.min(combo, PENT.length - 1)];
+    [f, f * 1.25, f * 1.5].forEach((freq, i) => {
       const o = c.createOscillator(), g = c.createGain();
-      o.type = 'square';
-      o.frequency.setValueAtTime(f, now + i * 0.05);
-      g.gain.setValueAtTime(0.07, now + i * 0.05);
-      g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.05 + 0.28);
-      o.connect(g).connect(c.destination);
-      o.start(now + i * 0.05); o.stop(now + i * 0.05 + 0.3);
+      o.type = 'triangle'; o.frequency.setValueAtTime(freq, now + i * 0.04);
+      g.gain.setValueAtTime(0.14, now + i * 0.04); g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.04 + 0.28);
+      o.connect(g).connect(c.destination); o.start(now + i * 0.04); o.stop(now + i * 0.04 + 0.3);
     });
   }
-
-  function loadRec() {
-    try { return JSON.parse(localStorage.getItem(LS_KEY) || '{}'); } catch { return {}; }
+  function playWrongSlice() {
+    const c = getCtx(); if (!c) return;
+    const now = c.currentTime, o = c.createOscillator(), g = c.createGain();
+    o.type = 'sawtooth'; o.frequency.setValueAtTime(175, now); o.frequency.linearRampToValueAtTime(85, now + 0.28);
+    g.gain.setValueAtTime(0.13, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+    o.connect(g).connect(c.destination); o.start(now); o.stop(now + 0.32);
   }
-  function saveRec(score, maxCombo) {
+
+  function loadRec() { try { return JSON.parse(localStorage.getItem(LS_KEY) || '{}'); } catch { return {}; } }
+  function saveRec(hits, score) {
     const r = loadRec();
     r.plays = (r.plays || 0) + 1;
+    r.bestHits = Math.max(r.bestHits || 0, hits);
     r.bestScore = Math.max(r.bestScore || 0, score);
-    r.maxCombo = Math.max(r.maxCombo || 0, maxCombo);
     try { localStorage.setItem(LS_KEY, JSON.stringify(r)); } catch {}
     return r;
   }
@@ -124,56 +127,57 @@
         <div class="ng-ribbon-head">
           <div class="ng-ribbon-title">
             <span class="ng-live-dot" style="background:#00f5d4;box-shadow:0 0 0 4px rgba(0,245,212,.22)"></span>
-            <strong data-zh="段位排行榜 · 霓虹街头切手榜" data-en="Neon Street Leaderboard">段位排行榜 · 霓虹街头切手榜</strong>
-            <small id="ns-my-stats">本机最高：尚未开切</small>
+            <strong>段位排行榜 · 霓虹涂鸦快切 V2（慢速超大灯牌 · 一刀答题画壁画）</strong>
+            <small id="ns-my-stats">每关先看题，再一刀劈开正确的超大灯牌，亲手画出 6 块霓虹涂鸦墙！</small>
           </div>
           <div class="ng-ribbon-tools">
             <button type="button" id="ns-sfx-btn" class="ng-mini-btn is-on">🔊 音效开</button>
-            <button type="button" id="ns-restart-btn" class="ng-mini-btn">↻ 重开一局</button>
+            <button type="button" id="ns-restart-btn" class="ng-mini-btn">↻ 重画一面墙</button>
           </div>
         </div>
         <div id="ns-ladder" class="ng-ladder"></div>
       </div>
 
       <div id="ns-shell" class="ns-stage-shell">
+        <div class="ns-question-bar" id="ns-question-bar">
+          <span class="ns-q-pill" id="ns-q-pill">READY</span>
+          <strong id="ns-q-text">点击下方按钮开始：看清上方题目，一刀劈开正确答案的超大霓虹灯牌！</strong>
+        </div>
+
         <div class="ns-hud">
           <div class="ns-score-box">
-            <small>SCORE</small>
-            <strong id="ns-score-lbl">0</strong>
-            <span id="ns-combo-pill" class="ns-combo-pill" hidden>COMBO ×2</span>
+            <small>壁画解锁</small>
+            <strong id="ns-mural-lbl">0 / 6</strong>
+            <span id="ns-combo-pill" class="ns-combo-pill" hidden>连对 ×2</span>
           </div>
-          <div class="ns-hearts" id="ns-hearts">❤️❤️❤️</div>
-          <div class="ns-timer" id="ns-timer-lbl">40.0s</div>
+          <div class="ns-score-box">
+            <small>SCORE</small>
+            <strong id="ns-score-lbl" style="color:#ffce19">0</strong>
+          </div>
         </div>
 
         <div class="ns-canvas-wrap" id="ns-canvas-wrap">
           <canvas id="ns-canvas" class="ns-canvas"></canvas>
 
           <div id="ns-start-cover" class="ns-cover">
-            <div class="st-cover-badge" style="background:#00f5d4;color:#08121f">方案 2 · JET SET RADIO × 水果忍者</div>
-            <h2>一刀切碎刻板印象！<br/>把暗巷喷成霓虹涂鸦墙</h2>
-            <p>📱 <strong>手指滑动（或轻点）</strong>劈开飞来的<strong>霓虹真实标签</strong>，每一刀都会在暗巷墙面留下永久彩色涂鸦！<br/>🚫 <strong>别切红底误解标签</strong>（如「微信秒回」） · 🌟 切爆<strong>黄金喷漆罐</strong>触发 5 秒狂热彩弹雨！</p>
-            <button type="button" id="ns-start-btn" class="ns-big-go">⚡ 拔出霓虹喷刀 · 开始快切！</button>
-          </div>
-
-          <div id="ns-fever-quiz" class="ns-overlay-card" hidden>
-            <div class="st-q-kicker" style="color:#ffce19">🌟 黄金喷漆触发！答对开启 5 秒 FEVER 狂欢雨！</div>
-            <h3 id="ns-fq-title"></h3>
-            <div id="ns-fq-opts" class="st-q-opts"></div>
+            <div class="st-cover-badge" style="background:#00f5d4;color:#08121f">方案 2 V2 · 超清晰慢速灯牌 · 必答涂鸦壁画</div>
+            <h2>看清题目 · 一刀劈出真相！<br/>亲手炸出一整面霓虹涂鸦墙</h2>
+            <p>👀 <strong>绝不再眼花</strong>：每关只有 3 块<strong>超大、慢速悬浮的霓虹灯牌</strong>，清清楚楚看懂每个字！<br/>⚡ <strong>滑屏（或轻点）劈开正确答案</strong>，当场炸裂喷满 1/6 块暗巷壁画；连对 2 题还送<strong>彩虹气球狂切奖励关</strong>！</p>
+            <button type="button" id="ns-start-btn" class="ns-big-go">⚡ 拔出霓虹喷刀 · 挑战第 1 题！</button>
           </div>
 
           <div id="ns-roast-banner" class="ns-roast-banner" hidden></div>
 
           <div id="ns-result-modal" class="ns-overlay-card" hidden>
-            <div class="st-q-kicker" id="ns-res-tier" style="color:#00f5d4">SSR · 霓虹街头读心术</div>
-            <h3 id="ns-res-head">最终得分 1280！</h3>
+            <div class="st-q-kicker" id="ns-res-tier" style="color:#00f5d4">UR</div>
+            <h3 id="ns-res-head">整面霓虹涂鸦墙完工！</h3>
             <p id="ns-res-desc"></p>
             <div class="st-res-stats ns-dark-stats">
-              <div><b id="ns-rs-score">0</b><span>总得分</span></div>
-              <div><b id="ns-rs-combo">0</b><span>最高连击</span></div>
-              <div><b id="ns-rs-sliced">0</b><span>真实标签</span></div>
+              <div><b id="ns-rs-hits">0/6</b><span>真相壁画</span></div>
+              <div><b id="ns-rs-score">0</b><span>涂鸦总分</span></div>
+              <div><b id="ns-rs-combo">×0</b><span>最高连对</span></div>
             </div>
-            <button type="button" id="ns-again-btn" class="ns-big-go">⚡ 再划一墙霓虹涂鸦！</button>
+            <button type="button" id="ns-again-btn" class="ns-big-go">⚡ 再劈一面满分涂鸦墙！</button>
           </div>
         </div>
       </div>
@@ -185,46 +189,36 @@
   const wrap = document.getElementById('ns-canvas-wrap');
   const shell = document.getElementById('ns-shell');
 
-  // Persistent graffiti mural baked onto alley brick wall
-  const wallCanvas = document.createElement('canvas');
-  const wctx = wallCanvas.getContext('2d');
-
   let W = 800, H = 480, DPR = Math.min(window.devicePixelRatio || 1, 2);
-  let state = 'idle'; // idle | playing | feverQuiz | done
+  let state = 'idle'; // idle | question | feedback | bonus | done
+  let roundIdx = 0;
   let score = 0;
+  let hits = 0;
   let combo = 0;
   let maxCombo = 0;
-  let slicedTrue = 0;
-  let hearts = 3;
-  let timeLeft = 40.0;
-  let feverTimer = 0;
-  let spawnCd = 0.4;
-  let goldCd = 9.5;
-  let quizCursor = 0;
-  let hitStop = 0;
-  let lastTs = 0;
-  let rafId = null;
-
-  let items = [];
+  let muralPanels = []; // 6 permanent painted mural blocks!
+  let signs = []; // Large slow-hovering neon answer signs
+  let bonusBalloons = [];
+  let bonusTime = 0;
   let halves = [];
   let sparks = [];
-  let pops = [];
   let trail = [];
+  let time = 0;
+  let lastTs = 0;
+  let rafId = null;
   let pointerDown = false;
+  let pendingNextTimer = null;
 
   function renderLadder() {
     const rec = loadRec();
-    const best = rec.bestScore || 0;
-    const bestTier = rec.plays ? TIERS.find(t => best >= t.minScore)?.id : null;
+    const best = rec.bestHits ?? -1;
+    const bestTier = rec.plays ? TIERS.find(t => best >= t.minHits)?.id : null;
     document.getElementById('ns-my-stats').textContent = rec.plays
-      ? `本机最高 ${best} 分 · 最高连击 ×${rec.maxCombo || 0}`
-      : '本机最高：尚未开切（冲 1500 分拿 UR！）';
+      ? `本机最高 ${rec.bestHits}/6 真相壁画 · ${rec.bestScore} 分`
+      : '每关先看题，再一刀劈开超大正确灯牌画满整墙！';
     document.getElementById('ns-ladder').innerHTML = TIERS.map(t => `
       <div class="ng-tier ${t.cls} ${bestTier === t.id ? 'is-me' : ''}">
-        <div class="ng-tier-top">
-          <span class="ng-tier-code">${t.id}</span>
-          ${bestTier === t.id ? '<span class="ng-me-pin">★ 你的最高</span>' : ''}
-        </div>
+        <div class="ng-tier-top"><span class="ng-tier-code">${t.id}</span>${bestTier === t.id ? '<span class="ng-me-pin">★ 你的最高</span>' : ''}</div>
         <strong>${tr(t.titleZh, t.titleEn)}</strong>
         <small>${tr(t.subZh, t.subEn)}</small>
       </div>
@@ -235,61 +229,20 @@
     const rect = wrap.getBoundingClientRect();
     if (!rect.width) return;
     W = Math.max(260, Math.round(rect.width));
-    H = Math.max(400, Math.round(window.innerWidth < 600 ? Math.min(rect.width * 1.18, 490) : Math.min(rect.width * 0.56, 480)));
+    H = Math.max(400, Math.round(window.innerWidth < 600 ? Math.min(rect.width * 1.24, 490) : Math.min(rect.width * 0.56, 470)));
     canvas.style.width = '100%';
     canvas.style.height = H + 'px';
     canvas.width = Math.round(W * DPR);
     canvas.height = Math.round(H * DPR);
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-
-    const prev = document.createElement('canvas');
-    prev.width = wallCanvas.width || W;
-    prev.height = wallCanvas.height || H;
-    if (wallCanvas.width > 0) prev.getContext('2d').drawImage(wallCanvas, 0, 0);
-    wallCanvas.width = Math.round(W * DPR);
-    wallCanvas.height = Math.round(H * DPR);
-    wctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-    if (state !== 'idle' && prev.width > 0) wctx.drawImage(prev, 0, 0, W, H);
   }
 
-  function paintWallGraffiti(x, y, color, label) {
-    wctx.save();
-    // Translucent neon glow splat on the brick wall
-    const grad = wctx.createRadialGradient(x, y, 4, x, y, 56);
-    grad.addColorStop(0, color + 'bb');
-    grad.addColorStop(0.55, color + '55');
-    grad.addColorStop(1, color + '00');
-    wctx.fillStyle = grad;
-    wctx.beginPath();
-    wctx.arc(x, y, 56, 0, Math.PI * 2);
-    wctx.fill();
-
-    // Organic splatters
-    wctx.fillStyle = color + '99';
-    for (let i = 0; i < 8; i++) {
-      const a = Math.random() * Math.PI * 2;
-      const d = 14 + Math.random() * 38;
-      wctx.beginPath();
-      wctx.arc(x + Math.cos(a) * d, y + Math.sin(a) * d, 3 + Math.random() * 8, 0, Math.PI * 2);
-      wctx.fill();
-    }
-    // Tilted street tag stamp
-    wctx.translate(x, y);
-    wctx.rotate((Math.random() - 0.5) * 0.45);
-    wctx.font = '900 13px sans-serif';
-    wctx.textAlign = 'center';
-    wctx.fillStyle = 'rgba(255,255,255,0.42)';
-    wctx.fillText(label, 0, 4);
-    wctx.restore();
-  }
-
-  function showRoast(html, isGood = false) {
-    const b = document.getElementById('ns-roast-banner');
-    b.innerHTML = html;
-    b.classList.toggle('good', isGood);
-    b.hidden = false;
-    clearTimeout(b._t);
-    b._t = setTimeout(() => { b.hidden = true; }, 2200);
+  function updateHud() {
+    document.getElementById('ns-mural-lbl').textContent = `${hits} / 6`;
+    document.getElementById('ns-score-lbl').textContent = String(score);
+    const cp = document.getElementById('ns-combo-pill');
+    cp.hidden = combo < 2;
+    cp.textContent = `🔥 连对 ×${combo}`;
   }
 
   function triggerShake(hard = false) {
@@ -298,400 +251,303 @@
     shell.classList.add(hard ? 'ng-shake-hard' : 'ng-shake');
   }
 
-  function updateHud() {
-    document.getElementById('ns-score-lbl').textContent = String(score);
-    document.getElementById('ns-hearts').textContent = '❤️'.repeat(Math.max(0, hearts)) + '🖤'.repeat(Math.max(0, 3 - hearts));
-    const cp = document.getElementById('ns-combo-pill');
-    if (combo >= 2) {
-      cp.hidden = false;
-      cp.textContent = feverTimer > 0 ? `🔥 FEVER ×${combo}` : `COMBO ×${combo}`;
-    } else {
-      cp.hidden = true;
-    }
+  function showRoast(html, isGood) {
+    const b = document.getElementById('ns-roast-banner');
+    b.innerHTML = html;
+    b.classList.toggle('good', isGood);
+    b.hidden = false;
   }
+  function hideRoast() { document.getElementById('ns-roast-banner').hidden = true; }
 
-  function spawnItem(kindOverride = null) {
-    const isFever = feverTimer > 0;
-    const kind = kindOverride || (isFever ? 'true' : (Math.random() < 0.27 ? 'trap' : 'true'));
-    const padX = 72;
-    const x = padX + Math.random() * Math.max(40, W - padX * 2);
-    const y = H + 34;
-    const targetX = W * (0.2 + Math.random() * 0.6);
-    const vx = (targetX - x) * (0.55 + Math.random() * 0.35);
-    const peak = H * (0.58 + Math.random() * 0.28);
-    const g = 560;
-    const vy = -Math.sqrt(2 * g * peak);
+  function spawnRound(idx) {
+    clearTimeout(pendingNextTimer);
+    hideRoast();
+    if (idx >= ROUNDS.length) { finishMatch(); return; }
+    roundIdx = idx;
+    state = 'question';
+    const r = ROUNDS[idx];
+    document.getElementById('ns-q-pill').textContent = `Q${idx + 1} / 6`;
+    document.getElementById('ns-q-text').textContent = r.q;
 
-    if (kind === 'gold') {
-      items.push({
-        kind: 'gold', x, y, vx: vx * 0.75, vy: vy * 0.95, g: g * 0.85,
-        rot: 0, vrot: 1.4, w: 126, h: 48, color: '#ffce19',
-        txt: '🌟 黄金喷漆罐', sub: '切爆触发狂热!', sliced: false,
-      });
-    } else if (kind === 'trap') {
-      const t = TRAP_TAGS[Math.floor(Math.random() * TRAP_TAGS.length)];
-      items.push({
-        kind: 'trap', x, y, vx, vy, g, rot: (Math.random() - 0.5) * 0.25, vrot: (Math.random() - 0.5) * 1.1,
-        w: 138, h: 46, color: '#ef4444', txt: '🚫 ' + t.txt, roast: t.roast, sliced: false,
-      });
-    } else {
-      const t = TRUE_TAGS[Math.floor(Math.random() * TRUE_TAGS.length)];
-      items.push({
-        kind: 'true', x, y, vx, vy, g, rot: (Math.random() - 0.5) * 0.28, vrot: (Math.random() - 0.5) * 1.2,
-        w: 134, h: 46, color: t.color, txt: t.txt, sub: t.sub, sliced: false,
-      });
-    }
-  }
+    // 3 LARGE, super-legible neon posters arranged cleanly with gentle slow hover!
+    const opts = [...r.opts].sort(() => Math.random() - 0.5);
+    const isNarrow = W < 520;
+    const cardW = isNarrow ? Math.min(W - 36, 260) : Math.min(230, Math.floor((W - 60) / 3));
+    const cardH = isNarrow ? 64 : 78;
 
-  function sliceItem(it) {
-    if (it.sliced) return;
-    it.sliced = true;
-
-    if (it.kind === 'gold') {
-      playFeverFanfare();
-      triggerShake(true);
-      openFeverQuiz();
-      return;
-    }
-
-    if (it.kind === 'trap') {
-      playTrapBuzz();
-      triggerShake(true);
-      combo = 0;
-      hearts--;
-      updateHud();
-      showRoast(`💥 <strong>别切刻板印象！</strong> ${it.roast}`, false);
-      for (let i = 0; i < 18; i++) {
-        const a = Math.random() * Math.PI * 2, sp = 90 + Math.random() * 190;
-        sparks.push({ x: it.x, y: it.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: 4 + Math.random() * 4, color: '#ef4444', life: 0.45, maxLife: 0.45 });
-      }
-      pops.push({ x: it.x, y: it.y, text: '社死 -1❤️', color: '#ff5c5c', life: 0.9, maxLife: 0.9 });
-      if (hearts <= 0) finishMatch();
-      return;
-    }
-
-    // TRUE TAG SLICED!!
-    combo++;
-    maxCombo = Math.max(maxCombo, combo);
-    slicedTrue++;
-    const mult = feverTimer > 0 ? 2 : 1;
-    const pts = (50 + Math.min(combo, 10) * 15) * mult;
-    score += pts;
-    hitStop = 0.028;
-    playSliceHit(combo);
-    paintWallGraffiti(it.x, it.y, it.color, it.txt);
-    updateHud();
-
-    // Split into 2 tumbling halves
-    [-1, 1].forEach(side => {
-      halves.push({
-        x: it.x + side * 12, y: it.y,
-        vx: it.vx + side * (95 + Math.random() * 60),
-        vy: it.vy * 0.4 - 90,
-        rot: it.rot, vrot: side * 5.2,
-        w: it.w * 0.55, h: it.h, color: it.color, txt: side < 0 ? it.txt.slice(0, Math.ceil(it.txt.length / 2)) : it.txt.slice(Math.ceil(it.txt.length / 2)),
-        life: 0.72, maxLife: 0.72,
-      });
-    });
-
-    for (let i = 0; i < 18; i++) {
-      const a = Math.random() * Math.PI * 2, sp = 90 + Math.random() * 240;
-      sparks.push({ x: it.x, y: it.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 30, r: 3 + Math.random() * 5, color: it.color, life: 0.5, maxLife: 0.5 });
-    }
-    pops.push({
-      x: it.x, y: it.y - 12,
-      text: `+${pts}${combo >= 3 ? ` 🔥×${combo}` : ''}`,
-      color: it.color, life: 0.85, maxLife: 0.85,
-    });
-  }
-
-  function openFeverQuiz() {
-    state = 'feverQuiz';
-    const q = FEVER_QUIZ[quizCursor % FEVER_QUIZ.length];
-    quizCursor++;
-    document.getElementById('ns-fq-title').textContent = q.q;
-    const box = document.getElementById('ns-fq-opts');
-    const opts = Math.random() > 0.5 ? [q.a, q.b] : [q.b, q.a];
-    box.innerHTML = opts.map(o => `<button type="button" class="st-q-btn ns-q-btn" data-ok="${o.ok ? '1' : '0'}">${o.txt}</button>`).join('');
-    document.getElementById('ns-fever-quiz').hidden = false;
-
-    box.querySelectorAll('button').forEach(btn => {
-      btn.onclick = () => {
-        document.getElementById('ns-fever-quiz').hidden = true;
-        state = 'playing';
-        lastTs = performance.now();
-        if (btn.dataset.ok === '1') {
-          feverTimer = 5.5;
-          score += 220;
-          playFeverFanfare();
-          triggerShake(true);
-          showRoast('🌈 <strong>答对了！5.5 秒 FEVER 霓虹狂欢雨开启 · 得分翻倍！</strong>', true);
-          for (let k = 0; k < 4; k++) spawnItem('true');
-        } else {
-          showRoast('😂 <strong>差一点！没触发狂欢，但送你一罐荧光喷漆继续切！</strong>', false);
-          score += 60;
-        }
-        updateHud();
+    signs = opts.map((o, i) => {
+      const tx = isNarrow ? W / 2 : (W / 6) * (1 + i * 2);
+      const ty = isNarrow ? (H * 0.24 + i * (cardH + 26)) : (H * (0.44 + (i % 2 === 1 ? -0.10 : 0.08)));
+      return {
+        ...o,
+        x: tx, y: H + 70 + i * 40,
+        tx, ty, w: cardW, h: cardH,
+        ph: i * 1.7,
+        rot: (i - 1) * 0.04,
+        sliced: false,
       };
     });
   }
 
-  function checkHitPoint(x, y, radius = 26) {
-    items.forEach(it => {
-      if (it.sliced) return;
-      if (Math.abs(x - it.x) < it.w * 0.52 + radius && Math.abs(y - it.y) < it.h * 0.55 + radius) {
-        sliceItem(it);
-      }
+  function startBonusRush() {
+    state = 'bonus';
+    bonusTime = 4.2;
+    signs = [];
+    hideRoast();
+    document.getElementById('ns-q-pill').textContent = '🌈 BONUS';
+    document.getElementById('ns-q-text').textContent = '连对奖励！4 秒疯狂滑屏切爆所有荧光彩漆气球！';
+    const cols = ['#ff2a85', '#00f5d4', '#ffce19', '#a3e635', '#c084fc', '#ff6b00'];
+    bonusBalloons = cols.map((c, i) => ({
+      x: W * (0.14 + (i % 3) * 0.36) + (Math.random() - 0.5) * 30,
+      y: H * (0.32 + Math.floor(i / 3) * 0.34),
+      r: 34, color: c, ph: i, popped: false,
+    }));
+  }
+
+  function sliceSign(sg) {
+    if (state !== 'question' || sg.sliced) return;
+    sg.sliced = true;
+    state = 'feedback';
+    const r = ROUNDS[roundIdx];
+
+    // Split visual animation
+    [-1, 1].forEach(side => {
+      halves.push({
+        x: sg.x + side * 14, y: sg.y, vx: side * 140, vy: -120, rot: sg.rot, vrot: side * 4.5,
+        w: sg.w * 0.52, h: sg.h, color: sg.col, txt: sg.txt, life: 0.75, maxLife: 0.75,
+      });
     });
+
+    if (sg.ok) {
+      hits++; combo++; maxCombo = Math.max(maxCombo, combo);
+      const pts = 200 + combo * 50;
+      score += pts;
+      playGoodSlice(combo);
+      triggerShake(true);
+      muralPanels[roundIdx] = { title: r.muralTitle, color: r.muralColor, ok: true };
+      for (let i = 0; i < 34; i++) {
+        const a = Math.random() * Math.PI * 2, sp = 90 + Math.random() * 260;
+        sparks.push({ x: sg.x, y: sg.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 30, r: 4 + Math.random() * 6, color: r.muralColor, life: 0.65, maxLife: 0.65 });
+      }
+      showRoast(`💥 <strong>一刀命中！+${pts} 分 · 解锁壁画【${r.muralTitle}】</strong><br/>${r.roast}`, true);
+    } else {
+      combo = 0;
+      playWrongSlice();
+      triggerShake(true);
+      muralPanels[roundIdx] = { title: '✗ ' + r.muralTitle, color: '#64748b', ok: false };
+      for (let i = 0; i < 20; i++) {
+        const a = Math.random() * Math.PI * 2, sp = 80 + Math.random() * 180;
+        sparks.push({ x: sg.x, y: sg.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: 4, color: '#ef4444', life: 0.5, maxLife: 0.5 });
+      }
+      showRoast(`😂 <strong>切错啦！那是刻板印象！</strong><br/>真相：${r.roast}`, false);
+    }
+    updateHud();
+
+    pendingNextTimer = setTimeout(() => {
+      if (sg.ok && combo > 0 && combo % 2 === 0 && roundIdx < ROUNDS.length - 1) {
+        startBonusRush();
+      } else {
+        spawnRound(roundIdx + 1);
+      }
+    }, 1900);
+  }
+
+  function sliceAt(x, y) {
+    if (state === 'question') {
+      signs.forEach(sg => {
+        if (!sg.sliced && Math.abs(x - sg.x) <= sg.w * 0.54 && Math.abs(y - sg.y) <= sg.h * 0.56) {
+          sliceSign(sg);
+        }
+      });
+    } else if (state === 'bonus') {
+      bonusBalloons.forEach(b => {
+        if (!b.popped && Math.hypot(x - b.x, y - b.y) <= b.r + 16) {
+          b.popped = true;
+          score += 80;
+          playGoodSlice(6);
+          updateHud();
+          for (let i = 0; i < 20; i++) {
+            const a = Math.random() * Math.PI * 2, sp = 80 + Math.random() * 220;
+            sparks.push({ x: b.x, y: b.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: 4 + Math.random() * 5, color: b.color, life: 0.55, maxLife: 0.55 });
+          }
+        }
+      });
+      if (bonusBalloons.every(b => b.popped)) {
+        bonusTime = 0.25;
+      }
+    }
   }
 
   function startMatch() {
     resize();
-    wctx.clearRect(0, 0, W, H);
-    items = []; halves = []; sparks = []; pops = []; trail = [];
-    score = 0; combo = 0; maxCombo = 0; slicedTrue = 0; hearts = 3;
-    timeLeft = 40.0; feverTimer = 0; spawnCd = 0.25; goldCd = 9.0;
-    state = 'playing';
+    score = 0; hits = 0; combo = 0; maxCombo = 0;
+    muralPanels = Array(6).fill(null);
+    signs = []; halves = []; sparks = []; trail = []; bonusBalloons = [];
     document.getElementById('ns-start-cover').hidden = true;
-    document.getElementById('ns-fever-quiz').hidden = true;
     document.getElementById('ns-result-modal').hidden = true;
     updateHud();
-    spawnItem('true');
-    setTimeout(() => { if (state === 'playing') spawnItem('true'); }, 220);
+    spawnRound(0);
     lastTs = performance.now();
-    if (!rafId) loop(lastTs);
+    if (!rafId) rafId = requestAnimationFrame(loop);
   }
 
   function finishMatch() {
     state = 'done';
-    playFeverFanfare();
-    saveRec(score, maxCombo);
+    hideRoast();
+    playGoodSlice(7);
+    saveRec(hits, score);
     renderLadder();
-    const tier = TIERS.find(t => score >= t.minScore) || TIERS[TIERS.length - 1];
+    const tier = TIERS.find(t => hits >= t.minHits) || TIERS[TIERS.length - 1];
     document.getElementById('ns-res-tier').textContent = tr(tier.titleZh, tier.titleEn);
-    document.getElementById('ns-res-head').textContent = `霓虹涂鸦完工 · ${score} 分！`;
+    document.getElementById('ns-res-head').textContent = `6 块涂鸦墙完工 · 解锁 ${hits}/6 真相！`;
     document.getElementById('ns-res-desc').textContent =
-      hearts <= 0
-        ? '哈哈哈你切中了太多刻板印象！阿蓝发来抗议：我真不天天穿格子衫，微信也是真回得慢！'
-        : score >= 1500
-          ? '太丝滑了！整面暗巷涂鸦墙全是你的神级连击杰作，你已经把阿蓝看穿了！'
-          : '暗巷已经被你的霓虹刀光点亮！下次盯紧黄金喷漆罐，答对开启双倍 FEVER 雨轻松破 1500！';
+      hits === 6
+        ? '神级快刀！整面 6 宫格暗巷墙已经被你的满分真相涂鸦点亮，你简直是阿蓝肚子里的蛔虫！'
+        : `你成功劈开了 ${hits} 块阿蓝真相涂鸦！现在所有梗都记清了，再来一把轻松 6/6 拿 UR！`;
+    document.getElementById('ns-rs-hits').textContent = `${hits}/6`;
     document.getElementById('ns-rs-score').textContent = String(score);
     document.getElementById('ns-rs-combo').textContent = '×' + maxCombo;
-    document.getElementById('ns-rs-sliced').textContent = String(slicedTrue);
     document.getElementById('ns-result-modal').hidden = false;
   }
 
-  function drawRoundedCard(x, y, w, h, r, bg, border, txt, sub, rot, isGold = false) {
-    ctx.save();
-    ctx.translate(x, y);
-    ctx.rotate(rot);
-    if (isGold) {
-      ctx.shadowColor = '#ffce19';
-      ctx.shadowBlur = 22;
-    } else {
-      ctx.shadowColor = bg;
-      ctx.shadowBlur = 12;
-    }
-    ctx.fillStyle = bg;
-    ctx.strokeStyle = border;
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.roundRect(-w / 2, -h / 2, w, h, r);
-    ctx.fill();
-    ctx.stroke();
-    ctx.shadowBlur = 0;
-
-    ctx.fillStyle = isGold || bg === '#ffce19' || bg === '#00f5d4' || bg === '#a3e635' || bg === '#facc15' ? '#0f172a' : '#fff';
-    ctx.font = '900 14.5px sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(txt, 0, sub ? -5 : 1);
-    if (sub) {
-      ctx.font = '700 10.5px sans-serif';
-      ctx.globalAlpha = 0.82;
-      ctx.fillText(sub, 0, 12);
-    }
-    ctx.restore();
-  }
-
   function drawScene(dt) {
-    // 1. Midnight Alley Brick Wall
-    ctx.fillStyle = feverTimer > 0 ? '#18102c' : '#0f1320';
+    time += dt;
+    // 1. Alley Brick Wall + 6-Grid Mural Slots (so player SEES the wall transform panel by panel!)
+    ctx.fillStyle = state === 'bonus' ? '#191030' : '#0f1320';
     ctx.fillRect(0, 0, W, H);
-    ctx.strokeStyle = feverTimer > 0 ? 'rgba(255,42,133,0.16)' : 'rgba(148,163,184,0.08)';
-    ctx.lineWidth = 1;
-    const bh = 26, bw = 54;
-    ctx.beginPath();
-    for (let row = 0; row * bh < H; row++) {
-      const y = row * bh;
-      ctx.moveTo(0, y); ctx.lineTo(W, y);
-      const offset = (row % 2) * (bw / 2);
-      for (let x = offset; x < W; x += bw) { ctx.moveTo(x, y); ctx.lineTo(x, y + bh); }
-    }
-    ctx.stroke();
-    ctx.save();
-    ctx.font = '900 32px ui-monospace, SFMono-Regular, monospace';
-    ctx.textAlign = 'center';
-    ctx.fillStyle = 'rgba(255,255,255,0.04)';
-    ctx.fillText('ALAN ALLEY // SLICE THE TRUTH', W / 2, H * 0.52);
-    ctx.restore();
-
-    // 2. Permanent Wall Graffiti built up by player's slices!
-    ctx.drawImage(wallCanvas, 0, 0, W, H);
-
-    // 3. Fever Rim Pulse
-    if (feverTimer > 0) {
+    const cols = W < 500 ? 2 : 3, rows = W < 500 ? 3 : 2;
+    const cw = W / cols, ch = H / rows;
+    for (let i = 0; i < 6; i++) {
+      const gx = (i % cols) * cw, gy = Math.floor(i / cols) * ch;
+      const mp = muralPanels[i];
       ctx.save();
-      ctx.strokeStyle = `hsla(${(performance.now() * 0.4) % 360}, 95%, 60%, 0.75)`;
-      ctx.lineWidth = 8;
-      ctx.strokeRect(4, 4, W - 8, H - 8);
+      ctx.strokeStyle = 'rgba(148,163,184,0.12)';
+      ctx.strokeRect(gx + 4, gy + 4, cw - 8, ch - 8);
+      if (mp) {
+        const gr = ctx.createRadialGradient(gx + cw / 2, gy + ch / 2, 10, gx + cw / 2, gy + ch / 2, Math.max(cw, ch) * 0.65);
+        gr.addColorStop(0, mp.color + (mp.ok ? '55' : '22'));
+        gr.addColorStop(1, mp.color + '08');
+        ctx.fillStyle = gr;
+        ctx.fillRect(gx + 4, gy + 4, cw - 8, ch - 8);
+        ctx.font = '900 14px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = mp.ok ? mp.color : 'rgba(148,163,184,0.5)';
+        ctx.fillText(mp.title, gx + cw / 2, gy + ch / 2);
+      } else {
+        ctx.font = '700 12px ui-monospace, monospace';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = 'rgba(148,163,184,0.16)';
+        ctx.fillText(`WALL #0${i + 1}`, gx + cw / 2, gy + ch / 2);
+      }
       ctx.restore();
     }
 
-    // 4. Flying Tags
-    items.forEach(it => {
-      if (state === 'playing') {
-        it.x += it.vx * dt;
-        it.y += it.vy * dt;
-        it.vy += it.g * dt;
-        it.rot += it.vrot * dt;
-      }
-      if (!it.sliced) {
-        drawRoundedCard(it.x, it.y, it.w, it.h, 12, it.color, it.kind === 'trap' ? '#fff' : '#0b0f19', it.txt, it.sub, it.rot, it.kind === 'gold');
-      }
-    });
-    items = items.filter(it => !it.sliced && it.y < H + 90);
-
-    // 5. Tumbling Sliced Halves
-    halves.forEach(h => {
-      h.life -= dt;
-      h.x += h.vx * dt; h.y += h.vy * dt; h.vy += 680 * dt; h.rot += h.vrot * dt;
+    // 2. Large Readable Floating Neon Answer Signs!
+    signs.forEach(sg => {
+      if (sg.sliced) return;
+      sg.y += (sg.ty - sg.y) * Math.min(1, dt * 6.5);
+      const bobY = sg.y + Math.sin(time * 2.6 + sg.ph) * 8;
       ctx.save();
-      ctx.globalAlpha = Math.max(0, h.life / h.maxLife);
-      drawRoundedCard(h.x, h.y, h.w, h.h, 10, h.color, '#fff', h.txt, '', h.rot, false);
+      ctx.translate(sg.x, bobY);
+      ctx.rotate(sg.rot + Math.sin(time * 1.8 + sg.ph) * 0.025);
+      ctx.shadowColor = sg.col; ctx.shadowBlur = 18;
+      ctx.fillStyle = '#141c2f';
+      ctx.strokeStyle = sg.col;
+      ctx.lineWidth = 3.5;
+      ctx.beginPath(); ctx.roundRect(-sg.w / 2, -sg.h / 2, sg.w, sg.h, 16); ctx.fill(); ctx.stroke();
+      ctx.shadowBlur = 0;
+
+      // Top neon tag strip
+      ctx.fillStyle = sg.col;
+      ctx.fillRect(-sg.w / 2 + 16, -sg.h / 2, sg.w - 32, 4);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = `900 ${W < 500 ? 16 : 18}px sans-serif`;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(sg.txt, 0, -3);
+      ctx.font = '700 11px sans-serif';
+      ctx.fillStyle = sg.col;
+      ctx.fillText('⚡ 滑过或轻点一刀劈开', 0, 20);
+      ctx.restore();
+    });
+
+    // 3. Bonus Paint Balloons
+    if (state === 'bonus') {
+      bonusTime -= dt;
+      bonusBalloons.forEach(b => {
+        if (b.popped) return;
+        const by = b.y + Math.sin(time * 4 + b.ph) * 12;
+        ctx.save();
+        ctx.shadowColor = b.color; ctx.shadowBlur = 22;
+        ctx.fillStyle = b.color;
+        ctx.beginPath(); ctx.arc(b.x, by, b.r, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,0.45)';
+        ctx.beginPath(); ctx.ellipse(b.x - 10, by - 10, 10, 6, -0.5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#0f172a'; ctx.font = '900 13px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('切我!', b.x, by);
+        ctx.restore();
+      });
+      if (bonusTime <= 0) spawnRound(roundIdx + 1);
+    }
+
+    // 4. Sliced Tumbling Halves + Sparks + Blazing Blade Trail
+    halves.forEach(h => {
+      h.life -= dt; h.x += h.vx * dt; h.y += h.vy * dt; h.vy += 650 * dt; h.rot += h.vrot * dt;
+      ctx.save(); ctx.globalAlpha = Math.max(0, h.life / h.maxLife);
+      ctx.translate(h.x, h.y); ctx.rotate(h.rot);
+      ctx.fillStyle = h.color; ctx.beginPath(); ctx.roundRect(-h.w / 2, -h.h / 2, h.w, h.h, 10); ctx.fill();
       ctx.restore();
     });
     halves = halves.filter(h => h.life > 0);
 
-    // 6. Neon Sparks
     sparks.forEach(s => {
-      s.life -= dt;
-      s.x += s.vx * dt; s.y += s.vy * dt; s.vy += 380 * dt;
-      ctx.save();
-      ctx.globalAlpha = Math.max(0, s.life / s.maxLife);
-      ctx.fillStyle = s.color;
-      ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.fill();
-      ctx.restore();
+      s.life -= dt; s.x += s.vx * dt; s.y += s.vy * dt; s.vy += 380 * dt;
+      ctx.save(); ctx.globalAlpha = Math.max(0, s.life / s.maxLife); ctx.fillStyle = s.color;
+      ctx.beginPath(); ctx.arc(s.x, s.y, Math.max(1, s.r), 0, Math.PI * 2); ctx.fill(); ctx.restore();
     });
     sparks = sparks.filter(s => s.life > 0);
 
-    // 7. Blazing Neon Blade Ribbon Trail!
     trail.forEach(t => { t.life -= dt; });
     trail = trail.filter(t => t.life > 0);
     if (trail.length > 1) {
-      ctx.save();
-      ctx.lineCap = 'round';
-      ctx.lineJoin = 'round';
+      ctx.save(); ctx.lineCap = 'round';
       for (let i = 1; i < trail.length; i++) {
-        const a = trail[i - 1], b = trail[i];
-        const ratio = b.life / 0.2;
-        ctx.strokeStyle = feverTimer > 0 ? '#ffce19' : '#00f5d4';
-        ctx.shadowColor = '#ff2a85';
-        ctx.shadowBlur = 14;
-        ctx.lineWidth = Math.max(2, 13 * ratio);
-        ctx.beginPath();
-        ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y);
-        ctx.stroke();
-
-        ctx.strokeStyle = '#ffffff';
-        ctx.shadowBlur = 0;
-        ctx.lineWidth = Math.max(1, 5 * ratio);
-        ctx.beginPath();
-        ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y);
-        ctx.stroke();
+        const a = trail[i - 1], b = trail[i], r = b.life / 0.22;
+        ctx.strokeStyle = '#00f5d4'; ctx.shadowColor = '#ff2a85'; ctx.shadowBlur = 14;
+        ctx.lineWidth = Math.max(2, 13 * r);
+        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+        ctx.strokeStyle = '#fff'; ctx.shadowBlur = 0; ctx.lineWidth = Math.max(1, 4 * r);
+        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
       }
       ctx.restore();
     }
-
-    // 8. Pop Score Floats
-    pops.forEach(p => {
-      p.life -= dt;
-      p.y -= 48 * dt;
-      ctx.save();
-      ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
-      ctx.font = '900 18px sans-serif';
-      ctx.textAlign = 'center';
-      ctx.strokeStyle = '#090d16';
-      ctx.lineWidth = 4;
-      ctx.strokeText(p.text, p.x, p.y);
-      ctx.fillStyle = p.color;
-      ctx.fillText(p.text, p.x, p.y);
-      ctx.restore();
-    });
-    pops = pops.filter(p => p.life > 0);
   }
 
   function loop(ts) {
     if (host.hidden) { rafId = null; return; }
-    let dt = Math.max(0.001, Math.min(0.05, (ts - lastTs) / 1000 || 0.016));
+    const dt = Math.max(0.001, Math.min(0.05, (ts - lastTs) / 1000 || 0.016));
     lastTs = ts;
-
-    if (hitStop > 0) {
-      hitStop -= dt;
-      dt *= 0.15;
-    }
-
-    if (state === 'playing') {
-      timeLeft = Math.max(0, timeLeft - dt);
-      document.getElementById('ns-timer-lbl').textContent = timeLeft.toFixed(1) + 's';
-      if (feverTimer > 0) {
-        feverTimer = Math.max(0, feverTimer - dt);
-        if (feverTimer === 0) updateHud();
-      }
-      spawnCd -= dt;
-      if (spawnCd <= 0) {
-        spawnCd = feverTimer > 0 ? 0.34 : Math.max(0.52, 0.95 - (40 - timeLeft) * 0.01);
-        spawnItem();
-        if (feverTimer > 0 || Math.random() < 0.32) spawnItem();
-      }
-      goldCd -= dt;
-      if (goldCd <= 0) {
-        goldCd = 11.5;
-        spawnItem('gold');
-      }
-      if (timeLeft <= 0) finishMatch();
-    }
-
     drawScene(dt);
     rafId = requestAnimationFrame(loop);
   }
 
-  function getPt(e) {
-    const r = canvas.getBoundingClientRect();
-    return { x: e.clientX - r.left, y: e.clientY - r.top };
-  }
-
+  function getPt(e) { const r = canvas.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
   canvas.addEventListener('pointerdown', e => {
-    if (state !== 'playing') return;
+    if (state !== 'question' && state !== 'bonus') return;
     canvas.setPointerCapture(e.pointerId);
     pointerDown = true;
     const pt = getPt(e);
-    trail.push({ ...pt, life: 0.2 });
-    checkHitPoint(pt.x, pt.y, 28);
+    trail.push({ ...pt, life: 0.22 });
+    sliceAt(pt.x, pt.y);
   });
   canvas.addEventListener('pointermove', e => {
-    if (state !== 'playing') return;
-    if (!pointerDown && e.pointerType !== 'mouse') return;
+    if (!pointerDown || (state !== 'question' && state !== 'bonus')) return;
     const pt = getPt(e);
-    if (pointerDown) {
-      trail.push({ ...pt, life: 0.2 });
-      checkHitPoint(pt.x, pt.y, 22);
-    }
+    trail.push({ ...pt, life: 0.22 });
+    sliceAt(pt.x, pt.y);
   });
-  const endPtr = () => { pointerDown = false; };
-  canvas.addEventListener('pointerup', endPtr);
-  canvas.addEventListener('pointercancel', endPtr);
+  const endP = () => { pointerDown = false; };
+  canvas.addEventListener('pointerup', endP); canvas.addEventListener('pointercancel', endP);
 
   document.getElementById('ns-start-btn').onclick = startMatch;
   document.getElementById('ns-again-btn').onclick = startMatch;
@@ -699,16 +555,13 @@
   document.getElementById('ns-sfx-btn').onclick = () => {
     sfxOn = !sfxOn;
     const b = document.getElementById('ns-sfx-btn');
-    b.classList.toggle('is-on', sfxOn);
-    b.textContent = sfxOn ? '🔊 音效开' : '🔇 静音';
+    b.classList.toggle('is-on', sfxOn); b.textContent = sfxOn ? '🔊 音效开' : '🔇 静音';
   };
 
   window.addEventListener('resize', () => { if (!host.hidden) resize(); });
   window.addEventListener('arcade-tab-change', e => {
     if (e.detail === 'neon-slice') {
-      resize();
-      renderLadder();
-      lastTs = performance.now();
+      resize(); renderLadder(); lastTs = performance.now();
       if (!rafId) rafId = requestAnimationFrame(loop);
     }
   });
