@@ -54,7 +54,7 @@ if (!aboutMain.includes('<section id="culture">')) {
 }
 aboutMain = aboutMain.replace('<section id="culture">', portalSection);
 
-const V = '20261229v7';
+const V = '20261229v8';
 const out = `<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
@@ -137,7 +137,7 @@ const out = `<!DOCTYPE html>
           style="--c-bg:linear-gradient(135deg,#2a1614,#5c2216,#1b1318);--c-fg:#fff7ed;--c-shadow:#c2410c;--c-pill-bg:#fb923c;--c-pill-fg:#1c0c04">
           <div class="cart-top"><span class="cart-tag">NEW · 爽感射击</span><span class="cart-flip-hint">点击 3D 翻牌 →</span></div>
           <strong>🔫 向「周一」开炮 · 答案突围桥</strong>
-          <p>单指左右滑自动扫射！冲过 1 秒阿蓝双选能量门换 6G 激光炮/无人机蜂群、轰碎红桶空投，答错小心被周一大军淹没！</p>
+          <p>3 车道单手爽射！冲过 3 选 1 阿蓝水晶门进化 6G 轨道激光炮、轰爆红桶空投，手机底部超大拇指切道键一屏直玩！</p>
           <span class="cart-vibe">翻面质感：余烬钢铁大桥竖版战场</span>
         </button>
 
@@ -168,8 +168,8 @@ const out = `<!DOCTYPE html>
         <button type="button" class="cartridge" data-launch-game="sky-drift"
           style="--c-bg:linear-gradient(135deg,#172554,#2a3b75,#134e4a);--c-fg:#f8fafc;--c-shadow:#1e1b4b;--c-pill-bg:#fde68a;--c-pill-fg:#0f172a">
           <div class="cart-top"><span class="cart-tag">文艺回归 · 仿光遇极光</span><span class="cart-flip-hint">点击 3D 翻牌 →</span></div>
-          <strong>🕊️ 云海漫游 · 极光巡礼</strong>
-          <p>白袍光之子披着物理光翼滑翔云海、鸣叫共鸣！答对瞬间唤醒 5 城多层雪峰瀑布/鸟居红枫/铁塔晚霞并解锁实拍明信片。</p>
+          <strong>🕊️ 云海漫游 · 极光进化版</strong>
+          <p>选单城 4 档蜕变 + 吸小星光触发数码宝贝 5 阶进化（萤火虫→六翼究极体+蓝猫），3.5s 预设 Boss 对波解锁 6 种结局与分享海报！</p>
           <span class="cart-vibe">翻面质感：深邃极光云海立体视窗</span>
         </button>
 

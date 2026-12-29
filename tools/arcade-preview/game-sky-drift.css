@@ -908,6 +908,48 @@
   margin-bottom: 3px;
 }
 
+.sd-roast-box.is-evo-keep {
+  background: rgba(250, 204, 21, 0.13);
+  border-color: rgba(250, 204, 21, 0.5);
+  color: #fef9c3;
+}
+
+.sd-roast-box.is-evo-keep strong {
+  color: #fde047;
+}
+
+.sd-upgrade-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 11px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(250, 204, 21, 0.34);
+  margin-bottom: 9px;
+  font-size: 12px;
+  color: #fef3c7;
+  flex-wrap: wrap;
+}
+
+.sd-modal.is-city-quiz .sd-upgrade-banner {
+  border-color: rgba(94, 234, 212, 0.38);
+  color: #ccfbf1;
+}
+
+.sd-upgrade-banner strong {
+  color: #fde047;
+}
+
+.sd-modal.is-city-quiz .sd-upgrade-banner strong {
+  color: #5eead4;
+}
+
+.sd-hide-sm {
+  display: inline;
+}
+
 /* Postcard Preview Modal */
 .sd-postcard-modal {
   max-width: 520px;
@@ -1393,5 +1435,14 @@
   .sd-ladder-row {
     grid-template-columns: 64px 1fr 44px;
     font-size: 10px;
+  }
+
+  .sd-hide-sm {
+    display: none;
+  }
+
+  .sd-upgrade-banner {
+    font-size: 11px;
+    padding: 6px 9px;
   }
 }
