@@ -1,92 +1,62 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import NormalGomoku from '../../components/NormalGomoku.astro';
 import about from '../../data/about.json';
-
-const teaserCards = [
-  { rarity: 'R', cost: 1, nameZh: '有急事打电话', nameEn: 'Call If Urgent', descZh: '取消对手本轮技能预告', descEn: 'Cancel the opponent’s telegraphed skill', bg: '#ffe3d8' },
-  { rarity: 'SR', cost: 2, nameZh: '已读慢回', nameEn: 'Read, Reply Later', descZh: '让对手一颗棋子暂停两回合', descEn: 'Freeze one opponent stone for 2 turns', bg: '#efe2fa' },
-  { rarity: 'SSR', cost: 3, nameZh: '下次再议', nameEn: 'Take It Offline', descZh: '3GPP 经典绝技：移走对手关键棋子', descEn: '3GPP classic: remove a key opponent stone', bg: '#fff0be' },
-  { rarity: 'SSR', cost: 3, nameZh: '切换基站', nameEn: 'Handover', descZh: '挪动一颗己方棋子，业务不中断', descEn: 'Relocate your own stone seamlessly', bg: '#dceeff' },
-  { rarity: 'UR', cost: 5, nameZh: '杠上开花', nameEn: 'Double Move', descZh: '本回合连续落两颗子', descEn: 'Play two stones in a single turn', bg: '#ffe89c' },
-  { rarity: 'UR', cost: '★', nameZh: '8.7kg 的正义', nameEn: '8.7 kg of Justice', descZh: '家里的蓝猫主子直接压住 3×3 棋盘', descEn: 'The 8.7 kg British Shorthair claims a 3×3 zone', bg: '#dff2e4' },
-];
-
-const bosses = [
-  { stage: '01', nameZh: '周一早上的阿蓝', nameEn: 'Monday-Morning Alan', lineZh: '「快点下，我还有个会。」', lineEn: '“Play fast—I have a meeting.”' },
-  { stage: '02', nameZh: '正在开会的阿蓝', nameEn: 'In-a-Meeting Alan', lineZh: '「这个方案我有几个 concern。」', lineEn: '“I have a few concerns about this move.”' },
-  { stage: '03', nameZh: '家里的真正主人', nameEn: 'The Real Boss (8.7 kg)', lineZh: '「喵。（他打不过你，换我来。）」', lineEn: '“Meow. (He lost—my turn.)”' },
-];
 ---
 <BaseLayout
-  titleZh="关于我 · 正常五子棋 · 梁敬 Jing Liang"
-  titleEn="About & Play · Normal Gomoku · Jing Liang"
-  descriptionZh="关于梁敬 Jing Liang：一款规则“非常正常”的五子棋互动小游戏（阿蓝的桌游室）正在布桌中——通过下棋了解我，也通过了解我赢棋。"
-  descriptionEn="About Jing Liang: Alan’s Table — a totally normal game of Gomoku where you get to know me by playing, and unlock wild life-story skills to win."
+  titleZh="关于我 · 阿蓝的游乐场 · 梁敬 Jing Liang"
+  titleEn="About & Play · Alan’s Arcade · Jing Liang"
+  descriptionZh="关于梁敬 Jing Liang：阿蓝的游乐场——通过好玩整活的小游戏认识我，现已开放《正常五子棋（绝对正常）》含 SSR 抽卡、8.7kg 蓝猫 Boss 与段位排行榜。"
+  descriptionEn="About Jing Liang: Alan’s Arcade — get to know me through playful browser mini-games, starting with Normal Gomoku (SSR skill pulls, 8.7kg blue cat Boss & tier ladder)."
   canonicalPath="/about/"
   activeNav="about"
 >
   <main id="profile" class="inner about-game-stage">
-    <section class="playroom-hero">
-      <div class="playroom-kicker" data-zh="ALAN’S TABLE · 01 · 关于我（互动桌游室）" data-en="ALAN’S TABLE · 01 · ABOUT ME (PLAYROOM)">ALAN’S TABLE · 01 · 关于我（互动桌游室）</div>
+    <section class="arcade-header">
+      <div class="playroom-kicker" data-zh="ALAN’S ARCADE · 关于我（互动游乐场）" data-en="ALAN’S ARCADE · ABOUT ME (PLAYABLE)">ALAN’S ARCADE · 关于我（互动游乐场）</div>
       <div class="playroom-title-row">
-        <h1 data-zh="正常五子棋" data-en="Normal Gomoku">正常五子棋</h1>
-        <span class="playroom-stamp" data-zh="绝对正常" data-en="TOTALLY NORMAL">绝对正常</span>
+        <h1 data-zh="阿蓝的游乐场" data-en="Alan’s Arcade">阿蓝的游乐场</h1>
+        <span class="playroom-stamp" data-zh="边玩边了解我" data-en="PLAY TO KNOW ME">边玩边了解我</span>
       </div>
-      <p class="playroom-lead" data-zh="一款由梁敬（阿蓝）制作的、规则非常正常的五子棋。你可以通过下棋来了解我；当然，也可以通过了解我拿到外挂来赢棋。" data-en="A totally normal game of Gomoku made by Jing (Alan). You can get to know me by playing—or use what you know about me to unlock skills and win.">一款由梁敬（阿蓝）制作的、规则非常正常的五子棋。你可以通过下棋来了解我；当然，也可以通过了解我拿到外挂来赢棋。</p>
+      <p class="playroom-lead" data-zh="比起长篇自我介绍，不如先来玩两局。你可以在这里用下棋和整活技能认识真实的我——答对关于我的反差问题，直接触发 SSR / UR 炸屏外挂卡！" data-en="Instead of a long static bio, play a round first. Get to know me through quirky skills—answer questions about me mid-game to trigger SSR/UR card pulls!">比起长篇自我介绍，不如先来玩两局。你可以在这里用下棋和整活技能认识真实的我——答对关于我的反差问题，直接触发 SSR / UR 炸屏外挂卡！</p>
 
-      <div class="playroom-board-slot" aria-label="游戏舞台占位">
-        <div class="playroom-slot-left">
-          <div class="mini-grid" aria-hidden="true">
-            {Array.from({ length: 81 }).map((_, idx) => (
-              <span class={`mg-cell ${[20,24,40,56,60].includes(idx) ? 'mg-star' : ''} ${[30,31,39,41].includes(idx) ? 'b-stone' : ''} ${[32,40,49].includes(idx) ? 'w-stone' : ''} ${idx === 41 ? 'red-box' : ''}`}></span>
-            ))}
-          </div>
-          <div class="slot-caption" data-zh="9×9 轻棋盘 · 红框预告 + 见招拆招 · 施工布桌中" data-en="9×9 board · Telegraphed boss skills & counters · Setting the table">9×9 轻棋盘 · 红框预告 + 见招拆招 · 施工布桌中</div>
-        </div>
-
-        <div class="playroom-slot-right">
-          <div class="slot-status-pill" data-zh="🎲 阿蓝的桌游室 · 即将开桌" data-en="🎲 Alan’s Table · Opening Soon">🎲 阿蓝的桌游室 · 即将开桌</div>
-          <h2 data-zh="这一页正在改成可以玩的小游戏" data-en="This About page is becoming a playable mini-game">这一页正在改成可以玩的小游戏</h2>
-          <p data-zh="与其放一篇长长的自我介绍，不如直接来下三关“绝对正常”的五子棋：边下边触发关于我的反差小问答，答对立刻解锁阿蓝人生技能卡、隐藏成就与个人 B 面图鉴。" data-en="Instead of a long static bio, sit down for three stages of “totally normal” Gomoku: answer quirky questions mid-match to unlock personal skill cards, hidden achievements, and off-the-resume stories.">与其放一篇长长的自我介绍，不如直接来下三关“绝对正常”的五子棋：边下边触发关于我的反差小问答，答对立刻解锁阿蓝人生技能卡、隐藏成就与个人 B 面图鉴。</p>
-
-          <div class="boss-preview">
-            {bosses.map(b => (
-              <div class="boss-row">
-                <span class="boss-num">{b.stage}</span>
-                <div>
-                  <strong data-zh={b.nameZh} data-en={b.nameEn}>{b.nameZh}</strong>
-                  <small data-zh={b.lineZh} data-en={b.lineEn}>{b.lineZh}</small>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
+      <!-- Multi-Game Arcade Switcher -->
+      <div class="arcade-tabs" role="tablist" aria-label="选择游戏">
+        <button type="button" class="arcade-tab active" role="tab" aria-selected="true" data-game-tab="gomoku">
+          <span class="at-badge live" data-zh="可玩 · GAME 01" data-en="LIVE · GAME 01">可玩 · GAME 01</span>
+          <strong data-zh="♟️ 正常五子棋（绝对正常）" data-en="♟️ Normal Gomoku">♟️ 正常五子棋（绝对正常）</strong>
+          <small data-zh="SSR 抽卡 · 红框预告 · 8.7kg 蓝猫 Boss" data-en="SSR pulls · Boss counters · 8.7kg Cat Boss">SSR 抽卡 · 红框预告 · 8.7kg 蓝猫 Boss</small>
+        </button>
+        <button type="button" class="arcade-tab teaser" role="tab" aria-selected="false" data-game-tab="splat">
+          <span class="at-badge soon" data-zh="共创中 · GAME 02" data-en="NEXT · GAME 02">共创中 · GAME 02</span>
+          <strong data-zh="🎨 喷射涂鸦大作战（高彩新作）" data-en="🎨 Graffiti Splatter (Coming Next)">🎨 喷射涂鸦大作战（高彩新作）</strong>
+          <small data-zh="单指点滑喷漆 · 高饱和视觉冲击 · 筹备中" data-en="One-finger tap & swipe color splash · In design">单指点滑喷漆 · 高饱和视觉冲击 · 筹备中</small>
+        </button>
       </div>
     </section>
 
-    <section class="playroom-cards-sec">
-      <div class="sec-head">
-        <h2 data-zh="即将登场的阿蓝技能卡" data-en="Upcoming Skill Cards">即将登场的阿蓝技能卡</h2>
-        <p class="sec-sub" data-zh="每张牌背后都是一段真实的生活习惯或 B 面经历" data-en="Every card is rooted in a real habit or off-resume story">每张牌背后都是一段真实的生活习惯或 B 面经历</p>
-      </div>
-      <div class="teaser-cards-grid">
-        {teaserCards.map(c => (
-          <article class="teaser-card" style={`--cbg:${c.bg}`}>
-            <div class="tc-top">
-              <span class="tc-rarity">{c.rarity}</span>
-              <span class="tc-cost">ϟ {c.cost}</span>
-            </div>
-            <h3 data-zh={c.nameZh} data-en={c.nameEn}>{c.nameZh}</h3>
-            <p data-zh={c.descZh} data-en={c.descEn}>{c.descZh}</p>
-          </article>
-        ))}
+    <section id="panel-gomoku" class="arcade-panel">
+      <NormalGomoku />
+    </section>
+
+    <section id="panel-splat" class="arcade-panel" hidden>
+      <div class="splat-teaser-card">
+        <div class="splat-blobs" aria-hidden="true">
+          <span class="sb sb1"></span><span class="sb sb2"></span><span class="sb sb3"></span>
+        </div>
+        <div class="splat-teaser-body">
+          <span class="slot-status-pill" data-zh="🎨 GAME 02 · 正在共创玩法" data-en="🎨 GAME 02 · IN DESIGN">🎨 GAME 02 · 正在共创玩法</span>
+          <h2 data-zh="喷射涂鸦 · 高视觉冲击新作即将登场" data-en="High-Voltage Graffiti Splatter — Coming Next">喷射涂鸦 · 高视觉冲击新作即将登场</h2>
+          <p data-zh="下一款作品主打超强色彩冲击、高动感街头涂鸦美术，以及手机单指点滑即可爽玩的零门槛操作：把灰暗的周一喷成阿蓝的荧光色，答对关于我的问题直接空投彩虹全屏大招！" data-en="Our next game is all about explosive color, street-art energy, and effortless one-finger mobile tap & swipe play: splatter dull Mondays in neon paint and trigger full-screen rainbow ultimates by guessing right about me!">下一款作品主打超强色彩冲击、高动感街头涂鸦美术，以及手机单指点滑即可爽玩的零门槛操作：把灰暗的周一喷成阿蓝的荧光色，答对关于我的问题直接空投彩虹全屏大招！</p>
+          <button type="button" class="ng-act-btn" id="back-to-gomoku" style="max-width:260px" data-zh="← 先去玩 Game 01 正常五子棋" data-en="← Play Game 01: Normal Gomoku">← 先去玩 Game 01 正常五子棋</button>
+        </div>
       </div>
     </section>
 
     <section id="reach" class="reach-section">
       <div class="sec-head">
         <h2 data-zh="一期一会 · 联系我" data-en="Say Hello">一期一会 · 联系我</h2>
-        <p class="gb-intro" data-zh="等不及开桌，也可以直接写信找我聊两句（微信回得慢，邮件都会认真看）：" data-en="Feel free to reach out anytime while the table is being set:">等不及开桌，也可以直接写信找我聊两句（微信回得慢，邮件都会认真看）：</p>
+        <p class="gb-intro" data-zh="打完一局有想聊的，或者拿到了猫主子口谕，随时写信找我（微信回得慢，邮件都会认真看）：" data-en="Finished a match or just stopping by? Write anytime:">打完一局有想聊的，或者拿到了猫主子口谕，随时写信找我（微信回得慢，邮件都会认真看）：</p>
       </div>
 
       <div class="reach-card">
@@ -111,6 +81,22 @@ const bosses = [
 
   <script is:inline>
     (() => {
+      const tabs = [...document.querySelectorAll('[data-game-tab]')];
+      const panels = {
+        gomoku: document.getElementById('panel-gomoku'),
+        splat: document.getElementById('panel-splat'),
+      };
+      function selectTab(id) {
+        tabs.forEach(t => {
+          const on = t.dataset.gameTab === id;
+          t.classList.toggle('active', on);
+          t.setAttribute('aria-selected', String(on));
+        });
+        Object.entries(panels).forEach(([k, el]) => { if (el) el.hidden = k !== id; });
+      }
+      tabs.forEach(t => t.addEventListener('click', () => selectTab(t.dataset.gameTab)));
+      document.getElementById('back-to-gomoku')?.addEventListener('click', () => selectTab('gomoku'));
+
       const btn = document.getElementById('reach-copy');
       btn?.addEventListener('click', async () => {
         const english = window.__lj.english;
