@@ -191,8 +191,8 @@
 .ng-cutin-inner{width:120vw;padding:18px 24px;text-align:center;background:#111827;color:#fff;border-top:5px solid var(--cut-accent,#ffce19);border-bottom:5px solid var(--cut-accent,#ffce19);box-shadow:0 18px 50px rgba(0,0,0,.45);transform:rotate(-4deg) translateX(-40px) scale(.94);transition:transform .24s cubic-bezier(.22,1,.36,1)}
 .ng-cutin.show .ng-cutin-inner{transform:rotate(-4deg) translateX(0) scale(1)}
 .ng-cutin-tag{display:inline-block;padding:3px 10px;border-radius:999px;background:var(--cut-accent,#ffce19);color:#111827;font:800 11px/1 ui-monospace,monospace;letter-spacing:.08em}
-.ng-cutin-inner strong{display:block;font-size:clamp(26px,4.6vw,44px);font-weight:900;letter-spacing:-.02em;margin:4px 0 2px;text-shadow:0 3px 0 rgba(0,0,0,.4)}
-.ng-cutin-inner small{font-size:14px;color:#e5e7eb}
+.ng-cutin-inner strong{display:block;max-width:90vw;margin:4px auto 2px;font-size:clamp(22px,4.4vw,42px);font-weight:900;letter-spacing:-.02em;text-shadow:0 3px 0 rgba(0,0,0,.4)}
+.ng-cutin-inner small{display:block;max-width:86vw;margin:0 auto;font-size:13.5px;line-height:1.4;color:#e5e7eb}
 
 /* Full-Screen SSR/UR Gacha Reveal Overlay */
 .ng-gacha-overlay{position:fixed;inset:0;z-index:150;display:grid;place-items:center;background:radial-gradient(circle at center,rgba(15,23,42,.86),rgba(2,6,23,.96));padding:20px;overflow:hidden}
@@ -616,4 +616,188 @@
 @media(max-width:520px){
   .g3-hand-col{grid-template-columns:1fr}
   .adv-fin-gallery{grid-template-columns:1fr}
+}
+
+/* ===== GOMOKU V4: BOARD-FIRST + ALWAYS-LEFT SKILL RAIL + EXACT SVG INTERSECTIONS ===== */
+.arcade-header.is-compact{padding-bottom:12px!important}
+.arcade-header.is-compact .playroom-title-row{margin:4px 0 8px}
+.arcade-header.is-compact .playroom-title-row h1{font-size:clamp(22px,3.2vw,32px)}
+.arcade-tabs-compact{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:6px}
+.arcade-tabs-compact .arcade-tab{padding:8px 10px;gap:2px;border-radius:12px}
+.arcade-tabs-compact .arcade-tab strong{font-size:13.5px}
+.arcade-tabs-compact .arcade-tab small{font-size:11px;line-height:1.3}
+
+.g4-root{display:grid;gap:8px;max-width:780px;margin:0 auto}
+
+/* Compact Single-Row Top Bar */
+.g4-topbar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:7px 10px;border:2px solid var(--ink);border-radius:12px;background:#fff;box-shadow:0 3px 0 var(--ink)}
+.g4-top-left,.g4-top-right{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.g4-turn-pill{font-size:12.5px;font-weight:800;padding:4px 10px;border-radius:999px;white-space:nowrap}
+.g4-turn-pill.is-me{background:#0a2138;color:#ffce19}
+.g4-turn-pill.is-ai{background:#fef3c7;color:#92400e;border:1.5px solid #f59e0b}
+.g4-turn-pill.is-done{background:#e2e8f0;color:#334155}
+
+.g4-boss-chip{display:inline-flex;align-items:center;gap:6px;padding:4px 9px;border-radius:999px;border:1.5px solid #cbd5e1;background:#f8fafc;color:#1e293b;font-size:11.5px;font-weight:700;cursor:pointer;transition:all .15s}
+.g4-boss-chip:hover{border-color:var(--ink);background:#fff}
+.g4-boss-chip.danger{border-color:#dc2626;background:#fff1f2;color:#991b1b}
+.g4-boss-name{font-weight:800}
+.g4-boss-pips{display:inline-flex;gap:3px;align-items:center}
+.g4-boss-pips i{width:9px;height:9px;border-radius:3px;border:1.5px solid #475569;background:#e2e8f0}
+.g4-boss-pips i.on{background:#f97316;border-color:#9a3412}
+.g4-boss-pips i.full{background:#ef4444;border-color:#991b1b}
+.g4-boss-next{font-size:11px;opacity:.92}
+
+.g4-round-pill{font:700 11.5px/1 ui-monospace,monospace;padding:5px 8px;border-radius:999px;background:#efeae0;color:var(--ink)}
+.g4-icon-btn{width:30px;height:30px;display:grid;place-items:center;border-radius:9px;border:1.5px solid #d4cfc4;background:#faf8f4;color:var(--ink);font-size:14px;font-weight:700;cursor:pointer;padding:0;transition:all .14s}
+.g4-icon-btn:hover{border-color:var(--ink);background:#fff}
+.g4-icon-btn.is-on{background:var(--ink);color:#ffce19;border-color:var(--ink)}
+
+/* Unmissable Turn Quiz Reminder Banner */
+.g4-quiz-banner{width:100%;display:flex;align-items:center;gap:8px;padding:8px 12px;border:2px solid var(--ink);border-radius:12px;background:linear-gradient(90deg,#fef08a 0%,#fde047 55%,#fbbf24 100%);color:#111827;font-size:13px;cursor:pointer;text-align:left;box-shadow:0 3px 0 var(--ink);animation:g4-banner-glow 1.8s ease-in-out infinite}
+.g4-quiz-banner[hidden]{display:none}
+.g4-quiz-banner:hover{transform:translateY(-1px)}
+@keyframes g4-banner-glow{0%,100%{box-shadow:0 3px 0 var(--ink),0 0 0 0 rgba(245,158,11,.45)}50%{box-shadow:0 3px 0 var(--ink),0 0 0 6px rgba(245,158,11,0)}}
+.g4-qb-pulse{flex:none;width:9px;height:9px;border-radius:50%;background:#dc2626;box-shadow:0 0 0 4px rgba(220,38,38,.25)}
+.g4-qb-text{flex:1;min-width:0;line-height:1.35}
+.g4-qb-text strong{font-weight:900}
+.g4-qb-cta{flex:none;padding:4px 10px;border-radius:999px;background:#0a2138;color:#ffce19;font-size:12px;font-weight:800;white-space:nowrap}
+
+/* Active Skill / Cat Alert Strip */
+.g4-alert-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 11px;border-radius:10px;font-size:12.5px;font-weight:700;line-height:1.4;border:1.5px solid transparent}
+.g4-alert-bar[hidden]{display:none}
+.g4-alert-bar.is-skill{background:#eef2ff;border-color:#4f46e5;color:#1e1b4b}
+.g4-alert-bar.is-cat{background:#fef2f2;border-color:#dc2626;color:#991b1b}
+.g4-alert-bar.is-warn{background:#fffbeb;border-color:#d97706;color:#92400e}
+.g4-cancel-btn{flex:none;padding:4px 9px;border-radius:8px;border:1.5px solid #4f46e5;background:#fff;color:#312e81;font-size:11.5px;font-weight:800;cursor:pointer}
+
+/* Core 2-Column Stage: ALWAYS Left Skill Rail + Right Main Board! */
+.g4-arena{display:grid;grid-template-columns:182px minmax(0,1fr);gap:12px;align-items:start;padding:12px;border:2.5px solid var(--ink);border-radius:16px;background:#f8f5eb;box-shadow:0 5px 0 var(--ink)}
+
+/* Left Skill Rail */
+.g4-skill-rail{display:flex;flex-direction:column;gap:7px;min-width:0}
+.g4-energy-chip{display:flex;align-items:center;justify-content:space-between;gap:5px;padding:6px 8px;border:2px solid var(--ink);border-radius:10px;background:#fff;box-shadow:0 2px 0 var(--ink)}
+.g4-e-val{font:900 12px/1 ui-monospace,monospace;color:#b45309;white-space:nowrap}
+.g4-e-pips{display:flex;gap:3px}
+.g4-e-pips i{width:9px;height:12px;border-radius:3px;border:1.5px solid var(--ink);background:#f1f5f9}
+.g4-e-pips i.on{background:linear-gradient(180deg,#ffce19,#f97316)}
+
+.g4-rail-quiz{position:relative;display:flex;align-items:center;justify-content:center;gap:5px;width:100%;padding:9px 8px;border:2px solid var(--ink);border-radius:11px;background:#e2e8f0;color:#64748b;cursor:default;text-align:center;transition:transform .14s}
+.g4-rail-quiz.can-quiz{background:linear-gradient(135deg,#ffce19,#f59e0b);color:#111827;cursor:pointer;box-shadow:0 3px 0 var(--ink)}
+.g4-rail-quiz.can-quiz:hover{transform:translateY(-1px)}
+.g4-rq-dot{position:absolute;top:-5px;right:-5px;width:12px;height:12px;border-radius:50%;background:#dc2626;border:2px solid #fff;box-shadow:0 0 0 3px rgba(220,38,38,.28)}
+.g4-rq-dot[hidden]{display:none}
+.g4-rq-ico{font-size:15px;line-height:1}
+.g4-rq-title{font-size:13px;font-weight:900;line-height:1.1}
+.g4-rq-sub{font-size:10.5px;font-weight:800;opacity:.85;line-height:1.1}
+
+.g4-hand-list{display:flex;flex-direction:column;gap:6px}
+.g4-rail-empty{padding:10px 6px;border:1.5px dashed #cbd5e1;border-radius:10px;text-align:center;font-size:11px;color:#64748b;line-height:1.4}
+
+.g4-scard{position:relative;display:flex;align-items:flex-start;gap:7px;width:100%;padding:7px 8px;border:2px solid var(--ink);border-radius:11px;background:var(--sc-bg,#fff);color:var(--ink);text-align:left;cursor:pointer;box-shadow:0 2px 0 var(--ink);transition:transform .12s,box-shadow .12s}
+.g4-scard:hover{transform:translateX(2px)}
+.g4-scard.active{border-color:#dc2626;box-shadow:0 3px 0 #dc2626,0 0 0 2px rgba(220,38,38,.22);transform:translateX(3px)}
+.g4-scard.low-e{opacity:.52}
+.g4-scard.unusable:not(.low-e){opacity:.68}
+.g4-sc-cost{position:absolute;top:5px;right:6px;font:800 10px/1 ui-monospace,monospace;padding:2px 5px;border-radius:999px;background:#0a2138;color:#ffce19}
+.g4-sc-ico{font-size:20px;line-height:1;flex:none;margin-top:1px}
+.g4-sc-short{display:none}
+.g4-sc-full{min-width:0;flex:1;padding-right:26px}
+.g4-sc-full b{display:block;font-size:12.5px;line-height:1.25}
+.g4-sc-full small{display:block;font-size:10.5px;line-height:1.35;color:#334155;margin-top:2px}
+
+/* Right Board Column */
+.g4-board-col{min-width:0;display:flex;flex-direction:column;gap:7px}
+.g4-board-wrap{position:relative;width:100%;aspect-ratio:1 / 1;border:2.5px solid var(--ink);border-radius:13px;overflow:hidden;background:linear-gradient(145deg,#f3d79e 0%,#e5bf7b 100%);box-shadow:0 4px 0 var(--ink)}
+.g4-board-svg{display:block;width:100%;height:100%;touch-action:none;user-select:none;-webkit-user-select:none;cursor:crosshair}
+
+/* Touch Preview Confirm Bar */
+.g4-confirm-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 10px;border-radius:11px;border:2px solid var(--ink);background:#0a2138;color:#fff;font-size:12.5px;font-weight:700}
+.g4-confirm-bar[hidden]{display:none}
+.g4-confirm-btns{display:flex;align-items:center;gap:6px;flex:none}
+.g4-confirm-ok{padding:6px 14px;border-radius:9px;border:2px solid #ffce19;background:#ffce19;color:#0a2138;font-size:13px;font-weight:900;cursor:pointer;white-space:nowrap}
+.g4-confirm-ok:active{transform:scale(.97)}
+.g4-confirm-no{width:32px;height:32px;border-radius:9px;border:1.5px solid rgba(255,255,255,.35);background:rgba(255,255,255,.12);color:#fff;font-size:14px;font-weight:800;cursor:pointer;display:grid;place-items:center}
+
+.g4-note-line{padding:6px 10px;border-radius:9px;background:#efeae0;color:#293638;font-size:12px;font-weight:600;line-height:1.45}
+
+/* 3-Pick-1 Skill Selection Modal */
+.g4-pick-fact{padding:8px 10px;border-radius:10px;background:#fef9c3;border:1.5px solid #fde047;color:#713f12!important;font-size:12.5px!important;font-weight:600;margin-bottom:12px!important}
+.g4-pick-grid{display:grid;gap:9px;margin-top:8px}
+.g4-pick-card{display:flex;flex-direction:column;align-items:flex-start;gap:4px;width:100%;padding:11px 13px;border:2px solid var(--ink);border-radius:13px;background:var(--pk-bg,#fff);color:var(--ink);text-align:left;cursor:pointer;box-shadow:0 3px 0 var(--ink);transition:transform .14s,box-shadow .14s}
+.g4-pick-card:hover{transform:translateY(-2px);box-shadow:0 5px 0 var(--ink)}
+.g4-pk-head{width:100%;display:flex;align-items:center;justify-content:space-between}
+.g4-pk-ico{font-size:24px;line-height:1}
+.g4-pk-cost{font:800 11.5px/1 ui-monospace,monospace;padding:3px 8px;border-radius:999px;background:#0a2138;color:#ffce19}
+.g4-pick-card strong{font-size:15px;font-weight:900}
+.g4-pick-card p{margin:0!important;font-size:12.5px!important;line-height:1.45!important;color:#1e293b!important}
+.g4-pk-rec{margin-top:3px;font-size:11px;font-weight:800;padding:3px 8px;border-radius:999px;background:#0891b2;color:#fff}
+
+.g4-skill-doc{display:grid;gap:6px;max-height:36vh;overflow-y:auto;margin:10px 0 12px;padding-right:2px}
+.g4-skill-doc > div{padding:7px 9px;border-radius:9px;background:#fff;border:1.5px solid #e5dfd3}
+.g4-skill-doc span{display:block;font-size:13px;color:var(--ink)}
+.g4-skill-doc small{display:block;font-size:11.5px;color:#475569;margin-top:2px;line-height:1.4}
+
+/* Tablet */
+@media(max-width:860px){
+  .g4-arena{grid-template-columns:138px minmax(0,1fr);gap:8px;padding:8px}
+  .g4-sc-full small{display:none}
+  .g4-sc-full{padding-right:22px}
+}
+
+/* Mobile: ALWAYS keep skills on the LEFT as a compact icon rail without squeezing the board! */
+@media(max-width:680px){
+  .local-arcade-banner{padding:6px 10px;font-size:11px;gap:4px}
+  .inner.about-game-stage{width:100%!important;max-width:100%!important;padding-top:6px!important;padding-left:6px!important;padding-right:6px!important;box-sizing:border-box}
+  body > header.outer{width:100%!important;padding:8px 10px 6px!important;box-sizing:border-box}
+  .ng-cutin-inner{width:100vw;padding:14px 16px;transform:translateY(-8px) scale(.96)}
+  .ng-cutin.show .ng-cutin-inner{transform:translateY(0) scale(1)}
+  .arcade-header.is-compact{padding-bottom:6px!important}
+  .arcade-header.is-compact .playroom-kicker,.arcade-header.is-compact .playroom-title-row{display:none}
+  .arcade-tabs-compact{gap:6px;margin-top:0}
+  .arcade-tabs-compact .arcade-tab{padding:6px 5px;align-items:center;text-align:center}
+  .arcade-tabs-compact .arcade-tab .at-badge,.arcade-tabs-compact .arcade-tab small{display:none}
+  .arcade-tabs-compact .arcade-tab strong{font-size:12.5px}
+
+  .g4-root{gap:6px}
+  .g4-topbar{padding:6px 8px;gap:5px}
+  .g4-turn-pill{font-size:11.5px;padding:4px 8px}
+  .g4-boss-chip{padding:3px 7px;font-size:11px;gap:4px}
+  .g4-boss-name{display:none}
+  .g4-round-pill{display:none}
+  .g4-icon-btn{width:28px;height:28px;font-size:13px}
+
+  .g4-quiz-banner{padding:7px 9px;font-size:12px}
+  .g4-qb-cta{padding:3px 8px;font-size:11px}
+  .g4-alert-bar{padding:6px 8px;font-size:11.5px}
+
+  .g4-arena{grid-template-columns:56px minmax(0,1fr);gap:6px;padding:6px;border-radius:13px}
+  .g4-skill-rail{gap:5px}
+  .g4-energy-chip{flex-direction:column;gap:3px;padding:4px 3px;border-radius:8px}
+  .g4-e-val{font-size:10.5px}
+  .g4-e-pips{gap:2px}
+  .g4-e-pips i{width:6px;height:7px;border-width:1px}
+
+  .g4-rail-quiz{flex-direction:column;gap:1px;padding:6px 2px;border-radius:9px}
+  .g4-rq-ico{font-size:15px}
+  .g4-rq-title{font-size:10.5px}
+  .g4-rq-sub{font-size:9px}
+
+  .g4-hand-list{gap:5px}
+  .g4-scard{flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:5px 2px 4px;border-radius:9px;text-align:center}
+  .g4-scard:hover,.g4-scard.active{transform:none}
+  .g4-sc-cost{position:static;font-size:9px;padding:1px 4px;margin-bottom:1px;align-self:flex-end}
+  .g4-sc-ico{font-size:17px;margin-top:-4px}
+  .g4-sc-short{display:block;font-size:10.5px;font-weight:800;line-height:1.15;color:var(--ink)}
+  .g4-sc-full{display:none}
+
+  .g4-board-wrap{border-radius:10px;border-width:2px}
+  .g4-confirm-bar{padding:6px 8px;font-size:11.5px}
+  .g4-confirm-ok{padding:6px 11px;font-size:12px}
+  .g4-note-line{padding:5px 8px;font-size:11.5px}
+}
+
+@media(max-width:380px){
+  .g4-arena{grid-template-columns:50px minmax(0,1fr);gap:5px;padding:5px}
+  .g4-sc-ico{font-size:15px}
+  .g4-sc-short{font-size:10px}
 }

@@ -118,6 +118,9 @@ body.theme-neon .ns-ribbon .ng-mini-btn{background:#1e293b;color:#fff;border-col
   .portal-cta-col{align-items:stretch}
   .portal-cta-btn{justify-content:center}
   .picker-grid{grid-template-columns:1fr}
-  .table-surface{padding:12px;border-radius:18px}
-  .table-deck-3d,.table-topbar{padding:0 10px}
+  .table-surface{padding:6px;border-radius:15px}
+  .table-deck-3d,.table-topbar{padding:0 5px}
+  #game-table-view{padding:8px 0 24px}
+  .table-topbar{margin-bottom:6px}
+  .table-back-btn,.table-switch-btn{padding:6px 11px;font-size:12px}
 }
