@@ -1,0 +1,113 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import NormalGomoku from '../../components/NormalGomoku.astro';
+import about from '../../data/about.json';
+---
+<BaseLayout
+  titleZh="关于我 · 阿蓝的游乐场 · 梁敬 Jing Liang"
+  titleEn="About & Play · Alan’s Arcade · Jing Liang"
+  descriptionZh="关于梁敬 Jing Liang：阿蓝的游乐场——通过好玩整活的小游戏认识我，现已开放《正常五子棋（绝对正常）》含 SSR 抽卡、8.7kg 蓝猫 Boss 与段位排行榜。"
+  descriptionEn="About Jing Liang: Alan’s Arcade — get to know me through playful browser mini-games, starting with Normal Gomoku (SSR skill pulls, 8.7kg blue cat Boss & tier ladder)."
+  canonicalPath="/about/"
+  activeNav="about"
+>
+  <main id="profile" class="inner about-game-stage">
+    <section class="arcade-header">
+      <div class="playroom-kicker" data-zh="ALAN’S ARCADE · 关于我（互动游乐场）" data-en="ALAN’S ARCADE · ABOUT ME (PLAYABLE)">ALAN’S ARCADE · 关于我（互动游乐场）</div>
+      <div class="playroom-title-row">
+        <h1 data-zh="阿蓝的游乐场" data-en="Alan’s Arcade">阿蓝的游乐场</h1>
+        <span class="playroom-stamp" data-zh="边玩边了解我" data-en="PLAY TO KNOW ME">边玩边了解我</span>
+      </div>
+      <p class="playroom-lead" data-zh="比起长篇自我介绍，不如先来玩两局。你可以在这里用下棋和整活技能认识真实的我——答对关于我的反差问题，直接触发 SSR / UR 炸屏外挂卡！" data-en="Instead of a long static bio, play a round first. Get to know me through quirky skills—answer questions about me mid-game to trigger SSR/UR card pulls!">比起长篇自我介绍，不如先来玩两局。你可以在这里用下棋和整活技能认识真实的我——答对关于我的反差问题，直接触发 SSR / UR 炸屏外挂卡！</p>
+
+      <!-- Multi-Game Arcade Switcher -->
+      <div class="arcade-tabs" role="tablist" aria-label="选择游戏">
+        <button type="button" class="arcade-tab active" role="tab" aria-selected="true" data-game-tab="gomoku">
+          <span class="at-badge live" data-zh="可玩 · GAME 01" data-en="LIVE · GAME 01">可玩 · GAME 01</span>
+          <strong data-zh="♟️ 正常五子棋（绝对正常）" data-en="♟️ Normal Gomoku">♟️ 正常五子棋（绝对正常）</strong>
+          <small data-zh="SSR 抽卡 · 红框预告 · 8.7kg 蓝猫 Boss" data-en="SSR pulls · Boss counters · 8.7kg Cat Boss">SSR 抽卡 · 红框预告 · 8.7kg 蓝猫 Boss</small>
+        </button>
+        <button type="button" class="arcade-tab teaser" role="tab" aria-selected="false" data-game-tab="splat">
+          <span class="at-badge soon" data-zh="共创中 · GAME 02" data-en="NEXT · GAME 02">共创中 · GAME 02</span>
+          <strong data-zh="🎨 喷射涂鸦大作战（高彩新作）" data-en="🎨 Graffiti Splatter (Coming Next)">🎨 喷射涂鸦大作战（高彩新作）</strong>
+          <small data-zh="单指点滑喷漆 · 高饱和视觉冲击 · 筹备中" data-en="One-finger tap & swipe color splash · In design">单指点滑喷漆 · 高饱和视觉冲击 · 筹备中</small>
+        </button>
+      </div>
+    </section>
+
+    <section id="panel-gomoku" class="arcade-panel">
+      <NormalGomoku />
+    </section>
+
+    <section id="panel-splat" class="arcade-panel" hidden>
+      <div class="splat-teaser-card">
+        <div class="splat-blobs" aria-hidden="true">
+          <span class="sb sb1"></span><span class="sb sb2"></span><span class="sb sb3"></span>
+        </div>
+        <div class="splat-teaser-body">
+          <span class="slot-status-pill" data-zh="🎨 GAME 02 · 正在共创玩法" data-en="🎨 GAME 02 · IN DESIGN">🎨 GAME 02 · 正在共创玩法</span>
+          <h2 data-zh="喷射涂鸦 · 高视觉冲击新作即将登场" data-en="High-Voltage Graffiti Splatter — Coming Next">喷射涂鸦 · 高视觉冲击新作即将登场</h2>
+          <p data-zh="下一款作品主打超强色彩冲击、高动感街头涂鸦美术，以及手机单指点滑即可爽玩的零门槛操作：把灰暗的周一喷成阿蓝的荧光色，答对关于我的问题直接空投彩虹全屏大招！" data-en="Our next game is all about explosive color, street-art energy, and effortless one-finger mobile tap & swipe play: splatter dull Mondays in neon paint and trigger full-screen rainbow ultimates by guessing right about me!">下一款作品主打超强色彩冲击、高动感街头涂鸦美术，以及手机单指点滑即可爽玩的零门槛操作：把灰暗的周一喷成阿蓝的荧光色，答对关于我的问题直接空投彩虹全屏大招！</p>
+          <button type="button" class="ng-act-btn" id="back-to-gomoku" style="max-width:260px" data-zh="← 先去玩 Game 01 正常五子棋" data-en="← Play Game 01: Normal Gomoku">← 先去玩 Game 01 正常五子棋</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="reach" class="reach-section">
+      <div class="sec-head">
+        <h2 data-zh="一期一会 · 联系我" data-en="Say Hello">一期一会 · 联系我</h2>
+        <p class="gb-intro" data-zh="打完一局有想聊的，或者拿到了猫主子口谕，随时写信找我（微信回得慢，邮件都会认真看）：" data-en="Finished a match or just stopping by? Write anytime:">打完一局有想聊的，或者拿到了猫主子口谕，随时写信找我（微信回得慢，邮件都会认真看）：</p>
+      </div>
+
+      <div class="reach-card">
+        <div class="ice-chips">
+          {about.icebreakers.map(ib => (
+            <span data-zh={ib.zh} data-en={ib.en}>{ib.zh}</span>
+          ))}
+        </div>
+        <div class="reach-actions">
+          <a class="gb-submit" href="mailto:hyrzlj@hotmail.com" data-zh="发送邮件 · hyrzlj@hotmail.com" data-en="Email hyrzlj@hotmail.com">发送邮件 · hyrzlj@hotmail.com</a>
+          <button type="button" class="copy-email" id="reach-copy" data-zh="复制邮箱地址" data-en="Copy email address">复制邮箱地址</button>
+        </div>
+        <div class="reach-links">
+          <a href="https://www.linkedin.com/in/jing-liang-16329b458/" rel="me noopener noreferrer" target="_blank">LinkedIn ↗</a>
+          <a href="https://github.com/Jing-Liang" rel="me noopener noreferrer" target="_blank">GitHub ↗</a>
+          <a href="https://xhslink.com/o/5o5QyRN19dX" rel="me noopener noreferrer" target="_blank" data-zh="小红书（蓝移）↗" data-en="Xiaohongshu ↗">小红书（蓝移）↗</a>
+          <a href="https://www.douban.com/people/65727426/" rel="me noopener noreferrer" target="_blank" data-zh="豆瓣（乱风吹）↗" data-en="Douban ↗">豆瓣（乱风吹）↗</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script is:inline>
+    (() => {
+      const tabs = [...document.querySelectorAll('[data-game-tab]')];
+      const panels = {
+        gomoku: document.getElementById('panel-gomoku'),
+        splat: document.getElementById('panel-splat'),
+      };
+      function selectTab(id) {
+        tabs.forEach(t => {
+          const on = t.dataset.gameTab === id;
+          t.classList.toggle('active', on);
+          t.setAttribute('aria-selected', String(on));
+        });
+        Object.entries(panels).forEach(([k, el]) => { if (el) el.hidden = k !== id; });
+      }
+      tabs.forEach(t => t.addEventListener('click', () => selectTab(t.dataset.gameTab)));
+      document.getElementById('back-to-gomoku')?.addEventListener('click', () => selectTab('gomoku'));
+
+      const btn = document.getElementById('reach-copy');
+      btn?.addEventListener('click', async () => {
+        const english = window.__lj.english;
+        try { await navigator.clipboard.writeText('hyrzlj@hotmail.com'); } catch {
+          const i = document.createElement('input'); i.value = 'hyrzlj@hotmail.com'; document.body.append(i); i.select(); document.execCommand('copy'); i.remove();
+        }
+        btn.dataset.copied = '1';
+        btn.textContent = english ? 'Copied' : '已复制';
+        clearTimeout(btn._t);
+        btn._t = setTimeout(() => { delete btn.dataset.copied; btn.textContent = window.__lj.english ? 'Copy email address' : '复制邮箱地址'; }, 1800);
+      });
+    })();
+  </script>
+</BaseLayout>

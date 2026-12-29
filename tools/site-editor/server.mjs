@@ -12,6 +12,7 @@ const REPO_ROOT = path.resolve(__dirname, '../..');
 const DATA_DIR = path.join(REPO_ROOT, 'src', 'data');
 const WRITING_DIR = path.join(REPO_ROOT, 'src', 'content', 'writing');
 const PUBLIC_DIR = path.join(REPO_ROOT, 'public');
+const ARCADE_DIR = path.join(REPO_ROOT, 'tools', 'arcade-preview');
 const BACKUP_DIR = path.join(REPO_ROOT, '.studio-backups');
 const UI_HTML = path.join(__dirname, 'index.html');
 
@@ -373,6 +374,23 @@ const server = http.createServer(async (req, res) => {
       const html = fs.readFileSync(UI_HTML, 'utf8');
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
       res.end(html);
+      return;
+    }
+
+    if (req.method === 'GET' && (pathname === '/arcade' || pathname.startsWith('/arcade/'))) {
+      const sub = pathname === '/arcade' || pathname === '/arcade/' ? 'index.html' : pathname.replace(/^\/arcade\//, '');
+      const full = path.resolve(ARCADE_DIR, sub);
+      if (!full.startsWith(path.resolve(ARCADE_DIR) + path.sep) || !fs.existsSync(full)) {
+        res.writeHead(404);
+        res.end('Not found');
+        return;
+      }
+      const ext = path.extname(full).toLowerCase();
+      res.writeHead(200, {
+        'Content-Type': MIME[ext] || 'application/octet-stream',
+        'Cache-Control': 'no-store',
+      });
+      fs.createReadStream(full).pipe(res);
       return;
     }
 
