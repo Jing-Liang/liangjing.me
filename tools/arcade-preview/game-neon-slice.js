@@ -634,7 +634,7 @@
 
   function loop(ts) {
     if (host.hidden) { rafId = null; return; }
-    let dt = Math.min(0.05, (ts - lastTs) / 1000 || 0.016);
+    let dt = Math.max(0.001, Math.min(0.05, (ts - lastTs) / 1000 || 0.016));
     lastTs = ts;
 
     if (hitStop > 0) {

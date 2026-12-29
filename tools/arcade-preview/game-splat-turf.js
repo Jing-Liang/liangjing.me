@@ -735,7 +735,7 @@
 
   function loop(ts) {
     if (host.hidden) { rafId = null; return; }
-    const dt = Math.min(0.05, (ts - lastTs) / 1000 || 0.016);
+    const dt = Math.max(0.001, Math.min(0.05, (ts - lastTs) / 1000 || 0.016));
     lastTs = ts;
 
     if (state === 'playing') {

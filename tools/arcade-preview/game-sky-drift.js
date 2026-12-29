@@ -609,7 +609,7 @@
           const pulse = (time * 0.7) % 1;
           ctx.strokeStyle = `rgba(255, 229, 153, ${0.65 * (1 - pulse)})`;
           ctx.lineWidth = 1.8;
-          ctx.beginPath(); ctx.arc(lx, ly, 14 + pulse * 28, 0, Math.PI * 2); ctx.stroke();
+          ctx.beginPath(); ctx.arc(lx, ly, Math.max(1, 14 + pulse * 28), 0, Math.PI * 2); ctx.stroke();
         }
         // Dormant diamond lantern silhouette
         ctx.fillStyle = isNext ? 'rgba(255, 232, 163, 0.38)' : 'rgba(255, 255, 255, 0.22)';
@@ -703,7 +703,7 @@
         ctx.strokeStyle = rp.color;
         ctx.globalAlpha = Math.max(0, rp.alpha);
         ctx.lineWidth = 2.2;
-        ctx.beginPath(); ctx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath(); ctx.arc(rp.x, rp.y, Math.max(1, rp.r), 0, Math.PI * 2); ctx.stroke();
         ctx.restore();
       }
     });
@@ -727,7 +727,7 @@
 
   function loop(ts) {
     if (host.hidden) { rafId = null; return; }
-    const dt = Math.min(0.05, (ts - lastTs) / 1000 || 0.016);
+    const dt = Math.max(0.001, Math.min(0.05, (ts - lastTs) / 1000 || 0.016));
     lastTs = ts;
     drawScene(dt);
     rafId = requestAnimationFrame(loop);
