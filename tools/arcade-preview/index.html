@@ -3,14 +3,17 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>阿蓝的游乐场 V3（三大王牌本地直达台）· 梁敬 Jing Liang</title>
+  <title>阿蓝的游乐场（精品独立游戏试玩台）· 梁敬 Jing Liang</title>
   <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+PHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTMiIGZpbGw9IiMwOTI1NDEiLz48cGF0aCBkPSJNMTIgMThIMjZWMzZDMjYgNDYgMTkgNTAgMTIgNDhWNDJDMTEgNDMgMTggNDMgMTggMzZWMThIMTJaIiBmaWxsPSIjZmZjZTE5Ii8+PHBhdGggZD0iTTMyIDE4SDM5VjQxSDUyVjQ3SDMyVjE4WiIgZmlsbD0iI2ZmZmZmZiIvPjwvc3ZnPg==" />
   <link rel="stylesheet" href="/assets/site.css?v=20261229g3" />
-  <link rel="stylesheet" href="/arcade/arcade.css?v=20261229v4" />
+  <link rel="stylesheet" href="/arcade/arcade.css?v=20261229v5" />
+  <link rel="stylesheet" href="/arcade/game-secret-garden.css?v=20261229v5" />
+  <link rel="stylesheet" href="/arcade/game-blackjack21.css?v=20261229v5" />
+  <link rel="stylesheet" href="/arcade/about-flip.css?v=20261229v5" />
 </head>
 <body id="top" data-home="0">
   <div class="local-arcade-banner">
-    <span>🔒 <strong>纯本地三大王牌直达台 V3</strong> — 仅在本机运行，线上 <code>liangjing.me</code> 仍保持纯净版待双备案</span>
+    <span>🔒 <strong>纯本地精品试玩台</strong> — 仅在本机运行，线上 <code>liangjing.me</code> 仍保持纯净版待双备案</span>
     <span><a href="/about-preview/">🃏 体验「关于我」整页 3D 翻牌版</a> · <a href="/">← 编辑器</a></span>
   </div>
 
@@ -21,9 +24,10 @@
       <span class="home-cue" lang="zh-CN">← 编辑器</span>
     </a>
     <nav aria-label="本地导航">
-      <a href="/arcade/?tab=gomoku">五子棋 V3</a>
-      <a href="/arcade/?tab=sky-drift">城市冒险</a>
-      <a href="/arcade/?tab=splat-turf">拔河涂色</a>
+      <a href="/arcade/?tab=secret-garden">秘密花园</a>
+      <a href="/arcade/?tab=blackjack21">21 点牌局</a>
+      <a href="/arcade/?tab=gomoku">五子棋</a>
+      <a href="/arcade/?tab=monument">记忆之塔</a>
     </nav>
   </header>
 
@@ -38,49 +42,63 @@
 
   <main id="profile" class="inner about-game-stage">
     <section class="arcade-header is-compact">
-      <div class="playroom-kicker">ALAN’S ARCADE · 纯本地试玩台</div>
+      <div class="playroom-kicker">ALAN’S ARCADE · 精品重制本地试玩台</div>
       <div class="playroom-title-row">
         <h1>阿蓝的游乐场</h1>
         <span class="playroom-stamp">本地预览</span>
       </div>
 
       <div class="arcade-tabs arcade-tabs-compact" role="tablist" aria-label="选择游戏">
-        <button type="button" class="arcade-tab active tab-gomoku" role="tab" aria-selected="true" data-game-tab="gomoku">
-          <span class="at-badge live">13×13 技能五子棋</span>
+        <button type="button" class="arcade-tab active tab-sky" role="tab" aria-selected="true" data-game-tab="secret-garden">
+          <span class="at-badge live">方案 B · 艺术绘本</span>
+          <strong>🌿 秘密花园</strong>
+          <small>水彩晕染 · 可涂色导出</small>
+        </button>
+        <button type="button" class="arcade-tab tab-gomoku" role="tab" aria-selected="false" data-game-tab="blackjack21">
+          <span class="at-badge b-sky">方案 A · 技能卡牌</span>
+          <strong>🃏 21 点牌局</strong>
+          <small>7 王牌 · 3 选 1 祝福</small>
+        </button>
+        <button type="button" class="arcade-tab tab-gomoku" role="tab" aria-selected="false" data-game-tab="gomoku">
+          <span class="at-badge">SVG 精准吸附</span>
           <strong>♟️ 技能五子棋</strong>
-          <small>左侧技能栏 · 答题 3 选 1</small>
+          <small>左侧技能栏 · 8 技能</small>
         </button>
-        <button type="button" class="arcade-tab tab-sky" role="tab" aria-selected="false" data-game-tab="sky-drift">
-          <span class="at-badge b-sky">2.5D 文艺冒险</span>
-          <strong>🏂 城市冒险</strong>
-          <small>3 种动作 · 9 张真明信片</small>
-        </button>
-        <button type="button" class="arcade-tab tab-splat" role="tab" aria-selected="false" data-game-tab="splat-turf">
-          <span class="at-badge b-splat">30 秒 1v1 拔河</span>
-          <strong>🎨 拔河涂色</strong>
-          <small>抢空投 · 送 PNG 海报</small>
+        <button type="button" class="arcade-tab tab-splat" role="tab" aria-selected="false" data-game-tab="monument">
+          <span class="at-badge b-splat">方案 C · 待 Grok</span>
+          <strong>🏛️ 记忆之塔</strong>
+          <small>槽位已预接 · 纪念碑谷</small>
         </button>
       </div>
     </section>
 
-    <section id="panel-gomoku" class="arcade-panel"></section>
-    <section id="panel-sky-drift" class="arcade-panel" hidden></section>
-    <section id="panel-splat-turf" class="arcade-panel" hidden></section>
+    <section id="panel-secret-garden" class="arcade-panel"></section>
+    <section id="panel-blackjack21" class="arcade-panel" hidden></section>
+    <section id="panel-gomoku" class="arcade-panel" hidden></section>
+    <section id="panel-monument" class="arcade-panel" hidden>
+      <div class="mv-placeholder">
+        <span class="mv-ph-tag">SCHEME C · PRE-WIRED FOR GROK BOT</span>
+        <h3>🏛️ 纪念碑谷 · 记忆之塔（槽位已预埋）</h3>
+        <p>本游戏分配给 <strong>Grok Bot</strong> 制作。因命令行无头模式（<code>grok -p</code>）禁止静默写文件，槽位已预留好；在 Grok Bot 桌面端写完以下两个文件并刷新即可直接开玩：</p>
+        <div class="mv-ph-code">tools/arcade-preview/game-monument.js &amp; game-monument.css</div>
+      </div>
+    </section>
   </main>
 
-  <script src="/arcade/game-gomoku-v2.js?v=20261229v4"></script>
-  <script src="/arcade/game-sky-drift.js?v=20261229v3"></script>
-  <script src="/arcade/game-splat-turf.js?v=20261229v3"></script>
+  <script src="/arcade/game-secret-garden.js?v=20261229v5"></script>
+  <script src="/arcade/game-blackjack21.js?v=20261229v5"></script>
+  <script src="/arcade/game-gomoku-v2.js?v=20261229v5"></script>
   <script>
     (() => {
       const tabs = [...document.querySelectorAll('[data-game-tab]')];
       const panels = {
+        'secret-garden': document.getElementById('panel-secret-garden'),
+        blackjack21: document.getElementById('panel-blackjack21'),
         gomoku: document.getElementById('panel-gomoku'),
-        'sky-drift': document.getElementById('panel-sky-drift'),
-        'splat-turf': document.getElementById('panel-splat-turf'),
+        monument: document.getElementById('panel-monument'),
       };
       function selectTab(id) {
-        if (!panels[id]) id = 'gomoku';
+        if (!panels[id]) id = 'secret-garden';
         tabs.forEach(t => {
           const on = t.dataset.gameTab === id;
           t.classList.toggle('active', on);
@@ -96,7 +114,7 @@
       }
       tabs.forEach(t => t.addEventListener('click', () => selectTab(t.dataset.gameTab)));
       const qTab = new URLSearchParams(location.search).get('tab');
-      selectTab(qTab && panels[qTab] ? qTab : 'gomoku');
+      selectTab(qTab && panels[qTab] ? qTab : 'secret-garden');
     })();
   </script>
 </body>

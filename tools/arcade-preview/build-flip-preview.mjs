@@ -7,6 +7,8 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.resolve(__dirname, '../..');
 const DIST_ABOUT = path.join(REPO, 'dist', 'about', 'index.html');
 const OUT_HTML = path.join(__dirname, 'about-flip-preview.html');
+const HAS_MONUMENT_CSS = fs.existsSync(path.join(__dirname, 'game-monument.css'));
+const HAS_MONUMENT_JS = fs.existsSync(path.join(__dirname, 'game-monument.js'));
 
 const src = fs.readFileSync(DIST_ABOUT, 'utf8');
 const mainMatch = src.match(/<main id="profile"[\s\S]*?<\/main>/);
@@ -29,11 +31,12 @@ const portalSection = `
           <div>
             <div class="portal-kicker">✦ HIDDEN FLIP-SIDE · 隐藏翻面游戏室</div>
             <h2>觉得已经很了解我了？在游戏中打败我试试</h2>
-            <p class="portal-desc">选一款风格的小游戏，整页会像立体卡牌一样 <strong>3D 翻转上色</strong>，直接变成专属立体游戏桌——答对关于我的反差问题就能放大招、画壁画或绽放整片山河。</p>
+            <p class="portal-desc">选一款风格的小游戏，整页会像立体卡牌一样 <strong>3D 翻转上色</strong>，直接变成专属立体画桌或丝绒牌桌——在水彩秘密花园里唤醒记忆，或在前荷官阿蓝的 21 点牌桌上抽王牌反杀。</p>
             <div class="portal-chips">
+              <button type="button" class="portal-chip" data-quick-game="secret-garden">🌿 阿蓝的秘密花园（水彩绘本）</button>
+              <button type="button" class="portal-chip" data-quick-game="blackjack21">🃏 阿蓝的 21 点牌局（技能卡牌）</button>
               <button type="button" class="portal-chip" data-quick-game="gomoku">♟️ 13×13 技能五子棋</button>
-              <button type="button" class="portal-chip" data-quick-game="sky-drift">🏂 2.5D 文艺城市冒险（解锁实拍明信片）</button>
-              <button type="button" class="portal-chip" data-quick-game="splat-turf">🎨 1v1 拔河涂色（送可下载海报）</button>
+              <button type="button" class="portal-chip" data-quick-game="monument">🏛️ 纪念碑谷 · 记忆之塔</button>
             </div>
           </div>
           <div class="portal-cta-col">
@@ -51,6 +54,14 @@ if (!aboutMain.includes('<section id="culture">')) {
 }
 aboutMain = aboutMain.replace('<section id="culture">', portalSection);
 
+const monumentPlaceholder = HAS_MONUMENT_JS ? '' : `
+          <div class="mv-placeholder">
+            <span class="mv-ph-tag">SCHEME C · PRE-WIRED FOR GROK BOT</span>
+            <h3>🏛️ 纪念碑谷 · 记忆之塔（槽位已预埋）</h3>
+            <p>本游戏由 <strong>Grok Bot</strong> 负责制作。因命令行无头模式（<code>grok -p</code>）禁止静默写文件，槽位与 3D 翻牌主题已全部预接好；在 Grok Bot 桌面端写完以下两个文件并刷新即可直接开玩：</p>
+            <div class="mv-ph-code">tools/arcade-preview/game-monument.js &amp; game-monument.css</div>
+          </div>`;
+
 const out = `<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
@@ -59,13 +70,16 @@ const out = `<!DOCTYPE html>
   <title>关于梁敬 · 3D 翻牌彩蛋完整体验（本地预览）</title>
   <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+PHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTMiIGZpbGw9IiMwOTI1NDEiLz48cGF0aCBkPSJNMTIgMThIMjZWMzZDMjYgNDYgMTkgNTAgMTIgNDhWNDJDMTEgNDMgMTggNDMgMTggMzZWMThIMTJaIiBmaWxsPSIjZmZjZTE5Ii8+PHBhdGggZD0iTTMyIDE4SDM5VjQxSDUyVjQ3SDMyVjE4WiIgZmlsbD0iI2ZmZmZmZiIvPjwvc3ZnPg==" />
   <link rel="stylesheet" href="/assets/site.css?v=20261229g3" />
-  <link rel="stylesheet" href="/arcade/arcade.css?v=20261229v4" />
-  <link rel="stylesheet" href="/arcade/about-flip.css?v=20261229v4" />
+  <link rel="stylesheet" href="/arcade/arcade.css?v=20261229v5" />
+  <link rel="stylesheet" href="/arcade/game-secret-garden.css?v=20261229v5" />
+  <link rel="stylesheet" href="/arcade/game-blackjack21.css?v=20261229v5" />
+  ${HAS_MONUMENT_CSS ? '<link rel="stylesheet" href="/arcade/game-monument.css?v=20261229v5" />' : ''}
+  <link rel="stylesheet" href="/arcade/about-flip.css?v=20261229v5" />
 </head>
 <body id="top" data-home="0">
   <div class="local-arcade-banner">
-    <span>🔒 <strong>纯本地「关于我 + 3D 翻牌」完整体验预览</strong> — 仅在本机运行，线上 <code>liangjing.me</code> 仍保持纯净版待双备案</span>
-    <span><a href="/arcade/">直达四合一试玩台</a> · <a href="/">内容编辑器</a></span>
+    <span>🔒 <strong>纯本地「关于我 + 3D 翻牌」精品游戏预览</strong> — 仅在本机运行，线上 <code>liangjing.me</code> 仍保持纯净版待双备案</span>
+    <span><a href="/arcade/">直达精品试玩台</a> · <a href="/">内容编辑器</a></span>
   </div>
 
   <header class="outer">
@@ -102,9 +116,10 @@ const out = `<!DOCTYPE html>
     </div>
     <div class="table-deck-3d">
       <div class="table-surface">
+        <section id="panel-secret-garden" class="arcade-panel" hidden></section>
+        <section id="panel-blackjack21" class="arcade-panel" hidden></section>
         <section id="panel-gomoku" class="arcade-panel" hidden></section>
-        <section id="panel-sky-drift" class="arcade-panel" hidden></section>
-        <section id="panel-splat-turf" class="arcade-panel" hidden></section>
+        <section id="panel-monument" class="arcade-panel" hidden>${monumentPlaceholder}</section>
       </div>
     </div>
   </div>
@@ -113,36 +128,44 @@ const out = `<!DOCTYPE html>
   <dialog id="flip-picker" class="picker-modal">
     <div class="picker-head">
       <div>
-        <div class="picker-head-kicker">STEP 1 / CHOOSE YOUR WORLD · 选择游戏卡匣</div>
+        <div class="picker-head-kicker">STEP 1 / CHOOSE YOUR WORLD · 选择精品卡匣</div>
         <h3>先挑一款游戏，整页立刻 3D 翻牌变身！</h3>
       </div>
       <button type="button" class="picker-close" id="picker-close" aria-label="关闭">✕</button>
     </div>
     <div class="picker-body">
-      <p class="picker-lead">精选 <strong>3 款截然不同的王牌小游戏</strong>（策略 × 文艺冒险 × 拔河涂鸦），点击任意卡匣立刻触发专属 <strong>3D 翻牌上色</strong>：</p>
-      <div class="picker-grid picker-grid-3">
+      <p class="picker-lead">全面升级为 <strong>精品艺术与策略卡牌路线</strong>，点击任意卡匣立刻触发专属 <strong>3D 翻牌上色</strong>：</p>
+      <div class="picker-grid">
+        <button type="button" class="cartridge" data-launch-game="secret-garden"
+          style="--c-bg:linear-gradient(135deg,#fdfaf0,#f3e8d2,#e8f0eb);--c-fg:#2c2319;--c-shadow:#98723a;--c-pill-bg:#382c21;--c-pill-fg:#f7e2b3">
+          <div class="cart-top"><span class="cart-tag">方案 B · 水彩绘本</span><span class="cart-flip-hint">点击 3D 翻牌 →</span></div>
+          <strong>🌿 阿蓝的秘密花园</strong>
+          <p>《秘密花园》钢笔线稿 × 《GRIS》液态水彩晕染！轻触 7 枚金漆火漆印解锁记忆，也能用指尖画笔亲手涂色，通关导出博物馆装裱 PNG。</p>
+          <span class="cart-vibe">翻面质感：温润棉质画纸与胡桃木画架</span>
+        </button>
+
+        <button type="button" class="cartridge" data-launch-game="blackjack21"
+          style="--c-bg:linear-gradient(135deg,#134337,#0b2921,#1d362c);--c-fg:#f8f3e6;--c-shadow:#7e5c26;--c-pill-bg:#f7df9c;--c-pill-fg:#1f1404">
+          <div class="cart-top"><span class="cart-tag">方案 A · 技能 21 点</span><span class="cart-flip-hint">点击 3D 翻牌 →</span></div>
+          <strong>🃏 阿蓝的 21 点牌局</strong>
+          <p>终末地「巫数乱斗」风！挑战前荷官阿蓝，答题抽蓝猫压秤(上限25)/无人机透视/倒带/红中碰换牌等 7 大王牌，赢取烫金咖啡凭证 PNG。</p>
+          <span class="cart-vibe">翻面质感：深墨绿丝绒牌桌与香槟金嵌线</span>
+        </button>
+
         <button type="button" class="cartridge" data-launch-game="gomoku"
           style="--c-bg:linear-gradient(135deg,#fff8e6,#f4dec0);--c-fg:#2b190a;--c-shadow:#7c4d25;--c-pill-bg:#4a2e14;--c-pill-fg:#ffce19">
-          <div class="cart-top"><span class="cart-tag">策略王牌 · 木纹棋桌</span><span class="cart-flip-hint">点击 3D 翻牌 →</span></div>
+          <div class="cart-top"><span class="cart-tag">保留王牌 · SVG 精准吸附</span><span class="cart-flip-hint">点击 3D 翻牌 →</span></div>
           <strong>♟️ 13×13 技能五子棋</strong>
-          <p>棋盘为主体、左侧紧凑技能栏！每回合答题 3 选 1 拿 8 大技能（移除、策反、悔棋、连下、隐身、扫描、炸弹、3×3 重排）反杀阿蓝！</p>
+          <p>手机端精准交叉点吸附 + 左侧紧凑技能栏！答题三选一拿 8 大技能（移除、策反、悔棋、连下、隐身、扫描、炸弹、3×3 重排）。</p>
           <span class="cart-vibe">翻面质感：温润雕花立体木纹棋桌</span>
         </button>
 
-        <button type="button" class="cartridge" data-launch-game="sky-drift"
-          style="--c-bg:linear-gradient(135deg,#172554,#312e81,#134e4a);--c-fg:#f8fafc;--c-shadow:#1e1b4b;--c-pill-bg:#fde68a;--c-pill-fg:#0f172a">
-          <div class="cart-top"><span class="cart-tag">文艺冒险 · 实拍明信片</span><span class="cart-flip-hint">点击 3D 翻牌 →</span></div>
-          <strong>🏂 2.5D 文艺城市滑行冒险 V3</strong>
-          <p>蜘蛛侠式屋顶光索荡跃 · 阿尔托雪山 360° 后空翻 · 京都/荷兰单车冲刺——每过一城直接解锁梁敬亲拍高清明信片！</p>
-          <span class="cart-vibe">翻面质感：深邃极光星夜立体视窗</span>
-        </button>
-
-        <button type="button" class="cartridge" data-launch-game="splat-turf"
-          style="--c-bg:linear-gradient(135deg,#fff1f2,#fef9c3,#ecfeff);--c-fg:#0f172a;--c-shadow:#db2777;--c-pill-bg:#ff2a85;--c-pill-fg:#fff">
-          <div class="cart-top"><span class="cart-tag">1v1 拔河 · PNG 海报</span><span class="cart-flip-hint">点击 3D 翻牌 →</span></div>
-          <strong>🎨 30 秒 1v1 拔河涂色 V3</strong>
-          <p>彩色 vs 周一灰墨怪实时拔河冲 50% 胜负线！抢空投问答引爆彩虹海啸，结束把你的作品生成可下载 PNG 艺术海报！</p>
-          <span class="cart-vibe">翻面质感：高饱和荧光波普涂鸦画台</span>
+        <button type="button" class="cartridge" data-launch-game="monument"
+          style="--c-bg:linear-gradient(135deg,#fdf1e7,#ece3f2,#dcebf2);--c-fg:#2d263d;--c-shadow:#6a5d85;--c-pill-bg:#43385c;--c-pill-fg:#fde7c9">
+          <div class="cart-top"><span class="cart-tag">${HAS_MONUMENT_JS ? '方案 C · 2.5D 建筑解谜' : '方案 C · 待 Grok 桌面端写入'}</span><span class="cart-flip-hint">点击 3D 翻牌 →</span></div>
+          <strong>🏛️ 纪念碑谷 · 记忆之塔</strong>
+          <p>等距 2.5D 柔彩几何塔楼解谜（旋转黄铜桥 / 升降石柱），登顶唤醒阿蓝亲拍高清旅行明信片（新疆 / 巴黎 / 班夫）。</p>
+          <span class="cart-vibe">翻面质感：柔彩莫兰迪暮色云端神殿</span>
         </button>
       </div>
     </div>
@@ -160,10 +183,10 @@ const out = `<!DOCTYPE html>
       </div>
       <div class="flip-face flip-face-back" id="flip-face-back">
         <div class="fb-sheen"></div>
-        <div class="fb-icon" id="fb-icon">♟️</div>
+        <div class="fb-icon" id="fb-icon">🌿</div>
         <div class="fb-badge" id="fb-badge">3D TABLETOP READY</div>
-        <h2 class="fb-title" id="fb-title">立体棋桌展开中！</h2>
-        <p class="fb-sub" id="fb-sub">准备接受阿蓝的挑战</p>
+        <h2 class="fb-title" id="fb-title">立体画桌展开中！</h2>
+        <p class="fb-sub" id="fb-sub">准备进入阿蓝的翻面世界</p>
       </div>
     </div>
   </div>
@@ -179,35 +202,36 @@ const out = `<!DOCTYPE html>
     </div>
   </footer>
 
-  <script src="/arcade/game-gomoku-v2.js?v=20261229v4"></script>
-  <script src="/arcade/game-sky-drift.js?v=20261229v3"></script>
-  <script src="/arcade/game-splat-turf.js?v=20261229v3"></script>
+  <script src="/arcade/game-secret-garden.js?v=20261229v5"></script>
+  <script src="/arcade/game-blackjack21.js?v=20261229v5"></script>
+  <script src="/arcade/game-gomoku-v2.js?v=20261229v5"></script>
+  ${HAS_MONUMENT_JS ? '<script src="/arcade/game-monument.js?v=20261229v5"></script>' : ''}
   <script>
     (() => {
       const THEMES = {
+        'secret-garden': {
+          cls: 'theme-garden', icon: '🌿', badge: 'SECRET GARDEN × GRIS',
+          title: '秘密花园画纸展开！', sub: '钢笔线稿静候水彩绽放 · 轻触金漆火漆印唤醒阿蓝的记忆',
+          wash: 'radial-gradient(circle at 50% 40%, #6b543a, #211810)',
+          grad: 'linear-gradient(135deg, #56422d, #987341, #385852)',
+        },
+        blackjack21: {
+          cls: 'theme-blackjack', icon: '🃏', badge: 'EMERALD VELVET 21',
+          title: '21 点丝绒牌桌展开！', sub: '传奇前荷官阿蓝已洗好牌 · 答题抽王牌反杀',
+          wash: 'radial-gradient(circle at 50% 40%, #165141, #061813)',
+          grad: 'linear-gradient(135deg, #0d3a2e, #1a5847, #61441b)',
+        },
         gomoku: {
           cls: 'theme-gomoku', icon: '♟️', badge: 'WOODEN 3D TABLETOP',
-          title: '13×13 立体棋桌展开！', sub: '温润木纹棋盘就位 · 小心阿蓝满能量放大招',
+          title: '13×13 立体棋桌展开！', sub: '温润木纹棋盘就位 · 精准吸附落子 + 8 大技能反杀',
           wash: 'radial-gradient(circle at 50% 40%, #5c3a1d, #1f1208)',
           grad: 'linear-gradient(135deg, #4b2d14, #875529, #2c190a)',
         },
-        'sky-drift': {
-          cls: 'theme-sky', icon: '🕊️', badge: '2.5D AURORA SKY',
-          title: '2.5D 极光云海展开！', sub: '展翼起飞 · 选一座阿蓝去过的城唤醒山河',
-          wash: 'radial-gradient(circle at 50% 40%, #1d356b, #080f24)',
-          grad: 'linear-gradient(135deg, #172554, #2b4c7e, #115e59)',
-        },
-        'splat-turf': {
-          cls: 'theme-splat', icon: '🎨', badge: 'POP GRAFFITI STUDIO',
-          title: '荧光涂鸦画室展开！', sub: '拿起颜料桶 · 把 3 个灰色周一据点喷成彩虹',
-          wash: 'radial-gradient(circle at 50% 40%, #701a75, #18122b)',
-          grad: 'linear-gradient(135deg, #ff2a85, #ff6b00, #7c3aed)',
-        },
-        'neon-slice': {
-          cls: 'theme-neon', icon: '⚡', badge: 'MIDNIGHT NEON ALLEY',
-          title: '霓虹暗巷砖墙展开！', sub: '拔出喷漆霓虹刀 · 一刀劈出 6 格真相壁画',
-          wash: 'radial-gradient(circle at 50% 40%, #0f2a3f, #060913)',
-          grad: 'linear-gradient(135deg, #0f172a, #1e1b4b, #0d9488)',
+        monument: {
+          cls: 'theme-monument', icon: '🏛️', badge: 'MONUMENT OF MEMORIES',
+          title: '记忆之塔神殿展开！', sub: '旋转等距几何桥廊 · 唤醒 92 城实拍明信片',
+          wash: 'radial-gradient(circle at 50% 40%, #565d8a, #1d2236)',
+          grad: 'linear-gradient(135deg, #4a456e, #8d6e84, #c59684)',
         },
       };
 
@@ -216,21 +240,19 @@ const out = `<!DOCTYPE html>
       const frontView = document.getElementById('about-front-view');
       const gameView = document.getElementById('game-table-view');
       const panels = {
+        'secret-garden': document.getElementById('panel-secret-garden'),
+        blackjack21: document.getElementById('panel-blackjack21'),
         gomoku: document.getElementById('panel-gomoku'),
-        'sky-drift': document.getElementById('panel-sky-drift'),
-        'splat-turf': document.getElementById('panel-splat-turf'),
-        'neon-slice': document.getElementById('panel-neon-slice'),
+        monument: document.getElementById('panel-monument'),
       };
       let currentGame = null;
       let flipping = false;
       let savedScrollY = 0;
 
-      // Magical Web Audio 3D Card-Flip Swoosh + Theme Chime!
       function playFlipSfx(toGame) {
         try {
           const ctx = new (window.AudioContext || window.webkitAudioContext)();
           const now = ctx.currentTime;
-          // Airy whoosh sweep
           const o = ctx.createOscillator(), g = ctx.createGain();
           o.type = 'sine';
           o.frequency.setValueAtTime(toGame ? 220 : 520, now);
@@ -240,7 +262,6 @@ const out = `<!DOCTYPE html>
           g.gain.exponentialRampToValueAtTime(0.001, now + 0.42);
           o.connect(g).connect(ctx.destination);
           o.start(now); o.stop(now + 0.44);
-          // Sparkling arrival chord
           const notes = toGame ? [440, 554.37, 659.25, 880] : [587.33, 440, 329.63];
           notes.forEach((f, i) => {
             const osc = ctx.createOscillator(), gn = ctx.createGain();
@@ -261,7 +282,7 @@ const out = `<!DOCTYPE html>
       }
 
       function applyThemeBody(gameId) {
-        document.body.classList.remove('theme-gomoku', 'theme-sky', 'theme-splat', 'theme-neon');
+        document.body.classList.remove('theme-garden', 'theme-blackjack', 'theme-gomoku', 'theme-monument');
         if (gameId && THEMES[gameId]) {
           document.body.classList.add('in-game-mode', THEMES[gameId].cls);
         } else {
@@ -294,7 +315,6 @@ const out = `<!DOCTYPE html>
           });
         });
 
-        // Swap real DOM cleanly right after 90-degree midpoint while card is mid-flight
         setTimeout(() => {
           frontView.hidden = true;
           gameView.hidden = false;
@@ -305,7 +325,6 @@ const out = `<!DOCTYPE html>
           window.dispatchEvent(new CustomEvent('arcade-tab-change', { detail: gameId }));
         }, 560);
 
-        // Reveal settled stereoscopic 3D tabletop!
         setTimeout(() => {
           stage.classList.remove('active', 'flipped', 'washing');
           flipping = false;
@@ -344,8 +363,6 @@ const out = `<!DOCTYPE html>
       document.querySelectorAll('[data-open-picker]').forEach(b => b.addEventListener('click', openPicker));
       document.getElementById('picker-close').onclick = () => picker.close();
       picker.addEventListener('click', e => { if (e.target === picker) picker.close(); });
-
-      // Clicking a chip right inside the mid-page card ALSO lets you jump directly into that game's 3D flip!
       document.querySelectorAll('[data-quick-game]').forEach(b => {
         b.addEventListener('click', () => launchGameWith3DFlip(b.dataset.quickGame));
       });
@@ -355,7 +372,6 @@ const out = `<!DOCTYPE html>
       document.getElementById('flip-back-about').onclick = flipBackToAbout;
       document.getElementById('table-switch-game').onclick = openPicker;
 
-      // Keep real email copy button on /about/ working
       const cp = document.getElementById('reach-copy');
       cp?.addEventListener('click', async () => {
         try { await navigator.clipboard.writeText('hyrzlj@hotmail.com'); } catch {}
