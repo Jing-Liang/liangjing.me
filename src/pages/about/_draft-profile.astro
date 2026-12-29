@@ -1,0 +1,199 @@
+---
+// Draft archive of the previous long-form /about/ personal manual page (2026-12-29).
+// Preserved alongside src/data/about.json while /about/ transitions to the interactive game ("正常五子棋 · 阿蓝的桌游室").
+// Note: Astro ignores underscore-prefixed files in src/pages/, so this draft is not published as a route.
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import about from '../../data/about.json';
+---
+<BaseLayout
+  titleZh="关于梁敬 · Jing Liang"
+  titleEn="About Jing Liang"
+  descriptionZh="关于梁敬 Jing Liang：性格说明书、对朋友的态度、简历之外的成长经历、音乐电影游戏偏爱清单与致未来的一封信。"
+  descriptionEn="About Jing Liang: personality notes, friendship manual, B-side stories, culture favorites, and a letter for the future."
+  canonicalPath="/about/"
+  activeNav="about"
+>
+  <main id="profile" class="inner">
+    <div class="profile-title">
+      <div>
+        <h1>梁敬 <span lang="en">Jing Liang</span></h1>
+        <p data-zh={about.lead.p1Zh} data-en={about.lead.p1En}>{about.lead.p1Zh}</p>
+        <p class="lead-sub" data-zh={about.lead.p2Zh} data-en={about.lead.p2En}>{about.lead.p2Zh}</p>
+        <div class="about-links">
+          <a class="more" href="#friendship" data-zh="相处与交友说明 ↓" data-en="Friendship notes ↓">相处与交友说明 ↓</a>
+          <a class="more" href="#reach" data-zh="一期一会 · 给我写信 ↓" data-en="Say hello ↓">一期一会 · 给我写信 ↓</a>
+        </div>
+      </div>
+      <a class="print" href="/travel/?place=xin">
+        <img
+          loading="lazy"
+          src="/assets/10.webp"
+          alt="草地上的旅行者和远处的马群"
+          data-alt-zh="草地上的旅行者和远处的马群"
+          data-alt-en="A traveler walking toward horses on a grassy hillside"
+        />
+        <span data-zh="新疆　/　92 城足迹 ↗" data-en="Xinjiang / 92 Cities ↗">新疆　/　92 城足迹 ↗</span>
+      </a>
+    </div>
+
+    <section id="personality">
+      <div class="sec-head">
+        <h2 data-zh="性格与个人测试" data-en="Personality & Tests">性格与个人测试</h2>
+        <p class="sec-sub" data-zh="快速读懂我的几组参数" data-en="A quick snapshot of how I'm wired">快速读懂我的几组参数</p>
+      </div>
+      <div class="about-stack">
+        <div class="mbti-card">
+          <div class="mbti-labels">
+            <strong data-zh={about.tests.mbti.leftLabelZh} data-en={about.tests.mbti.leftLabelEn}>{about.tests.mbti.leftLabelZh}</strong>
+            <strong data-zh={about.tests.mbti.rightLabelZh} data-en={about.tests.mbti.rightLabelEn}>{about.tests.mbti.rightLabelZh}</strong>
+          </div>
+          <div class="mbti-bar" role="img" aria-label="70% INFP, 30% ENFJ">
+            <span class="mbti-l" style={`width:${about.tests.mbti.leftPct}%`}></span>
+            <span class="mbti-r" style={`width:${100 - about.tests.mbti.leftPct}%`}></span>
+          </div>
+          <p class="mbti-note" data-zh={about.tests.mbti.noteZh} data-en={about.tests.mbti.noteEn}>{about.tests.mbti.noteZh}</p>
+          <div class="trait-chips">
+            {about.tests.traits.map(t => (
+              <span data-zh={t.zh} data-en={t.en}>{t.zh}</span>
+            ))}
+          </div>
+        </div>
+
+        {about.tests.extraTests.map(et => (
+          <div class="test-slot">
+            <div class="test-slot-top">
+              <h3 data-zh={et.nameZh} data-en={et.nameEn}>{et.nameZh}</h3>
+              <span class="slot-tag" data-zh={et.statusZh} data-en={et.statusEn}>{et.statusZh}</span>
+            </div>
+            <p data-zh={et.descZh} data-en={et.descEn}>{et.descZh}</p>
+          </div>
+        ))}
+      </div>
+    </section>
+
+    <section id="friendship">
+      <div class="sec-head">
+        <h2 data-zh="价值观与相处方式" data-en="Values & Friendship">价值观与相处方式</h2>
+        <p class="sec-sub" data-zh="怎么看事，以及怎么和我相处" data-en="What I stand for & how I connect">怎么看事，以及怎么和我相处</p>
+      </div>
+      <div class="about-stack">
+        <div class="val-grid">
+          {about.values.map((v, i) => (
+            <article class="val-card">
+              <span class="val-num">0{i + 1}</span>
+              <h3 data-zh={v.titleZh} data-en={v.titleEn}>{v.titleZh}</h3>
+              <p data-zh={v.descZh} data-en={v.descEn}>{v.descZh}</p>
+            </article>
+          ))}
+        </div>
+
+        <div class="friend-note">
+          <span class="friend-badge" data-zh={about.friendship.badgeZh} data-en={about.friendship.badgeEn}>{about.friendship.badgeZh}</span>
+          <h3 data-zh={about.friendship.titleZh} data-en={about.friendship.titleEn}>{about.friendship.titleZh}</h3>
+          <p data-zh={about.friendship.bodyZh} data-en={about.friendship.bodyEn}>{about.friendship.bodyZh}</p>
+          <div class="friend-tip" data-zh={about.friendship.tipZh} data-en={about.friendship.tipEn}>{about.friendship.tipZh}</div>
+        </div>
+      </div>
+    </section>
+
+    <section id="bside">
+      <div class="sec-head">
+        <h2 data-zh="简历之外的成长线" data-en="Stories Off the Resume">简历之外的成长线</h2>
+        <p class="sec-sub" data-zh="职业履历之外，真正拼出我的经历" data-en="The chapters usually cut from a formal CV">职业履历之外，真正拼出我的经历</p>
+      </div>
+      <div>
+        {about.bside.map(item => (
+          <div class="row">
+            <time>{item.time}</time>
+            <div>
+              <h3 data-zh={item.titleZh} data-en={item.titleEn}>{item.titleZh}</h3>
+              <p data-zh={item.descZh} data-en={item.descEn}>{item.descZh}</p>
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
+
+    <section id="culture">
+      <div class="sec-head">
+        <h2 data-zh="音乐、电影与游戏" data-en="Music, Film & Games">音乐、电影与游戏</h2>
+        <p class="sec-sub" data-zh="我的私藏文化食谱" data-en="The soundtrack & stories I keep returning to">我的私藏文化食谱</p>
+      </div>
+      <div class="shelf-grid">
+        {about.culture.map(col => (
+          <article class="shelf-card">
+            <div class="shelf-top">
+              <h3 data-zh={col.kindZh} data-en={col.kindEn}>{col.kindZh}</h3>
+              <span class="slot-tag" data-zh={col.tagZh} data-en={col.tagEn}>{col.tagZh}</span>
+            </div>
+            <ul>
+              {col.items.map(it => (
+                <li data-zh={it.zh} data-en={it.en}>{it.zh}</li>
+              ))}
+            </ul>
+            {col.linkUrl && (
+              <a class="shelf-link" href={col.linkUrl} target="_blank" rel="noopener noreferrer" data-zh={col.linkZh} data-en={col.linkEn}>{col.linkZh}</a>
+            )}
+          </article>
+        ))}
+      </div>
+    </section>
+
+    <section id="letter">
+      <div class="sec-head">
+        <h2 data-zh="致未来的一封信" data-en="A Letter Ahead">致未来的一封信</h2>
+        <p class="sec-sub" data-zh="写给世界，也写给当下" data-en="Written calmly, to live with fewer regrets">写给世界，也写给当下</p>
+      </div>
+      <article class="letter-card">
+        <span class="letter-stamp" data-zh={about.letter.stampZh} data-en={about.letter.stampEn}>{about.letter.stampZh}</span>
+        <h3 data-zh={about.letter.titleZh} data-en={about.letter.titleEn}>{about.letter.titleZh}</h3>
+        <p data-zh={about.letter.bodyZh} data-en={about.letter.bodyEn}>{about.letter.bodyZh}</p>
+        <p class="letter-status" data-zh={about.letter.statusZh} data-en={about.letter.statusEn}>{about.letter.statusZh}</p>
+      </article>
+    </section>
+
+    <section id="education">
+      <div class="sec-head">
+        <h2 data-zh="教育与资质" data-en="Education">教育与资质</h2>
+        <p class="sec-sub" data-zh="一路走来的起点" data-en="Where the journey started">一路走来的起点</p>
+      </div>
+      <div>
+        {about.education.map(ed => (
+          <div class="row">
+            <time>{ed.time}</time>
+            <div>
+              <h3 data-zh={ed.titleZh} data-en={ed.titleEn}>{ed.titleZh}</h3>
+              <p data-zh={ed.descZh} data-en={ed.descEn}>{ed.descZh}</p>
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
+
+    <section id="reach" class="reach-section">
+      <div class="sec-head">
+        <h2 data-zh="一期一会 · 给我写信" data-en="Say Hello">一期一会 · 给我写信</h2>
+        <p class="gb-intro" data-zh="下面这些话题随时欢迎找我聊，哪怕只是路过打个招呼：" data-en="Feel free to write about any of these—or just stop by to say hello:">下面这些话题随时欢迎找我聊，哪怕只是路过打个招呼：</p>
+      </div>
+
+      <div class="reach-card">
+        <div class="ice-chips">
+          {about.icebreakers.map(ib => (
+            <span data-zh={ib.zh} data-en={ib.en}>{ib.zh}</span>
+          ))}
+        </div>
+        <p class="reach-lead" data-zh="写封邮件是最直接的方式：" data-en="Email is the easiest way to reach me:">写封邮件是最直接的方式：</p>
+        <div class="reach-actions">
+          <a class="gb-submit" href="mailto:hyrzlj@hotmail.com" data-zh="发送邮件 · hyrzlj@hotmail.com" data-en="Email hyrzlj@hotmail.com">发送邮件 · hyrzlj@hotmail.com</a>
+          <button type="button" class="copy-email" id="reach-copy" data-zh="复制邮箱地址" data-en="Copy email address">复制邮箱地址</button>
+        </div>
+        <div class="reach-links">
+          <a href="https://www.linkedin.com/in/jing-liang-16329b458/" rel="me noopener noreferrer" target="_blank">LinkedIn ↗</a>
+          <a href="https://github.com/Jing-Liang" rel="me noopener noreferrer" target="_blank">GitHub ↗</a>
+          <a href="https://xhslink.com/o/5o5QyRN19dX" rel="me noopener noreferrer" target="_blank" data-zh="小红书（蓝移）↗" data-en="Xiaohongshu ↗">小红书（蓝移）↗</a>
+          <a href="https://www.douban.com/people/65727426/" rel="me noopener noreferrer" target="_blank" data-zh="豆瓣（乱风吹）↗" data-en="Douban ↗">豆瓣（乱风吹）↗</a>
+        </div>
+      </div>
+    </section>
+  </main>
+</BaseLayout>

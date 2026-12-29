@@ -1,12 +1,12 @@
-const CACHE_STATIC = 'lj-static-20261228s5';
-const CACHE_MEDIA = 'lj-media-20261228s5';
+const CACHE_STATIC = 'lj-static-20261229g1';
+const CACHE_MEDIA = 'lj-media-20261229g1';
 const KEEP_CACHES = new Set([CACHE_STATIC, CACHE_MEDIA]);
 
 self.addEventListener('install', event => {
   self.skipWaiting();
   event.waitUntil(
     caches.open(CACHE_STATIC).then(cache =>
-      cache.addAll(['/assets/site.css?v=20261228s5']).catch(() => {})
+      cache.addAll(['/assets/site.css?v=20261229g1']).catch(() => {})
     )
   );
 });
