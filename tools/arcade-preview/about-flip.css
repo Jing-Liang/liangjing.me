@@ -1,0 +1,122 @@
+/* ===== ABOUT PAGE <-> 3D CARD-FLIP STEREOSCOPIC GAME TABLE ===== */
+
+/* Understated Nav Game Badge (only visible in preview / post-ICP live) */
+.nav-about-pill-link{display:inline-flex!important;align-items:center;gap:5px;white-space:nowrap}
+.nav-egg-pill{font-style:normal;font-size:10px;font-weight:800;line-height:1;padding:3px 6px;border-radius:999px;background:var(--yellow);color:#171c22;letter-spacing:.03em;transform:translateY(-.5px)}
+
+/* Top Hero Nudge Pill inside .about-links so skimmers immediately spot the game! */
+.about-game-nudge{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border-radius:999px;border:1.5px solid var(--ink);background:#fff9db;color:var(--ink)!important;font-size:13.5px;font-weight:700;text-decoration:none!important;cursor:pointer;box-shadow:0 3px 0 var(--ink);transition:transform .15s,box-shadow .15s,background .15s}
+.about-game-nudge:hover{transform:translateY(-2px);box-shadow:0 5px 0 var(--ink);background:var(--yellow)}
+.about-game-nudge .nudge-dot{width:7px;height:7px;border-radius:50%;background:#e11d48;box-shadow:0 0 0 3px rgba(225,29,72,.2)}
+
+/* Mid-page Editorial Challenge Portal Card ("觉得已经很了解我了？在游戏中打败我试试") */
+#profile section.portal-section{display:block;border-top:0;padding:12px 0 38px}
+.portal-card{position:relative;overflow:hidden;border:2.5px solid var(--ink);border-radius:20px;padding:28px 28px 26px;background:linear-gradient(135deg,#fffdf5 0%,#fff8dc 52%,#f4f8ff 100%);box-shadow:0 7px 0 var(--ink);transition:transform .18s}
+.portal-card:before{content:"";position:absolute;inset:8px;border:1.5px dashed rgba(10,33,56,.18);border-radius:14px;pointer-events:none}
+.portal-glow{position:absolute;width:240px;height:240px;right:-60px;top:-70px;border-radius:50%;background:radial-gradient(circle,rgba(255,206,25,.42),rgba(255,42,133,.14),transparent 70%);pointer-events:none}
+.portal-inner{position:relative;z-index:2;display:grid;grid-template-columns:1fr auto;gap:22px;align-items:center}
+.portal-kicker{display:inline-flex;align-items:center;gap:6px;font:800 11.5px/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.08em;color:#b24324;text-transform:uppercase;margin-bottom:8px}
+.portal-card h2{margin:0 0 8px!important;font-size:clamp(22px,2.8vw,30px)!important;line-height:1.28;letter-spacing:-.02em;background:none!important;padding:0!important;display:block!important}
+.portal-card h2:after{display:none!important}
+.portal-desc{margin:0 0 14px;font-size:14.5px;line-height:1.75;color:#3d444d;max-width:580px}
+.portal-chips{display:flex;gap:7px;flex-wrap:wrap}
+.portal-chip{display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border-radius:999px;border:1.5px solid rgba(10,33,56,.2);background:rgba(255,255,255,.85);font-size:12px;font-weight:700;color:var(--ink);cursor:pointer;transition:all .15s}
+.portal-chip:hover{border-color:var(--ink);background:#fff;transform:translateY(-1px)}
+.portal-cta-col{display:flex;flex-direction:column;align-items:center;gap:8px}
+.portal-cta-btn{display:inline-flex;align-items:center;gap:8px;padding:14px 24px;border:2.5px solid var(--ink);border-radius:14px;background:var(--ink);color:var(--yellow);font-size:15.5px;font-weight:800;cursor:pointer;box-shadow:0 5px 0 #b45309;white-space:nowrap;transition:transform .15s,box-shadow .15s}
+.portal-cta-btn:hover{transform:translateY(-3px);box-shadow:0 8px 0 #b45309}
+.portal-cta-sub{font-size:11.5px;color:#64748b;font-weight:600}
+
+/* Game Cartridge Picker Modal (Step 1: Pick a Game BEFORE 3D Flip!) */
+.picker-modal{width:min(760px,94vw);max-height:90dvh;padding:0;border:2.5px solid var(--ink);border-radius:22px;background:#faf8f3;color:var(--ink);box-shadow:0 28px 80px rgba(7,21,39,.45);overflow:hidden}
+.picker-modal::backdrop{background:rgba(9,18,34,.62);backdrop-filter:blur(6px)}
+.picker-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 22px;border-bottom:1.5px solid #e5dfd3;background:#fff}
+.picker-head-kicker{font:800 11px/1 ui-monospace,monospace;color:#b24324;letter-spacing:.08em}
+.picker-head h3{margin:4px 0 0;font-size:20px;line-height:1.25}
+.picker-close{width:36px;height:36px;border-radius:999px;border:1.5px solid #d4cfc4;background:#fff;font-size:18px;cursor:pointer;display:grid;place-items:center}
+.picker-close:hover{border-color:var(--ink);background:#fef3c7}
+.picker-body{padding:18px 22px 22px;overflow-y:auto;max-height:calc(90dvh - 84px)}
+.picker-lead{margin:0 0 14px;font-size:13.5px;color:#475569}
+.picker-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.cartridge{position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:16px 16px 15px;border:2.5px solid var(--ink);border-radius:16px;background:var(--c-bg,#fff);color:var(--c-fg,var(--ink));text-align:left;cursor:pointer;box-shadow:0 5px 0 var(--c-shadow,var(--ink));transition:transform .16s,box-shadow .16s}
+.cartridge:hover{transform:translateY(-4px) scale(1.01);box-shadow:0 9px 0 var(--c-shadow,var(--ink))}
+.cart-top{width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.cart-tag{font:800 10.5px/1 ui-monospace,monospace;padding:4px 8px;border-radius:999px;background:var(--c-pill-bg,#111827);color:var(--c-pill-fg,#ffce19)}
+.cart-flip-hint{font-size:11px;font-weight:800;opacity:.82}
+.cartridge strong{font-size:17px;line-height:1.3;margin-top:2px;color:inherit!important}
+.cartridge p{margin:0;font-size:12.5px;line-height:1.55;opacity:.92;color:inherit!important}
+.cart-vibe{margin-top:4px;font-size:11px;font-weight:700;opacity:.8;color:inherit!important}
+
+/* ===== FULL-VIEWPORT CINEMATIC 3D CARD-FLIP + COLOR-WASH STAGE ===== */
+.flip-stage-overlay{position:fixed;inset:0;z-index:999;pointer-events:none;opacity:0;visibility:hidden;display:grid;place-items:center;perspective:1800px;overflow:hidden}
+.flip-stage-overlay.active{opacity:1;visibility:visible;pointer-events:auto}
+.flip-color-wash{position:absolute;inset:0;background:var(--wash-bg,#1a120b);clip-path:circle(0% at 50% 50%);transition:clip-path .72s cubic-bezier(.4,0,.2,1)}
+.flip-stage-overlay.washing .flip-color-wash{clip-path:circle(150% at 50% 50%)}
+.flip-stage-overlay.reverse-wash .flip-color-wash{background:#ffffff;clip-path:circle(150% at 50% 50%)}
+
+.flip-card-3d{position:relative;width:min(920px,90vw);height:min(620px,78dvh);transform-style:preserve-3d;transform:scale(1) rotateY(0deg);transition:transform .96s cubic-bezier(.22,1,.36,1)}
+.flip-stage-overlay.flipped .flip-card-3d{transform:scale(1.03) rotateY(180deg)}
+.flip-stage-overlay.start-back .flip-card-3d{transition:none;transform:scale(1.03) rotateY(180deg)}
+.flip-stage-overlay.to-front .flip-card-3d{transition:transform .92s cubic-bezier(.22,1,.36,1);transform:scale(1) rotateY(0deg)}
+
+.flip-face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:24px;overflow:hidden;border:3px solid rgba(255,255,255,.35);box-shadow:0 36px 90px rgba(0,0,0,.55)}
+.flip-face-front{background:#ffffff;color:#0a2138;padding:34px;display:flex;flex-direction:column;justify-content:center;gap:14px;border-color:#0a2138}
+.ff-kicker{font:800 12px/1 ui-monospace,monospace;color:#64748b;letter-spacing:.1em}
+.ff-title{font-family:var(--serif);font-size:clamp(28px,4vw,44px);margin:0}
+.ff-lines{display:grid;gap:10px;max-width:520px;margin-top:8px}
+.ff-lines i{display:block;height:12px;border-radius:6px;background:#e2e8f0}
+.ff-lines i:nth-child(2){width:84%}
+.ff-lines i:nth-child(3){width:66%;background:#fef08a}
+.ff-stamp{margin-top:14px;display:inline-flex;align-items:center;gap:8px;width:fit-content;padding:8px 16px;border-radius:999px;background:#0a2138;color:#ffce19;font-weight:800;font-size:14px}
+
+.flip-face-back{transform:rotateY(180deg);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:32px;color:#fff;background:var(--back-grad,linear-gradient(135deg,#3d2614,#6b4226,#2b180a));box-shadow:inset 0 0 0 8px rgba(255,255,255,.12),0 36px 90px rgba(0,0,0,.6)}
+.fb-sheen{position:absolute;inset:-40%;background:linear-gradient(115deg,transparent 35%,rgba(255,255,255,.38) 50%,transparent 65%);animation:ng-sheen 1.1s ease forwards;pointer-events:none}
+.fb-icon{font-size:66px;line-height:1;filter:drop-shadow(0 10px 24px rgba(0,0,0,.4));margin-bottom:12px}
+.fb-badge{font:800 12px/1 ui-monospace,monospace;padding:5px 12px;border-radius:999px;background:rgba(255,255,255,.18);letter-spacing:.08em;margin-bottom:8px}
+.fb-title{margin:0 0 6px;font-size:clamp(26px,4vw,40px);font-weight:900;text-shadow:0 4px 18px rgba(0,0,0,.35)}
+.fb-sub{margin:0;font-size:15px;opacity:.9}
+
+/* ===== BACK VIEW: STEREOSCOPIC 3D GAME TABLETOP ENVIRONMENT ===== */
+body.in-game-mode{transition:background .45s ease}
+body.in-game-mode.theme-gomoku{background:radial-gradient(circle at 50% 10%,#4c3119 0%,#26170b 65%,#140b05 100%)}
+body.in-game-mode.theme-sky{background:radial-gradient(circle at 50% 10%,#1b2c59 0%,#0c152e 65%,#050914 100%)}
+body.in-game-mode.theme-splat{background:radial-gradient(circle at 50% 10%,#33163d 0%,#18122b 65%,#0e0b1a 100%)}
+body.in-game-mode.theme-neon{background:radial-gradient(circle at 50% 10%,#112238 0%,#090e1c 65%,#05070e 100%)}
+
+body.in-game-mode > header.outer,
+body.in-game-mode > footer.inner{display:none!important}
+
+#game-table-view{min-height:100dvh;padding:18px 0 48px;perspective:1600px}
+#game-table-view[hidden]{display:none}
+
+.table-topbar{max-width:1120px;margin:0 auto 14px;padding:0 18px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.table-back-btn{display:inline-flex;align-items:center;gap:7px;padding:9px 16px;border-radius:999px;border:2px solid rgba(255,255,255,.32);background:rgba(255,255,255,.12);color:#fff;font-size:13.5px;font-weight:800;cursor:pointer;backdrop-filter:blur(10px);transition:all .16s}
+.table-back-btn:hover{background:#fff;color:#0a2138;transform:translateY(-1px)}
+.table-switch-btn{display:inline-flex;align-items:center;gap:7px;padding:9px 16px;border-radius:999px;border:2px solid #ffce19;background:#ffce19;color:#111827;font-size:13.5px;font-weight:800;cursor:pointer;box-shadow:0 4px 16px rgba(255,206,25,.3);transition:all .16s}
+.table-switch-btn:hover{transform:translateY(-2px)}
+
+/* Stereoscopic 3D Tabletop Bezel Frame! */
+.table-deck-3d{max-width:1120px;margin:0 auto;padding:0 18px;animation:table-rise .65s cubic-bezier(.22,1,.36,1)}
+@keyframes table-rise{0%{transform:rotateX(12deg) translateY(28px) scale(.96);opacity:.3}100%{transform:rotateX(0deg) translateY(0) scale(1);opacity:1}}
+
+.table-surface{border-radius:26px;padding:20px;background:rgba(255,255,255,.97);border:4px solid rgba(255,255,255,.22);box-shadow:0 24px 0 rgba(0,0,0,.38),0 42px 90px rgba(0,0,0,.55)}
+body.theme-gomoku .table-surface{background:linear-gradient(180deg,#f5e6cc,#ebd5b3);border-color:#8b5a2b;box-shadow:0 16px 0 #4a2e14,0 36px 80px rgba(0,0,0,.65)}
+body.theme-sky .table-surface{background:linear-gradient(180deg,#101936,#0c1328);border-color:rgba(253,230,138,.35);box-shadow:0 14px 0 #050a18,0 36px 80px rgba(0,0,0,.65)}
+body.theme-neon .table-surface{background:#0b0f19;border-color:#00f5d4;box-shadow:0 14px 0 #042f2e,0 36px 80px rgba(0,0,0,.7)}
+body.theme-splat .table-surface{background:#faf8f2;border-color:#ff2a85;box-shadow:0 14px 0 #831843,0 36px 80px rgba(0,0,0,.6)}
+
+/* Override light ribbons on dark tabletops */
+body.theme-neon .ns-ribbon{background:#111827;border-color:#334155;color:#fff;box-shadow:0 4px 0 #000}
+body.theme-neon .ns-ribbon .ng-ribbon-title strong{color:#fff}
+body.theme-neon .ns-ribbon .ng-tier{background:#1e293b;border-color:#334155;color:#fff}
+body.theme-neon .ns-ribbon .ng-tier strong{color:#fff}
+body.theme-neon .ns-ribbon .ng-mini-btn{background:#1e293b;color:#fff;border-color:#475569}
+
+@media(max-width:760px){
+  .portal-inner{grid-template-columns:1fr;gap:16px}
+  .portal-cta-col{align-items:stretch}
+  .portal-cta-btn{justify-content:center}
+  .picker-grid{grid-template-columns:1fr}
+  .table-surface{padding:12px;border-radius:18px}
+  .table-deck-3d,.table-topbar{padding:0 10px}
+}

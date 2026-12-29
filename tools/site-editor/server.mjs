@@ -377,6 +377,21 @@ const server = http.createServer(async (req, res) => {
       return;
     }
 
+    if (req.method === 'GET' && (pathname === '/about-preview' || pathname === '/about-preview/')) {
+      const full = path.join(ARCADE_DIR, 'about-flip-preview.html');
+      if (!fs.existsSync(full)) {
+        res.writeHead(404);
+        res.end('Not found');
+        return;
+      }
+      res.writeHead(200, {
+        'Content-Type': 'text/html; charset=utf-8',
+        'Cache-Control': 'no-store',
+      });
+      fs.createReadStream(full).pipe(res);
+      return;
+    }
+
     if (req.method === 'GET' && (pathname === '/arcade' || pathname.startsWith('/arcade/'))) {
       const sub = pathname === '/arcade' || pathname === '/arcade/' ? 'index.html' : pathname.replace(/^\/arcade\//, '');
       const full = path.resolve(ARCADE_DIR, sub);
