@@ -6,7 +6,7 @@
   <title>关于梁敬 · 3D 翻牌彩蛋完整体验（本地预览）</title>
   <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+PHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTMiIGZpbGw9IiMwOTI1NDEiLz48cGF0aCBkPSJNMTIgMThIMjZWMzZDMjYgNDYgMTkgNTAgMTIgNDhWNDJDMTEgNDMgMTggNDMgMTggMzZWMThIMTJaIiBmaWxsPSIjZmZjZTE5Ii8+PHBhdGggZD0iTTMyIDE4SDM5VjQxSDUyVjQ3SDMyVjE4WiIgZmlsbD0iI2ZmZmZmZiIvPjwvc3ZnPg==" />
   <link rel="stylesheet" href="/assets/site.css?v=20261229g3" />
-  <link rel="stylesheet" href="/arcade/arcade.css?v=20261229v2" />
+  <link rel="stylesheet" href="/arcade/arcade.css?v=20261229v3" />
   <link rel="stylesheet" href="/arcade/about-flip.css?v=20261229v3" />
 </head>
 <body id="top" data-home="0">
@@ -49,10 +49,9 @@
             <h2>觉得已经很了解我了？在游戏中打败我试试</h2>
             <p class="portal-desc">选一款风格的小游戏，整页会像立体卡牌一样 <strong>3D 翻转上色</strong>，直接变成专属立体游戏桌——答对关于我的反差问题就能放大招、画壁画或绽放整片山河。</p>
             <div class="portal-chips">
-              <button type="button" class="portal-chip" data-quick-game="gomoku">♟️ 13×13 技能五子棋</button>
-              <button type="button" class="portal-chip" data-quick-game="sky-drift">🕊️ 2.5D 云海 5 城巡游</button>
-              <button type="button" class="portal-chip" data-quick-game="splat-turf">🎨 周一涂色大作战</button>
-              <button type="button" class="portal-chip" data-quick-game="neon-slice">⚡ 霓虹涂鸦快切</button>
+              <button type="button" class="portal-chip" data-quick-game="gomoku">♟️ 13×13 强 AI 五子棋 V3</button>
+              <button type="button" class="portal-chip" data-quick-game="sky-drift">🏂 2.5D 文艺城市冒险（解锁实拍明信片）</button>
+              <button type="button" class="portal-chip" data-quick-game="splat-turf">🎨 1v1 拔河涂色（送可下载海报）</button>
             </div>
           </div>
           <div class="portal-cta-col">
@@ -77,7 +76,6 @@
         <section id="panel-gomoku" class="arcade-panel" hidden></section>
         <section id="panel-sky-drift" class="arcade-panel" hidden></section>
         <section id="panel-splat-turf" class="arcade-panel" hidden></section>
-        <section id="panel-neon-slice" class="arcade-panel" hidden></section>
       </div>
     </div>
   </div>
@@ -92,38 +90,30 @@
       <button type="button" class="picker-close" id="picker-close" aria-label="关闭">✕</button>
     </div>
     <div class="picker-body">
-      <p class="picker-lead">每款游戏拥有专属的 <strong>3D 翻牌上色特效与立体桌面氛围</strong>，点任意一张卡片即可触发翻面入场：</p>
-      <div class="picker-grid">
+      <p class="picker-lead">精选 <strong>3 款截然不同的王牌小游戏</strong>（策略 × 文艺冒险 × 拔河涂鸦），点击任意卡匣立刻触发专属 <strong>3D 翻牌上色</strong>：</p>
+      <div class="picker-grid picker-grid-3">
         <button type="button" class="cartridge" data-launch-game="gomoku"
           style="--c-bg:linear-gradient(135deg,#fff8e6,#f4dec0);--c-fg:#2b190a;--c-shadow:#7c4d25;--c-pill-bg:#4a2e14;--c-pill-fg:#ffce19">
-          <div class="cart-top"><span class="cart-tag">策略整活 · 木纹棋桌</span><span class="cart-flip-hint">点击 3D 翻牌 →</span></div>
-          <strong>♟️ 13×13 正常五子棋 V2</strong>
-          <p>Boss 蓄力放大招（连下两子/冰封/8.7kg 蓝猫压盘），答错给他充能！用闭麦护盾 + 答题抽 SSR 卡反杀！</p>
+          <div class="cart-top"><span class="cart-tag">策略王牌 · 木纹棋桌</span><span class="cart-flip-hint">点击 3D 翻牌 →</span></div>
+          <strong>♟️ 13×13 正常五子棋 V3</strong>
+          <p>左你/中盘/右阿蓝三栏对战！强 AI 步步紧逼，答题自带【🛡️免责盾】，抽【⏪悔棋】【🀄红中碰】绝地翻盘送 PNG 凭证！</p>
           <span class="cart-vibe">翻面质感：温润雕花立体木纹棋桌</span>
         </button>
 
         <button type="button" class="cartridge" data-launch-game="sky-drift"
           style="--c-bg:linear-gradient(135deg,#172554,#312e81,#134e4a);--c-fg:#f8fafc;--c-shadow:#1e1b4b;--c-pill-bg:#fde68a;--c-pill-fg:#0f172a">
-          <div class="cart-top"><span class="cart-tag">光遇文艺 · 极光视窗</span><span class="cart-flip-hint">点击 3D 翻牌 →</span></div>
-          <strong>🕊️ 2.5D 云海巡游 · 5 大秘境</strong>
-          <p>可选新疆雪山瀑布、雅典卫城、班夫雪国极光、京都鸟居或深圳灯海飞行，答对瞬间绽放整片山河！</p>
-          <span class="cart-vibe">翻面质感：深邃极光星夜立体画框</span>
+          <div class="cart-top"><span class="cart-tag">文艺冒险 · 实拍明信片</span><span class="cart-flip-hint">点击 3D 翻牌 →</span></div>
+          <strong>🏂 2.5D 文艺城市滑行冒险 V3</strong>
+          <p>蜘蛛侠式屋顶光索荡跃 · 阿尔托雪山 360° 后空翻 · 京都/荷兰单车冲刺——每过一城直接解锁梁敬亲拍高清明信片！</p>
+          <span class="cart-vibe">翻面质感：深邃极光星夜立体视窗</span>
         </button>
 
         <button type="button" class="cartridge" data-launch-game="splat-turf"
           style="--c-bg:linear-gradient(135deg,#fff1f2,#fef9c3,#ecfeff);--c-fg:#0f172a;--c-shadow:#db2777;--c-pill-bg:#ff2a85;--c-pill-fg:#fff">
-          <div class="cart-top"><span class="cart-tag">高彩解压 · 荧光画室</span><span class="cart-flip-hint">点击 3D 翻牌 →</span></div>
-          <strong>🎨 周一涂色大作战 V2</strong>
-          <p>把 3 个灰色周一据点改造成咖啡吧、登机口与蓝猫窝；颜料见底必答升级彩虹滚筒与三连爆浆炮！</p>
-          <span class="cart-vibe">翻面质感：高饱和荧光喷漆涂鸦画台</span>
-        </button>
-
-        <button type="button" class="cartridge" data-launch-game="neon-slice"
-          style="--c-bg:linear-gradient(135deg,#0f172a,#1e1b4b);--c-fg:#f8fafc;--c-shadow:#00c4a7;--c-pill-bg:#00f5d4;--c-pill-fg:#08121f">
-          <div class="cart-top"><span class="cart-tag">街头快切 · 霓虹暗巷</span><span class="cart-flip-hint">点击 3D 翻牌 →</span></div>
-          <strong>⚡ 霓虹涂鸦快切 V2</strong>
-          <p>顶部大题 + 3 块超大慢速霓虹灯牌，一刀劈开正确答案亲手炸出 6 格街头真相壁画！</p>
-          <span class="cart-vibe">翻面质感：午夜荧光霓虹暗巷砖墙</span>
+          <div class="cart-top"><span class="cart-tag">1v1 拔河 · PNG 海报</span><span class="cart-flip-hint">点击 3D 翻牌 →</span></div>
+          <strong>🎨 30 秒 1v1 拔河涂色 V3</strong>
+          <p>彩色 vs 周一灰墨怪实时拔河冲 50% 胜负线！抢空投问答引爆彩虹海啸，结束把你的作品生成可下载 PNG 艺术海报！</p>
+          <span class="cart-vibe">翻面质感：高饱和荧光波普涂鸦画台</span>
         </button>
       </div>
     </div>
@@ -160,10 +150,9 @@
     </div>
   </footer>
 
-  <script src="/arcade/game-gomoku-v2.js?v=20261229v2"></script>
-  <script src="/arcade/game-sky-drift.js?v=20261229v2"></script>
-  <script src="/arcade/game-splat-turf.js?v=20261229v2"></script>
-  <script src="/arcade/game-neon-slice.js?v=20261229v2"></script>
+  <script src="/arcade/game-gomoku-v2.js?v=20261229v3"></script>
+  <script src="/arcade/game-sky-drift.js?v=20261229v3"></script>
+  <script src="/arcade/game-splat-turf.js?v=20261229v3"></script>
   <script>
     (() => {
       const THEMES = {

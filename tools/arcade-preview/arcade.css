@@ -513,3 +513,107 @@
   .g2-stage{grid-template-columns:1fr;padding:12px}
   .st-hud-v2{grid-template-columns:1fr}
 }
+
+
+/* ===== V3 FLAGSHIP STYLES (3-COLUMN GOMOKU, 3-MODE CITY ADVENTURE, 1v1 TUG SPLAT) ===== */
+.arcade-tabs-3{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+
+/* --- Gomoku V3: Left Player | Center 13x13 Board | Right Boss --- */
+.g3-root{display:grid;gap:14px}
+.g3-arena{display:grid;grid-template-columns:236px minmax(0,1fr) 236px;gap:14px;align-items:start;padding:16px;border:2.5px solid var(--ink);border-radius:18px;background:#f8f5eb;box-shadow:0 6px 0 var(--ink)}
+.g3-side{display:grid;gap:10px;padding:12px;border:2px solid var(--ink);border-radius:14px;background:#fff;box-shadow:0 4px 0 var(--ink)}
+.g3-side-boss.danger{background:#fff1f2;border-color:#dc2626;box-shadow:0 4px 0 #dc2626}
+.g3-side-head{display:flex;align-items:center;gap:10px}
+.g3-avatar-chip{flex:none;width:44px;height:44px;border-radius:12px;background:#0a2138;color:#ffce19;display:grid;place-items:center;font-weight:900;font-size:13px;border:2px solid var(--ink)}
+.g3-avatar-chip.boss{background:#fff7ed;color:#b91c1c;border-color:#b91c1c}
+.g3-side-head strong{display:block;font-size:14px}
+.g3-side-head small{display:block;font-size:11.5px;color:#64748b}
+.g3-energy-bar,.g3-boss-bar{justify-content:flex-start}
+.g3-quiz-cta{width:100%;padding:10px 10px;border:2px solid var(--ink);border-radius:12px;background:linear-gradient(135deg,#ffce19,#ff9f1c);color:#111827;text-align:center;cursor:pointer;box-shadow:0 3px 0 var(--ink);transition:transform .14s}
+.g3-quiz-cta:hover:not(:disabled){transform:translateY(-2px)}
+.g3-quiz-cta:disabled{background:#e2e8f0;color:#64748b;border-color:#cbd5e1;box-shadow:none;cursor:default}
+.g3-quiz-cta strong{display:block;font-size:13.5px}
+.g3-quiz-cta small{display:block;font-size:10.5px;opacity:.85;margin-top:2px}
+.g3-deck-label{font:800 11px/1 ui-monospace,monospace;color:#64748b;letter-spacing:.04em;margin-top:2px}
+
+.g3-hand-col{display:grid;gap:8px}
+.g3-pcard{display:flex;align-items:flex-start;gap:8px;width:100%;padding:8px 9px;border:2px solid var(--ink);border-radius:11px;background:var(--bg);text-align:left;cursor:pointer;box-shadow:0 3px 0 var(--ink);transition:transform .14s,box-shadow .14s}
+.g3-pcard:hover{transform:translateX(3px)}
+.g3-pcard.active{border-color:#dc2626;box-shadow:0 4px 0 #dc2626;transform:translateX(4px)}
+.g3-pcard.low-e{opacity:.55}
+.g3-pc-ico{font-size:22px;line-height:1;flex:none;margin-top:2px}
+.g3-pc-body{min-width:0;flex:1}
+.g3-pc-top{display:flex;align-items:center;justify-content:space-between;gap:4px}
+.g3-pc-top b{font-size:13px}
+.g3-pc-body small{display:block;font-size:11px;line-height:1.38;color:#334155;margin-top:3px}
+
+.g3-boss-card{padding:11px 10px;border:2px solid #b91c1c;border-radius:12px;background:linear-gradient(180deg,#fff5f5,#fee2e2);text-align:center}
+.g3-bc-top{display:flex;justify-content:space-between;font:800 10px/1 ui-monospace,monospace;color:#b91c1c;margin-bottom:6px}
+.g3-bc-ico{font-size:30px;line-height:1;margin:4px 0}
+.g3-boss-card strong{display:block;font-size:14.5px;color:#7f1d1d}
+.g3-boss-card p{margin:4px 0 0;font-size:11.5px;line-height:1.45;color:#450a0a}
+.g3-boss-bubble{padding:9px 10px;border-radius:10px;background:#f8fafc;border:1.5px solid #e2e8f0;font-size:12px;line-height:1.5;color:#334155}
+.g3-lifeline-box{padding:8px 10px;border-radius:10px;background:#ecfdf5;border:1.5px solid #a7f3d0;font-size:11.5px;color:#065f46}
+.g3-lifeline-box strong{display:block;font-size:11px;margin-bottom:3px}
+.g3-note-bar{margin-top:10px;margin-bottom:0}
+
+/* Quiz Modal Embedded Lifelines */
+.g3-lifeline-bar{display:grid;grid-template-columns:1fr auto;gap:8px;margin-bottom:6px}
+.g3-ll-btn{padding:8px 10px;border-radius:10px;border:2px solid #059669;background:#ecfdf5;color:#065f46;font-size:12px;font-weight:800;cursor:pointer;transition:all .14s}
+.g3-ll-btn:hover:not(:disabled){background:#d1fae5}
+.g3-ll-btn.armed{background:#047857!important;color:#fff!important;border-color:#064e3b!important;box-shadow:0 0 12px rgba(4,120,87,.35)}
+.g3-ll-btn:disabled:not(.armed){opacity:.48;cursor:default}
+.ng-dlg-opt.elim{opacity:.35;text-decoration:line-through;cursor:default}
+
+/* --- City Adventure V3: 3-Mode Selector + Real Postcard Polaroid Modal --- */
+.adv-route-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;width:100%;max-width:680px;margin-top:6px}
+.adv-rc{display:flex;flex-direction:column;align-items:center;gap:5px;padding:14px 12px;border-radius:16px;border:1.5px solid rgba(254,243,199,.42);background:rgba(15,23,48,.75);color:#fff;cursor:pointer;transition:all .18s;text-align:center}
+.adv-rc:hover{background:rgba(253,230,138,.22);border-color:#fde68a;transform:translateY(-3px)}
+.adv-rc-ico{font-size:32px;line-height:1}
+.adv-rc strong{font-size:14px;color:#fef3c7}
+.adv-rc small{font-size:11.5px;color:#cbd5e1;line-height:1.4}
+
+.adv-postcard-modal{position:absolute;inset:12px;z-index:14;margin:auto;max-width:440px;height:fit-content;max-height:calc(100% - 24px);overflow-y:auto;padding:16px;border-radius:18px;border:1.5px solid rgba(253,230,138,.55);background:rgba(10,18,38,.92);backdrop-filter:blur(16px);color:#fff;text-align:center;box-shadow:0 24px 64px rgba(0,0,0,.6)}
+.adv-postcard-modal[hidden]{display:none}
+.adv-pc-kicker{font-size:12px;font-weight:800;color:#fde68a;margin-bottom:10px}
+.adv-pc-frame{background:#fffdf8;color:#0f172a;padding:10px 10px 12px;border-radius:12px;margin-bottom:12px;text-align:left;box-shadow:0 12px 30px rgba(0,0,0,.35)}
+.adv-pc-frame img{width:100%;max-height:180px;object-fit:cover;border-radius:8px;display:block;margin-bottom:7px}
+.adv-pc-meta{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
+.adv-pc-meta strong{font-size:16px}
+.adv-pc-meta span{font:700 11.5px/1 ui-monospace,monospace;color:#64748b}
+.adv-pc-frame p{margin:0 0 6px;font-size:13px;line-height:1.55;color:#1e293b}
+.adv-pc-frame small{display:block;font-size:12px;color:#b45309;font-weight:600}
+
+.adv-finale-modal{max-width:600px}
+.adv-fin-gallery{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0}
+.adv-fg-item{margin:0;background:#fff;color:#0f172a;padding:5px;border-radius:10px;text-align:left}
+.adv-fg-item img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:6px;display:block}
+.adv-fg-item figcaption{padding:4px 2px 1px}
+.adv-fg-item b{display:block;font-size:12.5px}
+.adv-fg-item span{font-size:10.5px;color:#64748b}
+
+/* --- 1v1 Tug-of-War Splat V3 --- */
+.tug-header{display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:center}
+.tug-bar-wrap{background:#fff;border:2px solid var(--ink);border-radius:12px;padding:7px 12px 9px}
+.tug-labels{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12.5px;margin-bottom:5px}
+.tug-mid-tag{font:800 10.5px/1 ui-monospace,monospace;color:#0f172a;background:#fef08a;padding:2px 6px;border-radius:4px}
+.tug-track{position:relative;height:16px;border-radius:999px;background:#64748b;border:2px solid var(--ink);overflow:hidden}
+.tug-color{height:100%;background:linear-gradient(90deg,#ff2a85,#ff9f1c,#00e5ff);transition:width .12s ease}
+.tug-center-line{position:absolute;left:50%;top:0;bottom:0;width:3px;background:#111827;transform:translateX(-50%);box-shadow:0 0 0 2px #ffce19}
+.st-poster-preview{width:100%;border-radius:10px;border:2px solid var(--ink);display:block;box-shadow:0 6px 18px rgba(0,0,0,.18)}
+
+@media(max-width:1020px){
+  .g3-arena{grid-template-columns:1fr;padding:12px}
+  .g3-hand-col{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:680px){
+  .arcade-tabs-3{grid-template-columns:1fr}
+  .adv-route-cards{grid-template-columns:1fr}
+  .tug-header{grid-template-columns:1fr auto}
+  .tug-header .st-ult-btn{grid-column:1 / -1}
+  .g3-lifeline-bar{grid-template-columns:1fr}
+}
+@media(max-width:520px){
+  .g3-hand-col{grid-template-columns:1fr}
+  .adv-fin-gallery{grid-template-columns:1fr}
+}

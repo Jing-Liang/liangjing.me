@@ -2,135 +2,178 @@
   const host = document.getElementById('panel-sky-drift');
   if (!host) return;
 
-  const LS_KEY = 'lj_arcade_sky_v2';
-  const tr = (zh, en) => (window.__lj && window.__lj.english ? en : zh);
+  const LS_KEY = 'lj_city_adventure_v3';
 
   const TIERS = [
-    { id: 'AURORA', code: '✦ 极光旅人', cls: 't-ur', minGold: 5, titleZh: '极光同频者 · 5 城全盛绽放', titleEn: 'Aurora Kindred · All 5 Cities Bloomed', subZh: '5/5 黄金秘境全绽放 · 满翼光之友', subEn: '5/5 Golden Blooms · Full Wings' },
-    { id: 'STAR', code: '✧ 云海同行', cls: 't-ssr', minGold: 3, titleZh: '星海同行人 · 暖光披风', titleEn: 'Starlight Companion', subZh: '3–4 城黄金绽放 · 山河留光', subEn: '3–4 Golden Blooms' },
-    { id: 'CLOUD', code: '⋆ 巡风旅客', cls: 't-sr', minGold: 1, titleZh: '云端偶遇者 · 拾光旅人', titleEn: 'Cloud Wanderer', subZh: '点亮 1–2 城盛景 · 披风初燃', subEn: '1–2 Golden Blooms' },
-    { id: 'MIST', code: '· 一期一会', cls: 't-r', minGold: 0, titleZh: '一期一会客 · 初入云海', titleEn: 'First-Light Visitor', subZh: '飞过山河 · 留下一束微光', subEn: 'Flew through the mist' },
+    { id: 'UR', code: '✦ 传奇旅人', cls: 't-ur', minCards: 9, title: 'UR · 9 城明信片全收藏家', sub: '跑通 3 条路线 · 集齐 9 张实拍明信片' },
+    { id: 'SSR', code: '✧ 逐风行者', cls: 't-ssr', minCards: 6, title: 'SSR · 跨洲冒险摄影师', sub: '解锁 ≥6 张梁敬亲拍高清明信片' },
+    { id: 'SR', code: '⋆ 城市漫游', cls: 't-sr', minCards: 3, title: 'SR · 一城奇遇通关者', sub: '通关任意 1 条完整城市冒险路线' },
+    { id: 'R', code: '· 启程旅人', cls: 't-r', minCards: 0, title: 'R · 刚出发的文艺旅人', sub: '选一条路线：荡跃 / 滑雪 / 骑行！' },
   ];
 
-  const BIOMES = [
-    {
-      id: 'xinjiang', icon: '🏔️', name: '新疆 · 雪山湖泊',
-      tag: '第 1 站 · 新疆草原与赛里木湖',
-      mistSky: ['#2b3140', '#485063', '#737b8c', '#9da4b0'],
-      goldSky: ['#0f2857', '#255c99', '#e88b55', '#ffd88a'],
-      silverSky: ['#1a2540', '#314468', '#687d9e', '#b8c8dc'],
-      q: '在新疆草原奔跑时，阿蓝总觉得身后跟着一只“兢兢业业的小宠物朋友”，它其实是？',
-      opts: [
-        { txt: '一路自动跟拍他的大疆无人机（虽挂过 4 次树，但依然带它看辽阔草原）', gold: true, reply: '✦ 日照金山绽放！雪峰镀金、赛里木湖碧波荡漾——镜头拉远，人就小了，世界真美。' },
-        { txt: '一只跟着越野车跑了十公里的草原牧羊犬', gold: false, reply: '✧ 月色微光绽放 · 其实是身后紧紧跟着的无人机啦！它替他记下了整片草原的自由。' },
+  // 3 Distinct Action Routes × 3 Escalating Real Cities (with Jing's REAL /assets/travel/*.webp photos!)
+  const ROUTES = {
+    swing: {
+      id: 'swing', icon: '🕸️', title: '屋顶光索荡跃 · 霓虹夜色',
+      short: '蜘蛛侠式流光摆荡 · 深圳→香港→巴黎',
+      ctrlHint: '📱 轻点屋顶跳跃 · 空中【按住屏幕】射出金色光索优雅荡跃，松手高速飞跃！',
+      stages: [
+        {
+          id: 'shenzhen', city: '深圳', visited: '常居地', img: '/assets/travel/shenzhen.webp',
+          caption: '日常扎根的城市也有松弛的海岸线——在西涌的礁石与小渔船之间吹一整天海风。',
+          sky: ['#162142', '#393e6f', '#c46b68', '#f6b888'], accent: '#ffce19', landmark: 'bay',
+          q: '在深圳扎根十年、飞遍全球 92 座城后，回到家最让阿蓝瞬间卸下防备的是？',
+          opts: [
+            { t: '听见家里 8.7kg 蓝猫沉甸甸的脚步声，窝回电脑前安静充电', ok: true },
+            { t: '立刻约 20 个人通宵唱 KTV 到天亮', ok: false },
+          ],
+          note: '70% INFP 的日常：出差再远，最柔软的锚点都在深圳的家里。',
+        },
+        {
+          id: 'hongkong', city: '香港', visited: '2017–2026 多次', img: '/assets/travel/hongkong.webp',
+          caption: '维多利亚港的傍晚，一轮通红的落日贴着海面慢慢沉下去，把整片海染成暖金色。',
+          sky: ['#101836', '#2a2d66', '#9e4770', '#f59f5b'], accent: '#38bdf8', landmark: 'harbour',
+          q: '阿蓝 30 岁后突然买齐 Pocket 3/4、无人机等一堆拍摄设备，最真实的原因是？',
+          opts: [
+            { t: '不再相信自己的记忆，想替自己和亲友留住鲜活的人生视频', ok: true },
+            { t: '准备辞职去开一家摄影器材评测工作室', ok: false },
+          ],
+          note: '以前从不爱拍照，30 岁后开始认真把旅途和亲友的每一帧都留下来。',
+        },
+        {
+          id: 'paris', city: '巴黎', visited: '2016.04 · 2019.02 · 2022.11', img: '/assets/travel/paris.webp',
+          caption: '入夜后的埃菲尔铁塔亮起整点闪灯，抬头就是巴黎最经典的轮廓。',
+          sky: ['#070b1e', '#141e46', '#2c366b', '#d99b52'], accent: '#fde68a', landmark: 'eiffel',
+          q: '一年飞 6 次 3GPP 国际会议（3 欧 1 美 1 亚 1 中），阿蓝在巴黎铁塔下最像哪种状态？',
+          opts: [
+            { t: '白天在标准会用英文逻辑辩论，晚上举着相机追整点闪灯', ok: true },
+            { t: '全程在酒店房间里写代码，一次门都没出', ok: false },
+          ],
+          note: '大学辩论队的口才，最后都延续到了欧洲 3GPP 标准会场与塞纳河夜风里！',
+        },
       ],
     },
-    {
-      id: 'athens', icon: '🏛️', name: '雅典 · 卫城日出',
-      tag: '第 2 站 · 雅典卫城与爱琴海',
-      mistSky: ['#2e2c3a', '#4d4859', '#777180', '#9f99a6'],
-      goldSky: ['#1d356b', '#4d6ea8', '#f29e74', '#ffe1a8'],
-      silverSky: ['#1f2947', '#3f4c70', '#7e8ba8', '#cbd5e1'],
-      q: '阿蓝去雅典追日出，除了拍下湿润石板巷与古神庙，还顺手解锁了什么“名场面”？',
-      opts: [
-        { txt: '无人机精准挂在了雅典山坡的树上，成就“全球挂树大师”一战', gold: true, reply: '✦ 爱琴海晨光绽放！白墙蓝顶亮起地中海金辉，海风吹过湿润的古石阶！' },
-        { txt: '在卫城脚下偶遇了高中班主任一起吃早餐', gold: false, reply: '✧ 柔雾晨曦绽放 · 其实是无人机挂在了雅典山坡的树上！但雨后石板巷的日出真难忘。' },
+    ski: {
+      id: 'ski', icon: '⛷️', title: '雪山速降滑雪 · 阿尔托空翻',
+      short: '阿尔托式雪坡后空翻 · 新疆→瑞士→班夫',
+      ctrlHint: '📱 轻点雪坡腾空跳跃 · 空中【按住屏幕】做 360° 后空翻，转满一圈落地触发流光加速！',
+      stages: [
+        {
+          id: 'xin', city: '新疆', visited: '2025.06', img: '/assets/travel/xin.webp',
+          caption: '爬上伊犁高处的岩石坐一会儿，眼前是连绵的雪岭云杉与草坡。',
+          sky: ['#102d5c', '#2b679e', '#e59560', '#ffdc96'], accent: '#ffce19', landmark: 'waterfall',
+          q: '在新疆伊犁草原自由奔跑时，总是跟在阿蓝身后的“兢兢业业小宠物”其实是？',
+          opts: [
+            { t: '自动跟拍他的大疆无人机（虽挂过 4 次树，但草原航拍绝美）', ok: true },
+            { t: '一只跟着越野车狂奔的草原牧羊犬', ok: false },
+          ],
+          note: '镜头拉远，人就小了；那台小飞机记录下了新疆最自由的脚步。',
+        },
+        {
+          id: 'interlaken', city: '因特拉肯', visited: '2016.04', img: '/assets/travel/interlaken.webp',
+          caption: '乘齿轮火车上到少女峰观景台，刺眼的雪光和阿尔卑斯山风扑面而来。',
+          sky: ['#0f2547', '#274d80', '#7ea6cc', '#e2eef8'], accent: '#7dd3fc', landmark: 'alps',
+          q: '除了飞雪山与拍风景，阿蓝在 3GPP 工作十年总共攒了多少全球授权专利？',
+          opts: [
+            { t: '150+ 件全球授权专利与 200+ 篇 3GPP 技术文稿', ok: true },
+            { t: '不到 10 件实验室内部专利', ok: false },
+          ],
+          note: '嘴上总调侃怕工程师身份太无聊，一回头却已经认真交付了整整十年青春。',
+        },
+        {
+          id: 'banff', city: '班夫', visited: '2026.11', img: '/assets/travel/banff.webp',
+          caption: '标准会议间隙一路开进班夫国家公园，公路尽头是连绵的落基雪峰。',
+          sky: ['#061326', '#0d2b45', '#1d5b66', '#52d1a8'], accent: '#34d399', landmark: 'aurora',
+          q: '在加拿大卡尔加里与班夫出差期间，阿蓝还用相机留下了一场什么宝藏演出？',
+          opts: [
+            { t: '一群通信标准工程师组成的摇滚乐队，他做多机位全场直播！', ok: true },
+            { t: '一场冰球世锦赛的专业解说', ok: false },
+          ],
+          note: '落基山极光下，这群工程师把冰冷协议之外最滚烫的一面唱给了全场！',
+        },
       ],
     },
-    {
-      id: 'banff', icon: '❄️', name: '班夫 · 雪国极光',
-      tag: '第 3 站 · 卡尔加里与落基山雪国',
-      mistSky: ['#1f2733', '#364152', '#525f73', '#738094'],
-      goldSky: ['#061326', '#0d2b45', '#1d5b66', '#4cc9a0'],
-      silverSky: ['#0f172a', '#1e293b', '#334155', '#64748b'],
-      q: '在加拿大卡尔加里出差看雪的那晚，阿蓝拿起原本拍风景的相机去拍了谁？',
-      opts: [
-        { txt: '一群平时严肃写 3GPP 通信标准的工程师，在台上组乐队摇滚演出！', gold: true, reply: '✦ 落基山极光大爆发！雪地木屋齐亮暖灯，绚烂绿紫极光铺满整片夜空！' },
-        { txt: '在雪地里一个人拍了三小时极光延时摄影', gold: false, reply: '✧ 银雪星夜绽放 · 那晚他给一群搞通信标准的工程师乐队做了多机位全场直播！' },
+    bike: {
+      id: 'bike', icon: '🚲', title: '古街海风单车 · 霓虹骑行',
+      short: '再见狂野之心式节奏冲刺 · 京都→福冈→阿姆斯特丹',
+      ctrlHint: '📱 轻点单车飞跃坡道 · 空中【再点一次】触发顺风二段跳，冲过金环连击加速！',
+      stages: [
+        {
+          id: 'kyoto', city: '京都', visited: '2016.09 · 2026.12', img: '/assets/travel/kyoto.webp',
+          caption: '深秋走进京都的枫叶小径，光影透过树梢落满石阶。',
+          sky: ['#2a1336', '#7b284b', '#d95d43', '#ffbe6b'], accent: '#fb7185', landmark: 'torii',
+          q: '熟悉阿蓝的朋友都知道，在微信上给他发消息最真实的体验是？',
+          opts: [
+            { t: '经常在脑海里回完了忘记点发送——慢半拍但真见面超真诚', ok: true },
+            { t: '3 秒必回，全年无休的秒回机器', ok: false },
+          ],
+          note: '京都枫叶慢慢落，阿蓝微信慢慢回——但每一份友谊都放在心上。',
+        },
+        {
+          id: 'fu', city: '福冈', visited: '2024.05', img: '/assets/travel/fu.webp',
+          caption: '3GPP 会议后抽空溜到糸岛海边，在 Sunset 小木屋前吹了一整个傍晚的海风。',
+          sky: ['#1b2c59', '#5e4b7d', '#e57c6c', '#ffd68a'], accent: '#ffce19', landmark: 'seaside',
+          q: '毕业后的第一份画风最反差的兼职，以及阿蓝的国际麻将认证等级分别是？',
+          opts: [
+            { t: '传奇扑克裁判/荷官 + 四川麻将业余 9 级 & 立直麻将 8 级', ok: true },
+            { t: '海边冲浪教练 + 国际象棋业余 3 级', ok: false },
+          ],
+          note: '后来才慢慢懂得：朋友大过牌局，亲手创造一点快乐比赢更有意思。',
+        },
+        {
+          id: 'amsterdam', city: '阿姆斯特丹', visited: '2015.12 · 2024.08', img: '/assets/travel/amsterdam.webp',
+          caption: '冬日的运河、砖墙老屋和锁在桥栏上的单车，构成了阿姆斯特丹的日常。',
+          sky: ['#0c1938', '#223a6d', '#4c6d9c', '#f0b875'], accent: '#38bdf8', landmark: 'windmill',
+          q: '阿蓝抖音播放最高（25.66 万）的爆款奇遇视频，正是在荷兰拍了什么？',
+          opts: [
+            { t: '把中国无人机交给荷兰小镇小孩操控，拍下温暖奇遇！', ok: true },
+            { t: '在阿姆斯特丹运河边直播组装自行车', ok: false },
+          ],
+          note: '希望我们成为朋友，更希望哪怕是一期一会，我们也曾彼此照亮！',
+        },
       ],
     },
-    {
-      id: 'kyoto', icon: '⛩️', name: '京都 · 红枫鸟居',
-      tag: '第 4 站 · 京都红枫与福冈海风',
-      mistSky: ['#322b33', '#524752', '#7a6f7a', '#a197a1'],
-      goldSky: ['#2b1438', '#7d2a4e', '#de5f47', '#ffbe6b'],
-      silverSky: ['#231e36', '#443a5e', '#766b8f', '#b4abc7'],
-      q: '阿蓝 30 岁之后突然买齐 Pocket 3/4、Action 与无人机疯狂记录旅行，最戳心的原因是？',
-      opts: [
-        { txt: '“不再相信自己的记忆了，想替自己和爱的人留住鲜活的视频，老了回看会开心”', gold: true, reply: '✦ 绯红枫叶漫天飞舞！千本鸟居与石灯笼逐盏通明，这一刻的暖风被永远存进了相册。' },
-        { txt: '“想趁着出差顺便把所有航拍和相机都测一遍出测评报告”', gold: false, reply: '✧ 暮色微风绽放 · 他曾从不爱拍照，30 岁后才发现：视频比记忆更忠实地留住了珍贵的人。' },
-      ],
-    },
-    {
-      id: 'shenzhen', icon: '🌆', name: '深圳 · 维港灯海',
-      tag: '第 5 站 · 深圳湾与归家灯火',
-      mistSky: ['#1c212b', '#2f3747', '#4b5568', '#6b758a'],
-      goldSky: ['#09122c', '#182b5c', '#3c4a8a', '#f29f67'],
-      silverSky: ['#0f172a', '#1e2c4a', '#394f78', '#8aa0c4'],
-      q: '飞遍 92 座城回到深圳的家，是什么让“70% INFP”的阿蓝瞬间卸下防备、满血复活？',
-      opts: [
-        { txt: '听见家里 8.7kg 蓝猫沉甸甸的脚步声，缩回电脑前像暑假少年一样安静充电', gold: true, reply: '✦ 维港与深圳湾万家灯火齐明！绚烂烟火绽放夜空——哪怕一期一会，愿我们也曾彼此照亮。' },
-        { txt: '一落地就约二十个陌生人通宵办社交派对', gold: false, reply: '✧ 静谧港湾亮灯 · 70% INFP 落地最想回窝撸 8.7kg 蓝猫安静充电啦，但见到老友依然超真诚！' },
-      ],
-    },
-  ];
+  };
 
-  // Lush Sky-style Web Audio Harp + Reverb Delay
-  let sfxOn = true;
-  let actx = null;
-  let delayNode = null;
+  // Web Audio Synth: Poetic Pentatonic Harp + Wind Whoosh + Trick Boost Chimes!
+  let sfxOn = true, actx = null, echoNode = null;
   function getAudio() {
     if (!sfxOn) return null;
     try {
       if (!actx) {
         actx = new (window.AudioContext || window.webkitAudioContext)();
-        const d = actx.createDelay(1.0);
-        const fb = actx.createGain();
-        const wet = actx.createGain();
-        d.delayTime.value = 0.28; fb.gain.value = 0.36; wet.gain.value = 0.34;
-        d.connect(fb); fb.connect(d);
-        d.connect(wet); wet.connect(actx.destination);
-        delayNode = d;
+        const d = actx.createDelay(1.0), fb = actx.createGain(), wet = actx.createGain();
+        d.delayTime.value = 0.24; fb.gain.value = 0.32; wet.gain.value = 0.28;
+        d.connect(fb); fb.connect(d); d.connect(wet); wet.connect(actx.destination);
+        echoNode = d;
       }
       if (actx.state === 'suspended') actx.resume();
-      return { ctx: actx, echo: delayNode };
+      return { c: actx, e: echoNode };
     } catch { return null; }
   }
-  const SCALE = [293.66, 329.63, 369.99, 440.00, 493.88, 587.33, 659.25, 739.99, 880.00, 987.77, 1174.66];
-  function playHarp(freq, vol = 0.08, dur = 1.4, delay = 0) {
+  const NOTES = [293.66, 329.63, 369.99, 440, 493.88, 587.33, 659.25, 739.99, 880, 1174.66];
+  function playNote(f, vol = 0.08, dur = 0.9, delay = 0, type = 'sine') {
     const a = getAudio(); if (!a) return;
-    const { ctx: c, echo } = a;
-    const t = c.currentTime + delay;
-    const o = c.createOscillator(), o2 = c.createOscillator(), g = c.createGain(), g2 = c.createGain();
-    o.type = 'sine'; o2.type = 'triangle';
-    o.frequency.setValueAtTime(freq, t);
-    o2.frequency.setValueAtTime(freq * 2, t);
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.linearRampToValueAtTime(vol, t + 0.025);
+    const t = a.c.currentTime + delay, o = a.c.createOscillator(), g = a.c.createGain();
+    o.type = type; o.frequency.setValueAtTime(f, t);
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + 0.02);
     g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
-    g2.gain.value = 0.2;
-    o.connect(g); o2.connect(g2); g2.connect(g);
-    g.connect(c.destination);
-    if (echo) g.connect(echo);
-    o.start(t); o2.start(t);
-    o.stop(t + dur + 0.04); o2.stop(t + dur + 0.04);
+    o.connect(g); g.connect(a.c.destination); if (a.e) g.connect(a.e);
+    o.start(t); o.stop(t + dur + 0.04);
   }
-  function playCall(idx) {
-    const f = SCALE[Math.min(idx + 2, SCALE.length - 3)];
-    playHarp(f, 0.09, 1.3, 0);
-    playHarp(f * 1.5, 0.05, 1.5, 0.07);
-  }
-  function playLandscapeBloom(gold) {
-    const notes = gold ? [293.66, 369.99, 440, 587.33, 739.99, 880, 1174.66] : [293.66, 329.63, 440, 587.33, 659.25];
-    notes.forEach((f, i) => playHarp(f, 0.085, 2.2, i * 0.085));
+  function playAction(kind) {
+    if (kind === 'jump') playNote(440, 0.08, 0.35, 0, 'triangle');
+    if (kind === 'swing') { playNote(587.33, 0.09, 0.7, 0); playNote(880, 0.05, 0.8, 0.05); }
+    if (kind === 'boost') [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => playNote(f, 0.09, 0.85, i * 0.055, 'triangle'));
+    if (kind === 'postcard') [369.99, 440, 587.33, 739.99, 880, 1174.66].forEach((f, i) => playNote(f, 0.085, 1.8, i * 0.08));
   }
 
-  function loadRec() { try { return JSON.parse(localStorage.getItem(LS_KEY) || '{}'); } catch { return {}; } }
-  function saveRec(goldCnt, orbCnt) {
+  function loadRec() { try { return JSON.parse(localStorage.getItem(LS_KEY) || '{"unlocked":[]}'); } catch { return { unlocked: [] }; } }
+  function unlockPostcardId(id, tricks) {
     const r = loadRec();
-    r.journeys = (r.journeys || 0) + 1;
-    r.bestGold = Math.max(r.bestGold || 0, goldCnt);
-    r.bestOrbs = Math.max(r.bestOrbs || 0, orbCnt);
+    if (!Array.isArray(r.unlocked)) r.unlocked = [];
+    if (!r.unlocked.includes(id)) r.unlocked.push(id);
+    r.bestTricks = Math.max(r.bestTricks || 0, tricks);
     try { localStorage.setItem(LS_KEY, JSON.stringify(r)); } catch {}
     return r;
   }
@@ -141,292 +184,315 @@
         <div class="ng-ribbon-head">
           <div class="ng-ribbon-title">
             <span class="ng-live-dot" style="background:#f6d38b;box-shadow:0 0 0 4px rgba(246,211,139,.28)"></span>
-            <strong>2.5D 云海巡游 · 阿蓝的 5 大秘境（光遇文艺风 V2）</strong>
-            <small id="sky-my-stats">选一座去过的城起飞 · 答对瞬间绽放整片绝美山河！</small>
+            <strong>文艺 2.5D 城市冒险 V3 · 3 大动感玩法 + 9 张亲拍真明信片</strong>
+            <small id="adv-my-stats">已收藏 0 / 9 张实拍明信片 · 荡跃 / 滑雪空翻 / 骑行冲刺！</small>
           </div>
           <div class="ng-ribbon-tools">
-            <button type="button" id="sky-sfx-btn" class="ng-mini-btn is-on">🎵 竖琴音效开</button>
-            <button type="button" id="sky-restart-btn" class="ng-mini-btn">✦ 重新选城</button>
+            <button type="button" id="adv-sfx-btn" class="ng-mini-btn is-on">🎵 音乐音效开</button>
+            <button type="button" id="adv-menu-btn" class="ng-mini-btn">🧭 切换模式/路线</button>
           </div>
         </div>
-        <div id="sky-ladder" class="ng-ladder sky-ladder"></div>
+        <div id="adv-ladder" class="ng-ladder sky-ladder"></div>
       </div>
 
       <div class="sky-stage-shell">
-        <div class="sky-city-strip" id="sky-city-strip" role="tablist" aria-label="切换秘境城市"></div>
+        <!-- 3 Action Mode Switcher Pills -->
+        <div class="sky-city-strip" id="adv-mode-strip"></div>
 
         <div class="sky-hud">
           <div class="sky-progress">
-            <span class="sky-hud-k" id="sky-biome-lbl">🏔️ 新疆 · 雪山湖泊</span>
+            <strong id="adv-city-lbl">🕸️ 深圳（第 1/3 幕）</strong>
             <span class="sky-dot-sep">·</span>
-            <span class="sky-hud-k">状态</span>
-            <strong id="sky-bloom-lbl">灰雾沉睡中</strong>
+            <span class="sky-hud-k">特技连击</span>
+            <strong id="adv-trick-lbl">0</strong>
             <span class="sky-dot-sep">·</span>
-            <span class="sky-hud-k">盛景绽放</span>
-            <strong id="sky-gold-lbl">0 / 5</strong>
+            <span class="sky-hud-k">距地标门</span>
+            <strong id="adv-dist-lbl">500m</strong>
           </div>
-          <div class="sky-hud-btns">
-            <button type="button" id="sky-call-btn" class="sky-call-btn">✦ 展翼轻鸣</button>
-            <button type="button" id="sky-next-btn" class="sky-next-btn" hidden>飞往下一城 →</button>
-          </div>
+          <button type="button" id="adv-act-btn" class="sky-call-btn">✦ 按住/轻点触发动作</button>
         </div>
 
-        <div class="sky-canvas-wrap" id="sky-canvas-wrap">
-          <canvas id="sky-canvas" class="sky-canvas"></canvas>
+        <div class="sky-canvas-wrap" id="adv-canvas-wrap">
+          <canvas id="adv-canvas" class="sky-canvas"></canvas>
 
-          <div id="sky-start-cover" class="sky-cover">
-            <div class="sky-cover-tag">2.5D 视差山河 · 光遇治愈系巡游 V2</div>
-            <h2>飞越阿蓝去过的 5 座奇景<br/>答对一题，唤醒整片绝美山河</h2>
-            <p>🏔️ <strong>高山流水 · 卫城日出 · 落基山雪国极光 · 红枫千本鸟居 · 维港灯海</strong><br/>每座城最初沉睡在灰雾中；操作光之旅人飞抵记忆星碑、答对问题，整片 2.5D 风景瞬间绽放出绚丽色彩与光影！</p>
-            <div class="sky-pick-grid" id="sky-pick-grid"></div>
-            <button type="button" id="sky-start-btn" class="sky-go-btn">✦ 从新疆起飞 · 环游 5 大秘境</button>
+          <!-- Opening Route Selector Cover -->
+          <div id="adv-start-cover" class="sky-cover">
+            <div class="sky-cover-tag">ALTO × SPIDER-MAN × SKY · 文艺城市冒险 V3</div>
+            <h2>选一种方式穿梭阿蓝的城市<br/>每冲过一城，解锁亲拍真实明信片！</h2>
+            <p>不再只是静止看图——真正动起来的 2.5D 城市冒险：<br/><strong>🕸️ 屋顶光索荡跃</strong> · <strong>⛷️ 雪山速降后空翻</strong> · <strong>🚲 古街海风单车冲刺</strong></p>
+            <div class="adv-route-cards" id="adv-route-cards"></div>
           </div>
 
-          <div id="sky-whisper-card" class="sky-whisper-card" hidden>
-            <div class="sky-w-city" id="sky-w-city"></div>
-            <p class="sky-w-q" id="sky-w-q"></p>
-            <div class="sky-w-opts" id="sky-w-opts"></div>
+          <!-- Landmark Quiz Overlay -->
+          <div id="adv-quiz-card" class="sky-whisper-card" hidden>
+            <div class="sky-w-city" id="adv-q-city"></div>
+            <p class="sky-w-q" id="adv-q-text"></p>
+            <div class="sky-w-opts" id="adv-q-opts"></div>
           </div>
 
-          <div id="sky-toast" class="sky-toast" hidden></div>
-
-          <div id="sky-finale-card" class="sky-whisper-card sky-finale-card" hidden>
-            <div class="sky-w-city" id="sky-fin-tier">✦ 极光同频者</div>
-            <h3 id="sky-fin-title">5 大奇景全盛绽放！</h3>
-            <p id="sky-fin-poem"></p>
-            <div class="sky-fin-meta">
-              <div><b id="sky-fm-gold">5/5</b><span>黄金盛景绽放</span></div>
-              <div><b id="sky-fm-orbs">24</b><span>收集云海光羽</span></div>
-              <div><b id="sky-fm-wings">满翼</b><span>光之披风</span></div>
+          <!-- REAL HIGH-RES POSTCARD UNLOCK REWARD MODAL! -->
+          <div id="adv-postcard-modal" class="adv-postcard-modal" hidden>
+            <div class="adv-pc-kicker" id="adv-pc-kicker">✨ 解锁实拍高清明信片 · 新风景幕布已展开！</div>
+            <div class="adv-pc-frame">
+              <img id="adv-pc-img" src="" alt="城市实拍明信片" />
+              <div class="adv-pc-meta">
+                <strong id="adv-pc-title">班夫</strong>
+                <span id="adv-pc-date">2026.11</span>
+              </div>
+              <p id="adv-pc-cap"></p>
+              <small id="adv-pc-note"></small>
             </div>
+            <button type="button" id="adv-pc-next" class="sky-go-btn">⚡ 带着加速流光 · 冲向下一座城！</button>
+          </div>
+
+          <!-- Final 3-Postcard Gallery Finale -->
+          <div id="adv-finale-modal" class="sky-whisper-card adv-finale-modal" hidden>
+            <div class="sky-w-city" id="adv-fin-kicker">🏆 路线通关 · 实拍明信片集已收入行囊</div>
+            <h3 id="adv-fin-title">你完成了这场城市冒险！</h3>
+            <div id="adv-fin-gallery" class="adv-fin-gallery"></div>
+            <p id="adv-fin-summary" style="font-size:13px;color:#cbd5e1;margin:8px 0 14px"></p>
             <div class="sky-fin-actions">
-              <button type="button" id="sky-keep-flying-btn" class="sky-ghost-btn">留在这片风景自由飞翔</button>
-              <button type="button" id="sky-again-btn" class="sky-go-btn">✦ 再游一次山河</button>
+              <button type="button" id="adv-try-other" class="sky-go-btn">🧭 换一种玩法（滑雪/荡跃/骑行）</button>
+              <button type="button" id="adv-replay" class="sky-ghost-btn">↻ 再刷一遍特技连击</button>
             </div>
           </div>
         </div>
 
-        <div class="sky-foot-hint" id="sky-foot-hint">
-          🕊️ 单指轻点或拖动天空控制光之旅人升降飞行；穿过前方发光的「记忆星碑」即可触发山河绽放！
+        <div class="sky-foot-hint" id="adv-foot-hint">
+          📱 单指即可畅玩：屋顶荡跃（空中按住甩金索） · 滑雪（空中按住 360° 后空翻） · 单车（连点二段顺风跳）
         </div>
       </div>
     </div>
   `;
 
-  const canvas = document.getElementById('sky-canvas');
+  const canvas = document.getElementById('adv-canvas');
   const ctx = canvas.getContext('2d');
-  const wrap = document.getElementById('sky-canvas-wrap');
+  const wrap = document.getElementById('adv-canvas-wrap');
 
-  let W = 800, H = 480, DPR = Math.min(window.devicePixelRatio || 1, 2);
-  let state = 'idle'; // idle | flying | whisper | bloomed | finale
-  let biomeIdx = 0;
-  let scrollX = 0;
-  let time = 0;
-  let lastTs = 0;
-  let rafId = null;
+  let W = 800, H = 460, DPR = Math.min(window.devicePixelRatio || 1, 2);
+  let routeId = 'swing';
+  let stageIdx = 0; // 0..2 within route
+  let state = 'idle'; // idle | running | quiz | postcard | finale
+  let time = 0, lastTs = 0, rafId = null;
 
-  // Per-biome bloom state: 0 = mist, 1 = silver, 2 = gold full bloom!
-  let biomeStatus = BIOMES.map(() => 0);
-  let bloomAnim = 0; // 0..1 smooth landscape color & light expansion
-  let bloomWave = null; // expanding radial shockwave from traveler/shrine
-  let shrineX = 1200; // approaches from right so player glides through scenery first!
-  let orbCount = 0;
+  let worldX = 0;
+  let stageStartX = 0;
+  const STAGE_LEN = 1850; // ~6-8 seconds of thrilling action per scenic city!
+  let speed = 260;
+  let boostTimer = 0;
+  let trickCount = 0;
+  let pointerHeld = false;
 
-  // Expressive 2.5D Caped Traveler
-  const player = { x: 150, y: 210, vy: 0, ty: 210, tx: 160, flap: 0, glow: 1 };
-  const cape = Array.from({ length: 14 }, () => ({ x: 150, y: 210 }));
+  // Player Physics State (adapts cleanly to Swing / Ski / Bike!)
+  const pl = { x: 150, y: 240, vy: 0, rot: 0, flipAccum: 0, grounded: true, jumpsLeft: 2, swinging: false, anchorX: 0, anchorY: 0, ropeLen: 120 };
+  const scarf = Array.from({ length: 12 }, () => ({ x: 150, y: 240 }));
 
-  let particles = [];
-  let orbs = [];
-  let ripples = [];
-  let fireworks = [];
-  let pointerDown = false;
+  let roofs = [];   // Rooftop buildings for Spider-Man Swing mode
+  let rings = [];   // Golden floating speed rings
+  let bursts = [];  // Particle explosions
+  let floats = [];  // Trick pop text ("✦ 360° 后空翻！", "✦ 金索摆荡加速！")
 
   const lerp = (a, b, t) => a + (b - a) * t;
-  function hexToRgb(hex) {
-    const v = parseInt(hex.slice(1), 16);
-    return [(v >> 16) & 255, (v >> 8) & 255, v & 255];
-  }
-  function mixHex(h1, h2, t) {
-    const a = hexToRgb(h1), b = hexToRgb(h2);
-    return `rgb(${Math.round(lerp(a[0], b[0], t))},${Math.round(lerp(a[1], b[1], t))},${Math.round(lerp(a[2], b[2], t))})`;
-  }
 
   function renderLadder() {
-    const rec = loadRec();
-    const best = rec.bestGold ?? -1;
-    const bestTier = rec.journeys ? TIERS.find(t => best >= t.minGold)?.id : null;
-    document.getElementById('sky-my-stats').textContent = rec.journeys
-      ? `已完成 ${rec.journeys} 次山河巡游 · 最高绽放 ${rec.bestGold}/5 黄金奇景`
-      : '选一座阿蓝去过的城市起飞，答对唤醒整片 2.5D 绝美风景！';
-    document.getElementById('sky-ladder').innerHTML = TIERS.map(t => `
+    const r = loadRec();
+    const cnt = (r.unlocked || []).length;
+    const bestTier = cnt > 0 ? TIERS.find(t => cnt >= t.minCards)?.id : null;
+    document.getElementById('adv-my-stats').textContent = `已收藏 ${cnt} / 9 张梁敬亲拍明信片 · 最高单局特技 ${r.bestTricks || 0} 次`;
+    document.getElementById('adv-ladder').innerHTML = TIERS.map(t => `
       <div class="ng-tier ${t.cls} sky-tier ${bestTier === t.id ? 'is-me' : ''}">
-        <div class="ng-tier-top">
-          <span class="ng-tier-code">${t.code}</span>
-          ${bestTier === t.id ? '<span class="ng-me-pin">✦ 你的星印</span>' : ''}
-        </div>
-        <strong>${tr(t.titleZh, t.titleEn)}</strong>
-        <small>${tr(t.subZh, t.subEn)}</small>
+        <div class="ng-tier-top"><span class="ng-tier-code">${t.code}</span>${bestTier === t.id ? '<span class="ng-me-pin">✦ 当前</span>' : ''}</div>
+        <strong>${t.title}</strong>
+        <small>${t.sub}</small>
       </div>
     `).join('');
   }
 
-  function renderCityStrip() {
-    const strip = document.getElementById('sky-city-strip');
-    strip.innerHTML = BIOMES.map((b, i) => {
-      const st = biomeStatus[i];
-      const badge = st === 2 ? '✦ 盛景' : (st === 1 ? '✧ 微光' : '☁ 灰雾');
-      return `<button type="button" class="sky-city-chip ${i === biomeIdx ? 'active' : ''} ${st === 2 ? 'gold' : (st === 1 ? 'silver' : '')}" data-bi="${i}">
-        <span>${b.icon} ${b.name.split(' · ')[0]}</span><em>${badge}</em>
-      </button>`;
-    }).join('');
-    strip.querySelectorAll('button').forEach(btn => {
-      btn.onclick = () => enterBiome(Number(btn.dataset.bi), true);
+  function renderModeStrip() {
+    document.getElementById('adv-mode-strip').innerHTML = Object.values(ROUTES).map(rt => `
+      <button type="button" class="sky-city-chip ${rt.id === routeId ? 'active' : ''}" data-rid="${rt.id}">
+        <span>${rt.icon} ${rt.title.split(' · ')[0]}</span>
+        <em>${rt.stages.map(s => s.city).join('→')}</em>
+      </button>
+    `).join('');
+    document.getElementById('adv-mode-strip').querySelectorAll('button').forEach(b => {
+      b.onclick = () => startRoute(b.dataset.rid);
+    });
+
+    document.getElementById('adv-route-cards').innerHTML = Object.values(ROUTES).map(rt => `
+      <button type="button" class="adv-rc" data-rid="${rt.id}">
+        <div class="adv-rc-ico">${rt.icon}</div>
+        <strong>${rt.title}</strong>
+        <small>${rt.short}</small>
+      </button>
+    `).join('');
+    document.getElementById('adv-route-cards').querySelectorAll('button').forEach(b => {
+      b.onclick = () => startRoute(b.dataset.rid);
     });
   }
 
-  function renderPickGrid() {
-    const g = document.getElementById('sky-pick-grid');
-    g.innerHTML = BIOMES.map((b, i) => `<button type="button" class="sky-pick-pill" data-bi="${i}">${b.icon} ${b.name}</button>`).join('');
-    g.querySelectorAll('button').forEach(btn => {
-      btn.onclick = () => enterBiome(Number(btn.dataset.bi), true);
-    });
+  // Procedural smooth rolling slope for Alto-style Ski Mode!
+  function skiGroundY(wx) {
+    return H * 0.68 + Math.sin(wx * 0.0052) * 58 + Math.sin(wx * 0.0115) * 24;
+  }
+  function skiSlopeAngle(wx) {
+    const dy = (skiGroundY(wx + 6) - skiGroundY(wx - 6)) / 12;
+    return Math.atan(dy);
   }
 
-  function spawnAmbientParticles() {
-    particles = Array.from({ length: 42 }, () => ({
-      x: Math.random() * W,
-      y: Math.random() * H * 0.85,
-      r: 1.8 + Math.random() * 3.5,
-      vx: -25 - Math.random() * 45,
-      vy: 14 + Math.random() * 34,
-      ph: Math.random() * Math.PI * 2,
-    }));
-    orbs = Array.from({ length: 5 }, (_, i) => ({
-      x: W * (0.45 + i * 0.22),
-      y: H * (0.24 + (i % 3) * 0.17),
-      ph: Math.random() * Math.PI * 2,
-    }));
-    fireworks = [];
+  // Generate rooftops for Spider-Man Swing Mode
+  function ensureRoofs() {
+    while (roofs.length === 0 || roofs[roofs.length - 1].x + roofs[roofs.length - 1].w < worldX + W + 600) {
+      const last = roofs[roofs.length - 1];
+      const startX = last ? last.x + last.w + (95 + Math.random() * 85) : worldX - 100;
+      const w = 170 + Math.random() * 140;
+      const y = H * (0.58 + Math.random() * 0.16);
+      roofs.push({ x: startX, w, y, hasSpire: Math.random() < 0.4 });
+    }
+    roofs = roofs.filter(r => r.x + r.w > worldX - 300);
   }
 
-  function updateHud() {
-    const b = BIOMES[biomeIdx];
-    const st = biomeStatus[biomeIdx];
-    const goldCnt = biomeStatus.filter(s => s === 2).length;
-    const anyLit = biomeStatus.filter(s => s > 0).length;
-    document.getElementById('sky-biome-lbl').textContent = `${b.icon} ${b.name}`;
-    document.getElementById('sky-bloom-lbl').textContent = st === 2 ? '✦ 黄金奇景已绽放' : (st === 1 ? '✧ 月色微光已亮' : '☁ 灰雾沉睡（飞向星碑）');
-    document.getElementById('sky-gold-lbl').textContent = `${goldCnt} / 5`;
-    const nxtBtn = document.getElementById('sky-next-btn');
-    nxtBtn.hidden = st === 0 || state === 'idle' || state === 'whisper';
-    nxtBtn.textContent = anyLit >= 5 ? '✨ 查看 5 城巡游纪念 →' : `飞往下一城：${BIOMES[(biomeIdx + 1) % BIOMES.length].icon} →`;
-    renderCityStrip();
+  function ensureRings() {
+    while (rings.length < 5) {
+      const lastX = rings.length ? rings[rings.length - 1].wx : worldX + 360;
+      const wx = lastX + 260 + Math.random() * 140;
+      const baseY = routeId === 'ski' ? skiGroundY(wx) - 85 : H * (0.34 + Math.random() * 0.24);
+      rings.push({ wx, y: Math.max(70, Math.min(H * 0.62, baseY)), got: false });
+    }
+    rings = rings.filter(r => r.wx > worldX - 80 && !r.got);
   }
 
-  function enterBiome(idx, fromClick = false) {
+  function spawnBurst(x, y, col, count = 16) {
+    for (let i = 0; i < count; i++) {
+      const a = Math.random() * Math.PI * 2, sp = 55 + Math.random() * 170;
+      bursts.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 20, r: 2 + Math.random() * 3.5, col, life: 0.65, maxLife: 0.65 });
+    }
+  }
+  function popTrick(text, col = '#ffce19') {
+    trickCount++;
+    boostTimer = Math.max(boostTimer, 1.8);
+    playAction('boost');
+    floats.push({ x: pl.x + 20, y: pl.y - 34, text, col, life: 1.15, maxLife: 1.15 });
+    spawnBurst(pl.x, pl.y, col, 20);
+    document.getElementById('adv-trick-lbl').textContent = String(trickCount);
+  }
+
+  function startRoute(rid) {
     resize();
-    biomeIdx = idx;
-    state = biomeStatus[idx] > 0 ? 'bloomed' : 'flying';
-    bloomAnim = biomeStatus[idx] > 0 ? 1 : 0;
-    bloomWave = null;
-    shrineX = W + 280; // Approaches smoothly in ~3 seconds of joyful flight!
-    player.x = Math.min(W * 0.24, 175);
-    player.y = H * 0.42;
-    player.tx = player.x;
-    player.ty = H * 0.42;
-    player.vy = 0;
-    cape.forEach((c, k) => { c.x = player.x - k * 5; c.y = player.y; });
-    spawnAmbientParticles();
+    routeId = rid;
+    stageIdx = 0;
+    worldX = 0; stageStartX = 0;
+    speed = 270; boostTimer = 0; trickCount = 0;
+    roofs = []; rings = []; bursts = []; floats = [];
+    pl.x = Math.min(W * 0.24, 175);
+    pl.y = routeId === 'ski' ? skiGroundY(worldX + pl.x) - 18 : H * 0.56;
+    pl.vy = 0; pl.rot = 0; pl.flipAccum = 0; pl.grounded = true; pl.jumpsLeft = 2; pl.swinging = false;
+    scarf.forEach((s, i) => { s.x = pl.x - i * 6; s.y = pl.y; });
+    if (routeId === 'swing') {
+      roofs.push({ x: -120, w: 460, y: H * 0.64, hasSpire: false });
+      ensureRoofs();
+    }
+    ensureRings();
 
-    document.getElementById('sky-start-cover').hidden = true;
-    document.getElementById('sky-whisper-card').hidden = true;
-    document.getElementById('sky-finale-card').hidden = true;
-    updateHud();
-    document.getElementById('sky-foot-hint').textContent = biomeStatus[idx] > 0
-      ? `✨ 正在自由巡游【${BIOMES[idx].name}】盛景！可点上方城市标签随时切换其他秘境`
-      : `🕊️ 正在飞越灰雾中的【${BIOMES[idx].name}】！控制高度吃光球，前方「记忆星碑」即将抵达…`;
-    if (fromClick) emitCall();
+    state = 'running';
+    document.getElementById('adv-start-cover').hidden = true;
+    document.getElementById('adv-quiz-card').hidden = true;
+    document.getElementById('adv-postcard-modal').hidden = true;
+    document.getElementById('adv-finale-modal').hidden = true;
+    document.getElementById('adv-trick-lbl').textContent = '0';
+    document.getElementById('adv-foot-hint').textContent = ROUTES[rid].ctrlHint;
+    updateStageHud();
+    renderModeStrip();
+    playAction('jump');
     lastTs = performance.now();
     if (!rafId) rafId = requestAnimationFrame(loop);
   }
 
-  function emitCall() {
-    player.flap = 1.0;
-    player.glow = 1.9;
-    ripples.push({ x: player.x, y: player.y, r: 10, maxR: 150, alpha: 0.9, color: '#ffe599' });
-    playCall(biomeIdx);
+  function updateStageHud() {
+    const rt = ROUTES[routeId];
+    const st = rt.stages[stageIdx];
+    document.getElementById('adv-city-lbl').textContent = `${rt.icon} ${st.city}（第 ${stageIdx + 1}/3 幕）`;
+    const rem = Math.max(0, Math.round((stageStartX + STAGE_LEN - worldX) * 0.28));
+    document.getElementById('adv-dist-lbl').textContent = rem + 'm';
   }
 
-  function showToast(text) {
-    const el = document.getElementById('sky-toast');
-    el.textContent = text;
-    el.hidden = false;
-    clearTimeout(el._t);
-    el._t = setTimeout(() => { el.hidden = true; }, 4200);
-  }
-
-  function openShrineQuiz() {
-    if (state !== 'flying') return;
-    state = 'whisper';
-    const b = BIOMES[biomeIdx];
-    playHarp(587.33, 0.08, 1.4, 0);
-    playHarp(880, 0.06, 1.6, 0.1);
-    document.getElementById('sky-w-city').textContent = `${b.icon} ${b.tag}`;
-    document.getElementById('sky-w-q').textContent = b.q;
-    const opts = Math.random() > 0.5 ? b.opts : [...b.opts].reverse();
-    const box = document.getElementById('sky-w-opts');
-    box.innerHTML = opts.map((o, i) => `<button type="button" class="sky-opt-btn" data-i="${i}">${o.txt}</button>`).join('');
-    document.getElementById('sky-whisper-card').hidden = false;
+  function openLandmarkQuiz() {
+    state = 'quiz';
+    pointerHeld = false;
+    pl.swinging = false;
+    const st = ROUTES[routeId].stages[stageIdx];
+    playNote(587.33, 0.08, 1.2, 0); playNote(880, 0.06, 1.4, 0.09);
+    document.getElementById('adv-q-city').textContent = `✦ 抵达【${st.city}】秘境地标 · 答对解锁实拍明信片！`;
+    document.getElementById('adv-q-text').textContent = st.q;
+    const opts = [...st.opts].sort(() => Math.random() - 0.5);
+    const box = document.getElementById('adv-q-opts');
+    box.innerHTML = opts.map((o, i) => `<button type="button" class="sky-opt-btn" data-ok="${o.ok ? '1' : '0'}">${String.fromCharCode(65 + i)}. ${o.t}</button>`).join('');
+    document.getElementById('adv-quiz-card').hidden = false;
 
     box.querySelectorAll('button').forEach(btn => {
       btn.onclick = () => {
-        const chosen = opts[Number(btn.dataset.i)];
-        document.getElementById('sky-whisper-card').hidden = true;
-        biomeStatus[biomeIdx] = chosen.gold ? 2 : 1;
-        state = 'bloomed';
-        bloomAnim = 0.02;
-        bloomWave = { x: player.x + 20, y: player.y, r: 12, maxR: Math.hypot(W, H) * 1.1, gold: chosen.gold };
-        playLandscapeBloom(chosen.gold);
-        showToast(chosen.reply);
-        updateHud();
-
-        // Spawn celebratory burst of light / fireworks
-        for (let k = 0; k < 5; k++) {
-          fireworks.push({
-            x: W * (0.2 + k * 0.15), y: H * (0.18 + (k % 2) * 0.12),
-            r: 4, maxR: 52 + Math.random() * 24, life: 1.4 + k * 0.18, maxLife: 1.6,
-            color: chosen.gold ? ['#ffce19', '#00f5d4', '#ff7597', '#fde68a', '#a78bfa'][k] : '#cbd5e1',
-          });
-        }
-        document.getElementById('sky-foot-hint').textContent = `✨ 风景已盛放！自由滑翔欣赏片刻，随时点右上角「飞往下一城 →」继续环游`;
+        document.getElementById('adv-quiz-card').hidden = true;
+        const ok = btn.dataset.ok === '1';
+        unlockPostcardId(st.id, trickCount);
+        renderLadder();
+        showPostcardReward(st, ok);
       };
     });
   }
 
-  function openFinale() {
+  function showPostcardReward(st, ok) {
+    state = 'postcard';
+    playAction('postcard');
+    document.getElementById('adv-pc-kicker').textContent = ok
+      ? `✨ 答对同频！解锁梁敬亲拍【${st.city}】高清明信片！`
+      : `✧ 已抵达【${st.city}】！仍赠你这张梁敬亲拍明信片与真实故事：`;
+    document.getElementById('adv-pc-img').src = st.img;
+    document.getElementById('adv-pc-title').textContent = `${st.city} · ${ROUTES[routeId].icon}`;
+    document.getElementById('adv-pc-date').textContent = st.visited;
+    document.getElementById('adv-pc-cap').textContent = st.caption;
+    document.getElementById('adv-pc-note').textContent = `💬 阿蓝小记：${st.note}`;
+    const isLast = stageIdx >= ROUTES[routeId].stages.length - 1;
+    document.getElementById('adv-pc-next').textContent = isLast
+      ? '🏆 查看本路线 3 城实拍明信片收藏册 →'
+      : `⚡ 流光加速 · 冲向下一城【${ROUTES[routeId].stages[stageIdx + 1].city}】→`;
+    document.getElementById('adv-postcard-modal').hidden = false;
+  }
+
+  document.getElementById('adv-pc-next').onclick = () => {
+    document.getElementById('adv-postcard-modal').hidden = true;
+    if (stageIdx < ROUTES[routeId].stages.length - 1) {
+      stageIdx++;
+      stageStartX = worldX;
+      boostTimer = 2.6;
+      state = 'running';
+      updateStageHud();
+      popTrick(`✨ 进入【${ROUTES[routeId].stages[stageIdx].city}】！`, ROUTES[routeId].stages[stageIdx].accent);
+      lastTs = performance.now();
+    } else {
+      openRouteFinale();
+    }
+  };
+
+  function openRouteFinale() {
     state = 'finale';
-    const goldCnt = biomeStatus.filter(s => s === 2).length;
-    saveRec(goldCnt, orbCount);
-    renderLadder();
-    const tier = TIERS.find(t => goldCnt >= t.minGold) || TIERS[TIERS.length - 1];
-    playLandscapeBloom(true);
-    document.getElementById('sky-fin-tier').textContent = `${tier.code} · ${tier.titleZh}`;
-    document.getElementById('sky-fin-title').textContent =
-      goldCnt === 5 ? '5 大奇景全部黄金盛放！' : `已巡游全部 5 座城 · 绽放 ${goldCnt} 处黄金奇景`;
-    document.getElementById('sky-fin-poem').textContent =
-      '「从新疆赛里木湖的日照金山，到雅典卫城的晨光、落基山的满天极光、京都红枫与深圳湾万家灯火——谢谢你陪阿蓝重新飞过这片山河。一期一会，彼此照亮。」';
-    document.getElementById('sky-fm-gold').textContent = `${goldCnt} / 5`;
-    document.getElementById('sky-fm-orbs').textContent = String(orbCount);
-    document.getElementById('sky-fm-wings').textContent = `${2 + goldCnt} 翼`;
-    document.getElementById('sky-finale-card').hidden = false;
+    const rt = ROUTES[routeId];
+    document.getElementById('adv-fin-kicker').textContent = `🏆 ${rt.title} · 完整通关！`;
+    document.getElementById('adv-fin-title').textContent = `已集齐本路线 3 张梁敬亲拍高清明信片`;
+    document.getElementById('adv-fin-gallery').innerHTML = rt.stages.map(s => `
+      <figure class="adv-fg-item">
+        <img src="${s.img}" alt="${s.city}" />
+        <figcaption><b>${s.city}</b><span>${s.visited}</span></figcaption>
+      </figure>
+    `).join('');
+    document.getElementById('adv-fin-summary').textContent = `本趟冒险完成 ${trickCount} 次华丽特技加速！还有另外 2 种截然不同的城市动作模式与 6 张实拍明信片等你解锁！`;
+    document.getElementById('adv-finale-modal').hidden = false;
   }
 
   function resize() {
     const rect = wrap.getBoundingClientRect();
     if (!rect.width) return;
     W = Math.max(260, Math.round(rect.width));
-    H = Math.max(390, Math.round(window.innerWidth < 600 ? Math.min(rect.width * 1.15, 480) : Math.min(rect.width * 0.56, 480)));
+    H = Math.max(390, Math.round(window.innerWidth < 600 ? Math.min(rect.width * 1.15, 470) : Math.min(rect.width * 0.54, 460)));
     canvas.style.width = '100%';
     canvas.style.height = H + 'px';
     canvas.width = Math.round(W * DPR);
@@ -434,484 +500,371 @@
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   }
 
-  // ---------- 2.5D MULTI-LAYER BIOME PAINTER ----------
-  function drawBiomeWorld(dt) {
-    const b = BIOMES[biomeIdx];
-    const st = biomeStatus[biomeIdx];
-    if (st > 0 && bloomAnim < 1) bloomAnim = Math.min(1, bloomAnim + dt * 0.95);
-    const t = st === 0 ? 0 : bloomAnim;
-    const targetSky = st === 2 ? b.goldSky : b.silverSky;
-
-    // 1. Sky Gradient
-    const grad = ctx.createLinearGradient(0, 0, 0, H);
-    grad.addColorStop(0, mixHex(b.mistSky[0], targetSky[0], t));
-    grad.addColorStop(0.42, mixHex(b.mistSky[1], targetSky[1], t));
-    grad.addColorStop(0.74, mixHex(b.mistSky[2], targetSky[2], t));
-    grad.addColorStop(1, mixHex(b.mistSky[3], targetSky[3], t));
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, W, H);
-
-    // 2. Celestial Layer (Sun / Moon / Stars / Aurora)
-    if (b.id === 'banff' || b.id === 'shenzhen') {
-      // Twinkling stars
-      for (let i = 0; i < 48; i++) {
-        const sx = ((i * 97 + 13) % 100) / 100 * W;
-        const sy = ((i * 53 + 7) % 52) / 100 * H;
-        const al = (0.2 + 0.55 * (0.5 + 0.5 * Math.sin(time * 2 + i))) * (0.35 + 0.65 * t);
-        ctx.fillStyle = `rgba(255,250,235,${al})`;
-        ctx.beginPath(); ctx.arc(sx, sy, (i % 3 === 0 ? 1.8 : 1.1), 0, Math.PI * 2); ctx.fill();
+  // ===== ACTION INPUT (One-Finger Tap & Hold!) =====
+  function onPressStart() {
+    if (state !== 'running') return;
+    pointerHeld = true;
+    if (routeId === 'swing') {
+      if (pl.grounded) {
+        pl.vy = -440; pl.grounded = false; playAction('jump');
+      } else if (!pl.swinging) {
+        // Shoot Golden Silk Grapple Anchor up-forward!
+        pl.swinging = true;
+        pl.anchorX = pl.x + 115;
+        pl.anchorY = Math.max(36, pl.y - 135);
+        pl.ropeLen = Math.hypot(pl.anchorX - pl.x, pl.anchorY - pl.y);
+        playAction('swing');
+        spawnBurst(pl.anchorX, pl.anchorY, '#ffce19', 10);
+      }
+    } else if (routeId === 'ski') {
+      if (pl.grounded) {
+        pl.vy = -430; pl.grounded = false; pl.flipAccum = 0; playAction('jump');
+      }
+    } else if (routeId === 'bike') {
+      if (pl.jumpsLeft > 0) {
+        const isSecond = !pl.grounded;
+        pl.vy = isSecond ? -390 : -430;
+        pl.grounded = false;
+        pl.jumpsLeft--;
+        if (isSecond) popTrick('✦ 顺风二段飞跃！', '#38bdf8');
+        else playAction('jump');
       }
     }
-    if (b.id === 'banff' && t > 0.05) {
-      // Flowing multi-ribbon Aurora Borealis!!
-      ctx.save();
-      for (let band = 0; band < 3; band++) {
-        const ag = ctx.createLinearGradient(0, H * 0.03, 0, H * 0.46);
-        ag.addColorStop(0, 'rgba(52,211,153,0)');
-        ag.addColorStop(0.45, band === 0 ? `rgba(52,211,153,${0.48 * t})` : (band === 1 ? `rgba(56,189,248,${0.36 * t})` : `rgba(192,132,252,${0.3 * t})`));
-        ag.addColorStop(1, 'rgba(52,211,153,0)');
-        ctx.fillStyle = ag;
-        ctx.beginPath();
-        ctx.moveTo(0, H * 0.48);
-        for (let x = 0; x <= W; x += 20) {
-          const y = H * (0.1 + band * 0.06) + Math.sin(x * 0.008 + time * (0.9 + band * 0.25)) * 28 + Math.cos(x * 0.017 - time * 0.6) * 14;
-          ctx.lineTo(x, y);
+  }
+  function onPressEnd() {
+    pointerHeld = false;
+    if (routeId === 'swing' && pl.swinging) {
+      pl.swinging = false;
+      pl.vy = Math.min(pl.vy, -260); // Launch upward out of swing!
+      popTrick('✦ 金索摆荡加速！', '#ffce19');
+    }
+  }
+
+  // ===== PHYSICS STEP =====
+  function stepPhysics(dt) {
+    if (state !== 'running') return;
+    if (boostTimer > 0) boostTimer = Math.max(0, boostTimer - dt);
+    const targetSp = (boostTimer > 0 ? 410 : 275);
+    speed = lerp(speed, targetSp, Math.min(1, dt * 4));
+    worldX += speed * dt;
+
+    // 1. Spider-Man Roof Swing Physics
+    if (routeId === 'swing') {
+      ensureRoofs();
+      if (pl.swinging) {
+        pl.anchorX -= speed * dt * 0.72;
+        const dx = pl.x - pl.anchorX, dy = pl.y - pl.anchorY;
+        const dist = Math.hypot(dx, dy) || 1;
+        // Pull smoothly along pendulum arc toward upward lift
+        pl.vy += 420 * dt;
+        pl.y += pl.vy * dt;
+        const ndx = pl.x - pl.anchorX, ndy = pl.y - pl.anchorY;
+        const ndist = Math.hypot(ndx, ndy) || 1;
+        if (ndist > pl.ropeLen) {
+          pl.y = pl.anchorY + (ndy / ndist) * pl.ropeLen;
+          pl.vy = Math.min(pl.vy, -120);
         }
-        ctx.lineTo(W, H * 0.48);
-        ctx.closePath(); ctx.fill();
-      }
-      ctx.restore();
-    } else if (b.id !== 'shenzhen') {
-      // Glowing Sunrise / Sunset orb with rays
-      const sunX = W * 0.74, sunY = H * (b.id === 'kyoto' ? 0.44 : 0.30);
-      const sg = ctx.createRadialGradient(sunX, sunY, 6, sunX, sunY, 95);
-      sg.addColorStop(0, `rgba(255,250,224,${0.35 + 0.65 * t})`);
-      sg.addColorStop(0.35, `rgba(255,209,128,${0.18 + 0.42 * t})`);
-      sg.addColorStop(1, 'rgba(255,209,128,0)');
-      ctx.fillStyle = sg;
-      ctx.beginPath(); ctx.arc(sunX, sunY, 95, 0, Math.PI * 2); ctx.fill();
-    }
-
-    // 3. Far Parallax Mountains (Speed 0.18x)
-    const farOff = (scrollX * 0.18) % 360;
-    ctx.save();
-    ctx.fillStyle = mixHex('#4b5362', b.id === 'xinjiang' ? '#274978' : (b.id === 'kyoto' ? '#4a2347' : (b.id === 'athens' ? '#4a6494' : '#182b47')), t);
-    ctx.beginPath();
-    ctx.moveTo(0, H * 0.78);
-    for (let x = -360; x <= W + 360; x += 90) {
-      const px = x - farOff;
-      const peakH = H * (0.44 - Math.abs(Math.sin(x * 0.012)) * 0.18);
-      ctx.lineTo(px, peakH);
-      ctx.lineTo(px + 45, peakH + 34);
-    }
-    ctx.lineTo(W + 360, H * 0.78);
-    ctx.closePath(); ctx.fill();
-
-    // Snow caps & alpenglow gold rims on Xinjiang & Banff peaks!
-    if (b.id === 'xinjiang' || b.id === 'banff') {
-      ctx.fillStyle = mixHex('#cbd5e1', st === 2 && b.id === 'xinjiang' ? '#ffdfa0' : '#f1f5f9', t);
-      for (let x = -360; x <= W + 360; x += 90) {
-        const px = x - farOff;
-        const peakH = H * (0.44 - Math.abs(Math.sin(x * 0.012)) * 0.18);
-        ctx.beginPath();
-        ctx.moveTo(px, peakH);
-        ctx.lineTo(px - 22, peakH + 28);
-        ctx.lineTo(px - 5, peakH + 22);
-        ctx.lineTo(px + 10, peakH + 30);
-        ctx.lineTo(px + 24, peakH + 24);
-        ctx.closePath(); ctx.fill();
-      }
-    }
-    ctx.restore();
-
-    // 4. Midground 2.5D Architecture, Waterfalls & Landmarks (Speed 0.45x)
-    const waterY = H * 0.75;
-    const midOff = (scrollX * 0.45) % 280;
-
-    if (b.id === 'xinjiang') {
-      // Layered sunlit alpine valley cliffs + natural curved waterfall + emerald meadows + grazing horses!
-      ctx.fillStyle = mixHex('#4f5766', '#1e5b59', t);
-      ctx.beginPath();
-      ctx.moveTo(0, waterY);
-      for (let x = 0; x <= W; x += 24) {
-        const y = waterY - 46 - Math.sin((x + scrollX * 0.3) * 0.009) * 32 - Math.cos((x + scrollX * 0.3) * 0.022) * 10;
-        ctx.lineTo(x, y);
-      }
-      ctx.lineTo(W, waterY); ctx.closePath(); ctx.fill();
-
-      // Cascading natural cliff waterfall (wide spaced 460px, organic tapered stream + soft mist cloud)
-      const wfOff = (scrollX * 0.36) % 460;
-      for (let k = -1; k <= Math.ceil(W / 460) + 1; k++) {
-        const wx = k * 460 - wfOff + 210;
-        const cliffTop = waterY - 68;
-        const wfG = ctx.createLinearGradient(wx, cliffTop, wx, waterY);
-        wfG.addColorStop(0, `rgba(255,255,255,${0.25 + 0.65 * t})`);
-        wfG.addColorStop(0.6, `rgba(186,230,253,${0.32 + 0.55 * t})`);
-        wfG.addColorStop(1, `rgba(224,242,254,${0.18 + 0.45 * t})`);
-        ctx.fillStyle = wfG;
-        ctx.beginPath();
-        ctx.moveTo(wx - 5, cliffTop);
-        ctx.quadraticCurveTo(wx + 6, cliffTop + 28, wx + 16, waterY);
-        ctx.lineTo(wx - 10, waterY);
-        ctx.quadraticCurveTo(wx - 6, cliffTop + 30, wx - 5, cliffTop);
-        ctx.closePath(); ctx.fill();
-
-        // Soft volumetric mist billows at base
-        const mist = ctx.createRadialGradient(wx + 3, waterY - 2, 2, wx + 3, waterY - 2, 38);
-        mist.addColorStop(0, `rgba(255,255,255,${0.25 + 0.45 * t})`);
-        mist.addColorStop(1, 'rgba(255,255,255,0)');
-        ctx.fillStyle = mist;
-        ctx.beginPath(); ctx.ellipse(wx + 3, waterY - 2, 38, 13, 0, 0, Math.PI * 2); ctx.fill();
-      }
-
-      // Foreground rolling emerald grassland + silhouette horses!
-      ctx.fillStyle = mixHex('#5b646e', '#2d8a62', t);
-      ctx.beginPath();
-      ctx.moveTo(0, waterY);
-      for (let x = 0; x <= W; x += 20) {
-        const y = waterY - 18 - Math.sin((x + scrollX * 0.5) * 0.014) * 16;
-        ctx.lineTo(x, y);
-      }
-      ctx.lineTo(W, waterY); ctx.closePath(); ctx.fill();
-
-      // Tiny peaceful horse silhouettes on the prairie
-      const hOff = (scrollX * 0.5) % 340;
-      ctx.fillStyle = mixHex('#374151', '#1b4332', t);
-      for (let k = -1; k <= Math.ceil(W / 340) + 1; k++) {
-        const hx = k * 340 - hOff + 95;
-        const hy = waterY - 20 - Math.sin((hx + scrollX * 0.5) * 0.014) * 14;
-        ctx.fillRect(hx, hy - 7, 11, 5);
-        ctx.fillRect(hx + 9, hy - 11, 4, 6);
-        ctx.fillRect(hx + 1, hy - 2, 2, 5); ctx.fillRect(hx + 8, hy - 2, 2, 5);
-      }
-    } else if (b.id === 'athens') {
-      // 2.5D Acropolis Parthenon Temple & Stepped Santorini White-Blue Domes!
-      for (let k = -1; k <= Math.ceil(W / 280) + 1; k++) {
-        const bx = k * 280 - midOff;
-        // Rocky cliff shelf
-        ctx.fillStyle = mixHex('#5d5866', '#9b7e6b', t);
-        ctx.beginPath();
-        ctx.moveTo(bx - 10, waterY); ctx.lineTo(bx + 30, waterY - 68);
-        ctx.lineTo(bx + 195, waterY - 64); ctx.lineTo(bx + 240, waterY);
-        ctx.closePath(); ctx.fill();
-
-        // Parthenon Pediment + Columns
-        const tx = bx + 48, ty = waterY - 68;
-        ctx.fillStyle = mixHex('#9ca3af', '#fff4dc', t);
-        ctx.fillRect(tx, ty - 6, 74, 6);
-        for (let c = 0; c < 6; c++) ctx.fillRect(tx + 5 + c * 12, ty - 38, 6, 32);
-        ctx.beginPath();
-        ctx.moveTo(tx - 4, ty - 38); ctx.lineTo(tx + 37, ty - 56); ctx.lineTo(tx + 78, ty - 38);
-        ctx.closePath(); ctx.fill();
-
-        // Santorini Blue Dome + Whitewashed Houses
-        const sx = bx + 140, sy = waterY - 62;
-        ctx.fillStyle = mixHex('#aeb5c0', '#ffffff', t);
-        ctx.fillRect(sx, sy - 30, 44, 30);
-        ctx.fillRect(sx + 34, sy - 20, 28, 20);
-        ctx.fillStyle = mixHex('#64748b', '#1d75d8', t);
-        ctx.beginPath(); ctx.arc(sx + 22, sy - 30, 16, Math.PI, 0); ctx.fill();
-        ctx.fillStyle = mixHex('#475569', '#ffce19', t);
-        ctx.fillRect(sx + 10, sy - 16, 7, 10); ctx.fillRect(sx + 26, sy - 16, 7, 10);
-      }
-    } else if (b.id === 'banff') {
-      // Snowy Pine Forest + Warm-Window Alpine Wooden Chalets!
-      ctx.fillStyle = mixHex('#8592a6', '#e2eff8', t);
-      ctx.fillRect(0, waterY - 18, W, 20);
-      for (let k = -1; k <= Math.ceil(W / 280) + 1; k++) {
-        const bx = k * 280 - midOff;
-        // Layered snow pines
-        [20, 56, 210, 246].forEach((ox, pi) => {
-          const px = bx + ox, ph = 52 + (pi % 2) * 18;
-          ctx.fillStyle = mixHex('#384452', '#134e4a', t);
-          ctx.beginPath(); ctx.moveTo(px, waterY - 14 - ph); ctx.lineTo(px - 18, waterY - 14); ctx.lineTo(px + 18, waterY - 14); ctx.closePath(); ctx.fill();
-          ctx.fillStyle = mixHex('#cbd5e1', '#ffffff', t);
-          ctx.beginPath(); ctx.moveTo(px, waterY - 14 - ph); ctx.lineTo(px - 9, waterY - 14 - ph + 20); ctx.lineTo(px + 9, waterY - 14 - ph + 20); ctx.closePath(); ctx.fill();
-        });
-        // Alpine Chalet with glowing amber windows!
-        const cx = bx + 106, cy = waterY - 14;
-        ctx.fillStyle = mixHex('#4b5563', '#6b4226', t);
-        ctx.fillRect(cx, cy - 34, 58, 34);
-        ctx.fillStyle = mixHex('#94a3b8', '#f8fafc', t);
-        ctx.beginPath(); ctx.moveTo(cx - 10, cy - 32); ctx.lineTo(cx + 29, cy - 62); ctx.lineTo(cx + 68, cy - 32); ctx.closePath(); ctx.fill();
-        // Warm glowing windows bloom ON!
-        ctx.fillStyle = t > 0.2 ? `rgba(255, 204, 85, ${0.35 + 0.65 * t})` : '#2b3440';
-        ctx.shadowColor = '#ffae00'; ctx.shadowBlur = 14 * t;
-        ctx.fillRect(cx + 10, cy - 22, 13, 13);
-        ctx.fillRect(cx + 35, cy - 22, 13, 13);
-        ctx.shadowBlur = 0;
-      }
-    } else if (b.id === 'kyoto') {
-      // Rhythmic 2.5D Vermilion Torii Gates + Pagoda + Stone Lanterns!
-      ctx.fillStyle = mixHex('#4f4952', '#4a1d32', t);
-      ctx.fillRect(0, waterY - 16, W, 18);
-      for (let k = -1; k <= Math.ceil(W / 180) + 1; k++) {
-        const tx = k * 180 - ((scrollX * 0.5) % 180);
-        const col = mixHex('#6b636e', '#e11d48', t);
-        const topCol = mixHex('#3f3a42', '#1f1722', t);
-        ctx.fillStyle = col;
-        ctx.fillRect(tx + 18, waterY - 76, 9, 64);
-        ctx.fillRect(tx + 66, waterY - 76, 9, 64);
-        ctx.fillRect(tx + 10, waterY - 64, 74, 7);
-        ctx.fillStyle = topCol;
-        ctx.beginPath(); ctx.moveTo(tx + 2, waterY - 76); ctx.quadraticCurveTo(tx + 46, waterY - 88, tx + 92, waterY - 76);
-        ctx.lineTo(tx + 86, waterY - 69); ctx.lineTo(tx + 8, waterY - 69); ctx.closePath(); ctx.fill();
-
-        // Stone Lantern lighting up warm gold!
-        const lx = tx + 124, ly = waterY - 14;
-        ctx.fillStyle = mixHex('#7c7680', '#9c8c7e', t);
-        ctx.fillRect(lx, ly - 24, 12, 24);
-        ctx.fillRect(lx - 5, ly - 32, 22, 6);
-        ctx.fillStyle = t > 0.15 ? `rgba(255, 224, 115, ${0.4 + 0.6 * t})` : '#4b4550';
-        ctx.shadowColor = '#ffce19'; ctx.shadowBlur = 14 * t;
-        ctx.fillRect(lx + 2, ly - 26, 8, 9);
-        ctx.shadowBlur = 0;
-      }
-    } else if (b.id === 'shenzhen') {
-      // 2.5D Victoria Harbour / Shenzhen Bay Skyscrapers + Cable Bridge!
-      const bldgs = [
-        { ox: 12, w: 38, h: 112 }, { ox: 58, w: 30, h: 80 }, { ox: 94, w: 46, h: 148 },
-        { ox: 148, w: 34, h: 96 }, { ox: 192, w: 50, h: 132 }, { ox: 248, w: 28, h: 72 },
-      ];
-      for (let k = -1; k <= Math.ceil(W / 280) + 1; k++) {
-        const bx = k * 280 - midOff;
-        bldgs.forEach((bd, bi) => {
-          const x = bx + bd.ox, y = waterY - bd.h;
-          ctx.fillStyle = mixHex('#303847', '#131d3b', t);
-          ctx.fillRect(x, y, bd.w, bd.h);
-          if (bi === 2) { // Spire skyscraper
-            ctx.beginPath(); ctx.moveTo(x + bd.w / 2, y - 24); ctx.lineTo(x + bd.w / 2 - 4, y); ctx.lineTo(x + bd.w / 2 + 4, y); ctx.fill();
-          }
-          // Glowing skyscraper window grids bloom on!
-          if (t > 0.1) {
-            for (let wy = y + 10; wy < waterY - 10; wy += 12) {
-              for (let wx = x + 6; wx < x + bd.w - 8; wx += 9) {
-                if ((wx * 7 + wy * 3 + bi) % 5 !== 0) {
-                  ctx.fillStyle = (wx + wy) % 3 === 0 ? `rgba(56, 189, 248, ${0.75 * t})` : `rgba(253, 224, 138, ${0.82 * t})`;
-                  ctx.fillRect(wx, wy, 4, 6);
-                }
-              }
+        pl.rot = Math.max(-0.45, Math.min(0.45, pl.vy * 0.0014));
+        if (pl.anchorX < pl.x - 95) onPressEnd();
+      } else {
+        pl.vy += 1050 * dt;
+        pl.y += pl.vy * dt;
+        pl.grounded = false;
+        const pxWorld = worldX + pl.x;
+        for (const r of roofs) {
+          if (pxWorld >= r.x - 10 && pxWorld <= r.x + r.w + 10) {
+            if (pl.y >= r.y - 16 && pl.y <= r.y + 24 && pl.vy >= 0) {
+              pl.y = r.y - 16; pl.vy = 0; pl.grounded = true; pl.rot = 0;
+              break;
             }
           }
-        });
-      }
-    }
-
-    // 5. Shimmering Water / Glacial Lake Foreground Layer with LIVE Reflections!
-    const wGrad = ctx.createLinearGradient(0, waterY, 0, H);
-    wGrad.addColorStop(0, mixHex('#434b5c', b.id === 'xinjiang' ? '#0e7490' : (b.id === 'athens' ? '#1d4ed8' : (b.id === 'banff' ? '#164e63' : (b.id === 'kyoto' ? '#7c2d48' : '#0f172a'))), t));
-    wGrad.addColorStop(1, mixHex('#272d38', b.id === 'xinjiang' ? '#082f49' : '#090e1f', t));
-    ctx.fillStyle = wGrad;
-    ctx.fillRect(0, waterY, W, H - waterY);
-
-    // Animated horizontal water shimmer ripples + traveler glow reflection
-    ctx.save();
-    for (let i = 0; i < 22; i++) {
-      const rx = ((i * 89 - scrollX * 0.7) % (W + 120) + (W + 120)) % (W + 120) - 60;
-      const ry = waterY + 6 + (i % 7) * ((H - waterY - 12) / 7);
-      const rw = 20 + (i % 4) * 14;
-      ctx.fillStyle = `rgba(255, 240, 195, ${(0.08 + 0.28 * t) * (0.5 + 0.5 * Math.sin(time * 3 + i))})`;
-      ctx.fillRect(rx, ry, rw, 2);
-    }
-    // Traveler golden reflection on water!
-    const reflY = waterY + Math.max(8, (waterY - player.y) * 0.25);
-    const rg = ctx.createRadialGradient(player.x, reflY, 2, player.x, reflY, 44);
-    rg.addColorStop(0, 'rgba(255, 228, 148, 0.35)');
-    rg.addColorStop(1, 'rgba(255, 228, 148, 0)');
-    ctx.fillStyle = rg;
-    ctx.beginPath(); ctx.ellipse(player.x, reflY, 44, 10, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.restore();
-
-    // 6. Approaching 2.5D Memory Shrine Obelisk (when city is still misty!)
-    if (st === 0) {
-      if (state === 'flying') {
-        shrineX -= 92 * dt;
-        if (shrineX < player.x + 28) openShrineQuiz();
-      }
-      const sy = H * 0.52 + Math.sin(time * 2.2) * 10;
-      ctx.save();
-      const obG = ctx.createRadialGradient(shrineX, sy, 6, shrineX, sy, 68);
-      obG.addColorStop(0, 'rgba(255, 245, 200, 0.92)');
-      obG.addColorStop(0.45, 'rgba(255, 206, 85, 0.38)');
-      obG.addColorStop(1, 'rgba(255, 206, 85, 0)');
-      ctx.fillStyle = obG;
-      ctx.beginPath(); ctx.arc(shrineX, sy, 68, 0, Math.PI * 2); ctx.fill();
-
-      // Beacon pillar of light reaching the sky
-      const pillar = ctx.createLinearGradient(shrineX, 0, shrineX, waterY);
-      pillar.addColorStop(0, 'rgba(255,235,160,0)');
-      pillar.addColorStop(0.5, 'rgba(255,235,160,0.32)');
-      pillar.addColorStop(1, 'rgba(255,235,160,0.08)');
-      ctx.fillStyle = pillar;
-      ctx.fillRect(shrineX - 14, 0, 28, waterY);
-
-      // Floating 2.5D Diamond Shrine Stone
-      ctx.fillStyle = '#fff9e6';
-      ctx.strokeStyle = '#ffce19';
-      ctx.lineWidth = 2.5;
-      ctx.beginPath();
-      ctx.moveTo(shrineX, sy - 24); ctx.lineTo(shrineX + 14, sy);
-      ctx.lineTo(shrineX, sy + 24); ctx.lineTo(shrineX - 14, sy);
-      ctx.closePath(); ctx.fill(); ctx.stroke();
-
-      ctx.font = '800 12px sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillStyle = '#fef3c7';
-      ctx.fillText('✦ 记忆星碑', shrineX, sy - 34);
-      ctx.restore();
-    }
-
-    // 7. Collectible Light Orbs
-    orbs.forEach(o => {
-      if (state === 'flying' || state === 'bloomed') {
-        o.x -= 82 * dt;
-        o.y += Math.sin(time * 2.2 + o.ph) * 18 * dt;
-        if (o.x < -20) { o.x = W + 30 + Math.random() * 140; o.y = H * (0.2 + Math.random() * 0.45); }
-        if (Math.hypot(o.x - player.x, o.y - player.y) < 32) {
-          orbCount++;
-          playHarp(SCALE[5 + (orbCount % 5)], 0.055, 0.85, 0);
-          o.x = W + 60 + Math.random() * 160;
-          o.y = H * (0.2 + Math.random() * 0.45);
+        }
+        // Soft safety wind-updraft if player drops between skyscrapers (zero frustrating death!)
+        if (pl.y > H - 24) {
+          pl.y = H - 30; pl.vy = -480;
+          floats.push({ x: pl.x, y: pl.y - 24, text: '🌬️ 气流托举回归！', col: '#7dd3fc', life: 0.9, maxLife: 0.9 });
         }
       }
-      const og = ctx.createRadialGradient(o.x, o.y, 1, o.x, o.y, 18);
-      og.addColorStop(0, 'rgba(255,253,230,0.95)');
-      og.addColorStop(0.45, 'rgba(255,214,102,0.42)');
-      og.addColorStop(1, 'rgba(255,214,102,0)');
-      ctx.fillStyle = og;
-      ctx.beginPath(); ctx.arc(o.x, o.y, 18, 0, Math.PI * 2); ctx.fill();
-    });
+    }
 
-    // 8. Biome Weather & Depth Particles (Snowflakes / Maple Leaves / Petals / Fireflies!)
-    particles.forEach(pt => {
-      pt.x += pt.vx * dt * (0.6 + 0.6 * t);
-      pt.y += (b.id === 'xinjiang' || b.id === 'shenzhen' ? -Math.abs(pt.vy) * 0.45 : pt.vy) * dt;
-      if (pt.x < -10) pt.x = W + 10;
-      if (pt.y > waterY) pt.y = -8;
-      if (pt.y < -12) pt.y = waterY - 8;
-
-      ctx.save();
-      if (b.id === 'banff') {
-        ctx.fillStyle = `rgba(255,255,255,${0.45 + 0.45 * t})`;
-        ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.r * 0.75, 0, Math.PI * 2); ctx.fill();
-      } else if (b.id === 'kyoto') {
-        ctx.translate(pt.x, pt.y);
-        ctx.rotate(time * 2 + pt.ph);
-        ctx.fillStyle = t > 0.1 ? `rgba(251, 113, 133, ${0.4 + 0.55 * t})` : 'rgba(200,190,200,0.28)';
-        ctx.beginPath(); ctx.ellipse(0, 0, pt.r * 1.4, pt.r * 0.7, 0, 0, Math.PI * 2); ctx.fill();
+    // 2. Alto's Odyssey Ski Slope + Backflip Physics
+    if (routeId === 'ski') {
+      const gy = skiGroundY(worldX + pl.x) - 16;
+      if (pl.grounded) {
+        pl.y = gy;
+        const slope = skiSlopeAngle(worldX + pl.x);
+        pl.rot = slope;
+        if (slope > 0.08) speed = Math.min(430, speed + slope * 180 * dt);
+        // Launch smoothly off crests if going fast
+        if (slope < -0.18 && speed > 310) {
+          pl.grounded = false; pl.vy = -210; pl.flipAccum = 0;
+        }
       } else {
-        ctx.fillStyle = `rgba(255, 236, 170, ${0.22 + 0.65 * t})`;
-        ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.r * 0.7, 0, Math.PI * 2); ctx.fill();
+        pl.vy += 980 * dt;
+        pl.y += pl.vy * dt;
+        if (pointerHeld) {
+          const spin = -6.8 * dt;
+          pl.rot += spin;
+          pl.flipAccum += Math.abs(spin);
+        } else {
+          pl.rot = lerp(pl.rot, skiSlopeAngle(worldX + pl.x), Math.min(1, dt * 6));
+        }
+        if (pl.y >= gy) {
+          pl.y = gy; pl.vy = 0; pl.grounded = true;
+          if (pl.flipAccum >= Math.PI * 1.65) {
+            popTrick('✦ 360° 后空翻完美落地！', '#ffce19');
+          }
+          pl.flipAccum = 0;
+          pl.rot = skiSlopeAngle(worldX + pl.x);
+        }
       }
-      ctx.restore();
+    }
+
+    // 3. Poetic Street Bike Double-Jump Physics
+    if (routeId === 'bike') {
+      const roadY = H * 0.72 - 18;
+      if (!pl.grounded) {
+        pl.vy += 1080 * dt;
+        pl.y += pl.vy * dt;
+        pl.rot = Math.max(-0.35, Math.min(0.28, pl.vy * 0.001));
+        if (pl.y >= roadY) {
+          pl.y = roadY; pl.vy = 0; pl.grounded = true; pl.jumpsLeft = 2; pl.rot = 0;
+        }
+      } else {
+        pl.y = roadY; pl.rot = 0;
+      }
+    }
+
+    // Check Floating Golden Speed Rings
+    ensureRings();
+    rings.forEach(rg => {
+      const sx = rg.wx - worldX;
+      if (!rg.got && Math.hypot(sx - pl.x, rg.y - pl.y) < 38) {
+        rg.got = true;
+        popTrick('✦ 穿越流光环 +加速！', ROUTES[routeId].stages[stageIdx].accent);
+      }
     });
 
-    // 9. Celebratory Sky Fireworks / Light Blooms
-    fireworks.forEach(fw => {
-      fw.life -= dt;
-      const p = 1 - Math.max(0, fw.life / fw.maxLife);
-      ctx.save();
-      ctx.globalAlpha = Math.max(0, 1 - p);
-      for (let i = 0; i < 12; i++) {
-        const a = (i / 12) * Math.PI * 2;
-        const dist = fw.maxR * p;
-        ctx.fillStyle = fw.color;
-        ctx.beginPath();
-        ctx.arc(fw.x + Math.cos(a) * dist, fw.y + Math.sin(a) * dist, Math.max(1, 3.5 * (1 - p)), 0, Math.PI * 2);
-        ctx.fill();
+    // Update trailing flowing scarf
+    scarf[0].x = pl.x - 6; scarf[0].y = pl.y - 4;
+    for (let i = 1; i < scarf.length; i++) {
+      const p = scarf[i - 1], c = scarf[i];
+      c.x -= speed * 0.58 * dt;
+      c.y += Math.sin(time * 9 - i * 0.6) * 18 * dt;
+      const dx = c.x - p.x, dy = c.y - p.y, d = Math.hypot(dx, dy) || 1;
+      if (d > 6) { c.x = p.x + (dx / d) * 6; c.y = p.y + (dy / d) * 6; }
+    }
+
+    updateStageHud();
+    if (worldX >= stageStartX + STAGE_LEN) {
+      openLandmarkQuiz();
+    }
+  }
+
+  // ===== RICH 2.5D CITY SCENERY RENDERER =====
+  function drawWorld(dt) {
+    const st = ROUTES[routeId].stages[stageIdx];
+    const g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, st.sky[0]); g.addColorStop(0.42, st.sky[1]);
+    g.addColorStop(0.75, st.sky[2]); g.addColorStop(1, st.sky[3]);
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+
+    // Stars / Aurora / Glowing Moon-Sun
+    if (st.landmark === 'aurora') {
+      for (let b = 0; b < 3; b++) {
+        const ag = ctx.createLinearGradient(0, H * 0.04, 0, H * 0.45);
+        ag.addColorStop(0, 'rgba(52,211,153,0)');
+        ag.addColorStop(0.5, b === 0 ? 'rgba(52,211,153,0.45)' : (b === 1 ? 'rgba(56,189,248,0.34)' : 'rgba(192,132,252,0.28)'));
+        ag.addColorStop(1, 'rgba(52,211,153,0)');
+        ctx.fillStyle = ag;
+        ctx.beginPath(); ctx.moveTo(0, H * 0.45);
+        for (let x = 0; x <= W; x += 22) ctx.lineTo(x, H * (0.1 + b * 0.06) + Math.sin(x * 0.008 + time + b) * 26);
+        ctx.lineTo(W, H * 0.45); ctx.closePath(); ctx.fill();
+      }
+    } else {
+      const sx = W * 0.76, sy = H * 0.28;
+      const sg = ctx.createRadialGradient(sx, sy, 8, sx, sy, 92);
+      sg.addColorStop(0, 'rgba(255,250,224,0.92)');
+      sg.addColorStop(0.4, 'rgba(255,206,120,0.34)');
+      sg.addColorStop(1, 'rgba(255,206,120,0)');
+      ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(sx, sy, 92, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // Landmark Iconic Far Silhouettes!
+    if (st.landmark === 'eiffel') {
+      // Sparkling Eiffel Tower rising on the Paris skyline!
+      const ex = W * 0.72 - ((worldX * 0.05) % 180);
+      const ey = H * 0.78;
+      ctx.save(); ctx.strokeStyle = '#fde68a'; ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(ex, ey - 210); ctx.quadraticCurveTo(ex - 12, ey - 90, ex - 52, ey);
+      ctx.moveTo(ex, ey - 210); ctx.quadraticCurveTo(ex + 12, ey - 90, ex + 52, ey);
+      ctx.moveTo(ex - 28, ey - 70); ctx.lineTo(ex + 28, ey - 70);
+      ctx.moveTo(ex - 16, ey - 130); ctx.lineTo(ex + 16, ey - 130);
+      ctx.stroke();
+      for (let s = 0; s < 14; s++) {
+        if ((Math.floor(time * 8) + s) % 3 === 0) {
+          ctx.fillStyle = '#fff';
+          ctx.beginPath(); ctx.arc(ex + ((s * 17) % 36 - 18), ey - 30 - s * 12, 2.2, 0, Math.PI * 2); ctx.fill();
+        }
       }
       ctx.restore();
-    });
-    fireworks = fireworks.filter(f => f.life > 0);
-
-    // 10. Full-Landscape Bloom Radial Shockwave!!
-    if (bloomWave) {
-      bloomWave.r += 780 * dt;
-      const alpha = Math.max(0, 1 - bloomWave.r / bloomWave.maxR);
-      if (alpha > 0.01) {
-        ctx.save();
-        ctx.strokeStyle = bloomWave.gold ? `rgba(255, 224, 120, ${alpha})` : `rgba(224, 242, 254, ${alpha})`;
-        ctx.lineWidth = 10 * alpha + 2;
-        ctx.beginPath(); ctx.arc(bloomWave.x, bloomWave.y, Math.max(2, bloomWave.r), 0, Math.PI * 2); ctx.stroke();
+    } else if (st.landmark === 'windmill') {
+      // Turning Dutch Windmills along Amsterdam canal!
+      const off = (worldX * 0.25) % 340;
+      for (let k = -1; k <= Math.ceil(W / 340) + 1; k++) {
+        const mx = k * 340 - off + 160, my = H * 0.72;
+        ctx.fillStyle = '#1e293b';
+        ctx.beginPath(); ctx.moveTo(mx - 22, my); ctx.lineTo(mx - 12, my - 72); ctx.lineTo(mx + 12, my - 72); ctx.lineTo(mx + 22, my); ctx.closePath(); ctx.fill();
+        ctx.save(); ctx.translate(mx, my - 64); ctx.rotate(time * 1.1);
+        ctx.strokeStyle = '#fde68a'; ctx.lineWidth = 3;
+        for (let b = 0; b < 4; b++) { ctx.rotate(Math.PI / 2); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -48); ctx.stroke(); }
         ctx.restore();
-      } else {
-        bloomWave = null;
+      }
+    } else if (st.landmark === 'torii') {
+      // Rhythmic Vermilion Kyoto Torii Gates!
+      const off = (worldX * 0.45) % 190;
+      for (let k = -1; k <= Math.ceil(W / 190) + 1; k++) {
+        const tx = k * 190 - off, ty = H * 0.72;
+        ctx.fillStyle = '#e11d48';
+        ctx.fillRect(tx + 18, ty - 90, 10, 90); ctx.fillRect(tx + 72, ty - 90, 10, 90);
+        ctx.fillRect(tx + 8, ty - 74, 84, 8);
+        ctx.fillStyle = '#1f1722';
+        ctx.fillRect(tx + 2, ty - 92, 96, 8);
       }
     }
 
-    // 11. Expressive 2.5D Animated Caped Sky-Traveler!
-    if (state === 'flying' || state === 'bloomed') {
-      const targetY = Math.max(46, Math.min(waterY - 24, player.ty));
-      const targetX = Math.max(70, Math.min(W * 0.45, player.tx));
-      player.vy = lerp(player.vy, (targetY - player.y) * 4.5, Math.min(1, dt * 8));
-      player.y += player.vy * dt;
-      player.x = lerp(player.x, targetX, Math.min(1, dt * 3.5));
-      player.flap = Math.max(0, player.flap - dt * 2.2);
-      player.glow = lerp(player.glow, 1, dt * 2.5);
+    // Playable Terrain Layer per Mode!
+    if (routeId === 'swing') {
+      // 2.5D Lit Skyscraper Rooftops!
+      roofs.forEach(r => {
+        const sx = r.x - worldX;
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(sx, r.y, r.w, H - r.y);
+        ctx.fillStyle = st.accent;
+        ctx.fillRect(sx, r.y, r.w, 4); // Neon roof ledge!
+        for (let wy = r.y + 14; wy < H - 12; wy += 16) {
+          for (let wx = sx + 12; wx < sx + r.w - 14; wx += 18) {
+            if ((Math.round(r.x) + wx + wy) % 3 !== 0) {
+              ctx.fillStyle = (wx + wy) % 2 === 0 ? 'rgba(253,224,138,0.65)' : 'rgba(56,189,248,0.5)';
+              ctx.fillRect(wx, wy, 7, 9);
+            }
+          }
+        }
+      });
+    } else if (routeId === 'ski') {
+      // Far snow peaks + rolling Alto alpine slope!
+      const farOff = (worldX * 0.16) % 320;
+      ctx.fillStyle = 'rgba(15, 30, 58, 0.55)';
+      ctx.beginPath(); ctx.moveTo(0, H);
+      for (let x = -320; x <= W + 320; x += 80) {
+        const px = x - farOff;
+        ctx.lineTo(px, H * 0.34 - Math.abs(Math.sin(x * 0.01)) * 60);
+      }
+      ctx.lineTo(W + 320, H); ctx.closePath(); ctx.fill();
+
+      // Main playable snow slope with pine silhouettes
+      ctx.fillStyle = st.landmark === 'waterfall' ? '#d9f2e6' : '#f1f5f9';
+      ctx.beginPath(); ctx.moveTo(0, H);
+      for (let x = 0; x <= W; x += 12) ctx.lineTo(x, skiGroundY(worldX + x));
+      ctx.lineTo(W, H); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = st.accent; ctx.lineWidth = 3;
+      ctx.beginPath();
+      for (let x = 0; x <= W; x += 12) { const y = skiGroundY(worldX + x); if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); }
+      ctx.stroke();
+    } else {
+      // Scenic Bike Boardwalk / Canal Road + Water Reflections!
+      const roadY = H * 0.72;
+      ctx.fillStyle = '#1e293b'; ctx.fillRect(0, roadY, W, 22);
+      ctx.fillStyle = st.accent;
+      const dashOff = worldX % 60;
+      for (let x = -60; x < W + 60; x += 60) ctx.fillRect(x - dashOff, roadY + 9, 28, 3);
+      ctx.fillStyle = 'rgba(10, 22, 46, 0.82)'; ctx.fillRect(0, roadY + 22, W, H - roadY - 22);
     }
 
-    // Trailing multi-segment silk cape in 2.5D wind
-    cape[0].x = player.x - 4; cape[0].y = player.y + 2;
-    for (let i = 1; i < cape.length; i++) {
-      const prev = cape[i - 1], cur = cape[i];
-      cur.x -= 130 * dt;
-      cur.y += Math.sin(time * 7 - i * 0.55) * 20 * dt;
-      const dx = cur.x - prev.x, dy = cur.y - prev.y;
-      const dist = Math.hypot(dx, dy) || 1;
-      const seg = 5.5 + biomeStatus.filter(s => s === 2).length * 0.55;
-      if (dist > seg) { cur.x = prev.x + (dx / dist) * seg; cur.y = prev.y + (dy / dist) * seg; }
+    // Approaching Luminous Landmark Archway!
+    const archX = stageStartX + STAGE_LEN - worldX + pl.x;
+    if (archX < W + 120) {
+      ctx.save();
+      const ag = ctx.createLinearGradient(archX, 0, archX, H);
+      ag.addColorStop(0, 'rgba(255,230,138,0)'); ag.addColorStop(0.5, 'rgba(255,230,138,0.65)'); ag.addColorStop(1, 'rgba(255,230,138,0.15)');
+      ctx.fillStyle = ag; ctx.fillRect(archX - 18, 0, 36, H);
+      ctx.fillStyle = '#fef3c7'; ctx.font = '900 14px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(`✦ ${st.city}明信片星门`, archX, H * 0.24);
+      ctx.restore();
     }
 
+    // Golden Floating Speed Rings
+    rings.forEach(rg => {
+      const sx = rg.wx - worldX;
+      ctx.save();
+      ctx.strokeStyle = st.accent; ctx.lineWidth = 3.5; ctx.shadowColor = st.accent; ctx.shadowBlur = 14;
+      ctx.beginPath(); ctx.ellipse(sx, rg.y, 13, 24, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
+    });
+
+    // Golden Silk Grapple Line when swinging!
+    if (routeId === 'swing' && pl.swinging) {
+      ctx.save();
+      ctx.strokeStyle = '#ffce19'; ctx.lineWidth = 3; ctx.shadowColor = '#ffce19'; ctx.shadowBlur = 16;
+      ctx.beginPath(); ctx.moveTo(pl.x, pl.y - 6); ctx.lineTo(pl.anchorX, pl.anchorY); ctx.stroke();
+      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(pl.anchorX, pl.anchorY, 6, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+
+    // Flowing Poetic Scarf Ribbon
     ctx.save();
-    // Draw billowing silk cape with luminous golden border!
-    for (let i = 1; i < cape.length; i++) {
-      const ratio = 1 - i / cape.length;
-      ctx.strokeStyle = `rgba(255, ${Math.round(175 + ratio * 65)}, ${Math.round(70 + ratio * 115)}, ${0.9 * ratio})`;
-      ctx.lineWidth = Math.max(2, 16 * ratio);
-      ctx.lineCap = 'round';
-      ctx.beginPath(); ctx.moveTo(cape[i - 1].x, cape[i - 1].y); ctx.lineTo(cape[i].x, cape[i].y); ctx.stroke();
+    for (let i = 1; i < scarf.length; i++) {
+      const r = 1 - i / scarf.length;
+      ctx.strokeStyle = boostTimer > 0 ? `rgba(255,206,25,${0.95 * r})` : `rgba(255,115,150,${0.9 * r})`;
+      ctx.lineWidth = Math.max(2, 11 * r); ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(scarf[i - 1].x, scarf[i - 1].y); ctx.lineTo(scarf[i].x, scarf[i].y); ctx.stroke();
     }
-    // Character body tilted gracefully with vertical speed
-    ctx.translate(player.x, player.y);
-    ctx.rotate(Math.max(-0.35, Math.min(0.35, player.vy * 0.0022)));
-
-    // Aura glow
-    const pg = ctx.createRadialGradient(0, 0, 2, 0, 0, 38 * player.glow);
-    pg.addColorStop(0, 'rgba(255,253,235,0.92)');
-    pg.addColorStop(0.42, 'rgba(255,214,102,0.42)');
-    pg.addColorStop(1, 'rgba(255,214,102,0)');
-    ctx.fillStyle = pg;
-    ctx.beginPath(); ctx.arc(0, 0, 38 * player.glow, 0, Math.PI * 2); ctx.fill();
-
-    // Articulated glowing energy wings flapping!
-    const wingAngle = -0.35 - Math.sin(time * 5) * 0.14 - player.flap * 0.55;
-    ctx.fillStyle = `rgba(255, 245, 200, ${0.55 + player.flap * 0.4})`;
-    ctx.beginPath();
-    ctx.moveTo(-2, -2);
-    ctx.quadraticCurveTo(-18, -22 + wingAngle * 18, -32, -8 + wingAngle * 16);
-    ctx.quadraticCurveTo(-14, 2, -2, 4);
-    ctx.closePath(); ctx.fill();
-
-    // Stylized Sky-Child Cloak + Hood + Glowing Mask
-    ctx.fillStyle = '#fffdf7';
-    ctx.beginPath(); ctx.moveTo(8, -2); ctx.lineTo(-14, -7); ctx.lineTo(-18, 9); ctx.lineTo(6, 7); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = '#ffce19';
-    ctx.beginPath(); ctx.arc(10, -4, 6.2, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#ffffff';
-    ctx.beginPath(); ctx.arc(11.5, -4.5, 4.2, 0, Math.PI * 2); ctx.fill();
     ctx.restore();
 
-    // 12. Call Ripples
-    ripples.forEach(rp => {
-      rp.r += 175 * dt; rp.alpha -= 0.95 * dt;
-      if (rp.alpha > 0) {
-        ctx.save();
-        ctx.strokeStyle = rp.color; ctx.globalAlpha = Math.max(0, rp.alpha); ctx.lineWidth = 2.2;
-        ctx.beginPath(); ctx.arc(rp.x, rp.y, Math.max(1, rp.r), 0, Math.PI * 2); ctx.stroke();
-        ctx.restore();
-      }
+    // Expressive Character Silhouette per Mode!
+    ctx.save();
+    ctx.translate(pl.x, pl.y);
+    ctx.rotate(pl.rot);
+    if (boostTimer > 0) { ctx.shadowColor = '#ffce19'; ctx.shadowBlur = 20; }
+    if (routeId === 'bike') {
+      // Stylized Glowing Bicycle + Rider!
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 2.6;
+      ctx.beginPath(); ctx.arc(-13, 10, 9, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(13, 10, 9, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-13, 10); ctx.lineTo(0, -3); ctx.lineTo(13, 10); ctx.moveTo(0, -3); ctx.lineTo(-4, -14); ctx.stroke();
+      ctx.fillStyle = '#ffce19'; ctx.beginPath(); ctx.arc(-2, -19, 5.5, 0, Math.PI * 2); ctx.fill();
+    } else if (routeId === 'ski') {
+      // Alto-style Caped Skier + Ski Board!
+      ctx.strokeStyle = '#ffce19'; ctx.lineWidth = 3.5; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(-16, 14); ctx.lineTo(18, 14); ctx.lineTo(23, 9); ctx.stroke();
+      ctx.fillStyle = '#fffdf7';
+      ctx.beginPath(); ctx.moveTo(0, -14); ctx.lineTo(-10, 12); ctx.lineTo(10, 12); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#ffce19'; ctx.beginPath(); ctx.arc(2, -18, 5.8, 0, Math.PI * 2); ctx.fill();
+    } else {
+      // Agile Spider-Journey Rooftop Runner!
+      ctx.fillStyle = '#fffdf7';
+      ctx.beginPath(); ctx.moveTo(6, -12); ctx.lineTo(-10, 10); ctx.lineTo(10, 12); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#ffce19'; ctx.beginPath(); ctx.arc(6, -17, 6, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+
+    // Bursts & Trick Floats
+    bursts.forEach(p => {
+      p.life -= dt; p.x += p.vx * dt; p.y += p.vy * dt;
+      ctx.save(); ctx.globalAlpha = Math.max(0, p.life / p.maxLife); ctx.fillStyle = p.col;
+      ctx.beginPath(); ctx.arc(p.x, p.y, Math.max(1, p.r), 0, Math.PI * 2); ctx.fill(); ctx.restore();
     });
-    ripples = ripples.filter(rp => rp.alpha > 0 && rp.r < rp.maxR);
+    bursts = bursts.filter(p => p.life > 0);
+
+    floats.forEach(f => {
+      f.life -= dt; f.y -= 36 * dt;
+      ctx.save(); ctx.globalAlpha = Math.max(0, f.life / f.maxLife);
+      ctx.font = '900 16px sans-serif'; ctx.textAlign = 'center';
+      ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 4; ctx.strokeText(f.text, f.x, f.y);
+      ctx.fillStyle = f.col; ctx.fillText(f.text, f.x, f.y); ctx.restore();
+    });
+    floats = floats.filter(f => f.life > 0);
   }
 
   function loop(ts) {
@@ -919,85 +872,48 @@
     const dt = Math.max(0.001, Math.min(0.05, (ts - lastTs) / 1000 || 0.016));
     lastTs = ts;
     time += dt;
-    if (state === 'flying' || state === 'bloomed' || state === 'idle') {
-      scrollX += (state === 'bloomed' ? 115 : 85) * dt;
-    }
-    drawBiomeWorld(dt);
+    stepPhysics(dt);
+    drawWorld(dt);
     rafId = requestAnimationFrame(loop);
   }
 
-  function getPt(e) {
-    const r = canvas.getBoundingClientRect();
-    return { x: e.clientX - r.left, y: e.clientY - r.top };
-  }
   canvas.addEventListener('pointerdown', e => {
-    if (state !== 'flying' && state !== 'bloomed') return;
     canvas.setPointerCapture(e.pointerId);
-    pointerDown = true;
-    const pt = getPt(e);
-    player.tx = pt.x; player.ty = pt.y;
-    emitCall();
-    // If tapping close to the approaching shrine, jump straight to shrine!
-    if (state === 'flying' && Math.abs(pt.x - shrineX) < 60 && shrineX < W - 10) openShrineQuiz();
+    onPressStart();
   });
-  canvas.addEventListener('pointermove', e => {
-    if (!pointerDown || (state !== 'flying' && state !== 'bloomed')) return;
-    const pt = getPt(e);
-    player.tx = pt.x; player.ty = pt.y;
-  });
-  const endPtr = () => { pointerDown = false; };
-  canvas.addEventListener('pointerup', endPtr);
-  canvas.addEventListener('pointercancel', endPtr);
+  canvas.addEventListener('pointerup', onPressEnd);
+  canvas.addEventListener('pointercancel', onPressEnd);
+  document.getElementById('adv-act-btn').onpointerdown = onPressStart;
+  document.getElementById('adv-act-btn').onpointerup = onPressEnd;
 
-  document.getElementById('sky-start-btn').onclick = () => enterBiome(0, true);
-  document.getElementById('sky-call-btn').onclick = () => {
-    if (state === 'idle') enterBiome(0, true);
-    else emitCall();
-  };
-  document.getElementById('sky-next-btn').onclick = () => {
-    const allDone = biomeStatus.every(s => s > 0);
-    if (allDone) openFinale();
-    else {
-      const nextUnlit = biomeStatus.findIndex((s, i) => i > biomeIdx && s === 0);
-      enterBiome(nextUnlit !== -1 ? nextUnlit : (biomeIdx + 1) % BIOMES.length, true);
-    }
-  };
-  document.getElementById('sky-keep-flying-btn').onclick = () => {
-    document.getElementById('sky-finale-card').hidden = true;
-    state = 'bloomed';
-  };
-  document.getElementById('sky-again-btn').onclick = () => {
-    biomeStatus = BIOMES.map(() => 0);
-    orbCount = 0;
-    enterBiome(0, true);
-  };
-  document.getElementById('sky-restart-btn').onclick = () => {
+  document.getElementById('adv-menu-btn').onclick = () => {
     state = 'idle';
-    document.getElementById('sky-start-cover').hidden = false;
-    document.getElementById('sky-whisper-card').hidden = true;
-    document.getElementById('sky-finale-card').hidden = true;
+    document.getElementById('adv-start-cover').hidden = false;
+    document.getElementById('adv-quiz-card').hidden = true;
+    document.getElementById('adv-postcard-modal').hidden = true;
+    document.getElementById('adv-finale-modal').hidden = true;
   };
-  document.getElementById('sky-sfx-btn').onclick = () => {
+  document.getElementById('adv-try-other').onclick = () => {
+    const order = ['swing', 'ski', 'bike'];
+    startRoute(order[(order.indexOf(routeId) + 1) % order.length]);
+  };
+  document.getElementById('adv-replay').onclick = () => startRoute(routeId);
+  document.getElementById('adv-sfx-btn').onclick = () => {
     sfxOn = !sfxOn;
-    const b = document.getElementById('sky-sfx-btn');
-    b.classList.toggle('is-on', sfxOn);
-    b.textContent = sfxOn ? '🎵 竖琴音效开' : '🔇 静音';
+    const b = document.getElementById('adv-sfx-btn');
+    b.classList.toggle('is-on', sfxOn); b.textContent = sfxOn ? '🎵 音乐音效开' : '🔇 静音';
   };
 
   window.addEventListener('resize', () => { if (!host.hidden) resize(); });
   window.addEventListener('arcade-tab-change', e => {
     if (e.detail === 'sky-drift') {
-      resize();
-      renderLadder();
-      renderCityStrip();
+      resize(); renderLadder(); renderModeStrip();
       lastTs = performance.now();
       if (!rafId) rafId = requestAnimationFrame(loop);
     }
   });
 
-  renderPickGrid();
-  renderCityStrip();
   renderLadder();
+  renderModeStrip();
   resize();
-  spawnAmbientParticles();
 })();
