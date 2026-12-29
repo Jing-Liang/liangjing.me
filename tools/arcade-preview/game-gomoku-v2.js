@@ -30,64 +30,81 @@
       icon: '⚡',
       name: '双连落子',
       short: '双连落子',
+      effect: '本回合连下 2 颗黑子',
+      shortEffect: '连下2子',
       bg: '#ede9fe',
       mode: 'instant_double',
-      desc: '本回合连续落下 2 颗黑子，强攻双杀或双线急防！',
+      desc: '本回合连下 2 颗黑子，强攻双杀或双线急防！',
     },
     convert: {
       id: 'convert',
       icon: '🔄',
       name: '白变黑',
       short: '白变黑',
+      effect: '把 1 颗白子策反成黑子',
+      shortEffect: '1白变黑',
       bg: '#fce7f3',
       mode: 'enemy',
-      desc: '点选任意 1 颗阿蓝白子，直接策反成你的黑子！',
+      desc: '把棋盘上任意 1 颗阿蓝白子策反成你的黑子！',
+      armedHint: '点击棋盘上任意白子，即可把它变成你的黑子！',
     },
     blast: {
       id: 'blast',
       icon: '🌪️',
       name: '飞沙走石',
       short: '飞沙走石',
+      effect: '直接移除 1 颗白子',
+      shortEffect: '移除1白',
       bg: '#fee2e2',
       mode: 'enemy',
-      desc: '刮起狂风，直接震飞棋盘上任意 1 颗阿蓝白子！',
+      desc: '直接移除棋盘上任意 1 颗阿蓝白子！',
+      armedHint: '点击棋盘上任意白子，即可直接将它移除出盘！',
     },
     shield: {
       id: 'shield',
       icon: '🛡️',
       name: '金身护盾',
       short: '金身护盾',
+      effect: '保护 1 颗黑子免疫大招 3 回合',
+      shortEffect: '护1子3回合',
       bg: '#fef3c7',
       mode: 'shield',
-      desc: '给 1 颗黑子套 3 回合金身盾，并开启 1 回合屏障弹反阿蓝大招！',
+      desc: '保护 1 颗黑子免疫大招 3 回合，并开启屏障弹反阿蓝下次大招！',
+      armedHint: '点击你的任意 1 颗黑子，保护它免疫大招 3 回合（并弹反下次大招）！',
     },
     undo: {
       id: 'undo',
       icon: '⏪',
       name: '悔棋重来',
       short: '悔棋重来',
+      effect: '撤回上一回合双方落子',
+      shortEffect: '撤回上回合',
       bg: '#e0f2fe',
       mode: 'instant_undo',
-      desc: '时光倒流，撤回上一轮你与阿蓝的落子及大招局势！',
+      desc: '撤回上一回合双方落子与阿蓝大招状态，重新落子！',
     },
     interrupt: {
       id: 'interrupt',
       icon: '🚫',
       name: '破招打断',
       short: '破招打断',
+      effect: '清空阿蓝蓄力并取消下个大招',
+      shortEffect: '清空蓄力',
       bg: '#d1fae5',
       mode: 'instant_interrupt',
-      desc: '立刻削掉阿蓝 2 格大招蓄力，直接震碎红色大招预警！',
+      desc: '清空阿蓝全部蓄力并取消下个大招预警！',
     },
     ssr_supreme: {
       id: 'ssr_supreme',
       icon: '👑',
       name: '终极反制',
       short: '终极反制',
+      effect: '清空阿蓝蓄力 + 立即连下 2 颗黑子',
+      shortEffect: '清蓄力+连2子',
       ssr: true,
       bg: '#fef08a',
       mode: 'instant_ssr',
-      desc: 'SSR 神技：立刻清空阿蓝全部蓄力 + 本回合直接获赠连落两子！',
+      desc: 'SSR 神技：清空阿蓝蓄力 + 立即连下 2 颗黑子！',
     },
   };
 
@@ -105,44 +122,50 @@
     {
       id: 'convert',
       icon: '🔄',
-      name: '反客为主（黑变白）',
-      short: '黑变白策反',
-      desc: '将你 1 颗未护盾的关键威胁黑子，当场策反成白子！',
+      name: '反客为主',
+      short: '黑变白',
+      effect: '把你 1 颗黑子策反成白子',
+      desc: '把你 1 颗黑子策反成白子',
     },
     {
       id: 'double',
       icon: '⚡',
-      name: '双连压境（连落两白）',
+      name: '双连压境',
       short: '连落两白',
-      desc: '阿蓝在同一回合内连续落下 2 颗高威胁战术白子！',
+      effect: '阿蓝本回合连续落 2 颗白子',
+      desc: '阿蓝本回合连续落 2 颗白子',
     },
     {
       id: 'cat',
       icon: '🐱',
       name: '8.7kg 蓝猫镇盘',
-      short: '蓝猫镇盘2×2',
-      desc: '8.7kg 蓝猫重磅坐镇战局热点 2×2 共 4 格，肉垫封印 3 回合！',
+      short: '封锁2×2',
+      effect: '蓝猫压住 2×2 四格，封锁 3 回合',
+      desc: '蓝猫压住 2×2 四格，封锁 3 回合',
     },
     {
       id: 'whistle',
       icon: '⏪',
-      name: '裁判吹哨（退回黑子）',
-      short: '吹哨退黑子',
-      desc: '前扑克裁判吹响红牌哨，将你刚落的未护盾黑子直接退场！',
+      name: '裁判吹哨',
+      short: '退回黑子',
+      effect: '退回你刚才落下的最后 1 颗黑子',
+      desc: '退回你刚才落下的最后 1 颗黑子',
     },
     {
       id: 'tornado',
       icon: '🌪️',
-      name: '飞沙走石（震飞一黑）',
-      short: '震飞一黑',
-      desc: '狂风卷走你三连/关键进攻线上的 1 颗核心黑子！',
+      name: '飞沙走石',
+      short: '震飞黑子',
+      effect: '直接震飞你场上 1 颗关键黑子',
+      desc: '直接震飞你场上 1 颗关键黑子',
     },
     {
       id: 'lock3gpp',
       icon: '🔒',
       name: '3GPP 协议封锁',
-      short: '协议封锁2回合',
-      desc: '给全盘最有价值的空交叉点加挂 3GPP 锁，封印 2 回合！',
+      short: '封锁空位',
+      effect: '封锁你 1 个最关键空位 2 回合',
+      desc: '封锁你 1 个最关键空位 2 回合',
     },
   ];
 
@@ -278,7 +301,7 @@
     `;
   }
 
-  // ===== MOUNT CLEAN, DECLUTTERED V5 DOM =====
+  // ===== MOUNT CLEAN, DECLUTTERED V6 DOM =====
   host.innerHTML = `
     <div id="g5-root" class="g5-root">
       <!-- Pulsing RED ALERT Telegraph Banner (ONLY visible when Alan is at 2/3, 3/3, or Shielded!) -->
@@ -291,6 +314,12 @@
       <div id="g5-stage" class="g5-stage">
         <!-- Board Column -->
         <div class="g5-board-area">
+          <!-- Flush Armed Skill Instruction / Instant Confirmation Bar -->
+          <div id="g5-armed-bar" class="g5-armed-bar" hidden>
+            <span id="g5-armed-txt" class="g5-armed-txt"></span>
+            <button type="button" id="g5-target-cancel" class="g5-target-cancel" hidden>取消</button>
+          </div>
+
           <div id="g5-board-wrap" class="g5-board-wrap">
             <svg id="g5-svg" class="g5-board-svg" viewBox="0 0 1300 1300" role="application" aria-label="13×13 技能五子棋盘">
               <defs>
@@ -315,12 +344,6 @@
               <g id="g5-layer-vfx"></g>
               <g id="g5-layer-preview"></g>
             </svg>
-
-            <!-- Active Skill Targeting Prompt Pill -->
-            <div id="g5-target-pill" class="g5-target-pill" hidden>
-              <span id="g5-target-txt"></span>
-              <button type="button" id="g5-target-cancel" class="g5-target-cancel">取消</button>
-            </div>
 
             <!-- Floating Coordinate Toasts Layer -->
             <div id="g5-float-layer" class="g5-float-layer" aria-hidden="true"></div>
@@ -347,32 +370,36 @@
 
         <!-- Boss 阿蓝 Status Card -->
         <div role="region" id="g5-boss-card" class="g5-boss-card" data-charge="1" aria-label="Boss 阿蓝状态">
-          <div class="g5-boss-head">
-            <div id="g5-boss-avatar" class="g5-boss-avatar"></div>
-            <div class="g5-boss-meta">
-              <div class="g5-boss-title-row">
-                <strong>○ Boss 阿蓝</strong>
-                <span id="g5-turn-badge" class="g5-turn-badge">● 轮到你</span>
+          <div class="g5-boss-top-row">
+            <div class="g5-boss-head">
+              <div id="g5-boss-avatar" class="g5-boss-avatar"></div>
+              <div class="g5-boss-meta">
+                <div class="g5-boss-title-row">
+                  <strong>○ Boss 阿蓝</strong>
+                  <span id="g5-turn-badge" class="g5-turn-badge">● 轮到你</span>
+                </div>
+                <span id="g5-boss-sub" class="g5-boss-sub">每回合蓄力 +1 · 满 3 格必放大招！</span>
               </div>
-              <span id="g5-boss-sub" class="g5-boss-sub">每回合蓄力 +1 · 满 3 格必放大招！</span>
+            </div>
+
+            <div id="g5-charge-box" class="g5-charge-box">
+              <div class="g5-charge-top">
+                <span id="g5-charge-label" class="g5-charge-label">⚡ 阿蓝蓄力</span>
+                <span id="g5-charge-num" class="g5-charge-num">1 / 3</span>
+              </div>
+              <div id="g5-charge-cells" class="g5-charge-cells">
+                <div class="g5-orb" data-orb="0">○</div>
+                <div class="g5-orb" data-orb="1">○</div>
+                <div class="g5-orb" data-orb="2">○</div>
+              </div>
             </div>
           </div>
 
-          <div id="g5-charge-box" class="g5-charge-box">
-            <div class="g5-charge-top">
-              <span id="g5-charge-label" class="g5-charge-label">⚡ 阿蓝蓄力</span>
-              <span id="g5-charge-num" class="g5-charge-num">1 / 3</span>
-            </div>
-            <div id="g5-charge-cells" class="g5-charge-cells">
-              <div class="g5-orb" data-orb="0">○</div>
-              <div class="g5-orb" data-orb="1">○</div>
-              <div class="g5-orb" data-orb="2">○</div>
-            </div>
-          </div>
-
-          <div class="g5-next-skill" id="g5-next-skill" title="阿蓝满 3 格蓄力后即将发动的大招">
-            <span class="g5-next-tag">下个大招</span>
-            <span id="g5-next-name" class="g5-next-name">🔄 反客为主（黑变白）</span>
+          <div class="g5-next-skill" id="g5-next-skill" title="阿蓝满 3 格蓄力后即将发动的大招与实际效果">
+            <span class="g5-next-tag">下招</span>
+            <strong id="g5-next-name" class="g5-next-name">🔄 反客为主</strong>
+            <span class="g5-next-sep" aria-hidden="true">·</span>
+            <span id="g5-next-effect" class="g5-next-effect">把你 1 颗黑子策反成白子</span>
           </div>
         </div>
 
@@ -448,6 +475,13 @@
   let lastMove = -1;
   let winLine = [];
 
+  // Persistent multi-step move & boss-effect indicators (cleared on player's next board move)
+  let recentAiMoves = [];                // [{ idx, r, c, stepNo, isDouble }]
+  let recentPlayerMoves = [];            // [{ idx, r, c, stepNo, isDouble }]
+  let recentBossEffect = null;           // { kind: 'removed' | 'flipped', skillId, idx, tag }
+  let actionToast = null;                // { text, tone: 'confirm' | 'ssr' | 'double' }
+  let actionToastTimer = null;
+
   // Alan Boss Skill Engine State
   let bossCharge = 1;                    // 0..3 orbs (gains +1 EVERY player turn + +1 wrong quiz + +2 roulette penalty!)
   let bossSkillBag = [];
@@ -470,6 +504,10 @@
   let pendingTimers = [];
   function clearTimers() {
     while (pendingTimers.length) clearTimeout(pendingTimers.pop());
+    if (actionToastTimer) {
+      clearTimeout(actionToastTimer);
+      actionToastTimer = null;
+    }
   }
   function schedule(fn, ms) {
     const id = setTimeout(() => {
@@ -555,7 +593,7 @@
     el.classList.add(hard ? 'shake-hard' : 'shake-soft');
   }
 
-  function showCenterCutIn(kicker, title, sub, theme = 'boss') {
+  function showCenterCutIn(kicker, title, sub, theme = 'boss', durationMs = 1280) {
     const el = $('g5-cutin');
     const palettes = {
       boss: { bg: '#991b1b', accent: '#fde047', glow: 'rgba(239,68,68,0.72)' },
@@ -572,22 +610,41 @@
     $('g5-cutin-sub').textContent = sub;
     el.classList.add('show');
     clearTimeout(el._t);
-    el._t = setTimeout(() => el.classList.remove('show'), 1280);
+    el._t = setTimeout(() => el.classList.remove('show'), durationMs);
   }
 
-  function spawnCellToast(idx, text, toneClass = '') {
+  function showActionToast(text, tone = 'confirm', durationMs = 3400) {
+    actionToast = { text, tone };
+    if (actionToastTimer) clearTimeout(actionToastTimer);
+    actionToastTimer = setTimeout(() => {
+      actionToastTimer = null;
+      actionToast = null;
+      renderPlayerPanel();
+    }, durationMs);
+  }
+
+  function clearActionToast() {
+    if (actionToastTimer) {
+      clearTimeout(actionToastTimer);
+      actionToastTimer = null;
+    }
+    actionToast = null;
+  }
+
+  function spawnCellToast(idx, text, toneClass = '', durationMs = 1320) {
     if (idx < 0) return;
     const layer = $('g5-float-layer');
     const el = document.createElement('div');
-    el.className = `g5-cell-toast ${toneClass}`;
+    const isLong = durationMs >= 1500;
+    el.className = `g5-cell-toast ${toneClass} ${isLong ? 'is-long' : ''}`;
     el.textContent = text;
     // Clamp horizontal position so toast never clips outside board edges
-    const pctX = Math.max(18, Math.min(82, ((50 + gx(idx) * 100) / 1300) * 100));
-    const pctY = Math.max(14, Math.min(92, ((50 + gy(idx) * 100) / 1300) * 100));
+    const pctX = Math.max(20, Math.min(80, ((50 + gx(idx) * 100) / 1300) * 100));
+    const pctY = Math.max(15, Math.min(91, ((50 + gy(idx) * 100) / 1300) * 100));
     el.style.left = `${pctX}%`;
     el.style.top = `${pctY}%`;
     layer.appendChild(el);
-    setTimeout(() => el.remove(), 1280);
+    setTimeout(() => el.remove(), durationMs);
   }
 
   function spawnBoardVfx(kind, idx, durationMs = 1220) {
@@ -625,6 +682,9 @@
       lastBossSkillId,
       goldenBarrier,
       lastMove,
+      recentAiMoves: recentAiMoves.map(m => ({ ...m })),
+      recentPlayerMoves: recentPlayerMoves.map(m => ({ ...m })),
+      recentBossEffect: recentBossEffect ? { ...recentBossEffect } : null,
       round,
       moves,
     });
@@ -1263,6 +1323,49 @@
       `);
     }
 
+    // 2.5 Persistent faint boss-effect crater (when Alan removed a black stone via Tornado / Whistle)
+    if (recentBossEffect && recentBossEffect.kind === 'removed' && recentBossEffect.idx >= 0 && board[recentBossEffect.idx] === 0) {
+      const cx = 50 + gx(recentBossEffect.idx) * 100;
+      const cy = 50 + gy(recentBossEffect.idx) * 100;
+      zones.push(`
+        <circle class="g5-crater-pulse" cx="${cx}" cy="${cy}" r="39"
+          fill="rgba(220, 38, 38, 0.14)" stroke="#ef4444" stroke-width="5.5" stroke-dasharray="12 8" />
+        <line x1="${cx - 16}" y1="${cy - 16}" x2="${cx + 16}" y2="${cy + 16}" stroke="#dc2626" stroke-width="5" stroke-linecap="round" opacity="0.72" />
+        <line x1="${cx + 16}" y1="${cy - 16}" x2="${cx - 16}" y2="${cy + 16}" stroke="#dc2626" stroke-width="5" stroke-linecap="round" opacity="0.72" />
+      `);
+      const tagText = recentBossEffect.tag || '已移除!';
+      const pillW = 148, pillH = 34;
+      const bx = Math.max(12, Math.min(1300 - pillW - 12, cx - pillW / 2));
+      const by = cy >= 115 ? (cy - 78) : (cy + 46);
+      badges.push(`
+        <g>
+          <rect x="${bx}" y="${by}" width="${pillW}" height="${pillH}" rx="10"
+            fill="rgba(153, 27, 27, 0.92)" stroke="#fca5a5" stroke-width="2.5" />
+          <text x="${bx + pillW / 2}" y="${by + 23}" text-anchor="middle" font-size="18" font-weight="900" fill="#fef08a">${escapeHtml(tagText)}</text>
+        </g>
+      `);
+    }
+
+    // 2.6 Subtle dual-drop connector trail so eyes effortlessly link Stone #1 -> Stone #2
+    const activeAiDouble = recentAiMoves.filter(m => m.isDouble && m.idx >= 0 && board[m.idx] === 2);
+    if (activeAiDouble.length === 2) {
+      const x1 = 50 + gx(activeAiDouble[0].idx) * 100, y1 = 50 + gy(activeAiDouble[0].idx) * 100;
+      const x2 = 50 + gx(activeAiDouble[1].idx) * 100, y2 = 50 + gy(activeAiDouble[1].idx) * 100;
+      zones.push(`
+        <line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"
+          stroke="#dc2626" stroke-width="7" stroke-dasharray="14 10" stroke-linecap="round" opacity="0.45" />
+      `);
+    }
+    const activePlayerDouble = recentPlayerMoves.filter(m => m.isDouble && m.idx >= 0 && board[m.idx] === 1);
+    if (activePlayerDouble.length === 2 && activeAiDouble.length === 0) {
+      const x1 = 50 + gx(activePlayerDouble[0].idx) * 100, y1 = 50 + gy(activePlayerDouble[0].idx) * 100;
+      const x2 = 50 + gx(activePlayerDouble[1].idx) * 100, y2 = 50 + gy(activePlayerDouble[1].idx) * 100;
+      zones.push(`
+        <line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"
+          stroke="#f59e0b" stroke-width="6.5" stroke-dasharray="14 10" stroke-linecap="round" opacity="0.5" />
+      `);
+    }
+
     // 3. Targetable stone highlights when player activates a targeted skill
     if (sk && sk.mode === 'enemy') {
       for (let i = 0; i < CELLS; i++) {
@@ -1291,34 +1394,87 @@
 
     // 5. Stones Layer (dead-center on 50 + k*100 intersections!)
     const winSet = new Set(winLine);
+    const aiDoubleStepMap = new Map();
+    for (const m of activeAiDouble) aiDoubleStepMap.set(m.idx, m.stepNo);
+    const playerDoubleStepMap = new Map();
+    if (activeAiDouble.length === 0) {
+      for (const m of activePlayerDouble) playerDoubleStepMap.set(m.idx, m.stepNo);
+    }
+    const flippedIdx = recentBossEffect && recentBossEffect.kind === 'flipped' && board[recentBossEffect.idx] === 2
+      ? recentBossEffect.idx
+      : -1;
+
     for (let i = 0; i < CELLS; i++) {
       if (board[i] === 0) continue;
       const cx = 50 + gx(i) * 100, cy = 50 + gy(i) * 100;
       const isWhite = board[i] === 2;
       const isWin = winSet.has(i);
       const isShielded = !isWhite && shieldedStones.has(i);
+      const aiStep = isWhite ? (aiDoubleStepMap.get(i) || 0) : 0;
+      const playerStep = !isWhite ? (playerDoubleStepMap.get(i) || 0) : 0;
+      const isFlipped = isWhite && i === flippedIdx;
+
       const winRing = isWin
         ? `<circle class="g5-win-pulse" cx="${cx}" cy="${cy}" r="50" fill="rgba(255, 206, 25, 0.28)" stroke="#ffce19" stroke-width="9" />`
         : '';
       const shieldRing = isShielded
         ? `<circle class="g5-shield-halo" cx="${cx}" cy="${cy}" r="49" fill="rgba(250, 204, 21, 0.18)" stroke="#f59e0b" stroke-width="7" />`
         : '';
-      const lastDot = i === lastMove
-        ? `<circle cx="${cx}" cy="${cy}" r="11" fill="${isWhite ? '#dc2626' : '#ffce19'}" stroke="#ffffff" stroke-width="2.5" />`
+      const aiDoubleRing = aiStep
+        ? `<circle class="g5-double-ai-halo" cx="${cx}" cy="${cy}" r="50" fill="rgba(239, 68, 68, 0.22)" stroke="#dc2626" stroke-width="7.5" />
+           <circle cx="${cx}" cy="${cy}" r="45" fill="none" stroke="#fde047" stroke-width="3.5" />`
         : '';
+      const playerDoubleRing = playerStep
+        ? `<circle class="g5-double-player-halo" cx="${cx}" cy="${cy}" r="49" fill="rgba(255, 206, 25, 0.2)" stroke="#ffce19" stroke-width="7" />`
+        : '';
+      const flippedRing = isFlipped
+        ? `<circle class="g5-flip-halo" cx="${cx}" cy="${cy}" r="50" fill="rgba(220, 38, 38, 0.16)" stroke="#dc2626" stroke-width="6.5" stroke-dasharray="14 8" />`
+        : '';
+
+      let centerBadge = '';
+      if (aiStep) {
+        centerBadge = `
+          <circle cx="${cx}" cy="${cy}" r="24" fill="#dc2626" stroke="#fef08a" stroke-width="4" />
+          <text x="${cx}" y="${cy + 12}" text-anchor="middle" font-size="33" font-weight="900" fill="#ffffff" font-family="system-ui,-apple-system,sans-serif">${aiStep}</text>
+        `;
+      } else if (playerStep) {
+        centerBadge = `
+          <circle cx="${cx}" cy="${cy}" r="23" fill="#ffce19" stroke="#092541" stroke-width="3.5" />
+          <text x="${cx}" y="${cy + 11}" text-anchor="middle" font-size="31" font-weight="900" fill="#092541" font-family="system-ui,-apple-system,sans-serif">${playerStep}</text>
+        `;
+      } else if (isFlipped) {
+        centerBadge = `<text x="${cx}" y="${cy + 11}" text-anchor="middle" font-size="30">🔄</text>`;
+      } else if (i === lastMove) {
+        centerBadge = `<circle cx="${cx}" cy="${cy}" r="11" fill="${isWhite ? '#dc2626' : '#ffce19'}" stroke="#ffffff" stroke-width="2.5" />`;
+      }
+
       const shieldBadge = isShielded
         ? `<text x="${cx + 28}" y="${cy - 22}" text-anchor="middle" font-size="30">🛡️</text>`
         : '';
       stones.push(`
         <g>
-          ${winRing}${shieldRing}
+          ${winRing}${shieldRing}${aiDoubleRing}${playerDoubleRing}${flippedRing}
           <circle cx="${cx}" cy="${cy}" r="42"
             fill="url(#${isWhite ? 'g5-grad-white' : 'g5-grad-black'})"
             stroke="${isWhite ? '#7c6a52' : '#0f1b1e'}" stroke-width="3"
             filter="url(#g5-stone-shadow)" />
-          ${lastDot}${shieldBadge}
+          ${centerBadge}${shieldBadge}
         </g>
       `);
+
+      // Persistent "已变白!" badge right next to flipped stone until player's next move
+      if (isFlipped) {
+        const pillW = 148, pillH = 34;
+        const bx = Math.max(12, Math.min(1300 - pillW - 12, cx - pillW / 2));
+        const by = cy >= 115 ? (cy - 82) : (cy + 48);
+        badges.push(`
+          <g>
+            <rect x="${bx}" y="${by}" width="${pillW}" height="${pillH}" rx="10"
+              fill="rgba(153, 27, 27, 0.94)" stroke="#fde047" stroke-width="2.6" />
+            <text x="${bx + pillW / 2}" y="${by + 23}" text-anchor="middle" font-size="18" font-weight="900" fill="#fef08a">🔄 已变白!</text>
+          </g>
+        `);
+      }
     }
 
     // 6. On-Board Animated VFX Layer (Shockwaves, Cat Paw Slam, Flip Halo, Tornado, Whistle Eject, Lock Clamp!)
@@ -1327,14 +1483,20 @@
       const cx = 50 + gx(v.idx) * 100, cy = 50 + gy(v.idx) * 100;
       if (v.kind === 'boss_shock' || v.kind === 'double_white') {
         vfxParts.push(`
-          <circle class="g5-vfx-ring" cx="${cx}" cy="${cy}" r="46" fill="none" stroke="#ef4444" stroke-width="11" />
-          <circle class="g5-vfx-ring-2" cx="${cx}" cy="${cy}" r="46" fill="none" stroke="#fde047" stroke-width="8" />
+          <circle class="g5-vfx-ring" cx="${cx}" cy="${cy}" r="46" fill="none" stroke="#ef4444" stroke-width="12" />
+          <circle class="g5-vfx-ring-2" cx="${cx}" cy="${cy}" r="46" fill="none" stroke="#fde047" stroke-width="9" />
+        `);
+      } else if (v.kind === 'player_double') {
+        vfxParts.push(`
+          <circle class="g5-vfx-ring" cx="${cx}" cy="${cy}" r="46" fill="none" stroke="#ffce19" stroke-width="11" />
+          <circle class="g5-vfx-ring-2" cx="${cx}" cy="${cy}" r="46" fill="none" stroke="#092541" stroke-width="8" />
         `);
       } else if (v.kind === 'boss_convert') {
         vfxParts.push(`
-          <circle class="g5-vfx-ring" cx="${cx}" cy="${cy}" r="48" fill="rgba(239,68,68,0.22)" stroke="#dc2626" stroke-width="10" />
+          <circle class="g5-vfx-ring" cx="${cx}" cy="${cy}" r="48" fill="rgba(239,68,68,0.24)" stroke="#dc2626" stroke-width="11" />
+          <circle class="g5-vfx-ring-2" cx="${cx}" cy="${cy}" r="48" fill="none" stroke="#fde047" stroke-width="8" />
           <g class="g5-vfx-spin">
-            <circle cx="${cx}" cy="${cy}" r="56" fill="none" stroke="#fde047" stroke-width="9" stroke-dasharray="28 18" />
+            <circle cx="${cx}" cy="${cy}" r="58" fill="none" stroke="#fde047" stroke-width="9" stroke-dasharray="28 18" />
             <text x="${cx}" y="${cy + 15}" text-anchor="middle" font-size="44">🔄</text>
           </g>
         `);
@@ -1351,6 +1513,7 @@
         `);
       } else if (v.kind === 'boss_whistle') {
         vfxParts.push(`
+          <circle class="g5-vfx-crater" cx="${cx}" cy="${cy}" r="42" fill="rgba(220,38,38,0.22)" stroke="#ef4444" stroke-width="7" stroke-dasharray="14 8" />
           <circle class="g5-vfx-ring" cx="${cx}" cy="${cy}" r="48" fill="none" stroke="#dc2626" stroke-width="11" />
           <circle class="g5-vfx-ring-2" cx="${cx}" cy="${cy}" r="48" fill="none" stroke="#facc15" stroke-width="8" />
           <g class="g5-vfx-eject">
@@ -1360,6 +1523,7 @@
         `);
       } else if (v.kind === 'boss_tornado') {
         vfxParts.push(`
+          <circle class="g5-vfx-crater" cx="${cx}" cy="${cy}" r="44" fill="rgba(220,38,38,0.22)" stroke="#ef4444" stroke-width="7" stroke-dasharray="14 8" />
           <circle class="g5-vfx-ring" cx="${cx}" cy="${cy}" r="50" fill="rgba(220,38,38,0.2)" stroke="#dc2626" stroke-width="10" />
           <g class="g5-vfx-tornado">
             <circle cx="${cx}" cy="${cy}" r="60" fill="none" stroke="#ef4444" stroke-width="9" stroke-dasharray="30 16" />
@@ -1455,21 +1619,22 @@
     }).join('');
 
     $('g5-next-name').textContent = `${bossNextSkill.icon} ${bossNextSkill.name}`;
+    $('g5-next-effect').textContent = bossNextSkill.effect;
 
-    // Pulsing RED ALERT TELEGRAPH BANNER (above combat stage)
+    // Pulsing RED ALERT TELEGRAPH BANNER (above combat stage — ALWAYS includes plain-Chinese effect!)
     const tg = $('g5-telegraph');
     if (!gameOver && goldenBarrier) {
       tg.hidden = false;
       tg.className = 'g5-telegraph is-shielded';
       $('g5-tg-badge').textContent = '🛡️ 金身屏障';
-      $('g5-tg-text').innerHTML = `金身屏障生效中！阿蓝下次大招<strong>【${escapeHtml(bossNextSkill.icon)} ${escapeHtml(bossNextSkill.name)}】</strong>将被当场弹反失效！`;
+      $('g5-tg-text').innerHTML = `金身屏障生效中！阿蓝下次大招<strong>【${escapeHtml(bossNextSkill.icon)} ${escapeHtml(bossNextSkill.name)}】</strong>（${escapeHtml(bossNextSkill.effect)}）将被当场弹反失效！`;
     } else if (!gameOver && bossCharge >= 2) {
       tg.hidden = false;
       tg.className = `g5-telegraph ${bossCharge >= 3 ? 'is-max' : ''}`;
       $('g5-tg-badge').textContent = bossCharge >= 3 ? '🔥 满蓄即发' : '⚠️ 下回合大招';
       $('g5-tg-text').innerHTML = bossCharge >= 3
-        ? `⚠️ 阿蓝蓄力已满 3/3！本回合落子后立刻发动<strong>【${escapeHtml(bossNextSkill.icon)} ${escapeHtml(bossNextSkill.name)}】</strong>— 立刻出「金身盾」或「破招」反制！`
-        : `⚠️ 阿蓝下回合必放大招：<strong>【${escapeHtml(bossNextSkill.icon)} ${escapeHtml(bossNextSkill.name)}】</strong>— 立刻答题抽「金身盾」或「破招」反制！`;
+        ? `阿蓝蓄力 3/3 即将发动<strong>【${escapeHtml(bossNextSkill.icon)} ${escapeHtml(bossNextSkill.name)}】</strong>· ${escapeHtml(bossNextSkill.effect)} — 立刻出「金身护盾」或「破招打断」！`
+        : `阿蓝下回合必放大招<strong>【${escapeHtml(bossNextSkill.icon)} ${escapeHtml(bossNextSkill.name)}】</strong>· ${escapeHtml(bossNextSkill.effect)} — 快答题抽盾或破招！`;
     } else {
       tg.hidden = true;
     }
@@ -1505,14 +1670,16 @@
             style="--sc-bg:${sk.bg}"
             data-ci="${idx}"
             ${!usable && !active ? 'disabled' : ''}
-            title="${escapeHtml(sk.name)}：${escapeHtml(sk.desc)}">
+            title="${escapeHtml(sk.name)}：${escapeHtml(sk.effect)}">
             <span class="g5-card-ico">${sk.icon}</span>
             <span class="g5-card-body">
               <span class="g5-card-name">
-                ${escapeHtml(sk.name)}
+                <span class="g5-card-mob-ico" aria-hidden="true">${sk.icon}</span>
+                <span>${escapeHtml(sk.name)}</span>
                 ${sk.ssr ? '<span class="g5-card-ssr-tag">SSR</span>' : ''}
               </span>
-              <span class="g5-card-desc">${escapeHtml(sk.desc)}</span>
+              <span class="g5-card-desc">${escapeHtml(sk.effect)}</span>
+              <span class="g5-card-short">${escapeHtml(sk.shortEffect)}</span>
             </span>
             <span class="g5-card-use">${active ? '取消' : '发动'}</span>
           </button>
@@ -1524,20 +1691,34 @@
       });
     }
 
-    // Active targeting pill over board
+    // Flush Armed Skill Instruction Bar / Instant Confirmation Toast directly above board!
     const sk = getActiveSkill();
     const wrap = $('g5-board-wrap');
-    const tPill = $('g5-target-pill');
-    wrap.classList.toggle('is-targeting', Boolean(sk));
+    const aBar = $('g5-armed-bar');
+    const aTxt = $('g5-armed-txt');
+    const aCancel = $('g5-target-cancel');
+    wrap.classList.toggle('is-targeting', Boolean(sk) || (doubleRemaining > 0 && myTurn && !gameOver));
+
     if (sk && myTurn && !gameOver) {
-      tPill.hidden = false;
-      $('g5-target-txt').textContent = sk.id === 'convert'
-        ? '🔄 点击高亮白子将其策反为黑子'
-        : (sk.id === 'blast'
-          ? '🌪️ 点击高亮白子将其震飞出盘'
-          : '🛡️ 点击你的 1 颗黑子套上 3 回合金身盾');
+      aBar.hidden = false;
+      aBar.className = 'g5-armed-bar is-armed';
+      aTxt.textContent = `✅ 正在发动【${sk.icon} ${sk.name}】：${sk.armedHint || sk.effect}`;
+      aCancel.hidden = false;
+    } else if (doubleRemaining > 0 && myTurn && !gameOver) {
+      aBar.hidden = false;
+      aBar.className = 'g5-armed-bar is-double';
+      aTxt.textContent = doubleRemaining === 2
+        ? '⚡ 正在发动【双连落子】：点击棋盘空位落下第 1 颗黑子（共连续落 2 颗）！'
+        : '⚡ 【双连落子】第 1 子已标记 ①：请再点击棋盘空位落下第 2 颗黑子！';
+      aCancel.hidden = true;
+    } else if (actionToast && !gameOver) {
+      aBar.hidden = false;
+      aBar.className = `g5-armed-bar is-${actionToast.tone || 'confirm'}`;
+      aTxt.textContent = actionToast.text;
+      aCancel.hidden = true;
     } else {
-      tPill.hidden = true;
+      aBar.hidden = true;
+      aCancel.hidden = true;
     }
 
     // Touch preview confirm bar
@@ -1594,9 +1775,10 @@
       activeCardIdx = -1;
       previewIdx = -1;
       doubleRemaining = 2;
+      clearActionToast();
       SFX.playerSkill();
-      showCenterCutIn('PLAYER SKILL', '⚡ 双连落子！', '本回合连续落下 2 颗黑子！', 'player');
-      setStatus('⚡ 双连落子启动！请先落下第 1 颗黑子！');
+      showCenterCutIn('PLAYER SKILL', '⚡ 双连落子！', '本回合连下 2 颗黑子（落子后会标记 ① ②）！', 'player', 980);
+      setStatus('⚡ 已发动【双连落子】：请先落下第 1 颗黑子，共连下 2 颗！');
       renderAll();
       return;
     }
@@ -1607,10 +1789,25 @@
       mySkills++;
       activeCardIdx = -1;
       previewIdx = -1;
+      const cancelledSkill = bossNextSkill;
+      const drop = bossCharge;
+      if (drop > 0) addBossCharge(-drop);
+      rollNextBossSkill(false);
       SFX.interrupt();
-      addBossCharge(-2, '🚫 破招打断成功！阿蓝蓄力 -2 格，大招预警粉碎！');
       shakeBoard(false);
-      showCenterCutIn('COUNTER BREAK!', '🚫 破招打断！', '阿蓝蓄力 -2 格，红色大招预警当场震碎！', 'shield');
+      showCenterCutIn(
+        'COUNTER BREAK!',
+        '🚫 破招打断！',
+        `清空阿蓝蓄力，原定大招【${cancelledSkill.icon} ${cancelledSkill.name}】已取消！`,
+        'shield',
+        1180
+      );
+      showActionToast(
+        `✅ 已发动【🚫 破招打断】：阿蓝蓄力已清空，原定大招【${cancelledSkill.icon} ${cancelledSkill.name}】已取消！`,
+        'confirm',
+        3600
+      );
+      setStatus(`🚫 破招打断成功！清空阿蓝蓄力并取消【${cancelledSkill.name}】，本回合继续落子！`);
       renderAll();
       return;
     }
@@ -1623,11 +1820,13 @@
       previewIdx = -1;
       const drop = bossCharge;
       if (drop > 0) addBossCharge(-drop);
+      rollNextBossSkill(false);
       doubleRemaining = 2;
       SFX.ssr();
       shakeBoard(true);
-      showCenterCutIn('👑 SSR SUPREME', '👑 终极反制发动！', '清空阿蓝全部蓄力 + 本回合直接获赠连落两子！', 'ssr');
-      setStatus('👑 SSR 终极反制！阿蓝蓄力归零，立刻连落 2 颗黑子反杀！');
+      showCenterCutIn('👑 SSR SUPREME', '👑 终极反制！', '清空阿蓝全部蓄力 + 立即连下 2 颗黑子！', 'ssr', 1050);
+      showActionToast('👑 已发动【终极反制 (SSR)】：阿蓝蓄力清零 + 获赠连下 2 颗黑子！', 'ssr', 3200);
+      setStatus('👑 SSR 终极反制生效！阿蓝蓄力归零，立刻连下 2 颗黑子！');
       renderAll();
       return;
     }
@@ -1654,11 +1853,15 @@
       lastBossSkillId = prev.lastBossSkillId;
       goldenBarrier = prev.goldenBarrier;
       lastMove = prev.lastMove;
+      recentAiMoves = prev.recentAiMoves ? prev.recentAiMoves.map(m => ({ ...m })) : [];
+      recentPlayerMoves = prev.recentPlayerMoves ? prev.recentPlayerMoves.map(m => ({ ...m })) : [];
+      recentBossEffect = prev.recentBossEffect ? { ...prev.recentBossEffect } : null;
       round = prev.round;
       moves = prev.moves;
       SFX.undo();
-      showCenterCutIn('PLAYER SKILL', '⏪ 悔棋重来！', '已撤回上一轮双方落子与阿蓝大招状态！', 'player');
-      setStatus('⏪ 悔棋成功！重新规划你的致胜一手！');
+      showCenterCutIn('PLAYER SKILL', '⏪ 悔棋重来！', '已撤回上一回合双方落子与阿蓝大招局势！', 'player', 1080);
+      showActionToast('✅ 已发动【⏪ 悔棋重来】：已撤回上一回合双方落子与阿蓝大招状态！', 'confirm', 3400);
+      setStatus('⏪ 悔棋成功！已撤回上一回合双方落子，重新规划你的致胜一手！');
       renderAll();
       return;
     }
@@ -1671,16 +1874,18 @@
       previewIdx = -1;
       goldenBarrier = true;
       SFX.shield();
-      showCenterCutIn('DEFENSE UP!', '🛡️ 金身护盾启动！', '已开启金身屏障，将自动弹反阿蓝下一次大招！', 'shield');
-      setStatus('🛡️ 金身屏障就位！继续落子，阿蓝下次大招将反弹失效！');
+      showCenterCutIn('DEFENSE UP!', '🛡️ 金身护盾！', '已开启金身屏障，直接弹反阿蓝下一次大招！', 'shield', 1080);
+      showActionToast('✅ 已发动【🛡️ 金身护盾】：已开启金身屏障，将弹反阿蓝下次大招！', 'confirm', 3400);
+      setStatus('🛡️ 金身屏障就位！继续落子，阿蓝下次大招将直接弹反失效！');
       renderAll();
       return;
     }
 
     // Targeted skills: 🔄 白变黑, 🌪️ 飞沙走石, 🛡️ 金身护盾 (target a stone on board!)
+    clearActionToast();
     activeCardIdx = idx;
     previewIdx = -1;
-    setStatus(`${sk.icon} 已选【${sk.name}】：请在棋盘上点击高亮目标棋子！`);
+    setStatus(`✅ 正在发动【${sk.icon} ${sk.name}】：${sk.armedHint || sk.effect}`);
     renderAll();
   }
 
@@ -1707,13 +1912,16 @@
         mySkills++;
         board[idx] = 1;
         playerMoveOrder.push(idx);
+        recentAiMoves = recentAiMoves.filter(m => m.idx !== idx);
+        if (recentBossEffect && recentBossEffect.idx === idx) recentBossEffect = null;
         lastMove = idx;
         SFX.playerSkill();
         shakeBoard(false);
-        spawnBoardVfx('player_convert', idx);
-        spawnCellToast(idx, '🔄 白→黑策反！', 'is-player');
-        showCenterCutIn('PLAYER SKILL', '🔄 白变黑策反！', `${coordLabel(idx)} 的白子已归入你麾下，本回合仍可落子！`, 'player');
-        setStatus(`🔄 已把 ${coordLabel(idx)} 策反为黑子！继续落子吧！`);
+        spawnBoardVfx('player_convert', idx, 1250);
+        spawnCellToast(idx, '🔄 白→黑策反！', 'is-player', 1550);
+        showCenterCutIn('PLAYER SKILL', '🔄 白变黑！', `已把 ${coordLabel(idx)} 的白子变成你的黑子，本回合仍可落子！`, 'player', 980);
+        showActionToast(`✅ 【🔄 白变黑】生效：已把 ${coordLabel(idx)} 白子策反成你的黑子，本回合还可继续落子！`, 'confirm', 3400);
+        setStatus(`🔄 已把 ${coordLabel(idx)} 策反为黑子！本回合还可正常落子！`);
         const w = checkWin(1);
         if (w) { endMatch('win', w); return; }
         renderAll();
@@ -1726,13 +1934,16 @@
         activeCardIdx = -1;
         mySkills++;
         board[idx] = 0;
+        recentAiMoves = recentAiMoves.filter(m => m.idx !== idx);
+        if (recentBossEffect && recentBossEffect.idx === idx) recentBossEffect = null;
         if (lastMove === idx) lastMove = -1;
         SFX.playerSkill();
         shakeBoard(false);
-        spawnBoardVfx('player_blast', idx);
-        spawnCellToast(idx, '🌪️ 震飞白子！', 'is-player');
-        showCenterCutIn('PLAYER SKILL', '🌪️ 飞沙走石！', `已将阿蓝在 ${coordLabel(idx)} 的白子震飞出盘！`, 'player');
-        setStatus(`🌪️ 已震飞 ${coordLabel(idx)} 的白子，本回合继续落子！`);
+        spawnBoardVfx('player_blast', idx, 1250);
+        spawnCellToast(idx, '🌪️ 已移除白子！', 'is-player', 1550);
+        showCenterCutIn('PLAYER SKILL', '🌪️ 飞沙走石！', `已直接移除阿蓝在 ${coordLabel(idx)} 的白子，本回合仍可落子！`, 'player', 980);
+        showActionToast(`✅ 【🌪️ 飞沙走石】生效：已移除 ${coordLabel(idx)} 的白子，本回合还可继续落子！`, 'confirm', 3400);
+        setStatus(`🌪️ 已移除 ${coordLabel(idx)} 的白子，本回合继续落子！`);
         renderAll();
         return;
       }
@@ -1745,22 +1956,42 @@
         shieldedStones.set(idx, 3);
         goldenBarrier = true;
         SFX.shield();
-        spawnBoardVfx('player_shield', idx);
-        spawnCellToast(idx, '🛡️ 3回合金身护盾！', 'is-shield');
-        showCenterCutIn('DEFENSE UP!', '🛡️ 金身护盾就位！', `${coordLabel(idx)} 黑子 3 回合无敌 + 弹反阿蓝下次大招！`, 'shield');
-        setStatus(`🛡️ ${coordLabel(idx)} 已套 3 回合金身盾，且全盘金身屏障生效中！`);
+        spawnBoardVfx('player_shield', idx, 1250);
+        spawnCellToast(idx, '🛡️ 免疫大招 3 回合！', 'is-shield', 1550);
+        showCenterCutIn('DEFENSE UP!', '🛡️ 金身护盾！', `${coordLabel(idx)} 黑子免疫大招 3 回合 + 弹反阿蓝下次大招！`, 'shield', 980);
+        showActionToast(`✅ 【🛡️ 金身护盾】生效：${coordLabel(idx)} 黑子免疫大招 3 回合，且将弹反阿蓝下次大招！`, 'confirm', 3600);
+        setStatus(`🛡️ ${coordLabel(idx)} 已套 3 回合免疫金身盾，本回合继续落子！`);
         renderAll();
         return;
       }
     }
 
-    // Normal black stone placement
-    if (doubleRemaining !== 1) saveSnapshot();
+    // Normal black stone placement (clears previous turn's Alan ① ② / boss-effect badges!)
+    if (doubleRemaining !== 1) {
+      saveSnapshot();
+      recentAiMoves = [];
+      recentBossEffect = null;
+      recentPlayerMoves = [];
+    }
+    clearActionToast();
+
     board[idx] = 1;
     playerMoveOrder.push(idx);
     lastMove = idx;
     moves++;
     SFX.place(true);
+
+    if (doubleRemaining === 2) {
+      recentPlayerMoves = [{ idx, r: gy(idx), c: gx(idx), stepNo: 1, isDouble: true }];
+      spawnBoardVfx('player_double', idx, 1200);
+      spawnCellToast(idx, `⚡ 第 1 子 · ${coordLabel(idx)}`, 'is-player', 1550);
+    } else if (doubleRemaining === 1) {
+      recentPlayerMoves.push({ idx, r: gy(idx), c: gx(idx), stepNo: 2, isDouble: true });
+      spawnBoardVfx('player_double', idx, 1200);
+      spawnCellToast(idx, `⚡ 第 2 子 · ${coordLabel(idx)}`, 'is-player', 1550);
+    } else {
+      recentPlayerMoves = [{ idx, r: gy(idx), c: gx(idx), stepNo: 1, isDouble: false }];
+    }
 
     const w = checkWin(1);
     if (w) { endMatch('win', w); return; }
@@ -1768,7 +1999,7 @@
     if (doubleRemaining === 2) {
       if (countLegalEmptyCells() > 0) {
         doubleRemaining = 1;
-        setStatus('⚡ 连落第 2 颗黑子！请再选一个空交叉点！');
+        setStatus(`⚡ 双连落子：第 1 颗黑子已落 ${coordLabel(idx)}（标记 ①），请落下第 2 颗黑子！`);
         renderAll();
         return;
       }
@@ -1791,6 +2022,10 @@
   // ===== ALAN BOSS TURN ENGINE (+1 CHARGE EVERY TURN, DRAMATIC CAST AT 3/3!) =====
   function beginAlanTurn() {
     if (gameOver) return;
+
+    // Reset previous Alan turn's indicators before his new turn resolves
+    recentAiMoves = [];
+    recentBossEffect = null;
 
     // Decay existing seals & stone shields at start of Alan's turn
     if (catSealTurns > 0) {
@@ -1844,13 +2079,19 @@
       rollNextBossSkill(false);
       SFX.shield();
       shakeBoard(false);
-      showCenterCutIn('🛡️ 完美弹反！', `金身护盾挡下【${sk.name}】！`, '阿蓝蓄力清零，大招被彻底弹飞！', 'shield');
-      setStatus(`🛡️ 金身屏障大成功！完美挡下阿蓝的【${sk.name}】！`);
+      showCenterCutIn(
+        '🛡️ 完美弹反！',
+        `金身护盾挡下【${sk.icon} ${sk.name}】！`,
+        `原效果「${sk.effect}」已被弹反，阿蓝蓄力清零！`,
+        'shield',
+        1180
+      );
+      setStatus(`🛡️ 金身屏障大成功！完美挡下阿蓝的【${sk.name}】（${sk.effect}）！`);
       renderAll();
       schedule(() => {
         if (gameOver) return;
         executeAlanRegularMove(-1);
-      }, 720);
+      }, 820);
       return;
     }
 
@@ -1861,128 +2102,209 @@
     SFX.bossCast(sk.id);
     shakeBoard(true);
 
-    // 1. 🔄 反客为主（黑变白）
+    // 1. 🔄 反客为主（把你 1 颗黑子策反成白子）
     if (sk.id === 'convert') {
       const target = findDangerousPlayerBlackStone(true);
       if (target >= 0) {
-        board[target] = 2;
-        lastMove = target;
-        spawnBoardVfx('boss_convert', target, 1280);
-        spawnCellToast(target, `🔄 ${coordLabel(target)} 黑→白策反！`);
-        showCenterCutIn('🔥 BOSS 绝技发动', `【${sk.icon} ${sk.name}】！`, `阿蓝把你在 ${coordLabel(target)} 的关键黑子直接策反成了白子！`, 'boss');
-        setStatus(`🔄 阿蓝发动【反客为主】，把 ${coordLabel(target)} 黑子策反成白子！`);
-        rollNextBossSkill(false);
+        showCenterCutIn(
+          '🔥 BOSS 绝技发动',
+          `🔥 阿蓝发动【${sk.icon} ${sk.name}】`,
+          `把你 ${coordLabel(target)} 的 1 颗黑子直接策反成白子！`,
+          'boss',
+          780
+        );
+        setStatus(`🔄 阿蓝发动【反客为主】：把你 ${coordLabel(target)} 的 1 颗黑子策反成白子！`);
         renderAll();
-        const w = checkWin(2);
-        if (w) { endMatch('lose', w); return; }
-        schedule(() => executeAlanRegularMove(-1), 620);
+
+        schedule(() => {
+          if (gameOver) return;
+          board[target] = 2;
+          lastMove = target;
+          recentBossEffect = { kind: 'flipped', skillId: 'convert', idx: target, tag: '已变白!' };
+          SFX.place(false);
+          shakeBoard(false);
+          spawnBoardVfx('boss_convert', target, 1650);
+          spawnCellToast(target, `🔄 已变白！· ${coordLabel(target)}`, '', 1650);
+          rollNextBossSkill(false);
+          renderAll();
+          const w = checkWin(2);
+          if (w) { endMatch('lose', w); return; }
+          schedule(() => executeAlanRegularMove(-1), 760);
+        }, 720);
         return;
       }
     }
 
-    // 2. ⚡ 双连压境（连落两白）
+    // 2. ⚡ 双连压境（阿蓝本回合连续落 2 颗白子 — Step 1 -> 620ms pause -> Step 2, persistent ① & ② badges!)
     if (sk.id === 'double') {
-      showCenterCutIn('🔥 BOSS 绝技发动', `【${sk.icon} ${sk.name}】！`, '阿蓝本回合连续落下 2 颗强力白子压境！', 'boss');
-      setStatus('⚡ 阿蓝发动【双连压境】，连落 2 颗白子！');
+      showCenterCutIn(
+        '🔥 BOSS 绝技发动',
+        `🔥 阿蓝发动【${sk.icon} ${sk.name}】`,
+        '连续落下 2 颗白子（注意棋盘 ① ② 标记）！',
+        'boss',
+        760
+      );
+      setStatus('⚡ 阿蓝发动【双连压境】· 单回合连续落 2 颗白子！');
       rollNextBossSkill(false);
-
-      const mv1 = pickStrongAiMove({ forbidInstantWin: false });
-      if (mv1 >= 0) {
-        board[mv1] = 2;
-        lastMove = mv1;
-        moves++;
-        SFX.place(false);
-        spawnBoardVfx('double_white', mv1, 1250);
-        spawnCellToast(mv1, `⚡ 双连压境 ① · ${coordLabel(mv1)}`);
-      }
       renderAll();
-      const w1 = checkWin(2);
-      if (w1) { endMatch('lose', w1); return; }
+
+      // Step 1: Wait until cut-in clears so player clearly watches Stone #1 land!
+      schedule(() => {
+        if (gameOver) return;
+        const mv1 = pickStrongAiMove({ forbidInstantWin: false });
+        if (mv1 >= 0) {
+          board[mv1] = 2;
+          lastMove = mv1;
+          moves++;
+          recentAiMoves = [{ idx: mv1, r: gy(mv1), c: gx(mv1), stepNo: 1, isDouble: true }];
+          SFX.place(false);
+          shakeBoard(false);
+          spawnBoardVfx('double_white', mv1, 1380);
+          spawnCellToast(mv1, `⚡ 第 1 子 · ${coordLabel(mv1)}`, '', 1600);
+          setStatus(`⚡ 双连压境 ①：第 1 颗白子落在 ${coordLabel(mv1)}，准备落第 2 子…`);
+        }
+        renderAll();
+        const w1 = checkWin(2);
+        if (w1) { endMatch('lose', w1); return; }
+
+        // Step 2: Wait ~620ms so player's eyes clearly track Stone #1 before Stone #2 lands!
+        schedule(() => {
+          if (gameOver) return;
+          const mv2 = pickStrongAiMove({ forbidInstantWin: false });
+          if (mv2 >= 0) {
+            board[mv2] = 2;
+            lastMove = mv2;
+            moves++;
+            recentAiMoves.push({ idx: mv2, r: gy(mv2), c: gx(mv2), stepNo: 2, isDouble: true });
+            SFX.place(false);
+            shakeBoard(false);
+            spawnBoardVfx('double_white', mv2, 1380);
+            spawnCellToast(mv2, `⚡ 第 2 子 · ${coordLabel(mv2)}`, '', 1600);
+            setStatus(`⚡ 双连压境完成！白子连续落在 ① ${mv1 >= 0 ? coordLabel(mv1) : ''} 与 ② ${coordLabel(mv2)}！`);
+          }
+          renderAll();
+          const w2 = checkWin(2);
+          if (w2) { endMatch('lose', w2); return; }
+          finishAlanTurn();
+        }, 620);
+      }, 800);
+      return;
+    }
+
+    // 3. 🐱 8.7kg 蓝猫镇盘 (蓝猫压住 2×2 四格，封锁 3 回合)
+    if (sk.id === 'cat') {
+      const origin = findBestCat2x2Origin();
+      showCenterCutIn(
+        '🔥 BOSS 绝技发动',
+        `🔥 阿蓝发动【${sk.icon} ${sk.name}】`,
+        `蓝猫压住 ${coordLabel(origin)} 附近 2×2 四格，封锁 3 回合！`,
+        'boss',
+        780
+      );
+      setStatus(`🐱 阿蓝发动【8.7kg 蓝猫镇盘】：蓝猫压住 2×2 四格，封锁 3 回合！`);
+      renderAll();
 
       schedule(() => {
         if (gameOver) return;
-        const mv2 = pickStrongAiMove({ forbidInstantWin: false });
-        if (mv2 >= 0) {
-          board[mv2] = 2;
-          lastMove = mv2;
-          moves++;
-          SFX.place(false);
-          shakeBoard(false);
-          spawnBoardVfx('double_white', mv2, 1250);
-          spawnCellToast(mv2, `⚡ 双连压境 ② · ${coordLabel(mv2)}`);
-        }
+        catSealOrigin = origin;
+        catSealTurns = 3;
+        shakeBoard(true);
+        spawnBoardVfx('boss_cat', origin, 1450);
+        spawnCellToast(origin, '🐾 压住 2×2 四格·封 3 回合！', '', 1650);
+        rollNextBossSkill(false);
         renderAll();
-        const w2 = checkWin(2);
-        if (w2) { endMatch('lose', w2); return; }
-        finishAlanTurn();
-      }, 480);
+        schedule(() => executeAlanRegularMove(-1), 720);
+      }, 720);
       return;
     }
 
-    // 3. 🐱 8.7kg 蓝猫镇盘 (2x2 area, 4 intersections sealed for 3 turns!)
-    if (sk.id === 'cat') {
-      const origin = findBestCat2x2Origin();
-      catSealOrigin = origin;
-      catSealTurns = 3;
-      spawnBoardVfx('boss_cat', origin, 1320);
-      spawnCellToast(origin, '🐾 8.7kg 蓝猫镇盘·封4格！');
-      showCenterCutIn('🔥 BOSS 绝技发动', `【${sk.icon} ${sk.name}】！`, `蓝猫坐镇 ${coordLabel(origin)} 附近 2×2 共 4 格，肉垫封印 3 回合！`, 'boss');
-      setStatus(`🐱 8.7kg 蓝猫镇盘！封印 2×2 共 4 个交叉点，持续 3 回合！`);
-      rollNextBossSkill(false);
-      renderAll();
-      schedule(() => executeAlanRegularMove(-1), 620);
-      return;
-    }
-
-    // 4. ⏪ 裁判吹哨（退回黑子）
+    // 4. ⏪ 裁判吹哨（退回你刚才落下的最后 1 颗黑子）
     if (sk.id === 'whistle') {
       const target = findLastUnshieldedPlayerStone();
       if (target >= 0) {
-        board[target] = 0;
-        playerMoveOrder = playerMoveOrder.filter(i => i !== target);
-        if (lastMove === target) lastMove = -1;
-        spawnBoardVfx('boss_whistle', target, 1250);
-        spawnCellToast(target, `⏪ 吹哨退回 ${coordLabel(target)}！`);
-        showCenterCutIn('🔥 BOSS 绝技发动', `【${sk.icon} ${sk.name}】！`, `前扑克裁判吹哨！将你在 ${coordLabel(target)} 刚落的黑子退场！`, 'boss');
-        setStatus(`⏪ 阿蓝吹哨退回了你在 ${coordLabel(target)} 的黑子！`);
-        rollNextBossSkill(false);
+        showCenterCutIn(
+          '🔥 BOSS 绝技发动',
+          `🔥 阿蓝发动【${sk.icon} ${sk.name}】`,
+          `退回你刚才在 ${coordLabel(target)} 落下的最后 1 颗黑子！`,
+          'boss',
+          780
+        );
+        setStatus(`⏪ 阿蓝发动【裁判吹哨】：退回你刚才在 ${coordLabel(target)} 落下的最后 1 颗黑子！`);
         renderAll();
-        schedule(() => executeAlanRegularMove(target), 620);
+
+        schedule(() => {
+          if (gameOver) return;
+          board[target] = 0;
+          playerMoveOrder = playerMoveOrder.filter(i => i !== target);
+          if (lastMove === target) lastMove = -1;
+          recentBossEffect = { kind: 'removed', skillId: 'whistle', idx: target, tag: '⏪ 被吹回!' };
+          shakeBoard(false);
+          spawnBoardVfx('boss_whistle', target, 1650);
+          spawnCellToast(target, `⏪ 被吹回！· ${coordLabel(target)}`, '', 1650);
+          rollNextBossSkill(false);
+          renderAll();
+          schedule(() => executeAlanRegularMove(target), 760);
+        }, 720);
         return;
       }
     }
 
-    // 5. 🌪️ 飞沙走石（震飞一黑）
+    // 5. 🌪️ 飞沙走石（直接震飞你场上 1 颗关键黑子）
     if (sk.id === 'tornado') {
       const target = findDangerousPlayerBlackStone(false);
       if (target >= 0) {
-        board[target] = 0;
-        playerMoveOrder = playerMoveOrder.filter(i => i !== target);
-        if (lastMove === target) lastMove = -1;
-        spawnBoardVfx('boss_tornado', target, 1280);
-        spawnCellToast(target, `🌪️ 震飞关键黑子 ${coordLabel(target)}！`);
-        showCenterCutIn('🔥 BOSS 绝技发动', `【${sk.icon} ${sk.name}】！`, `狂风卷走了你威胁线上的 ${coordLabel(target)} 核心黑子！`, 'boss');
-        setStatus(`🌪️ 阿蓝发动【飞沙走石】，震飞了 ${coordLabel(target)} 的核心黑子！`);
-        rollNextBossSkill(false);
+        showCenterCutIn(
+          '🔥 BOSS 绝技发动',
+          `🔥 阿蓝发动【${sk.icon} ${sk.name}】`,
+          `直接震飞你场上 ${coordLabel(target)} 的 1 颗关键黑子！`,
+          'boss',
+          780
+        );
+        setStatus(`🌪️ 阿蓝发动【飞沙走石】：直接震飞你场上 ${coordLabel(target)} 的 1 颗关键黑子！`);
         renderAll();
-        schedule(() => executeAlanRegularMove(target), 620);
+
+        schedule(() => {
+          if (gameOver) return;
+          board[target] = 0;
+          playerMoveOrder = playerMoveOrder.filter(i => i !== target);
+          if (lastMove === target) lastMove = -1;
+          recentBossEffect = { kind: 'removed', skillId: 'tornado', idx: target, tag: '🌪️ 被震飞!' };
+          shakeBoard(false);
+          spawnBoardVfx('boss_tornado', target, 1650);
+          spawnCellToast(target, `🌪️ 被震飞！· ${coordLabel(target)}`, '', 1650);
+          rollNextBossSkill(false);
+          renderAll();
+          schedule(() => executeAlanRegularMove(target), 760);
+        }, 720);
         return;
       }
     }
 
-    // 6. 🔒 3GPP 协议封锁 (locks single highest-value empty intersection for 2 turns!)
+    // 6. 🔒 3GPP 协议封锁 (封锁你 1 个最关键空位 2 回合)
     if (sk.id === 'lock3gpp') {
       const target = findBest3gppLockCell();
       if (target >= 0) {
-        protocolLockIdx = target;
-        protocolLockTurns = 2;
-        spawnBoardVfx('boss_lock', target, 1280);
-        spawnCellToast(target, `🔒 3GPP封锁 ${coordLabel(target)}·2回合！`);
-        showCenterCutIn('🔥 BOSS 绝技发动', `【${sk.icon} ${sk.name}】！`, `全盘最关键空位 ${coordLabel(target)} 已被 3GPP 协议锁死 2 回合！`, 'boss');
-        setStatus(`🔒 3GPP 协议封锁：${coordLabel(target)} 已被锁定 2 回合！`);
-        rollNextBossSkill(false);
+        showCenterCutIn(
+          '🔥 BOSS 绝技发动',
+          `🔥 阿蓝发动【${sk.icon} ${sk.name}】`,
+          `封锁你最关键空位 ${coordLabel(target)}，禁止落子 2 回合！`,
+          'boss',
+          780
+        );
+        setStatus(`🔒 阿蓝发动【3GPP 协议封锁】：封锁你最关键空位 ${coordLabel(target)}，持续 2 回合！`);
         renderAll();
-        schedule(() => executeAlanRegularMove(-1), 620);
+
+        schedule(() => {
+          if (gameOver) return;
+          protocolLockIdx = target;
+          protocolLockTurns = 2;
+          shakeBoard(false);
+          spawnBoardVfx('boss_lock', target, 1450);
+          spawnCellToast(target, `🔒 封锁空位 · ${coordLabel(target)}`, '', 1650);
+          rollNextBossSkill(false);
+          renderAll();
+          schedule(() => executeAlanRegularMove(-1), 720);
+        }, 720);
         return;
       }
     }
@@ -1998,6 +2320,7 @@
     if (mv >= 0) {
       board[mv] = 2;
       lastMove = mv;
+      recentAiMoves = [{ idx: mv, r: gy(mv), c: gx(mv), stepNo: 1, isDouble: false }];
       moves++;
       SFX.place(false);
       const w = checkWin(2);
@@ -2027,7 +2350,7 @@
     doubleRemaining = 0;
 
     if (bossCharge >= 2 && !goldenBarrier) {
-      setStatus(`⚠️ 阿蓝下回合必放【${bossNextSkill.icon} ${bossNextSkill.name}】！立刻答题抽盾/破招！`);
+      setStatus(`⚠️ 阿蓝下回合必放【${bossNextSkill.icon} ${bossNextSkill.name}】（${bossNextSkill.effect}）！立刻答题抽盾/破招！`);
     }
     renderAll();
   }
@@ -2079,7 +2402,7 @@
     const orderedIdxList = realIdxList.concat(typeof q.idkIndex === 'number' ? [q.idkIndex] : []);
 
     const urgentNotice = bossCharge >= 2 && !goldenBarrier
-      ? `<div class="g5-dlg-urgent">⚠️ 阿蓝下回合必放【${escapeHtml(bossNextSkill.icon)} ${escapeHtml(bossNextSkill.name)}】！答对必刷「金身盾 / 破招」反制！</div>`
+      ? `<div class="g5-dlg-urgent">⚠️ 阿蓝下回合必放【${escapeHtml(bossNextSkill.icon)} ${escapeHtml(bossNextSkill.name)}】（${escapeHtml(bossNextSkill.effect)}）！答对必刷「金身护盾 / 破招打断」反制！</div>`
       : '';
 
     dlg.innerHTML = `
@@ -2200,7 +2523,7 @@
               <span class="g5-pick-ico">${sk.icon}</span>
               <span class="g5-pick-body">
                 <strong>${escapeHtml(sk.name)}</strong>
-                <small>${escapeHtml(sk.desc)}</small>
+                <small>${escapeHtml(sk.effect)}</small>
                 ${isCounter ? '<span class="g5-pick-rec">⚡ 阿蓝即将放大招 · 推荐反制</span>' : ''}
               </span>
             </button>
@@ -2236,7 +2559,7 @@
           <span class="g5-pick-ico">👑</span>
           <span class="g5-pick-body">
             <strong>SSR 终极反制 <span class="g5-card-ssr-tag">SSR</span></strong>
-            <small>立刻清空阿蓝全部蓄力 + 本回合直接获赠连落两子！</small>
+            <small>${escapeHtml(SKILLS.ssr_supreme.effect)}</small>
             <span class="g5-pick-rec">👑 至尊反杀神技</span>
           </span>
         </button>
@@ -2244,7 +2567,7 @@
           <span class="g5-pick-ico">${twoCards[0].icon}</span>
           <span class="g5-pick-body">
             <strong>🎁 连拿 2 张强力技能</strong>
-            <small>立刻同时收入：【${escapeHtml(twoCards[0].icon)} ${escapeHtml(twoCards[0].name)}】+【${escapeHtml(twoCards[1].icon)} ${escapeHtml(twoCards[1].name)}】</small>
+            <small>【${escapeHtml(twoCards[0].icon)} ${escapeHtml(twoCards[0].name)} · ${escapeHtml(twoCards[0].shortEffect)}】+【${escapeHtml(twoCards[1].icon)} ${escapeHtml(twoCards[1].name)} · ${escapeHtml(twoCards[1].shortEffect)}】</small>
           </span>
         </button>
       </div>
@@ -2273,7 +2596,7 @@
     const dlg = $('g5-dlg');
     const trueAns = q.options[q.answer] || '';
     const extraAlert = bossCharge >= 2
-      ? `（⚠️ 阿蓝蓄力已达 ${bossCharge}/3，即将发动【${bossNextSkill.icon} ${bossNextSkill.name}】！）`
+      ? `（⚠️ 阿蓝蓄力已达 ${bossCharge}/3，即将发动【${bossNextSkill.icon} ${bossNextSkill.name}】：${bossNextSkill.effect}！）`
       : `（当前蓄力 ${bossCharge}/3）`;
 
     dlg.innerHTML = `
@@ -2506,6 +2829,10 @@
     quizUsedThisTurn = false;
     activeCardIdx = -1;
     lastMove = -1;
+    recentAiMoves = [];
+    recentPlayerMoves = [];
+    recentBossEffect = null;
+    clearActionToast();
     winLine = [];
     previewIdx = -1;
     hoverIdx = -1;

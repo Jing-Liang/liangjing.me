@@ -9,8 +9,12 @@
   // ==========================================================================
   const LANE_CENTERS = [-0.66, 0, 0.66];
   const LANE_BOUNDS = [-1.0, -1 / 3, 1 / 3, 1.0];
-  const SQUAD_Z = 0.84;
-  const MAX_HP = 5;
+  const SQUAD_Z = 0.795;
+  const BARRICADE_Z = 0.935;
+  const DANGER_Z = 0.60;
+  const MAX_HP = 6;
+  const CAMPAIGN_WAVES = 6;
+  const CAMPAIGN_DURATION = 90;
 
   const WEAPONS = [
     null, // 1-indexed (Lv.1 .. Lv.10)
@@ -431,6 +435,17 @@
     noiseBurst(0.12, 0.07, 460, 'lowpass');
   }
 
+  function sfxBarricadeBreach(isHeavy = false) {
+    // Deep sub-bass wall detonation boom + urgent metallic breach alarm!
+    tone(isHeavy ? 115 : 132, 30, isHeavy ? 0.42 : 0.32, 'sawtooth', isHeavy ? 0.12 : 0.095, 0);
+    tone(88, 26, isHeavy ? 0.45 : 0.34, 'sine', isHeavy ? 0.11 : 0.09, 0.015);
+    noiseBurst(isHeavy ? 0.36 : 0.26, isHeavy ? 0.11 : 0.09, 420, 'lowpass', 0);
+    noiseBurst(0.18, 0.06, 1800, 'bandpass', 0.03);
+    // Unmistakable two-pulse breach warning siren
+    tone(640, 460, 0.11, 'square', 0.055, 0.06);
+    tone(640, 420, 0.14, 'square', 0.055, 0.19);
+  }
+
   function sfxBarrelBreak() {
     tone(160, 48, 0.22, 'sawtooth', 0.085);
     noiseBurst(0.16, 0.075, 450, 'lowpass');
@@ -479,7 +494,7 @@
           </div>
         </div>
         <div class="br-hud-right">
-          <span class="br-wave-tag" id="br-wave-tag">W1</span>
+          <span class="br-wave-tag" id="br-wave-tag">W1/6</span>
           <button type="button" class="br-icon-btn" id="br-pause-btn" aria-label="暂停或继续" title="暂停 / 继续">⏸</button>
           <button type="button" class="br-icon-btn" id="br-sfx-btn" aria-label="开关音效" title="音效开关">🔊</button>
           <button type="button" class="br-icon-btn" id="br-restart-btn" aria-label="重新开始" title="重新开始">↺</button>
@@ -493,9 +508,9 @@
 
         <div class="br-overlay" id="br-start-overlay">
           <div class="br-card">
-            <span class="br-kicker">BRIDGE RUSH V3 · 10阶火力进化</span>
+            <span class="br-kicker">BRIDGE RUSH V4 · 3道防线 × 10阶进化</span>
             <h2>🔫 向「周一」开炮！</h2>
-            <p class="br-sub">答对阿蓝真相一路升级到坦克、阿帕奇、隐身战机与 6G 轨道炮，轰碎周一终极航母！</p>
+            <p class="br-sub">🛡️ 守住 3 道后方防线：漏掉的敌兵会直接炸掉血量！左右切道清兵、答对真相门一路进化到坦克与战机，撑过 6 波迎战周一航母 Boss！</p>
             <div class="br-tier-preview">
               <span>☕ 键盘点射</span>
               <span>🛡️ 120mm 坦克</span>
@@ -530,14 +545,17 @@
 
         <div class="br-lane-pad" role="group" aria-label="3车道单手切道">
           <button type="button" class="br-lane-btn" data-lane="0" id="br-lane-0">
+            <span class="br-lane-warn" aria-hidden="true">⚠️ 漏兵</span>
             <span class="br-lane-dir">◀ 左道</span>
             <small class="br-lane-ans" id="br-lane-ans-0"></small>
           </button>
           <button type="button" class="br-lane-btn is-active" data-lane="1" id="br-lane-1">
+            <span class="br-lane-warn" aria-hidden="true">⚠️ 漏兵</span>
             <span class="br-lane-dir">● 中道</span>
             <small class="br-lane-ans" id="br-lane-ans-1"></small>
           </button>
           <button type="button" class="br-lane-btn" data-lane="2" id="br-lane-2">
+            <span class="br-lane-warn" aria-hidden="true">⚠️ 漏兵</span>
             <span class="br-lane-dir">右道 ▶</span>
             <small class="br-lane-ans" id="br-lane-ans-2"></small>
           </button>
@@ -696,18 +714,30 @@
 
   // Progression & Boss Approach
   let bossProgress = 0; // 0 .. 100
-  let wave = 1; // 1..4 then 5 = BOSS
+  let wave = 1; // 1..6 then 7 = BOSS
   let inBoss = false;
   let dividerFade = 1;
-  let nextEnemySpawn = 0.8;
-  let nextBarrelSpawn = 4.0;
-  let nextGateTimer = 6.2;
+  let nextEnemySpawn = 0.85;
+  let nextBarrelSpawn = 4.2;
+  let nextGateTimer = 5.4;
   let gatesSpawned = 0;
   let lastRightLane = -1;
   let sameRightLaneStreak = 0;
   let wrongStreak = 0;
   let kills = 0;
+  let leaksCount = 0;
+  let lastDamageCause = 'collision';
   let lastEndOutcome = null;
+
+  // Defense Barricade & Danger-Lane State
+  let barricadeImpact = [0, 0, 0];
+  let laneDanger = [0, 0, 0];
+  let lastLaneDanger = [false, false, false];
+  let barricadeBlasts = []; // { wx, wz, lane, isHeavy, life, maxLife }
+  let vignetteAlpha = 0;
+  let breachInvulnTimer = 0;
+  let heartsDamageTimer = null;
+  let prevRenderedHp = MAX_HP;
 
   // Active World Entities
   let bullets = [];
@@ -744,10 +774,23 @@
     let html = '';
     for (let i = 0; i < MAX_HP; i++) {
       const lost = i >= hp;
-      const cls = `br-heart${lost ? ' is-lost' : ''}${pulseHit && i === hp ? ' is-hit' : ''}`;
+      const newlyLost = pulseHit && i >= hp && i < prevRenderedHp;
+      const cls = `br-heart${lost ? ' is-lost' : ''}${newlyLost ? ' is-hit' : ''}`;
       html += `<span class="${cls}">❤️</span>`;
     }
+    prevRenderedHp = hp;
     heartsEl.innerHTML = html;
+    heartsEl.classList.toggle('is-low-hp', state === 'playing' && hp > 0 && hp <= 2);
+    if (pulseHit) {
+      heartsEl.classList.remove('is-damaged');
+      void heartsEl.offsetWidth; // restart CSS shake + crimson flash animation
+      heartsEl.classList.add('is-damaged');
+      if (heartsDamageTimer) clearTimeout(heartsDamageTimer);
+      heartsDamageTimer = setTimeout(() => {
+        heartsEl.classList.remove('is-damaged');
+        heartsDamageTimer = null;
+      }, 540);
+    }
   }
 
   function syncHud() {
@@ -756,7 +799,7 @@
     wepNameEl.textContent = `${w.icon} ${w.name}${overdriveTimer > 0 ? ' ⚡' : ''}`;
     wepPillEl.className = `br-wep-pill ${w.tierCls}${overheatTimer > 0 ? ' is-overheat' : ''}`;
 
-    waveTagEl.textContent = inBoss ? 'BOSS' : `W${wave}/4`;
+    waveTagEl.textContent = inBoss ? 'BOSS' : `W${wave}/${CAMPAIGN_WAVES}`;
     waveTagEl.classList.toggle('is-boss', inBoss);
 
     pauseBtn.textContent = userPaused ? '▶' : '⏸';
@@ -770,6 +813,16 @@
     lastHighlightedLane = curLane;
     for (let i = 0; i < 3; i++) {
       laneBtns[i].classList.toggle('is-active', i === curLane);
+    }
+  }
+
+  function syncLaneDangerButtons(forceClear = false) {
+    for (let i = 0; i < 3; i++) {
+      const isDang = !forceClear && state === 'playing' && laneDanger[i] > 0;
+      if (forceClear || isDang !== lastLaneDanger[i]) {
+        lastLaneDanger[i] = isDang;
+        laneBtns[i].classList.toggle('is-danger', isDang);
+      }
     }
   }
 
@@ -840,14 +893,14 @@
       return;
     }
 
-    // Mode 3: Boss Approach Progress Bar
+    // Mode 3: Boss Approach Progress Bar (Smooth, honest, steady across 6 waves!)
     const pct = Math.min(100, Math.floor(bossProgress));
     if (bannerMode !== 'approach' || force) {
       bannerMode = 'approach';
       topBannerEl.className = 'br-top-banner';
       topBannerEl.innerHTML = `
         <div class="br-banner-row">
-          <span class="br-boss-meta" id="br-approach-lbl">🛸 距离周一航母 Boss：${pct}%</span>
+          <span class="br-boss-meta" id="br-approach-lbl">🛸 第 ${wave}/${CAMPAIGN_WAVES} 波 · 距离周一航母 Boss：${pct}%</span>
           <span class="br-boss-pct" id="br-approach-kills">💥 击溃 ${kills}</span>
         </div>
         <div class="br-prog-track"><div class="br-prog-fill" id="br-approach-fill" style="width:${pct}%"></div></div>
@@ -856,7 +909,7 @@
       const lbl = topBannerEl.querySelector('#br-approach-lbl');
       const kEl = topBannerEl.querySelector('#br-approach-kills');
       const bar = topBannerEl.querySelector('#br-approach-fill');
-      if (lbl) lbl.textContent = `🛸 距离周一航母 Boss：${pct}%${weaponLv >= 6 ? ' ⚡加速接近' : ''}`;
+      if (lbl) lbl.textContent = `🛸 第 ${wave}/${CAMPAIGN_WAVES} 波 · 距离周一航母 Boss：${pct}%`;
       if (kEl) kEl.textContent = `💥 击溃 ${kills}`;
       if (bar) bar.style.width = `${pct}%`;
     }
@@ -932,23 +985,23 @@
     }
   }
 
-  function spawnFloatText(wx, wz, text, color = '#fde047', size = 14) {
+  function spawnFloatText(wx, wz, text, color = '#fde047', size = 14, duration = 0.95) {
     const p = worldToScreen(wx, wz);
     floatTexts.push({
-      x: clamp(p.x + rand(-8, 8), 36, W - 36),
+      x: clamp(p.x + rand(-8, 8), 54, W - 54),
       y: p.y - 14,
-      vy: -58,
+      vy: -56,
       text,
       color,
       size,
-      life: 0.95,
-      maxLife: 0.95,
+      life: duration,
+      maxLife: duration,
     });
   }
 
   function spawnEnemy(typeKey, laneIdx, opts = {}) {
     const def = ENEMY_TYPES[typeKey] || ENEMY_TYPES.zombie;
-    const wScale = 1 + (wave - 1) * 0.24 + (inBoss ? 0.45 : 0);
+    const wScale = inBoss ? 2.15 : (1 + (wave - 1) * 0.22);
     const hpVal = (opts.hpOverride || def.hp * wScale) * rand(0.92, 1.08);
     const center = LANE_CENTERS[laneIdx];
     const wx = clamp(
@@ -979,49 +1032,80 @@
   }
 
   function spawnWaveGroup() {
-    // Escalating fair composition across Wave 1..4
+    // Rich 6-Wave Escalating Bridge Campaign (W1 -> W6)
     const lanes = [0, 1, 2];
     const l1 = lanes[Math.floor(Math.random() * 3)];
     const l2 = (l1 + 1 + Math.floor(Math.random() * 2)) % 3;
+    const l3 = 3 - l1 - l2;
 
     if (wave === 1) {
-      // Approachable & fun opener!
-      spawnEnemy('zombie', l1, { startZ: 0.02, speedMult: 0.92 });
-      spawnEnemy('zombie', l1, { startZ: 0.08, speedMult: 0.92 });
-      if (Math.random() < 0.55) {
-        spawnEnemy('runner', l2, { startZ: 0.03, speedMult: 0.88 });
+      // Wave 1: Fair opener — learn 3-lane defense & lane clearing!
+      spawnEnemy('zombie', l1, { startZ: 0.02, speedMult: 0.90 });
+      spawnEnemy('zombie', l1, { startZ: 0.09, speedMult: 0.90 });
+      if (Math.random() < 0.5) {
+        spawnEnemy('runner', l2, { startZ: 0.03, speedMult: 0.85 });
       }
     } else if (wave === 2) {
-      // Introduces PPT Shield & Quadcopter Drone!
-      spawnEnemy('shield', l1, { startZ: 0.03 });
-      spawnEnemy('zombie', l1, { startZ: 0.10 });
-      spawnEnemy(Math.random() < 0.6 ? 'drone' : 'runner', l2, { startZ: 0.04 });
-      if (Math.random() < 0.5) spawnEnemy('zombie', l2, { startZ: 0.11 });
+      // Wave 2: Introduces PPT Shield & Demand-Change Quadcopter Drone!
+      spawnEnemy('shield', l1, { startZ: 0.03, speedMult: 0.95 });
+      spawnEnemy('zombie', l1, { startZ: 0.10, speedMult: 0.95 });
+      spawnEnemy(Math.random() < 0.62 ? 'drone' : 'runner', l2, { startZ: 0.04 });
+      if (Math.random() < 0.45) spawnEnemy('zombie', l2, { startZ: 0.11 });
     } else if (wave === 3) {
-      // Introduces Cross-Dept Brute!
+      // Wave 3: Introduces Cross-Department Brute (-2 HP heavy threat)!
       const roll = Math.random();
       if (roll < 0.55) {
         spawnEnemy('brute', l1, { startZ: 0.02 });
         spawnEnemy('drone', l2, { startZ: 0.05 });
-        spawnEnemy('runner', (3 - l1 - l2), { startZ: 0.07 });
+        spawnEnemy('runner', l3, { startZ: 0.07, speedMult: 0.94 });
       } else {
         spawnEnemy('shield', l1, { startZ: 0.02 });
         spawnEnemy('shield', l2, { startZ: 0.05 });
         spawnEnemy('drone', l1, { startZ: 0.10 });
         spawnEnemy('runner', l2, { startZ: 0.12 });
       }
-    } else {
-      // Wave 4: Full combined arms including Weekly Report APC!
+    } else if (wave === 4) {
+      // Wave 4: Introduces Weekly-Report Armored APC!
       const roll = Math.random();
-      if (roll < 0.48) {
+      if (roll < 0.52) {
         spawnEnemy('apc', l1, { startZ: 0.02 });
         spawnEnemy('drone', l2, { startZ: 0.05 });
-        spawnEnemy('runner', (3 - l1 - l2), { startZ: 0.06 });
+        spawnEnemy('runner', l3, { startZ: 0.06 });
       } else {
         spawnEnemy('brute', l1, { startZ: 0.02 });
         spawnEnemy('shield', l2, { startZ: 0.04 });
-        spawnEnemy('drone', (3 - l1 - l2), { startZ: 0.05 });
-        spawnEnemy('runner', l1, { startZ: 0.11 });
+        spawnEnemy('drone', l3, { startZ: 0.06 });
+        spawnEnemy('zombie', l1, { startZ: 0.10 });
+      }
+    } else if (wave === 5) {
+      // Wave 5: Heavy Armored Combined-Arms (Prime Tank / Apache / Jet playground!)
+      const roll = Math.random();
+      if (roll < 0.5) {
+        spawnEnemy('apc', l1, { startZ: 0.02 });
+        spawnEnemy('brute', l2, { startZ: 0.04 });
+        spawnEnemy('drone', l3, { startZ: 0.06 });
+        spawnEnemy('runner', l3, { startZ: 0.12 });
+      } else {
+        spawnEnemy('shield', l1, { startZ: 0.02 });
+        spawnEnemy('apc', l2, { startZ: 0.03 });
+        spawnEnemy('drone', l1, { startZ: 0.09 });
+        spawnEnemy('drone', l3, { startZ: 0.06 });
+      }
+    } else {
+      // Wave 6: Final Pre-Boss Blitz ("总攻前夜") — full 3-lane armored surge!
+      const roll = Math.random();
+      if (roll < 0.5) {
+        spawnEnemy('apc', l1, { startZ: 0.02 });
+        spawnEnemy('brute', l2, { startZ: 0.03 });
+        spawnEnemy('shield', l3, { startZ: 0.04 });
+        spawnEnemy('drone', l2, { startZ: 0.10 });
+        spawnEnemy('runner', l3, { startZ: 0.11 });
+      } else {
+        spawnEnemy('brute', l1, { startZ: 0.02 });
+        spawnEnemy('apc', l2, { startZ: 0.02 });
+        spawnEnemy('drone', l3, { startZ: 0.04 });
+        spawnEnemy('runner', l1, { startZ: 0.09 });
+        spawnEnemy('shield', l3, { startZ: 0.11 });
       }
     }
   }
@@ -1125,8 +1209,9 @@
       return Math.random() < 0.58 ? 'hard' : 'medium';
     }
     if (gatesSpawned === 0) return 'easy';
-    if (gatesSpawned === 1) return Math.random() < 0.5 ? 'easy' : 'medium';
-    if (gatesSpawned === 2) return Math.random() < 0.6 ? 'medium' : 'hard';
+    if (gatesSpawned === 1) return Math.random() < 0.6 ? 'easy' : 'medium';
+    if (gatesSpawned <= 3) return Math.random() < 0.7 ? 'medium' : 'easy';
+    if (gatesSpawned === 4) return Math.random() < 0.65 ? 'medium' : 'hard';
     return Math.random() < 0.55 ? 'hard' : 'medium';
   }
 
@@ -1180,9 +1265,9 @@
       }
     }
 
-    // Escort clear close threats so player can read & decide cleanly!
+    // Tactical EMP sweep clears close threats so player can read & choose cleanly!
     for (let i = enemies.length - 1; i >= 0; i--) {
-      if (enemies[i].wz > 0.54) {
+      if (enemies[i].wz > 0.36) {
         spawnParticles(enemies[i].wx, enemies[i].wz, '#38bdf8', 5, 0.7);
         enemies.splice(i, 1);
       }
@@ -1191,7 +1276,7 @@
 
     activeGate = {
       z: 0.04,
-      vz: isBossGate ? 0.145 : 0.142, // ~5.3s smooth approach!
+      vz: isBossGate ? 0.14 : 0.136, // ~5.3s smooth approach!
       q,
       lanes,
       rightLane,
@@ -1299,7 +1384,7 @@
       }
 
       activeGate = null;
-      nextGateTimer = inBoss ? 6.2 : 5.2;
+      nextGateTimer = inBoss ? 7.2 : 3.7;
       roulettePaused = false;
       lastTs = performance.now();
       syncHud();
@@ -1400,7 +1485,7 @@
     }
 
     activeGate = null;
-    nextGateTimer = inBoss ? 6.2 : 5.2;
+    nextGateTimer = inBoss ? 7.2 : 3.7;
     renderTopBanner(true);
   }
 
@@ -1409,15 +1494,17 @@
   // ==========================================================================
   function spawnBoss() {
     inBoss = true;
-    wave = 5;
+    wave = CAMPAIGN_WAVES + 1;
     barrels = [];
     enemyBolts = [];
     for (let i = enemies.length - 1; i >= 0; i--) {
       spawnParticles(enemies[i].wx, enemies[i].wz, '#ef4444', 5, 0.8);
     }
     enemies = [];
+    laneDanger = [0, 0, 0];
+    syncLaneDangerButtons(true);
 
-    const maxHp = 9200;
+    const maxHp = 11500;
     boss = {
       wx: 0,
       wz: -0.08,
@@ -1433,14 +1520,14 @@
       dead: false,
     };
     bossBeams = [];
-    nextGateTimer = 5.4; // First mid-Boss Quiz Supply Gate arrives promptly!
+    nextGateTimer = 6.0; // First mid-Boss Quiz Supply Gate arrives promptly!
 
     sfxBossSiren();
     addShake(12);
     triggerFlash('rgba(239, 68, 68, 1)', 0.38);
     showUpgradeBadge(
       '⚠️ 周一终极航母 降临！',
-      '躲避激光扫射 · 持续答对空投门呼叫战机轨道轰炸！',
+      '守住后方防线 · 躲避激光 · 答对空投门呼叫战机轰炸！',
       'boss',
       2.8
     );
@@ -1448,24 +1535,86 @@
     renderTopBanner(true);
   }
 
-  function damagePlayer(amount, label) {
+  function damagePlayer(amount, label, cause = 'collision') {
     if (invulnTimer > 0 || state !== 'playing') return;
     if (shieldTimer > 0) {
       shieldTimer = Math.max(0, shieldTimer - 1.2);
       spawnShockwave(playerX, SQUAD_Z, 68, '#38bdf8', 3);
-      spawnFloatText(playerX, SQUAD_Z - 0.06, '🛡️ 护盾格挡！', '#38bdf8', 15);
+      spawnFloatText(playerX, SQUAD_Z - 0.06, '🛡️ 护盾格挡！', '#38bdf8', 15, 1.05);
       tone(760, 1180, 0.09, 'sine', 0.055);
       invulnTimer = 0.45;
       return;
     }
 
+    lastDamageCause = cause;
     hp = Math.max(0, hp - amount);
-    invulnTimer = 0.82;
+    invulnTimer = 0.72;
     sfxPlayerHurt();
     addShake(10);
-    triggerFlash('rgba(239, 68, 68, 1)', 0.38);
-    spawnParticles(playerX, SQUAD_Z, '#ef4444', 14, 1.1);
-    spawnFloatText(playerX, SQUAD_Z - 0.06, label || `-${amount} ❤️`, '#fca5a5', 16);
+    triggerFlash('rgba(239, 68, 68, 1)', 0.32);
+    vignetteAlpha = Math.max(vignetteAlpha, 0.65);
+    spawnParticles(playerX, SQUAD_Z, '#ef4444', 15, 1.15);
+    spawnShockwave(playerX, SQUAD_Z, 64, '#ef4444', 3.2);
+    spawnFloatText(playerX, SQUAD_Z - 0.07, label || `💥 正面撞击！-${amount} ❤️`, '#fca5a5', 15.5, 1.15);
+    syncHearts(true);
+
+    if (hp <= 0) {
+      finishGame(false);
+    }
+  }
+
+  function triggerBarricadeLeakExplosion(e) {
+    if (state !== 'playing') return;
+    const isHeavy = e.type === 'brute' || e.type === 'apc';
+    const dmg = isHeavy ? 2 : 1;
+    const blastX = clamp(e.wx, -0.9, 0.9);
+    const laneIdx = clamp(e.lane, 0, 2);
+
+    // Always detonate dramatically right on the bottom fortified barricade wall!
+    barricadeImpact[laneIdx] = 1.0;
+    barricadeBlasts.push({
+      wx: blastX,
+      wz: BARRICADE_Z,
+      lane: laneIdx,
+      isHeavy,
+      life: isHeavy ? 0.82 : 0.68,
+      maxLife: isHeavy ? 0.82 : 0.68,
+    });
+
+    spawnShockwave(blastX, BARRICADE_Z, isHeavy ? 132 : 96, '#ef4444', isHeavy ? 4.8 : 3.8);
+    spawnShockwave(blastX, BARRICADE_Z, isHeavy ? 88 : 62, '#fb923c', 3.2);
+    spawnParticles(blastX, BARRICADE_Z, '#ef4444', isHeavy ? 28 : 18, isHeavy ? 1.55 : 1.3, 'circle');
+    spawnParticles(blastX, BARRICADE_Z, '#fb923c', isHeavy ? 20 : 14, 1.35, 'circle');
+    spawnParticles(blastX, BARRICADE_Z, '#fde047', isHeavy ? 16 : 11, 1.25, 'shard');
+    spawnParticles(blastX, BARRICADE_Z, '#38bdf8', isHeavy ? 14 : 9, 1.4, 'shard'); // shattered barrier energy shards!
+    spawnSmokePuff(blastX, BARRICADE_Z - 0.02, isHeavy ? 6 : 4);
+
+    if (shieldTimer > 0) {
+      shieldTimer = Math.max(0, shieldTimer - 1.3);
+      addShake(7);
+      spawnShockwave(blastX, BARRICADE_Z, 84, '#38bdf8', 3.5);
+      spawnFloatText(blastX, BARRICADE_Z - 0.09, '🛡️ 护盾拦截漏兵！', '#7dd3fc', 15.5, 1.2);
+      tone(740, 1120, 0.1, 'sine', 0.06);
+      return;
+    }
+
+    sfxBarricadeBreach(isHeavy);
+    addShake(isHeavy ? 17 : 13);
+    triggerFlash('rgba(220, 38, 38, 1)', isHeavy ? 0.44 : 0.34);
+    vignetteAlpha = Math.max(vignetteAlpha, isHeavy ? 1.0 : 0.88);
+
+    if (breachInvulnTimer > 0) {
+      // Visual detonation still plays, brief anti-stacking grace prevents same-frame double-tap
+      spawnFloatText(blastX, BARRICADE_Z - 0.09, '💥 防线受震！', '#fdba74', 14, 1.0);
+      return;
+    }
+
+    leaksCount++;
+    lastDamageCause = 'breach';
+    breachInvulnTimer = 0.42;
+    hp = Math.max(0, hp - dmg);
+    const popText = isHeavy ? `💥 重装冲破防线！-${dmg} ❤️` : `💥 漏兵炸防线！-${dmg} ❤️`;
+    spawnFloatText(blastX, BARRICADE_Z - 0.095, popText, isHeavy ? '#fde047' : '#ff6b81', isHeavy ? 16.5 : 15.5, 1.4);
     syncHearts(true);
 
     if (hp <= 0) {
@@ -1570,11 +1719,13 @@
 
     const outcomeLine = isWin
       ? (maxWeaponReached >= 8
-        ? `你开着 ${wPeak.icon} ${wPeak.name} 把周一终极航母炸回周末了！阿蓝佩服得五体投地。`
-        : `你凭借 Lv.${maxWeaponReached} ${wPeak.name} 硬刚炸穿周一终极航母，成功夺回双休日！`)
-      : (inBoss
-        ? `在周一终极航母炮火下倒在终点前——下局多答对几道高难题解锁战机与 6G 轨道炮复仇！`
-        : `被周一需求大军淹没在大桥上——下局多答对几题解锁坦克战机复仇！`);
+        ? `你开着 ${wPeak.icon} ${wPeak.name} 死守 3 道防线并把周一终极航母炸回周末了！阿蓝佩服得五体投地。`
+        : `你凭借 Lv.${maxWeaponReached} ${wPeak.name} 死守防线、硬刚炸穿周一终极航母，成功夺回双休日！`)
+      : (lastDamageCause === 'breach'
+        ? `后方防线被漏兵炸穿了！下局记得盯紧红闪漏兵警告、左右切道清兵，同时答对真相门解锁战机清屏！`
+        : inBoss
+          ? `在周一终极航母炮火下倒在终点前——下局守住 3 道防线、多答对高难题解锁战机与 6G 轨道炮复仇！`
+          : `被周一需求大军冲破阵地——下局左右切道清兵守好后方防线，答对真相解锁坦克战机复仇！`);
 
     if (window.LJQuizCore && typeof window.LJQuizCore.showResultModal === 'function') {
       window.LJQuizCore.showResultModal({
@@ -1609,6 +1760,8 @@
     activePointerId = null;
     keys.left = false;
     keys.right = false;
+    laneDanger = [0, 0, 0];
+    syncLaneDangerButtons(true);
     syncGateControls(null);
 
     if (isWin) {
@@ -1667,15 +1820,24 @@
     wave = 1;
     inBoss = false;
     dividerFade = 1;
-    nextEnemySpawn = 0.7;
-    nextBarrelSpawn = 3.2;
-    nextGateTimer = 6.0;
+    nextEnemySpawn = 0.85;
+    nextBarrelSpawn = 3.6;
+    nextGateTimer = 5.4;
     gatesSpawned = 0;
     lastRightLane = -1;
     sameRightLaneStreak = 0;
     wrongStreak = 0;
     kills = 0;
+    leaksCount = 0;
+    lastDamageCause = 'collision';
     lastEndOutcome = null;
+
+    barricadeImpact = [0, 0, 0];
+    laneDanger = [0, 0, 0];
+    barricadeBlasts = [];
+    vignetteAlpha = 0;
+    breachInvulnTimer = 0;
+    prevRenderedHp = MAX_HP;
 
     bullets = [];
     enemyBolts = [];
@@ -1701,6 +1863,7 @@
     spawnEnemy('zombie', 1, { startZ: 0.16, hpOverride: 20, speedMult: 0.84 });
     spawnSupplyBarrel(Math.random() < 0.5 ? 0 : 2, { type: 'weapon', label: '⬆️ 火力+1', icon: '⬆️' });
 
+    syncLaneDangerButtons(true);
     syncGateControls(null);
     syncLaneButtons(true);
     syncHud();
@@ -1818,6 +1981,13 @@
     else shakeMag = 0;
 
     if (flashAlpha > 0.005) flashAlpha = Math.max(0, flashAlpha - dt * 1.45);
+    if (vignetteAlpha > 0.005) vignetteAlpha = Math.max(0, vignetteAlpha - dt * 1.15);
+    for (let l = 0; l < 3; l++) {
+      if (barricadeImpact[l] > 0) barricadeImpact[l] = Math.max(0, barricadeImpact[l] - dt * 1.25);
+    }
+    if (state === 'playing' && hp > 0 && hp <= 2 && Math.random() < dt * 6) {
+      spawnParticles(rand(-0.86, 0.86), BARRICADE_Z, Math.random() < 0.5 ? '#ef4444' : '#fde047', 1, 0.48, 'shard');
+    }
     if (upgradeBadge) {
       upgradeBadge.life -= dt;
       if (upgradeBadge.life <= 0) upgradeBadge = null;
@@ -1906,6 +2076,7 @@
 
     // Timers
     if (invulnTimer > 0) invulnTimer = Math.max(0, invulnTimer - dt);
+    if (breachInvulnTimer > 0) breachInvulnTimer = Math.max(0, breachInvulnTimer - dt);
     if (shieldTimer > 0) shieldTimer = Math.max(0, shieldTimer - dt);
     if (enemyFrenzyTimer > 0) enemyFrenzyTimer = Math.max(0, enemyFrenzyTimer - dt);
     if (overdriveTimer > 0) {
@@ -1950,34 +2121,31 @@
       }
     }
 
-    // 3. Wave Progression & Boss Approach (~45s base, accelerates 1.35x at Lv.6+)
+    // 3. Steady 6-Wave Progression & Boss Approach (~90s steady — NEVER accelerates early!)
     if (!inBoss) {
-      const accel = weaponLv >= 6 ? 1.35 : 1.0;
-      const gateSlow = activeGate ? 0.45 : 1.0;
-      bossProgress = Math.min(100, bossProgress + (100 / 45) * accel * gateSlow * dt);
+      bossProgress = Math.min(100, bossProgress + (100 / CAMPAIGN_DURATION) * dt);
 
-      const newWave = bossProgress < 25 ? 1 : bossProgress < 50 ? 2 : bossProgress < 75 ? 3 : 4;
+      const newWave = Math.min(CAMPAIGN_WAVES, Math.floor((bossProgress / 100) * CAMPAIGN_WAVES) + 1);
       if (newWave !== wave) {
         wave = newWave;
         syncHud();
-        spawnFloatText(0, 0.35, `🌊 第 ${wave} 波敌军压境！`, '#7dd3fc', 16);
+        const waveMsg = wave === CAMPAIGN_WAVES
+          ? `🔥 第 ${wave}/${CAMPAIGN_WAVES} 波 · 终极前哨总攻！`
+          : `🌊 第 ${wave}/${CAMPAIGN_WAVES} 波敌军压境！`;
+        spawnFloatText(0, 0.34, waveMsg, wave === CAMPAIGN_WAVES ? '#fde047' : '#7dd3fc', 16, 1.2);
       }
 
       if (bossProgress >= 100 && !activeGate) {
         spawnBoss();
       } else {
-        // Enemy Spawning (lightened while a Quiz Gate is actively crossing)
+        // Enemy Spawning (paused cleanly while a Quiz Gate is actively crossing)
         nextEnemySpawn -= dt;
         if (nextEnemySpawn <= 0) {
           if (!activeGate) {
             spawnWaveGroup();
-            nextEnemySpawn = Math.max(1.85, 3.0 - wave * 0.25);
+            nextEnemySpawn = Math.max(1.75, 2.95 - (wave - 1) * 0.22);
           } else {
-            // Very light pressure if gate is still far
-            if (activeGate.z < 0.25) {
-              spawnEnemy('zombie', Math.floor(Math.random() * 3), { startZ: 0.02, speedMult: 0.78 });
-            }
-            nextEnemySpawn = 2.6;
+            nextEnemySpawn = 1.4;
           }
         }
 
@@ -1985,11 +2153,11 @@
         nextBarrelSpawn -= dt;
         if (nextBarrelSpawn <= 0 && !activeGate) {
           spawnSupplyBarrel();
-          nextBarrelSpawn = rand(5.8, 7.6);
+          nextBarrelSpawn = rand(6.0, 8.2);
         }
 
-        // Quiz Gates
-        if (!activeGate && bossProgress < 96) {
+        // Quiz Gates (~every 9.0s across 6 waves; stops at 92% so Wave 6 finishes cleanly into Boss)
+        if (!activeGate && bossProgress < 92) {
           nextGateTimer -= dt;
           if (nextGateTimer <= 0) {
             spawnQuizGate(false);
@@ -1999,7 +2167,7 @@
     } else {
       dividerFade = Math.max(0, dividerFade - dt * 1.35);
       updateBoss(dt);
-      // Mid-Boss Tactical Quiz Supply Gates every ~6.5s!
+      // Mid-Boss Tactical Quiz Supply Gates every ~7.2s!
       if (!activeGate && boss && !boss.dead && boss.wz >= boss.targetZ - 0.02) {
         nextGateTimer -= dt;
         if (nextGateTimer <= 0) {
@@ -2189,11 +2357,17 @@
       }
     }
 
-    // 9. Enemies Update & Player Collision
+    // 9. Enemies Update, Direct Collision & Barricade Leak-Explosion!
     const frenzyMult = enemyFrenzyTimer > 0 ? 1.38 : 1.0;
+    const gateEnemySlow = activeGate && !activeGate.resolved ? 0.45 : 1.0;
+    const curPlayerLane = getLaneIndex(playerX);
+    laneDanger[0] = 0;
+    laneDanger[1] = 0;
+    laneDanger[2] = 0;
+
     for (let i = enemies.length - 1; i >= 0; i--) {
       const e = enemies[i];
-      e.wz += e.speed * frenzyMult * dt;
+      e.wz += e.speed * frenzyMult * gateEnemySlow * dt;
       e.hitFlash = Math.max(0, e.hitFlash - dt * 9);
       e.shieldFlash = Math.max(0, e.shieldFlash - dt * 9);
 
@@ -2208,7 +2382,7 @@
       }
 
       // Enemy APC periodically fires a slow telegraphed red bolt down its lane!
-      if (e.firesBolts && e.wz > 0.14 && e.wz < 0.62) {
+      if (e.firesBolts && e.wz > 0.14 && e.wz < 0.60 && !(activeGate && !activeGate.resolved)) {
         e.boltTimer -= dt;
         if (e.boltTimer <= 0) {
           e.boltTimer = 2.65;
@@ -2222,39 +2396,49 @@
         }
       }
 
-      // Collision with Player line
-      const sameLane = getLaneIndex(playerX) === e.lane;
-      if (e.wz >= SQUAD_Z - 0.045) {
-        if (sameLane || Math.abs(e.wx - playerX) < e.radius + 0.14) {
-          damagePlayer(e.dmg, `${ENEMY_TYPES[e.type].name} 撞击 -${e.dmg}❤️`);
+      // Direct Collision with Player (only around player's Z band!)
+      const sameLane = curPlayerLane === e.lane;
+      if (e.wz >= SQUAD_Z - 0.048 && e.wz <= SQUAD_Z + 0.065) {
+        if (sameLane || Math.abs(e.wx - playerX) < e.radius + 0.12) {
+          const hitLbl = e.dmg >= 2 ? `💥 正面重撞！-${e.dmg} ❤️` : `💥 正面撞击！-1 ❤️`;
+          damagePlayer(e.dmg, hitLbl, 'collision');
           spawnParticles(e.wx, e.wz, '#ef4444', 12, 1.0);
           enemies.splice(i, 1);
           if (state !== 'playing') return;
           continue;
         }
       }
-      if (e.wz > 1.04) {
-        // Enemy breaching the bridge defense line chips 1 HP (graceful during Wave 1 warmup or active Quiz Gate)
-        const breachProtected = (wave === 1 && bossProgress < 16) || !!(activeGate && !activeGate.resolved);
-        if (!breachProtected || e.type === 'brute' || e.type === 'apc') {
-          damagePlayer(1, `${ENEMY_TYPES[e.type].name} 突防 -1❤️`);
-          if (state !== 'playing') return;
-        }
+
+      // Barricade Leak-Explosion: ANY enemy reaching the fortified bottom defense wall detonates ON SCREEN!
+      if (e.wz >= BARRICADE_Z - 0.015) {
         enemies.splice(i, 1);
+        triggerBarricadeLeakExplosion(e);
+        if (state !== 'playing') return;
+        continue;
+      }
+
+      // Live Danger-Lane Early Warning when enemy enters bottom danger zone of an UNGUARDED lane!
+      if (e.lane !== curPlayerLane && e.wz >= DANGER_Z) {
+        const urgency = clamp((e.wz - DANGER_Z) / (BARRICADE_Z - DANGER_Z), 0.18, 1);
+        if (urgency > laneDanger[e.lane]) laneDanger[e.lane] = urgency;
       }
     }
+    syncLaneDangerButtons(false);
 
     // 10. Enemy Bolts Update
     for (let i = enemyBolts.length - 1; i >= 0; i--) {
       const eb = enemyBolts[i];
       eb.wz += eb.vz * dt;
-      if (eb.wz >= SQUAD_Z - 0.04 && Math.abs(eb.wx - playerX) < 0.22) {
-        damagePlayer(1, '敌军炮击 -1❤️');
+      if (eb.wz >= SQUAD_Z - 0.04 && eb.wz <= SQUAD_Z + 0.05 && Math.abs(eb.wx - playerX) < 0.22) {
+        damagePlayer(1, '💥 敌军炮击！-1 ❤️', 'bolt');
         enemyBolts.splice(i, 1);
         if (state !== 'playing') return;
         continue;
       }
-      if (eb.wz > 1.06) enemyBolts.splice(i, 1);
+      if (eb.wz >= BARRICADE_Z - 0.01) {
+        spawnParticles(eb.wx, BARRICADE_Z, '#38bdf8', 5, 0.7);
+        enemyBolts.splice(i, 1);
+      }
     }
 
     // 11. Victory Delay after Boss Destruction
@@ -2330,7 +2514,7 @@
       } else if (bm.state === 'fire') {
         if (!bm.hitDone && getLaneIndex(playerX) === bm.lane) {
           bm.hitDone = true;
-          damagePlayer(1, '母舰激光灼伤 -1❤️');
+          damagePlayer(1, '💥 母舰激光灼伤！-1 ❤️', 'boss');
           if (state !== 'playing') return;
         }
         if (bm.timer <= 0) {
@@ -2375,6 +2559,11 @@
   }
 
   function updateVfx(dt) {
+    for (let i = barricadeBlasts.length - 1; i >= 0; i--) {
+      barricadeBlasts[i].life -= dt;
+      if (barricadeBlasts[i].life <= 0) barricadeBlasts.splice(i, 1);
+    }
+
     for (let i = shockwaves.length - 1; i >= 0; i--) {
       const s = shockwaves[i];
       s.life -= dt;
@@ -2424,6 +2613,7 @@
 
     drawBackdropAndBridge();
     drawLaneDividers();
+    drawDangerLaneWarnings();
     drawBossBeams();
 
     if (activeGate && !activeGate.resolved) {
@@ -2448,6 +2638,8 @@
 
     drawBullets();
     drawPlayerPlatform();
+    drawDefenseBarricade();
+    drawBarricadeBlasts();
     drawOrbitalBeams();
     drawAlliedAircraft();
 
@@ -2457,6 +2649,7 @@
 
     drawShockwavesAndParticles();
     drawEdgeEmbers();
+    drawCrimsonVignette();
     drawInCanvasOverlays();
 
     if (flashAlpha > 0.01 && flashColor) {
@@ -2647,12 +2840,12 @@
       }
     });
 
-    // Glowing Bridge Defense Line behind player (z = 0.96)
-    const dl0 = worldToScreen(-0.94, 0.96);
-    const dl1 = worldToScreen(0.94, 0.96);
-    ctx.strokeStyle = enemyFrenzyTimer > 0 ? 'rgba(239, 68, 68, 0.65)' : 'rgba(56, 189, 248, 0.34)';
-    ctx.lineWidth = 2;
-    ctx.setLineDash([8, 6]);
+    // Subtle floor lead-in line right before the fortified rear barricade
+    const dl0 = worldToScreen(-0.95, BARRICADE_Z - 0.025);
+    const dl1 = worldToScreen(0.95, BARRICADE_Z - 0.025);
+    ctx.strokeStyle = hp <= 2 ? 'rgba(239, 68, 68, 0.52)' : hp <= 4 ? 'rgba(245, 158, 11, 0.45)' : 'rgba(56, 189, 248, 0.35)';
+    ctx.lineWidth = 1.6;
+    ctx.setLineDash([7, 5]);
     ctx.beginPath();
     ctx.moveTo(dl0.x, dl0.y);
     ctx.lineTo(dl1.x, dl1.y);
@@ -2749,6 +2942,304 @@
         ctx.fill();
       }
     });
+    ctx.restore();
+  }
+
+  function drawDangerLaneWarnings() {
+    if (state !== 'playing') return;
+    for (let l = 0; l < 3; l++) {
+      const urg = laneDanger[l];
+      if (urg <= 0) continue;
+
+      const l0 = LANE_BOUNDS[l] + 0.025;
+      const l1 = LANE_BOUNDS[l + 1] - 0.025;
+      const t0 = worldToScreen(l0, DANGER_Z - 0.04);
+      const t1 = worldToScreen(l1, DANGER_Z - 0.04);
+      const b0 = worldToScreen(l0, BARRICADE_Z);
+      const b1 = worldToScreen(l1, BARRICADE_Z);
+
+      const pulse = 0.55 + 0.45 * Math.sin(time * (10 + urg * 8));
+      const baseA = (0.16 + 0.24 * urg) * pulse;
+
+      ctx.save();
+      const grad = ctx.createLinearGradient(0, t0.y, 0, b0.y);
+      grad.addColorStop(0, 'rgba(239, 68, 68, 0)');
+      grad.addColorStop(0.55, `rgba(239, 68, 68, ${baseA})`);
+      grad.addColorStop(1, `rgba(220, 38, 38, ${Math.min(0.62, baseA * 1.65)})`);
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.moveTo(t0.x, t0.y);
+      ctx.lineTo(t1.x, t1.y);
+      ctx.lineTo(b1.x, b1.y);
+      ctx.lineTo(b0.x, b0.y);
+      ctx.closePath();
+      ctx.fill();
+
+      // Animated crimson danger chevrons flowing toward the threatened barricade!
+      ctx.strokeStyle = `rgba(254, 202, 202, ${0.55 + 0.42 * pulse})`;
+      ctx.lineWidth = 2.6;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      for (let c = 0; c < 3; c++) {
+        const cz = DANGER_Z + ((c * 0.11 + (time * 0.38) % 0.11));
+        if (cz >= BARRICADE_Z - 0.03) continue;
+        const cp = worldToScreen(LANE_CENTERS[l], cz);
+        const cw = 15 * cp.s;
+        ctx.beginPath();
+        ctx.moveTo(cp.x - cw, cp.y - 4 * cp.s);
+        ctx.lineTo(cp.x, cp.y + 5 * cp.s);
+        ctx.lineTo(cp.x + cw, cp.y - 4 * cp.s);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+  }
+
+  // ===== Fortified 3-Lane Defense Barricade & Energy Shield Wall =====
+  function drawDefenseBarricade() {
+    const leftEdge = worldToScreen(-0.985, BARRICADE_Z);
+    const rightEdge = worldToScreen(0.985, BARRICADE_Z);
+    const totalW = rightEdge.x - leftEdge.x;
+    const barY = Math.min(leftEdge.y, H - 29);
+    const barH = clamp(H - barY - 2, 22, 31);
+
+    // Health-based shield integrity palette: Cyan (6-5) -> Amber (4-3) -> Urgent Crimson Flicker (2-1)
+    const isCritical = hp <= 2;
+    const isDamaged = hp <= 4 && hp > 2;
+    const critFlicker = isCritical ? (Math.sin(time * 24) > -0.35 ? 0.92 : 0.28) : 1;
+    const shieldMain = isCritical ? '#ef4444' : isDamaged ? '#f59e0b' : '#38bdf8';
+    const shieldCore = isCritical ? '#fecaca' : isDamaged ? '#fef08a' : '#e0f2fe';
+    const shieldGlow = isCritical
+      ? `rgba(239, 68, 68, ${0.65 * critFlicker})`
+      : isDamaged
+        ? 'rgba(245, 158, 11, 0.5)'
+        : 'rgba(56, 189, 248, 0.48)';
+
+    ctx.save();
+
+    // Soft upward energy field aura behind wall
+    const auraG = ctx.createLinearGradient(0, barY - 18, 0, barY + 4);
+    auraG.addColorStop(0, 'rgba(56, 189, 248, 0)');
+    auraG.addColorStop(1, shieldGlow);
+    ctx.fillStyle = auraG;
+    ctx.fillRect(leftEdge.x, barY - 18, totalW, 20);
+
+    // Draw each of the 3 lane barricade segments individually for per-lane damage/warning feedback
+    for (let l = 0; l < 3; l++) {
+      const segL = worldToScreen(l === 0 ? -0.985 : LANE_BOUNDS[l], BARRICADE_Z);
+      const segR = worldToScreen(l === 2 ? 0.985 : LANE_BOUNDS[l + 1], BARRICADE_Z);
+      const sx = segL.x + (l === 0 ? 0 : 1.5);
+      const sw = Math.max(20, segR.x - segL.x - (l === 1 ? 3 : 1.5));
+      const impact = barricadeImpact[l];
+      const danger = state === 'playing' ? laneDanger[l] : 0;
+      const recoilY = impact * 3.2;
+      const sy = barY + recoilY;
+
+      // Armored blast-wall steel chassis
+      const wallG = ctx.createLinearGradient(0, sy, 0, sy + barH);
+      if (impact > 0.1) {
+        wallG.addColorStop(0, '#7f1d1d');
+        wallG.addColorStop(0.5, '#450a0a');
+        wallG.addColorStop(1, '#1c1917');
+      } else if (danger > 0) {
+        wallG.addColorStop(0, '#45121d');
+        wallG.addColorStop(0.55, '#1e1b2e');
+        wallG.addColorStop(1, '#0f172a');
+      } else {
+        wallG.addColorStop(0, '#334155');
+        wallG.addColorStop(0.45, '#1e293b');
+        wallG.addColorStop(1, '#0b1120');
+      }
+      ctx.fillStyle = wallG;
+      ctx.strokeStyle = impact > 0.1 ? '#fb923c' : danger > 0 ? '#ef4444' : '#475569';
+      ctx.lineWidth = impact > 0.1 || danger > 0 ? 1.8 : 1.3;
+      ctx.beginPath();
+      safeRoundRect(ctx, sx, sy, sw, barH, 4);
+      ctx.fill();
+      ctx.stroke();
+
+      // Industrial hazard chevron base strip along bottom of armor plate
+      ctx.save();
+      ctx.beginPath();
+      safeRoundRect(ctx, sx + 1, sy + barH - 5.5, sw - 2, 4.5, 2);
+      ctx.clip();
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(sx, sy + barH - 6, sw, 6);
+      ctx.fillStyle = isCritical || danger > 0 ? 'rgba(239, 68, 68, 0.85)' : 'rgba(245, 158, 11, 0.72)';
+      for (let hx = sx - 8; hx < sx + sw + 8; hx += 12) {
+        ctx.beginPath();
+        ctx.moveTo(hx, sy + barH);
+        ctx.lineTo(hx + 6, sy + barH);
+        ctx.lineTo(hx + 9, sy + barH - 6);
+        ctx.lineTo(hx + 3, sy + barH - 6);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+
+      // Top Glowing Energy Shield Strip on this lane segment
+      const segShieldColor = impact > 0.15
+        ? '#fde047'
+        : danger > 0
+          ? (Math.sin(time * 18) > 0 ? '#ef4444' : '#fde047')
+          : shieldMain;
+      const segAlpha = impact > 0.15 ? 1 : danger > 0 ? 0.96 : critFlicker;
+      ctx.save();
+      ctx.globalAlpha = segAlpha;
+      ctx.fillStyle = segShieldColor;
+      ctx.fillRect(sx + 2, sy - 2.5, sw - 4, 4.2);
+      ctx.fillStyle = impact > 0.15 ? '#ffffff' : shieldCore;
+      ctx.fillRect(sx + 4, sy - 1.5, sw - 8, 1.8);
+      ctx.restore();
+
+      // Structural Damage Cracks when HP <= 4 (more severe at HP <= 2) OR during impact!
+      if (isDamaged || isCritical || impact > 0.08) {
+        const crackCol = impact > 0.1 ? '#fde047' : isCritical ? '#f87171' : '#fbbf24';
+        ctx.strokeStyle = crackCol;
+        ctx.lineWidth = isCritical || impact > 0.1 ? 1.6 : 1.1;
+        ctx.beginPath();
+        const cx1 = sx + sw * 0.26;
+        ctx.moveTo(cx1, sy + 1);
+        ctx.lineTo(cx1 + 4, sy + barH * 0.42);
+        ctx.lineTo(cx1 - 2, sy + barH * 0.72);
+        if (isCritical || impact > 0.1) {
+          const cx2 = sx + sw * 0.72;
+          ctx.moveTo(cx2, sy + 1);
+          ctx.lineTo(cx2 - 5, sy + barH * 0.38);
+          ctx.lineTo(cx2 + 3, sy + barH * 0.76);
+          ctx.moveTo(cx1 + 4, sy + barH * 0.42);
+          ctx.lineTo(cx1 + 11, sy + barH * 0.56);
+        }
+        ctx.stroke();
+      }
+
+      // Live Pulsing "⚠️ 漏兵警告!" Badge right above any endangered unguarded lane!
+      if (danger > 0) {
+        const pulse = 0.72 + 0.28 * Math.sin(time * 16);
+        const bw = Math.min(sw - 4, 86);
+        const bh = 18;
+        const bx = sx + (sw - bw) * 0.5;
+        const by = sy - 23;
+        ctx.save();
+        ctx.globalAlpha = pulse;
+        ctx.fillStyle = 'rgba(185, 28, 28, 0.94)';
+        ctx.strokeStyle = '#fde047';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        safeRoundRect(ctx, bx, by, bw, bh, 999);
+        ctx.fill();
+        ctx.stroke();
+        ctx.font = `900 ${W < 360 ? 9.5 : 10.5}px -apple-system, "PingFang SC", sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = '#fef08a';
+        ctx.fillText('⚠️ 漏兵警告!', sx + sw * 0.5, by + bh * 0.5 + 0.5, bw - 6);
+        ctx.restore();
+      }
+    }
+
+    // Heavy Steel Bulkhead Pylons separating the 3 lanes
+    const pylonXs = [-0.985, -1 / 3, 1 / 3, 0.985];
+    pylonXs.forEach(pxWorld => {
+      const pp = worldToScreen(pxWorld, BARRICADE_Z);
+      ctx.fillStyle = '#475569';
+      ctx.strokeStyle = '#090d16';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      safeRoundRect(ctx, pp.x - 4, barY - 4, 8, barH + 5, 2);
+      ctx.fill();
+      ctx.stroke();
+      // Emitter LED dot
+      ctx.fillStyle = shieldMain;
+      ctx.beginPath();
+      ctx.arc(pp.x, barY + 1, 2.1, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    // Crisp Bridge-Deck Stencil Text Centered on the Fortified Barricade Wall
+    const stencilSize = W < 360 ? 10.5 : 11.5;
+    ctx.font = `900 ${stencilSize}px -apple-system, "PingFang SC", sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const textY = barY + barH * 0.45;
+    const labelTxt = '🛡️ 后方防线 · 漏兵即炸血';
+    const labelW = Math.min(totalW - 20, ctx.measureText(labelTxt).width + 16);
+
+    ctx.fillStyle = isCritical
+      ? `rgba(127, 29, 29, ${0.86 * critFlicker + 0.14})`
+      : 'rgba(9, 15, 29, 0.84)';
+    ctx.strokeStyle = isCritical ? 'rgba(248, 113, 113, 0.85)' : isDamaged ? 'rgba(251, 191, 36, 0.72)' : 'rgba(56, 189, 248, 0.6)';
+    ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    safeRoundRect(ctx, W * 0.5 - labelW * 0.5, textY - 8.5, labelW, 17, 999);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.lineWidth = 2.6;
+    ctx.strokeStyle = '#070b14';
+    ctx.strokeText(labelTxt, W * 0.5, textY + 0.5, labelW - 10);
+    ctx.fillStyle = isCritical ? '#fecaca' : isDamaged ? '#fef08a' : '#e0f2fe';
+    ctx.fillText(labelTxt, W * 0.5, textY + 0.5, labelW - 10);
+
+    ctx.restore();
+  }
+
+  // ===== Dramatic On-Screen Barricade Leak Fireball Explosions =====
+  function drawBarricadeBlasts() {
+    for (let i = 0; i < barricadeBlasts.length; i++) {
+      const bl = barricadeBlasts[i];
+      const prog = 1 - bl.life / bl.maxLife;
+      const fade = clamp(bl.life / (bl.maxLife * 0.72), 0, 1);
+      const p = worldToScreen(bl.wx, bl.wz);
+      const baseR = (bl.isHeavy ? 66 : 48) * (0.45 + 0.75 * Math.sin(Math.min(1, prog * 1.4) * Math.PI * 0.5));
+      const cy = Math.min(p.y - 6, H - 20);
+
+      ctx.save();
+      ctx.globalAlpha = fade;
+
+      // Outer crimson-orange blast fireball halo
+      const outerG = ctx.createRadialGradient(p.x, cy, 2, p.x, cy, safeR(baseR * 1.35));
+      outerG.addColorStop(0, 'rgba(255, 255, 255, 0.96)');
+      outerG.addColorStop(0.24, 'rgba(254, 240, 138, 0.95)');
+      outerG.addColorStop(0.52, 'rgba(249, 115, 22, 0.88)');
+      outerG.addColorStop(0.8, 'rgba(220, 38, 38, 0.65)');
+      outerG.addColorStop(1, 'rgba(153, 27, 27, 0)');
+      ctx.fillStyle = outerG;
+      ctx.beginPath();
+      ctx.arc(p.x, cy, safeR(baseR * 1.35), 0, Math.PI * 2);
+      ctx.fill();
+
+      // Jagged fiery starburst spikes ripping upward from the barricade!
+      const spikes = bl.isHeavy ? 12 : 9;
+      ctx.fillStyle = 'rgba(254, 240, 138, 0.88)';
+      ctx.beginPath();
+      for (let s = 0; s < spikes * 2; s++) {
+        const ang = (s / (spikes * 2)) * Math.PI * 2 + prog * 1.1;
+        const rad = s % 2 === 0 ? baseR * 0.98 : baseR * 0.36;
+        const sx = p.x + Math.cos(ang) * rad;
+        const sy = cy + Math.sin(ang) * rad * 0.85;
+        if (s === 0) ctx.moveTo(sx, sy);
+        else ctx.lineTo(sx, sy);
+      }
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.restore();
+    }
+  }
+
+  // ===== Full-Canvas Crimson Vignette Breach Flash =====
+  function drawCrimsonVignette() {
+    if (vignetteAlpha <= 0.01) return;
+    const a = clamp(vignetteAlpha, 0, 1);
+    const maxR = Math.hypot(W, H) * 0.62;
+    ctx.save();
+    const vg = ctx.createRadialGradient(W * 0.5, H * 0.5, Math.min(W, H) * 0.24, W * 0.5, H * 0.5, safeR(maxR));
+    vg.addColorStop(0, 'rgba(220, 38, 38, 0)');
+    vg.addColorStop(0.62, `rgba(220, 38, 38, ${0.26 * a})`);
+    vg.addColorStop(1, `rgba(185, 28, 28, ${0.78 * a})`);
+    ctx.fillStyle = vg;
+    ctx.fillRect(-16, -16, W + 32, H + 32);
     ctx.restore();
   }
 
@@ -2975,8 +3466,16 @@
     }
     ctx.fill();
 
-    // Red frenzy speed aura
-    if (frenzy) {
+    // Red frenzy speed aura OR imminent leak-danger target lock ring!
+    const isLeakingDanger = state === 'playing' && e.lane !== getLaneIndex(playerX) && e.wz >= DANGER_Z;
+    if (isLeakingDanger) {
+      const pulse = 0.6 + 0.4 * Math.sin(time * 18);
+      ctx.strokeStyle = `rgba(239, 68, 68, ${pulse})`;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.ellipse(0, 2 * sc, safeR(20 * sc), safeR(8.5 * sc), 0, 0, Math.PI * 2);
+      ctx.stroke();
+    } else if (frenzy) {
       ctx.strokeStyle = 'rgba(239, 68, 68, 0.65)';
       ctx.lineWidth = 1.8;
       ctx.beginPath();
@@ -4025,19 +4524,23 @@
       ctx.restore();
     }
 
-    // 3. First-move cue
+    // 3. First-move cue (positioned cleanly above player & rear barricade!)
     if (state === 'playing' && !movedOnce) {
+      const cueY = Math.round(H * 0.56);
       ctx.save();
-      ctx.globalAlpha = 0.72 + 0.22 * Math.sin(time * 5);
-      ctx.fillStyle = 'rgba(11, 18, 34, 0.8)';
+      ctx.globalAlpha = 0.78 + 0.2 * Math.sin(time * 5);
+      ctx.fillStyle = 'rgba(11, 18, 34, 0.86)';
+      ctx.strokeStyle = 'rgba(250, 204, 21, 0.55)';
+      ctx.lineWidth = 1.2;
       ctx.beginPath();
-      safeRoundRect(ctx, W * 0.5 - 106, H - 28, 212, 21, 999);
+      safeRoundRect(ctx, W * 0.5 - 114, cueY - 11, 228, 22, 999);
       ctx.fill();
+      ctx.stroke();
       ctx.fillStyle = '#fef08a';
       ctx.font = '800 11px -apple-system, "PingFang SC", sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText('◀ 滑屏拖动 或 点下方切道键 ▶', W * 0.5, H - 17.5);
+      ctx.fillText('◀ 滑屏拖动 或 点下方切道键清兵 ▶', W * 0.5, cueY + 0.5);
       ctx.restore();
     }
   }

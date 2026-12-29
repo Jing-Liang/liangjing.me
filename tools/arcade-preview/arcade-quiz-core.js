@@ -4,6 +4,8 @@
  * ============================================================================ */
 (function () {
   const STORAGE_KEY = 'lj_arcade_records_v3';
+  const CUMUL_KEY = 'lj_arcade_seen_v3';
+  const MIN_SAMPLE_FOR_RATING = 6;
 
   const DIFFICULTY_META = {
     easy:   { key: 'easy',   label: '初级 · 破冰', short: '初级',   mult: 1.0, cls: 'ljq-diff-easy',   rewardHint: '标准奖励' },
@@ -76,6 +78,7 @@
 
   function computeTier(stats) {
     const total = stats.total || 0;
+    const right = stats.right || 0;
     const idk = stats.idk || 0;
     const acc = stats.accuracy || 0;
     if (total > 0 && idk === total) {
@@ -84,14 +87,25 @@
         title: '纯粹来玩游戏的',
         copy: '你真的只是来玩游戏的。respect.',
         tag: 'PURE GAMER',
+        lowSample: false,
       };
     }
     if (total === 0) {
       return {
         code: 'ZERO_Q',
-        title: '初次见面',
-        copy: '很高兴认识你。下局多答几道题，就能解锁更多阿蓝冷知识。',
-        tag: 'FIRST MEET',
+        title: '纯享游戏局',
+        copy: '本局还没来得及答题就分出胜负了——点击下方顺手补答 6 题，即可解锁正式了解度 %！',
+        tag: 'NO QUIZ YET',
+        lowSample: true,
+      };
+    }
+    if (total < MIN_SAMPLE_FOR_RATING) {
+      return {
+        code: 'LOW_SAMPLE',
+        title: `样本不足（仅 ${total} 题）`,
+        copy: `答对了 ${right}/${total} 题，但样本量还不够下「了解度 %」的结论——满 ${MIN_SAMPLE_FOR_RATING} 题才颁发正式称号！`,
+        tag: `WARMUP · ${total}/${MIN_SAMPLE_FOR_RATING}`,
+        lowSample: true,
       };
     }
     if (acc === 0) {
@@ -100,6 +114,7 @@
         title: '初次见面',
         copy: '很高兴认识你。现在你已经比五分钟前更了解我了。',
         tag: 'FIRST MEET',
+        lowSample: false,
       };
     }
     if (acc <= 20) {
@@ -108,6 +123,7 @@
         title: '点头之交',
         copy: '我们之间还有很多故事可以聊。',
         tag: 'NODDING PAL',
+        lowSample: false,
       };
     }
     if (acc <= 40) {
@@ -116,6 +132,7 @@
         title: '朋友圈观察员',
         copy: '看来你偶尔真的有认真看我的朋友圈。',
         tag: 'MOMENTS WATCHER',
+        lowSample: false,
       };
     }
     if (acc <= 60) {
@@ -124,6 +141,7 @@
         title: '可以约饭了',
         copy: '下次见面，我负责点菜。',
         tag: 'DINNER READY',
+        lowSample: false,
       };
     }
     if (acc <= 80) {
@@ -132,6 +150,7 @@
         title: '梁敬研究员',
         copy: '你知道的事情已经有点多了。',
         tag: 'JING RESEARCHER',
+        lowSample: false,
       };
     }
     if (acc < 100) {
@@ -140,6 +159,7 @@
         title: '非官方传记作者',
         copy: '我的个人网站应该请你来写。',
         tag: 'BIOGRAPHER',
+        lowSample: false,
       };
     }
     return {
@@ -147,7 +167,33 @@
       title: '你是不是梁敬本人？',
       copy: '先别走，我有几个问题想问你。',
       tag: 'REAL JING?!',
+      lowSample: false,
     };
+  }
+
+  function recordCumulative(qId, outcome) {
+    if (!qId) return;
+    try {
+      const raw = localStorage.getItem(CUMUL_KEY);
+      const map = raw ? JSON.parse(raw) : {};
+      // Keep 'right' if ever answered right, else latest
+      if (map[qId] !== 'right') map[qId] = outcome;
+      localStorage.setItem(CUMUL_KEY, JSON.stringify(map));
+    } catch {}
+  }
+
+  function getCumulativeStats() {
+    try {
+      const raw = localStorage.getItem(CUMUL_KEY);
+      const map = raw ? JSON.parse(raw) : {};
+      const entries = Object.values(map);
+      const seen = entries.length;
+      const right = entries.filter((v) => v === 'right').length;
+      const acc = seen > 0 ? Math.round((right / seen) * 100) : 0;
+      return { seen, right, totalBank: getBank().length || 72, acc };
+    } catch {
+      return { seen: 0, right: 0, totalBank: getBank().length || 72, acc: 0 };
+    }
   }
 
   function pickMostInteresting(list) {
@@ -283,6 +329,7 @@
 
       const rec = { q, chosenIndex, outcome, isRight, isWrong, isIdk, roulette: rouletteRes || null };
       history.push(rec);
+      recordCumulative(q.id, outcome);
       return Object.assign(rec, { difficultyMeta: getDifficultyMeta(q.difficulty) });
     }
 
@@ -301,6 +348,8 @@
       const allIdk = total > 0 && idk === total;
       const base = {
         total, right, wrong, idk, accuracy, allIdk,
+        lowSample: total < MIN_SAMPLE_FOR_RATING && !allIdk,
+        minSample: MIN_SAMPLE_FOR_RATING,
         streak, maxStreak, buffCount, neutralCount, penaltyCount,
         rightList: rightList.slice(),
         wrongList: wrongList.slice(),
@@ -613,10 +662,13 @@
     ctx.fillText('YOU KNOW JING?', left, cy);
     cy += 126;
 
-    // Giant Accuracy Number
-    const bigText = stats.allIdk ? '🎲 100% 随缘' : `${stats.accuracy}%`;
+    // Giant Accuracy Number (honest raw ratio when sample < MIN_SAMPLE_FOR_RATING!)
+    const isLow = Boolean(tier.lowSample);
+    const bigText = stats.allIdk
+      ? '🎲 100% 随缘'
+      : (isLow ? `答对 ${stats.right} / ${stats.total} 题` : `${stats.accuracy}%`);
     ctx.fillStyle = '#092541';
-    ctx.font = stats.allIdk
+    ctx.font = (stats.allIdk || isLow)
       ? '900 84px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif'
       : '900 132px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
     ctx.fillText(bigText, left, cy);
@@ -746,117 +798,252 @@
   const TORN_SVG_PATH = 'M0,16 L0,6 L14,12 L28,4 L44,11 L60,3 L76,12 L94,5 L110,11 L128,4 L144,12 L162,3 L178,10 L196,4 L214,12 L232,5 L248,11 L266,3 L284,12 L302,4 L320,11 L338,3 L356,12 L374,5 L392,11 L410,4 L428,12 L444,5 L460,11 L460,16 Z';
 
   function buildTornCardElement(opts, onClose) {
-    const stats = opts.stats || (opts.session ? opts.session.getStats() : createSession().getStats());
-    const tier = stats.tier || computeTier(stats);
-    const storyLines = (stats.storyLines && stats.storyLines.length) ? stats.storyLines : buildStoryLines(stats);
-
-    let recordInfo = null;
-    if (opts.recordBucket) {
-      recordInfo = saveRecord(opts.recordBucket, {
-        accuracy: stats.accuracy,
-        right: stats.right,
-        total: stats.total,
-        score: opts.score != null ? opts.score : stats.right,
-        title: tier.title,
-        tag: opts.recordTag || '',
-      });
+    // Ensure a live session exists so inline quick top-up can smoothly append remaining questions!
+    let liveSession = opts.session || null;
+    if (!liveSession && opts.stats) {
+      liveSession = createSession({ gameId: opts.gameId, gameName: opts.gameName });
     }
-
-    const metrics = opts.extraMetrics && opts.extraMetrics.length ? opts.extraMetrics : [
-      { label: '答对题数', value: `${stats.right} / ${stats.total}` },
-      { label: '不知道触发', value: `${stats.idk} 次` },
-      { label: '最高连击', value: `${stats.maxStreak || 0} 连` },
-    ];
-
     const wrap = document.createElement('div');
     wrap.className = 'ljq-torn-wrap';
+
+    let savedOnce = false;
+    let savedRecordInfo = null;
+    let topUpActive = false;
+    let currentTopUpQ = null;
+    let topUpFeedback = null;
 
     const snapUrl = opts.customSnapshotCanvas
       ? (() => { try { return opts.customSnapshotCanvas.toDataURL('image/png'); } catch { return ''; } })()
       : '';
 
-    const recordsHtml = recordInfo ? `
-      <div class="ljq-torn-records">
-        <div class="ljq-torn-records-head">
-          <span>📋 本机真实战绩榜（${escapeHtml(opts.recordBucketLabel || opts.gameName || '本模式')}）</span>
-          <span>共玩 ${recordInfo.totalRuns} 局 · 本局第 ${recordInfo.rank} 名</span>
-        </div>
-        <ol class="ljq-torn-records-list">
-          ${recordInfo.list.slice(0, 5).map((r, idx) => `
-            <li class="${r.id === recordInfo.currentId ? 'is-current' : ''}">
-              <span>#${idx + 1} · ${escapeHtml(r.title || '挑战者')}${r.tag ? ` (${escapeHtml(r.tag)})` : ''}</span>
-              <span>${r.accuracy}% · ${r.right}/${r.total}题</span>
-            </li>
-          `).join('')}
-        </ol>
-      </div>
-    ` : '';
+    function getCurrentStats() {
+      if (opts.session) return opts.session.getStats();
+      if (liveSession && liveSession.getStats().total > 0) return liveSession.getStats();
+      return opts.stats || createSession().getStats();
+    }
 
-    wrap.innerHTML = `
-      <svg class="ljq-torn-edge" viewBox="0 0 460 16" preserveAspectRatio="none" aria-hidden="true"><path d="${TORN_SVG_PATH}"/></svg>
-      <div class="ljq-torn-paper">
-        ${onClose ? '<button type="button" class="ljq-torn-close" data-close aria-label="关闭">✕</button>' : ''}
-        <div class="ljq-torn-top-meta">
-          <span class="ljq-torn-game-pill">${escapeHtml(opts.gameName || '阿蓝的游乐场')}</span>
-          <span class="ljq-torn-tag">${escapeHtml(tier.tag)}</span>
-        </div>
-        <div class="ljq-torn-kicker">HOW WELL DO YOU KNOW JING?</div>
-        <div class="ljq-torn-hero">
-          <span class="ljq-torn-pct ${stats.allIdk ? 'is-idk' : ''}">${stats.allIdk ? '🎲 随缘' : `${stats.accuracy}%`}</span>
-          <span class="ljq-torn-title-mark">${escapeHtml(tier.title)}</span>
-        </div>
-        <p class="ljq-torn-copy">${escapeHtml(tier.copy)}</p>
+    function renderCard() {
+      const stats = getCurrentStats();
+      const tier = stats.tier || computeTier(stats);
+      const isLow = Boolean(tier.lowSample);
+      const needMore = Math.max(0, MIN_SAMPLE_FOR_RATING - (stats.total || 0));
+      const storyLines = (stats.storyLines && stats.storyLines.length) ? stats.storyLines : buildStoryLines(stats);
+      const cumul = getCumulativeStats();
 
-        <hr class="ljq-torn-divider" />
+      // Only record into official accuracy leaderboard once sample >= MIN_SAMPLE_FOR_RATING (or allIdk)
+      if (opts.recordBucket && !savedOnce && (!isLow || opts.allowLowSampleRecord)) {
+        savedOnce = true;
+        savedRecordInfo = saveRecord(opts.recordBucket, {
+          accuracy: stats.accuracy,
+          right: stats.right,
+          total: stats.total,
+          score: opts.score != null ? opts.score : stats.right,
+          title: tier.title,
+          tag: opts.recordTag || '',
+        });
+      }
 
-        ${snapUrl ? `<img class="ljq-torn-snap" src="${snapUrl}" alt="本局纪念画面" />` : ''}
+      const metrics = opts.extraMetrics && opts.extraMetrics.length && !topUpActive
+        ? opts.extraMetrics.map((m) => (m.label === '答对题数' || m.label === '答题正确') ? { label: m.label, value: `${stats.right}/${stats.total}` } : m)
+        : [
+            { label: '答对题数', value: `${stats.right} / ${stats.total}` },
+            { label: '不知道触发', value: `${stats.idk} 次` },
+            { label: '最高连击', value: `${stats.maxStreak || 0} 连` },
+          ];
 
-        <div class="ljq-torn-story">
-          ${storyLines.map((l) => `<p>${escapeHtml(l)}</p>`).join('')}
-        </div>
+      const samplePillHtml = stats.allIdk
+        ? `<div class="ljq-sample-pill is-ok">🎲 本局 ${stats.total} 题全选随缘 · 态度坚定</div>`
+        : (isLow
+          ? `<div class="ljq-sample-pill is-low">⚠️ 样本偏小（${stats.total}/${MIN_SAMPLE_FOR_RATING} 题）· 暂不颁发百分比称号</div>`
+          : `<div class="ljq-sample-pill is-ok">✓ ${stats.total >= 10 ? '正式认证样本' : '有效画像样本'} · 基于本局 ${stats.total} 题</div>`);
 
-        ${opts.outcomeLine ? `<div class="ljq-torn-outcome">${escapeHtml(opts.outcomeLine)}</div>` : ''}
+      const heroValueHtml = stats.allIdk
+        ? `<span class="ljq-torn-pct is-idk">🎲 随缘</span>`
+        : (isLow
+          ? `<span class="ljq-torn-pct is-raw">${stats.right}/${stats.total} 题</span>`
+          : `<span class="ljq-torn-pct">${stats.accuracy}%</span>`);
 
-        <div class="ljq-torn-metrics">
-          ${metrics.slice(0, 3).map((m) => `
-            <div class="ljq-torn-metric">
-              <strong>${escapeHtml(m.value)}</strong>
-              <span>${escapeHtml(m.label)}</span>
+      let topUpHtml = '';
+      if (isLow && liveSession && !topUpActive) {
+        topUpHtml = `
+          <div class="ljq-topup-banner">
+            <p>本局只遇到了 <strong>${stats.total} 道题</strong>，直接算百分比太草率啦！顺手快答 <strong>${needMore} 道题</strong>，马上升级成带正式 % 与称号的完整撕纸卡：</p>
+            <button type="button" class="ljq-topup-cta" data-start-topup>📝 顺手再补 ${needMore} 题，立即解锁正式了解度 % →</button>
+          </div>
+        `;
+      } else if (topUpActive && currentTopUpQ) {
+        const letters = ['A', 'B', 'C', 'D', 'E'];
+        topUpHtml = `
+          <div class="ljq-topup-panel">
+            <div class="ljq-topup-head">
+              <span>⚡ 快速补题（还差 ${needMore} 题解锁正式 %）</span>
+              ${renderDiffPill(currentTopUpQ.difficulty)}
             </div>
-          `).join('')}
+            <p class="ljq-topup-q">${escapeHtml(currentTopUpQ.q)}</p>
+            <div class="ljq-topup-opts">
+              ${currentTopUpQ.options.map((opt, idx) => {
+                const isIdkOpt = idx === currentTopUpQ.idkIndex;
+                let cls = 'ljq-topup-opt';
+                if (isIdkOpt) cls += ' ljq-idk-btn';
+                if (topUpFeedback) {
+                  if (idx === currentTopUpQ.answer) cls += ' is-right';
+                  else if (idx === topUpFeedback.chosenIdx && !topUpFeedback.isRight && !topUpFeedback.isIdk) cls += ' is-wrong';
+                }
+                return `<button type="button" class="${cls}" data-topup-idx="${idx}" ${topUpFeedback ? 'disabled' : ''}>${letters[idx] || (idx + 1)}. ${escapeHtml(opt)}${isIdkOpt ? '<span class="ljq-idk-tag">🎲 随机命运</span>' : ''}</button>`;
+              }).join('')}
+            </div>
+            ${topUpFeedback ? `
+              <div class="ljq-topup-roast">
+                <strong>${topUpFeedback.isRight ? '✅ 答对了！' : (topUpFeedback.isIdk ? '🎲 命运已判定！' : '❌ 答错啦！')}</strong>
+                ${escapeHtml(currentTopUpQ.roast || `正确答案：${currentTopUpQ.options[currentTopUpQ.answer]}`)}
+              </div>
+              <button type="button" class="ljq-topup-cta" style="margin-top:9px" data-topup-next>${needMore <= 0 ? '✨ 样本凑齐！立刻揭晓正式了解度 % →' : `下一补题（还差 ${needMore} 题）→`}</button>
+            ` : ''}
+          </div>
+        `;
+      }
+
+      const cumulHtml = cumul.seen > 0 ? `
+        <div class="ljq-cumul-strip">
+          <span>📚 游乐场累计解锁真题：<strong>${cumul.seen} / ${cumul.totalBank} 题</strong></span>
+          <span>${cumul.seen >= MIN_SAMPLE_FOR_RATING ? `累计了解度 <strong>${cumul.acc}%</strong>` : `再解锁 ${MIN_SAMPLE_FOR_RATING - cumul.seen} 题出总画像`}</span>
         </div>
+      ` : '';
 
-        ${recordsHtml}
-
-        <div class="ljq-torn-actions">
-          <button type="button" class="ljq-torn-btn ljq-torn-btn-primary" data-download>📸 保存撕纸分享卡</button>
-          ${typeof opts.onReplay === 'function' ? '<button type="button" class="ljq-torn-btn ljq-torn-btn-dark" data-replay>🔄 再来一局</button>' : ''}
-          ${opts.extraAction ? `<button type="button" class="ljq-torn-btn ljq-torn-btn-ghost" data-extra>${escapeHtml(opts.extraAction.label)}</button>` : ''}
+      const recordsHtml = savedRecordInfo ? `
+        <div class="ljq-torn-records">
+          <div class="ljq-torn-records-head">
+            <span>📋 本机真实战绩榜（${escapeHtml(opts.recordBucketLabel || opts.gameName || '本模式')}）</span>
+            <span>共录 ${savedRecordInfo.totalRuns} 局 · 本局第 ${savedRecordInfo.rank} 名</span>
+          </div>
+          <ol class="ljq-torn-records-list">
+            ${savedRecordInfo.list.slice(0, 5).map((r, idx) => `
+              <li class="${r.id === savedRecordInfo.currentId ? 'is-current' : ''}">
+                <span>#${idx + 1} · ${escapeHtml(r.title || '挑战者')}${r.tag ? ` (${escapeHtml(r.tag)})` : ''}</span>
+                <span>${r.accuracy}% · ${r.right}/${r.total}题</span>
+              </li>
+            `).join('')}
+          </ol>
         </div>
+      ` : '';
 
-        <div class="ljq-torn-foot">
-          <strong>liangjing.me</strong>
-          <span>零虚构排行 · 真实答题与战绩纪念</span>
+      wrap.innerHTML = `
+        <svg class="ljq-torn-edge" viewBox="0 0 460 16" preserveAspectRatio="none" aria-hidden="true"><path d="${TORN_SVG_PATH}"/></svg>
+        <div class="ljq-torn-paper">
+          ${onClose ? '<button type="button" class="ljq-torn-close" data-close aria-label="关闭">✕</button>' : ''}
+          <div class="ljq-torn-top-meta">
+            <span class="ljq-torn-game-pill">${escapeHtml(opts.gameName || '阿蓝的游乐场')}</span>
+            <span class="ljq-torn-tag">${escapeHtml(tier.tag)}</span>
+          </div>
+          <div class="ljq-torn-kicker">HOW WELL DO YOU KNOW JING?</div>
+          ${samplePillHtml}
+          <div class="ljq-torn-hero">
+            ${heroValueHtml}
+            <span class="ljq-torn-title-mark">${escapeHtml(tier.title)}</span>
+          </div>
+          <p class="ljq-torn-copy">${escapeHtml(tier.copy)}</p>
+
+          ${topUpHtml}
+
+          <hr class="ljq-torn-divider" />
+
+          ${snapUrl && !topUpActive ? `<img class="ljq-torn-snap" src="${snapUrl}" alt="本局纪念画面" />` : ''}
+
+          <div class="ljq-torn-story">
+            ${storyLines.map((l) => `<p>${escapeHtml(l)}</p>`).join('')}
+          </div>
+
+          ${opts.outcomeLine ? `<div class="ljq-torn-outcome">${escapeHtml(opts.outcomeLine)}</div>` : ''}
+
+          <div class="ljq-torn-metrics">
+            ${metrics.slice(0, 3).map((m) => `
+              <div class="ljq-torn-metric">
+                <strong>${escapeHtml(m.value)}</strong>
+                <span>${escapeHtml(m.label)}</span>
+              </div>
+            `).join('')}
+          </div>
+
+          ${cumulHtml}
+          ${recordsHtml}
+
+          <div class="ljq-torn-actions">
+            <button type="button" class="ljq-torn-btn ljq-torn-btn-primary" data-download>📸 保存撕纸分享卡</button>
+            ${typeof opts.onReplay === 'function' ? '<button type="button" class="ljq-torn-btn ljq-torn-btn-dark" data-replay>🔄 再来一局</button>' : ''}
+            ${opts.extraAction ? `<button type="button" class="ljq-torn-btn ljq-torn-btn-ghost" data-extra>${escapeHtml(opts.extraAction.label)}</button>` : ''}
+          </div>
+
+          <div class="ljq-torn-foot">
+            <strong>liangjing.me</strong>
+            <span>满 ${MIN_SAMPLE_FOR_RATING} 题评定正式 % · 零虚构排行</span>
+          </div>
         </div>
-      </div>
-      <svg class="ljq-torn-edge ljq-torn-edge-bot" viewBox="0 0 460 16" preserveAspectRatio="none" aria-hidden="true"><path d="${TORN_SVG_PATH}"/></svg>
-    `;
+        <svg class="ljq-torn-edge ljq-torn-edge-bot" viewBox="0 0 460 16" preserveAspectRatio="none" aria-hidden="true"><path d="${TORN_SVG_PATH}"/></svg>
+      `;
 
-    wrap.querySelector('[data-download]')?.addEventListener('click', () => {
-      exportTornPaperPng(Object.assign({}, opts, { stats }));
-    });
-    wrap.querySelector('[data-replay]')?.addEventListener('click', () => {
-      if (onClose) onClose();
-      opts.onReplay();
-    });
-    wrap.querySelector('[data-extra]')?.addEventListener('click', () => {
-      if (onClose) onClose();
-      if (opts.extraAction && typeof opts.extraAction.onClick === 'function') opts.extraAction.onClick();
-    });
-    wrap.querySelector('[data-close]')?.addEventListener('click', () => {
-      if (onClose) onClose();
-    });
+      wrap.querySelector('[data-start-topup]')?.addEventListener('click', () => {
+        topUpActive = true;
+        topUpFeedback = null;
+        currentTopUpQ = liveSession.next();
+        renderCard();
+      });
 
+      wrap.querySelectorAll('[data-topup-idx]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          if (topUpFeedback || !currentTopUpQ) return;
+          const idx = Number(btn.getAttribute('data-topup-idx'));
+          if (idx === currentTopUpQ.idkIndex) {
+            rollRoulette({
+              gameEffects: {
+                buff:    { title: '彩蛋幸运签！', desc: '坦诚相待，记入本局随缘签继续下一题！' },
+                neutral: { title: '平和跳过',     desc: '风平浪静，记入样本继续补题！' },
+                penalty: { title: '蓝猫记小本本', desc: '8.7kg 蓝猫记下了你这题没猜中，继续！' },
+              },
+              onComplete(res) {
+                const rec = liveSession.record(currentTopUpQ, idx, res);
+                topUpFeedback = { chosenIdx: idx, isRight: false, isIdk: true, rec };
+                renderCard();
+              },
+            });
+          } else {
+            const rec = liveSession.record(currentTopUpQ, idx);
+            topUpFeedback = { chosenIdx: idx, isRight: rec.isRight, isIdk: false, rec };
+            renderCard();
+          }
+        });
+      });
+
+      wrap.querySelector('[data-topup-next]')?.addEventListener('click', () => {
+        const curStats = getCurrentStats();
+        if (curStats.total >= MIN_SAMPLE_FOR_RATING) {
+          topUpActive = false;
+          currentTopUpQ = null;
+          topUpFeedback = null;
+          renderCard();
+        } else {
+          topUpFeedback = null;
+          currentTopUpQ = liveSession.next();
+          renderCard();
+        }
+      });
+
+      wrap.querySelector('[data-download]')?.addEventListener('click', () => {
+        exportTornPaperPng(Object.assign({}, opts, { stats: getCurrentStats() }));
+      });
+      wrap.querySelector('[data-replay]')?.addEventListener('click', () => {
+        if (onClose) onClose();
+        opts.onReplay();
+      });
+      wrap.querySelector('[data-extra]')?.addEventListener('click', () => {
+        if (onClose) onClose();
+        if (opts.extraAction && typeof opts.extraAction.onClick === 'function') opts.extraAction.onClick();
+      });
+      wrap.querySelector('[data-close]')?.addEventListener('click', () => {
+        if (onClose) onClose();
+      });
+    }
+
+    renderCard();
     return wrap;
   }
 
@@ -890,6 +1077,7 @@
 
   window.LJQuizCore = {
     get BANK() { return getBank(); },
+    MIN_SAMPLE_FOR_RATING,
     DIFFICULTY_META,
     AUDIENCE_META,
     getDifficultyMeta,
@@ -897,6 +1085,7 @@
     createSession,
     computeTier,
     buildStoryLines,
+    getCumulativeStats,
     rollRoulette,
     rollRouletteAsync,
     saveRecord,

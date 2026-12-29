@@ -7,10 +7,19 @@
   const EXPLORE_DURATION = 120;
 
   // =========================================================================
-  // 1. DATA TABLES: 6 City Transformation Tiers (Lv.0 -> Lv.6),
-  //    6 Distinct Creature Evolution Forms (Lv.1 -> Lv.6),
+  // 1. DATA TABLES: Transparent Starlight Milestones, 6 City Tiers,
+  //    6 Exquisite Luminous Evolution Forms (Lv.1 -> Lv.6),
   //    4 Iconic Cities, and 6 Honest Boss Endings vs「褪色周一暗影鲸」
   // =========================================================================
+
+  const STARLIGHT_REGULAR = 100;
+  const STARLIGHT_RARE = 200;
+  const EVO_MILESTONES = [1000, 2200, 3600, 5200, 7000];
+  const CITY_MILESTONES = [1800, 3100, 4500, 6000, 7600, 9200];
+  const EVO_PREVIEW_LEAD = 300;
+  const CITY_PREVIEW_LEAD = 400;
+  const RETRY_STARLIGHT_DELTA = 400;
+  const BOSS_UNLOCK_STARLIGHT = 3500;
 
   const CITY_TIERS = [
     { lv: 0, name: '沉睡灰雾', sub: '暮色薄雾笼罩远山，等待第一缕记忆微光…' },
@@ -25,69 +34,63 @@
   const EVO_FORMS = [
     {
       lv: 1,
-      name: '微光萤火虫',
-      short: '萤火虫',
-      icon: '🪲',
-      needOrbs: 4,
-      tailLen: 6,
+      name: '微光萤火精灵',
+      short: '萤火精灵',
+      icon: '✨',
+      tailLen: 7,
       magBonus: 0,
-      accent: '#a5f3fc',
-      desc: '清透冰蓝小萤火 · 点状微光尾迹',
+      accent: '#fef08a',
+      desc: '珠光流金水滴灵核 · 细脉薄翼与暖金花粉微光',
     },
     {
       lv: 2,
-      name: '星尾光鱼',
-      short: '星尾鱼',
+      name: '琉璃星尾锦鲤',
+      short: '星尾锦鲤',
       icon: '🐟',
-      needOrbs: 4,
-      tailLen: 10,
-      magBonus: 22,
-      accent: '#2dd4bf',
-      desc: '青金流光天鱼 · 轻盈透翼与丝带双尾',
+      tailLen: 12,
+      magBonus: 24,
+      accent: '#5eead4',
+      desc: '翠玉香槟琉璃游鲤 · 层叠轻纱星鳍与水光涟漪',
     },
     {
       lv: 3,
-      name: '琉璃星蝶',
-      short: '琉璃蝶',
+      name: '极光幻彩星蝶',
+      short: '幻彩星蝶',
       icon: '🦋',
-      needOrbs: 4,
-      tailLen: 13,
-      magBonus: 42,
-      accent: '#f472b6',
-      desc: '绚丽彩绘琉璃巨翼 · 撒落洋红金星尘',
+      tailLen: 15,
+      magBonus: 46,
+      accent: '#e879f9',
+      desc: '青紫玫金彩绘双翼 · 精致金丝翅脉与钻石星尘',
     },
     {
       lv: 4,
-      name: '极光天马',
-      short: '极光天马',
-      icon: '🦄',
-      needOrbs: 5,
-      tailLen: 16,
-      magBonus: 62,
-      accent: '#fef08a',
-      desc: '白金圣角飞马 · 羽翼展开与极光长鬃',
+      name: '星穹玉鹿 · 天羽白驹',
+      short: '星穹玉鹿',
+      icon: '🦌',
+      tailLen: 18,
+      magBonus: 68,
+      accent: '#a5f3fc',
+      desc: '白瓷极光天羽神鹿 · 晶金星樱鹿角与层羽极光鬃',
     },
     {
       lv: 5,
-      name: '炽金星龙',
-      short: '炽金星龙',
+      name: '苍穹星河应龙',
+      short: '星河应龙',
       icon: '🐉',
-      needOrbs: 5,
-      tailLen: 20,
-      magBonus: 84,
-      accent: '#fbbf24',
-      desc: '蜿蜒多节东方神龙 · 双颗环绕金龙珠',
+      tailLen: 22,
+      magBonus: 92,
+      accent: '#fde047',
+      desc: '翠金鳞光云翼应龙 · 五颗星宿星珠随身环游',
     },
     {
       lv: 6,
-      name: '六翼究极体 · 蓝猫御光使',
+      name: '鎏金六翼光使 · 星冠蓝猫御光者',
       short: '蓝猫御光使',
       icon: '👑',
-      needOrbs: 0,
-      tailLen: 24,
-      magBonus: 110,
+      tailLen: 26,
+      magBonus: 120,
       accent: '#fef08a',
-      desc: '六翼圣辉棱镜光环 · 8.7kg 胖蓝猫并肩护航！',
+      desc: '六翼彩绘金丝圣轮 · 戴星冠与极光围巾的胖蓝猫护航！',
     },
   ];
 
@@ -393,8 +396,27 @@
     } catch {}
   }
 
-  function playEatChime(comboIdx) {
-    playBell(SCALE[comboIdx % SCALE.length], 0.055, 0.85, 0);
+  const PENTATONIC = [587.33, 659.25, 739.99, 880.0, 987.77, 1174.66, 1318.51, 1479.98, 1760.0];
+
+  function playEatChime(comboIdx, isRare = false) {
+    const f = PENTATONIC[Math.min(comboIdx, PENTATONIC.length - 1)];
+    if (isRare) {
+      playBell(f, 0.072, 1.05, 0, 'sine');
+      playBell(f * 1.25, 0.056, 1.15, 0.045, 'triangle');
+      playBell(f * 1.5, 0.048, 1.25, 0.09, 'sine');
+    } else {
+      playBell(f, 0.062, 0.9, 0, 'sine');
+      playBell(f * 1.5, 0.025, 0.55, 0.03, 'triangle');
+    }
+  }
+  function playPreviewChime(isCity = false) {
+    if (isCity) {
+      playBell(587.33, 0.048, 0.95, 0);
+      playBell(880.0, 0.05, 1.1, 0.08);
+    } else {
+      playBell(659.25, 0.048, 0.95, 0);
+      playBell(987.77, 0.052, 1.1, 0.08);
+    }
   }
   function playResonanceChord(cIdx) {
     const root = SCALE[2 + (cIdx % 4)];
@@ -470,16 +492,16 @@
 
           <div class="sd-hud-top" id="sd-hud-top">
             <div class="sd-hud-left-group">
-              <button type="button" class="sd-evo-meter" id="sd-evo-meter" title="点击飞向进化星环或吸星">
-                <span class="sd-evo-label" id="sd-evo-label">✨星光</span>
+              <span class="sd-starlight-pill" id="sd-starlight-pill" title="当前累计吸收星光值">✨ 0 星光</span>
+              <button type="button" class="sd-evo-meter" id="sd-evo-meter" title="点击飞向进化星环或发动吸星共鸣">
+                <span class="sd-evo-label" id="sd-evo-label">🧬 进化</span>
                 <div class="sd-evo-track"><div class="sd-evo-fill" id="sd-evo-fill"></div></div>
-                <span class="sd-evo-num" id="sd-evo-num">0/4</span>
+                <span class="sd-evo-num" id="sd-evo-num">0/1000</span>
               </button>
-              <button type="button" class="sd-city-meter" id="sd-city-meter" title="点击飞向暖金风景记忆光柱">
-                <span class="sd-city-meter-label" id="sd-city-meter-label">🏙️ 沉睡灰雾</span>
-                <span class="sd-tier-ticks" id="sd-tier-ticks">
-                  ${[1, 2, 3, 4, 5, 6].map(n => `<i class="sd-tier-tick" data-tick="${n}"></i>`).join('')}
-                </span>
+              <button type="button" class="sd-city-meter" id="sd-city-meter" title="点击飞向城市升级光环或查看下档预告">
+                <span class="sd-city-meter-label" id="sd-city-meter-label">🏙️ 城市升档</span>
+                <div class="sd-city-track"><div class="sd-city-fill" id="sd-city-fill"></div></div>
+                <span class="sd-city-num" id="sd-city-num">0/1800</span>
               </button>
             </div>
             <div class="sd-hud-right">
@@ -496,29 +518,29 @@
               </div>
               <button type="button" id="sd-call-btn" class="sd-call-btn">✨ 吸星</button>
             </div>
-            <div class="sd-control-hint" id="sd-control-hint">单指滑动或摇杆飞翔 · 碰暖金光柱升城市6档 · 吸星满格出冰蓝进化星环！</div>
-            <button type="button" id="sd-boss-btn" class="sd-boss-btn">⚔️ 迎战云海 Boss</button>
+            <div class="sd-control-hint" id="sd-control-hint">单指滑动或摇杆追逐星光弧 · 1000 迎进化星环 · 1800 迎城市升级光环！</div>
+            <button type="button" id="sd-boss-btn" class="sd-boss-btn is-locked">🔒 Boss (0/3500✨)</button>
           </div>
 
           <div id="sd-toast" class="sd-toast" hidden></div>
 
           <div id="sd-cover" class="sd-cover">
             <div class="sd-cover-card">
-              <div class="sd-cover-kicker">SKY DRIFT V6 · 6 档世界蜕变 × 6 阶数码进化</div>
-              <h2>唤醒 6 档瑰丽城市 · 进化 6 大奇幻形态<br/>迎战「褪色周一暗影鲸」</h2>
+              <div class="sd-cover-kicker">SKY DRIFT V7 · 极光绘本进化 × 透明星光里程碑</div>
+              <h2>吸收星光触发 6 阶华丽进化 · 唤醒 6 档瑰丽城市<br/>迎战「褪色周一暗影鲸」</h2>
               <div class="sd-orb-legend">
-                <div class="sd-legend-chip is-gold">
-                  <span>🏙️</span>
-                  <div>
-                    <strong>暖金风景记忆光柱</strong>
-                    <span>城市 0→6 档剧变 · 高难题直连 +2 档</span>
-                  </div>
-                </div>
                 <div class="sd-legend-chip is-cyan">
                   <span>🧬</span>
                   <div>
-                    <strong>冰蓝进化星环</strong>
-                    <span>吸 4 颗星光现身 · 萤火虫→星龙→六翼蓝猫</span>
+                    <strong>进化星环（1000 星光起）</strong>
+                    <span>萤火精灵→锦鲤→星蝶→玉鹿→应龙→六翼蓝猫</span>
+                  </div>
+                </div>
+                <div class="sd-legend-chip is-gold">
+                  <span>🏙️</span>
+                  <div>
+                    <strong>城市升级光环（1800 星光起）</strong>
+                    <span>提前 400 星光倒计时预告 · 城市 0→6 档蜕变</span>
                   </div>
                 </div>
               </div>
@@ -570,22 +592,25 @@
   let rafId = null;
   let toastTimer = null;
 
-  // Progression State
+  // Progression State (V7 Transparent Starlight Milestone Pacing)
   let timeLeft = EXPLORE_DURATION;
+  let starlight = 0;
   let evoStage = 0;      // 0..5 => Lv.1..Lv.6
-  let evoEnergy = 0;     // orbs collected toward spawning Evolution Ring
+  let nextEvoTarget = EVO_MILESTONES[0]; // 1000 -> 2200 -> 3600 -> 5200 -> 7000 -> null
   let totalOrbsEaten = 0;
   let chimeCombo = 0;
+  let comboResetTimer = 0;
   let shieldCount = 0;   // granted by Hard Evolution quizzes!
   let pendingBossAuto = false;
   let peakPrompted = false;
+  let hudFlashTimer = null;
 
-  // Per-city tier state (0..6)
-  let cityState = CITIES.map(() => ({ tier: 0, envVis: 0 }));
+  // Per-city tier state (0..6) & independent City Upgrade milestone pointer
+  let cityState = CITIES.map(() => ({ tier: 0, envVis: 0, nextCityTarget: CITY_MILESTONES[0] }));
 
   // Cinematics
   let evoAnim = null;          // 1.55s Digimon Evolution Cinematic
-  let cityUpgradeAnim = null;  // 1.35s Sweeping Golden City Tier-Up Shockwave + Poetic Callout
+  let cityUpgradeAnim = null;  // 1.38s Sweeping Golden City Tier-Up Shockwave + Poetic Callout
   let bossAnim = null;         // 3.6s Boss Battle vs 褪色周一暗影鲸
   let bossSnapshotCanvas = null;
 
@@ -600,14 +625,16 @@
     ty: 200,
     flap: 0,
     glow: 1,
-    eatPulse: 0,
+    eatPulse: 0,       // 0..1 decays over 220ms -> +18% scale + radiant white-gold core bloom!
+    eatRareFlash: 0,   // extra gold flash intensity on +200 rare starlight
     ahogeTimer: 0,
-    autoTarget: null, // 'city' | 'evo' | null
+    autoTarget: null,  // 'city' | 'evo' | null
   };
   const tail = Array.from({ length: MAX_TAIL_NODES }, () => ({ x: 160, y: 200 }));
 
-  // Trigger Orb 1: Warm Gold City Memory Pillar (城市唤醒题)
+  // Trigger Orb 1: Warm Gold City Upgrade Halo (城市升级光环 — spawns at 1800, 3100, 4500, 6000, 7600, 9200!)
   const cityOrb = {
+    active: false,
     x: 620,
     y: 165,
     targetX: 600,
@@ -615,9 +642,11 @@
     pulse: 0,
     cooldown: 0,
     guideBeam: 0,
+    spawnFlash: 0,
+    announceTimer: 0,
   };
 
-  // Trigger Orb 2: Electric Cyan/Violet Evolution Ring (进化试炼题)
+  // Trigger Orb 2: Electric Cyan/Violet Evolution Halo (进化星环 — spawns FIRST at 1000, 2200, 3600, 5200, 7000!)
   const evoOrb = {
     active: false,
     x: 420,
@@ -626,15 +655,20 @@
     targetY: 190,
     cooldown: 0,
     spawnFlash: 0,
+    announceTimer: 0,
   };
 
-  // World Entities
+  // World Entities & Absorption VFX
   let stars = [];
   let clouds = [];
   let starOrbs = [];
+  let orbWaveTimer = 0;
+  let orbArcCount = 0;
   let weather = [];
   let ripples = [];
   let sparks = [];
+  let sparkNeedles = [];
+  let floatingTexts = [];
   let fireworks = [];
   let shootingStars = [];
   let spiritFlock = [];
@@ -642,6 +676,7 @@
   let movingVehicles = [];
   let balloons = [];
   let stormCloud = null;
+  const previewBanner = { vis: 0, lastKey: '', kind: 'city', text: '', urgent: false, progress: 0 };
 
   // Controls
   const pointer = { down: false, lastTapTs: 0, lastTapX: 0, lastTapY: 0 };
@@ -651,6 +686,10 @@
   const getCurrentForm = () => EVO_FORMS[clamp(evoStage, 0, EVO_FORMS.length - 1)];
   const getCurrentCity = () => CITIES[clamp(cityIdx, 0, CITIES.length - 1)];
   const getCurrentCityState = () => cityState[clamp(cityIdx, 0, CITIES.length - 1)];
+  const isBossUnlocked = () => {
+    const cst = getCurrentCityState();
+    return starlight >= BOSS_UNLOCK_STARLIGHT || (evoStage + 1) >= 3 || cst.tier >= 2 || timeLeft <= 15;
+  };
   const getEndingForProgress = () => {
     const cst = getCurrentCityState();
     const score = cst.tier + (evoStage + 1) + (shieldCount > 0 ? 1 : 0);
@@ -658,7 +697,7 @@
   };
 
   // =========================================================================
-  // 7. WORLD SEEDING & PARTICLES
+  // 7. WORLD SEEDING, INVITING STARLIGHT ARCS, MILESTONES & ABSORPTION VFX
   // =========================================================================
 
   function initStaticBackdrop() {
@@ -699,19 +738,48 @@
     }));
   }
 
-  function spawnOneOrb(xOverride) {
+  function createStarlightOrb(x, y, rare = false, vxOverride) {
     const waterY = H * 0.76;
     return {
-      x: xOverride !== undefined ? xOverride : W + 24 + Math.random() * 140,
-      y: clamp(H * (0.16 + Math.random() * 0.50), 46, waterY - 34),
-      vx: -38 - Math.random() * 26,
+      x,
+      y: clamp(y, 52, waterY - 36),
+      vx: vxOverride !== undefined ? vxOverride : -(54 + Math.random() * 24),
       ph: Math.random() * Math.PI * 2,
       mag: false,
+      magT: 0,
+      rare,
+      value: rare ? STARLIGHT_RARE : STARLIGHT_REGULAR,
     };
   }
 
+  // Spawn an inviting flowing arc of 3-4 starlights (~1.4-1.6 starlights/sec -> ~120-150 starlight/sec!)
+  function spawnStarlightArc(startX) {
+    const waterY = H * 0.76;
+    orbArcCount += 1;
+    const count = orbArcCount % 2 === 0 ? 4 : 3;
+    const baseY = clamp(H * (0.20 + Math.random() * 0.40), 66, waterY - 58);
+    const amp = (Math.random() > 0.5 ? 1 : -1) * (24 + Math.random() * 26);
+    const spacing = 54 + Math.random() * 14;
+    const vx = -(58 + Math.random() * 20);
+    // Guarantee frequent exciting +200 rare golden starlights (~25% overall)
+    const rareIdx = orbArcCount % 2 === 1 ? count - 1 : (Math.random() < 0.45 ? Math.floor(count / 2) : -1);
+
+    for (let k = 0; k < count; k++) {
+      const frac = count > 1 ? k / (count - 1) : 0.5;
+      const ox = startX + k * spacing;
+      const oy = baseY + Math.sin(frac * Math.PI) * amp;
+      const isRare = k === rareIdx;
+      starOrbs.push(createStarlightOrb(ox, oy, isRare, vx));
+    }
+  }
+
   function resetSkyEntities() {
-    starOrbs = Array.from({ length: 11 }, (_, i) => spawnOneOrb(W * (0.30 + (i / 11) * 0.92)));
+    starOrbs = [];
+    orbWaveTimer = 1.6;
+    orbArcCount = 0;
+    // Seed 2 inviting curved arcs right away so starlight collection begins smoothly in ~1s!
+    spawnStarlightArc(Math.max(W * 0.46, 260));
+    spawnStarlightArc(Math.max(W * 0.84, 520));
     weather = Array.from({ length: 58 }, (_, i) => ({
       x: Math.random() * Math.max(W, 600),
       y: Math.random() * Math.max(H * 0.78, 320),
@@ -733,29 +801,74 @@
     shootingStars = [];
     fireworks = [];
     sparks = [];
+    sparkNeedles = [];
+    floatingTexts = [];
     ripples = [];
     stormCloud = null;
+    previewBanner.vis = 0;
+    previewBanner.lastKey = '';
   }
 
-  function relocateCityOrb(immediate = false) {
+  function syncEvoMilestoneAfterUpgrade() {
+    if (evoStage >= EVO_FORMS.length - 1) {
+      nextEvoTarget = null;
+      evoOrb.active = false;
+      return;
+    }
+    const canonical = EVO_MILESTONES[evoStage];
+    const minNext = Math.ceil((starlight + 300) / 100) * 100;
+    nextEvoTarget = Math.max(canonical, minNext);
+  }
+
+  function syncCityMilestoneAfterUpgrade(cst) {
+    if (cst.tier >= 6) {
+      cst.nextCityTarget = null;
+      cityOrb.active = false;
+      return;
+    }
+    const canonical = CITY_MILESTONES[cst.tier];
+    const minNext = Math.ceil((starlight + 400) / 100) * 100;
+    cst.nextCityTarget = Math.max(canonical, minNext);
+  }
+
+  function spawnCityUpgradeHalo() {
+    const cst = getCurrentCityState();
+    if (cst.tier >= 6 || cityOrb.active) return;
     const waterY = H * 0.76;
-    const tx = clamp(W * (0.58 + Math.random() * 0.28), W * 0.50, W - 56);
-    const ty = clamp(H * (0.22 + Math.random() * 0.34), 60, waterY - 62);
+    // Place clearly ahead of player (and separated from Evo Ring if both exist!)
+    let tx = clamp(W * (0.64 + Math.random() * 0.22), W * 0.54, W - 64);
+    let ty = clamp(H * (0.24 + Math.random() * 0.30), 76, waterY - 64);
+    if (evoOrb.active && Math.hypot(tx - evoOrb.targetX, ty - evoOrb.targetY) < 120) {
+      ty = evoOrb.targetY > waterY * 0.45 ? 82 : waterY - 72;
+    }
+    cityOrb.active = true;
     cityOrb.targetX = tx;
     cityOrb.targetY = ty;
-    if (immediate) {
-      cityOrb.x = W + 64;
-      cityOrb.y = ty;
-    }
+    cityOrb.x = W + 46;
+    cityOrb.y = ty;
+    cityOrb.cooldown = 0.4;
+    cityOrb.pulse = 1.0;
+    cityOrb.guideBeam = 1.0;
+    cityOrb.spawnFlash = 1.0;
+    cityOrb.announceTimer = 3.8;
+
+    playBell(587.33, 0.075, 1.15, 0);
+    playBell(880.0, 0.072, 1.35, 0.09);
+    playBell(1174.66, 0.055, 1.4, 0.17);
+    spawnSparkBurst(tx, ty, 28, ['#fde047', '#fff8dc', '#fb923c'], 1.35);
+    ripples.push({ x: tx, y: ty, r: 10, maxR: 150, delay: 0, alpha: 0.94, color: '#fde047', width: 3.4 });
+    updateHud();
   }
 
   function spawnEvolutionRing() {
     if (evoStage >= EVO_FORMS.length - 1 || evoOrb.active) return;
     const waterY = H * 0.76;
-    // Place noticeably ahead/near player so player spots it immediately!
-    const offset = player.x > W * 0.62 ? -155 : 160;
-    const tx = clamp(player.x + offset, 72, W - 72);
-    const ty = clamp(player.y + (player.y > waterY * 0.55 ? -58 : 52), 68, waterY - 64);
+    const offset = player.x > W * 0.62 ? -155 : 165;
+    let tx = clamp(player.x + offset, 76, W - 76);
+    let ty = clamp(player.y + (player.y > waterY * 0.55 ? -56 : 52), 76, waterY - 64);
+    if (cityOrb.active && Math.hypot(tx - cityOrb.targetX, ty - cityOrb.targetY) < 120) {
+      tx = clamp(player.x > W * 0.5 ? W * 0.28 : W * 0.72, 76, W - 76);
+    }
     evoOrb.active = true;
     evoOrb.targetX = tx;
     evoOrb.targetY = ty;
@@ -763,13 +876,25 @@
     evoOrb.y = ty;
     evoOrb.cooldown = 0.35;
     evoOrb.spawnFlash = 1.0;
+    evoOrb.announceTimer = 3.8;
 
-    playBell(659.25, 0.07, 1.0, 0);
-    playBell(987.77, 0.075, 1.3, 0.09);
-    spawnSparkBurst(tx, ty, 24, ['#67e8f9', '#a855f7', '#fef08a'], 1.25);
-    ripples.push({ x: tx, y: ty, r: 10, maxR: 130, delay: 0, alpha: 0.9, color: '#67e8f9', width: 3.2 });
-    showToast(`🧬 进化星环已降临！飞入冰蓝星环开启 Lv.${evoStage + 2}【${EVO_FORMS[evoStage + 1].name}】试炼！`, 'evo', 4200);
+    playBell(659.25, 0.072, 1.05, 0);
+    playBell(987.77, 0.076, 1.35, 0.085);
+    playBell(1318.51, 0.06, 1.45, 0.16);
+    spawnSparkBurst(tx, ty, 28, ['#67e8f9', '#c084fc', '#fef08a'], 1.3);
+    ripples.push({ x: tx, y: ty, r: 10, maxR: 145, delay: 0, alpha: 0.94, color: '#67e8f9', width: 3.4 });
     updateHud();
+  }
+
+  function checkMilestoneSpawns() {
+    if (mode !== 'gliding') return;
+    const cst = getCurrentCityState();
+    if (evoStage < EVO_FORMS.length - 1 && !evoOrb.active && nextEvoTarget !== null && starlight >= nextEvoTarget) {
+      spawnEvolutionRing();
+    }
+    if (cst.tier < 6 && !cityOrb.active && cst.nextCityTarget !== null && starlight >= cst.nextCityTarget) {
+      spawnCityUpgradeHalo();
+    }
   }
 
   function spawnSparkBurst(x, y, count, colorList, speedScale = 1) {
@@ -789,6 +914,125 @@
     }
   }
 
+  function spawnAbsorptionNeedles(x, y, isRare) {
+    const count = isRare ? 12 : 9;
+    const pal = isRare
+      ? ['#fffef4', '#fde047', '#fbbf24', '#fb7185']
+      : ['#fffef4', '#fef08a', '#67e8f9', '#fde68a'];
+    for (let i = 0; i < count; i++) {
+      const ang = (i / count) * Math.PI * 2 + (Math.random() - 0.5) * 0.28;
+      sparkNeedles.push({
+        x,
+        y,
+        ang,
+        dist: 10 + Math.random() * 5,
+        spd: (isRare ? 195 : 155) + Math.random() * 85,
+        len: (isRare ? 22 : 16) + Math.random() * 10,
+        width: isRare ? 2.4 : 1.9,
+        color: pal[i % pal.length],
+        life: isRare ? 0.44 : 0.36,
+        maxLife: isRare ? 0.44 : 0.36,
+      });
+    }
+  }
+
+  function spawnFloatingText(x, y, text, isRare = false) {
+    floatingTexts.push({
+      x: x + (Math.random() - 0.5) * 18,
+      y: y - 16,
+      vy: isRare ? -58 : -48,
+      text,
+      color: isRare ? '#fde047' : '#e0f2fe',
+      glow: isRare ? '#f59e0b' : '#38bdf8',
+      size: isRare ? 16 : 13.5,
+      life: 0.92,
+      maxLife: 0.92,
+    });
+  }
+
+  function flashStarlightHud(isRare = false) {
+    const sp = document.getElementById('sd-starlight-pill');
+    const em = document.getElementById('sd-evo-meter');
+    const cm = document.getElementById('sd-city-meter');
+    if (sp) {
+      sp.classList.remove('is-absorbing', 'is-rare-absorb');
+      void sp.offsetWidth;
+      sp.classList.add(isRare ? 'is-rare-absorb' : 'is-absorbing');
+    }
+    if (em) {
+      em.classList.remove('is-absorbing');
+      void em.offsetWidth;
+      em.classList.add('is-absorbing');
+    }
+    if (cm) {
+      cm.classList.remove('is-absorbing');
+      void cm.offsetWidth;
+      cm.classList.add('is-absorbing');
+    }
+    clearTimeout(hudFlashTimer);
+    hudFlashTimer = setTimeout(() => {
+      sp?.classList.remove('is-absorbing', 'is-rare-absorb');
+      em?.classList.remove('is-absorbing');
+      cm?.classList.remove('is-absorbing');
+    }, 260);
+  }
+
+  function grantStarlight(amount, sx, sy, isRare = false, customLabel = null) {
+    starlight += amount;
+    totalOrbsEaten += 1;
+    chimeCombo = Math.min(chimeCombo + 1, PENTATONIC.length - 1);
+    comboResetTimer = 2.4;
+
+    // (a) Bright expanding sonic-light chime rings around creature
+    ripples.push({
+      x: player.x,
+      y: player.y,
+      r: 8,
+      maxR: isRare ? 96 : 74,
+      delay: 0,
+      alpha: 0.94,
+      color: isRare ? '#fde047' : '#67e8f9',
+      width: isRare ? 3.2 : 2.5,
+    });
+    ripples.push({
+      x: player.x,
+      y: player.y,
+      r: 5,
+      maxR: isRare ? 62 : 46,
+      delay: 0.05,
+      alpha: 0.85,
+      color: '#fffef4',
+      width: 1.8,
+    });
+
+    // (b) 8-12 fine golden radial spark needles + soft stardust
+    spawnAbsorptionNeedles(player.x, player.y, isRare);
+    spawnSparkBurst(
+      sx,
+      sy,
+      isRare ? 12 : 7,
+      isRare ? ['#fffef4', '#fde047', '#fbbf24'] : ['#fffef4', '#fef08a', '#67e8f9'],
+      isRare ? 1.05 : 0.75
+    );
+
+    // (c) Creature core bloom pulse (+18% scale & radiant white-gold flash for 220ms!)
+    player.eatPulse = 1.0;
+    player.eatRareFlash = isRare ? 1.0 : 0.78;
+    player.glow = Math.min(2.35, player.glow + (isRare ? 0.55 : 0.34));
+
+    // (d) Crisp floating numeric pop-up (+100 ✨ / +200 ⭐)
+    spawnFloatingText(player.x, player.y - 10, customLabel || (isRare ? `+${amount} ⭐` : `+${amount} ✨`), isRare);
+
+    // (e) Ascending musical pentatonic celesta chime
+    playEatChime(chimeCombo, isRare);
+
+    // (f) Brief luminous flash along the top Starlight & Milestone Progress Bars
+    flashStarlightHud(isRare);
+
+    checkMilestoneSpawns();
+    updateHud();
+  }
+
   function showToast(msg, variant = 'normal', duration = 3600) {
     toastEl.textContent = msg;
     toastEl.classList.remove('is-soft-wrong', 'is-evo', 'is-city');
@@ -801,7 +1045,7 @@
   }
 
   // =========================================================================
-  // 8. UI / HUD SYNC
+  // 8. UI / HUD SYNC (TRANSPARENT MILESTONE BARS!)
   // =========================================================================
 
   function updateHud() {
@@ -820,37 +1064,55 @@
     const startBtn = document.getElementById('sd-start-btn');
     if (startBtn) startBtn.textContent = `✨ 选定「${city.short}」· 启程漫游`;
 
-    // Starlight -> Evolution Ring meter
+    // Live Total Starlight pill
+    const starPill = document.getElementById('sd-starlight-pill');
+    if (starPill) starPill.textContent = `✨ ${starlight} 星光`;
+
+    // Evolution Milestone Bar (🧬 进化：600 / 1000)
     const evoMeter = document.getElementById('sd-evo-meter');
     const evoLabel = document.getElementById('sd-evo-label');
     const evoFill = document.getElementById('sd-evo-fill');
     const evoNum = document.getElementById('sd-evo-num');
-    if (evoStage >= EVO_FORMS.length - 1) {
+    if (evoStage >= EVO_FORMS.length - 1 || nextEvoTarget === null) {
       evoMeter.classList.remove('is-ring-ready');
-      evoLabel.textContent = '👑究极体';
+      evoLabel.textContent = '👑 进化';
       evoFill.style.width = '100%';
       evoNum.textContent = 'MAX';
     } else if (evoOrb.active) {
       evoMeter.classList.add('is-ring-ready');
-      evoLabel.textContent = '🧬星环已现!';
+      evoLabel.textContent = '🧬 星环已现!';
       evoFill.style.width = '100%';
       evoNum.textContent = '点击飞入';
     } else {
       evoMeter.classList.remove('is-ring-ready');
-      const need = form.needOrbs;
-      const pct = clamp((evoEnergy / need) * 100, 0, 100);
-      evoLabel.textContent = '✨星光';
+      const pct = clamp((starlight / Math.max(1, nextEvoTarget)) * 100, 0, 100);
+      evoLabel.textContent = '🧬 进化';
       evoFill.style.width = `${pct.toFixed(1)}%`;
-      evoNum.textContent = `${Math.floor(evoEnergy)}/${need}`;
+      evoNum.textContent = `${starlight}/${nextEvoTarget}`;
     }
 
-    // City 6-tier live tick meter
-    document.getElementById('sd-city-meter-label').textContent = `🏙️ Lv.${cst.tier}/6 ${tierInfo.name}`;
-    document.querySelectorAll('#sd-tier-ticks .sd-tier-tick').forEach(el => {
-      const n = Number(el.dataset.tick);
-      el.classList.toggle('is-lit', n <= cst.tier);
-      el.classList.toggle('is-aurora', n >= 4 && n <= cst.tier);
-    });
+    // City Upgrade Milestone Bar (🏙️ 城市升档：600 / 1800)
+    const cityMeter = document.getElementById('sd-city-meter');
+    const cityLabel = document.getElementById('sd-city-meter-label');
+    const cityFill = document.getElementById('sd-city-fill');
+    const cityNum = document.getElementById('sd-city-num');
+    if (cst.tier >= 6 || cst.nextCityTarget === null) {
+      cityMeter.classList.remove('is-ring-ready');
+      cityLabel.textContent = `🏙️ Lv.6 ${tierInfo.name}`;
+      cityFill.style.width = '100%';
+      cityNum.textContent = 'MAX';
+    } else if (cityOrb.active) {
+      cityMeter.classList.add('is-ring-ready');
+      cityLabel.textContent = '🏙️ 升档光环!';
+      cityFill.style.width = '100%';
+      cityNum.textContent = '点击飞入';
+    } else {
+      cityMeter.classList.remove('is-ring-ready');
+      const pct = clamp((starlight / Math.max(1, cst.nextCityTarget)) * 100, 0, 100);
+      cityLabel.textContent = '🏙️ 城市升档';
+      cityFill.style.width = `${pct.toFixed(1)}%`;
+      cityNum.textContent = `${starlight}/${cst.nextCityTarget}`;
+    }
 
     // Shield pill
     const shieldPill = document.getElementById('sd-shield-pill');
@@ -863,23 +1125,37 @@
     timerPill.textContent = `⏱ ${sec}s`;
     timerPill.classList.toggle('is-urgent', sec <= 15);
 
-    // Boss readiness button
+    // Boss readiness button (unlocks smoothly at starlight >= 3500 OR evo Lv.3+ OR city Lv.2+)
     const bossBtn = document.getElementById('sd-boss-btn');
     const isPeak = cst.tier >= 6 && evoStage >= 5;
-    const isReady = cst.tier >= 2 || evoStage >= 1 || timeLeft <= 15;
-    bossBtn.classList.toggle('is-ready', isReady);
-    bossBtn.textContent = isPeak ? '👑 巅峰迎战 Boss!' : (isReady ? '⚔️ 迎战云海 Boss' : '⚔️ 提前迎战 Boss');
+    const unlocked = isBossUnlocked();
+    bossBtn.classList.toggle('is-locked', !unlocked);
+    bossBtn.classList.toggle('is-ready', unlocked && !isPeak);
+    bossBtn.classList.toggle('is-maxed', isPeak);
+    if (isPeak) {
+      bossBtn.textContent = '⚔️ 终极迎战';
+    } else if (unlocked) {
+      bossBtn.textContent = '⚔️ 迎战 Boss';
+    } else {
+      bossBtn.textContent = `🔒 Boss (${Math.min(starlight, BOSS_UNLOCK_STARLIGHT)}/${BOSS_UNLOCK_STARLIGHT}✨)`;
+    }
 
     // Desktop hint
     const hintEl = document.getElementById('sd-control-hint');
     if (isPeak) {
-      hintEl.textContent = `👑 城市 Lv.6 极境神域 + 六翼究极蓝猫满配达成！随时点击右下角决战 Boss！`;
+      hintEl.textContent = `👑 城市 Lv.6 极境神域 + 六翼星冠蓝猫满配达成！随时点击「⚔️ 终极迎战」决战 Boss！`;
+    } else if (cityOrb.active) {
+      hintEl.textContent = `🏙️ 暖金【城市升级光环】已降临前方！飞入点亮 Lv.${cst.tier + 1}【${CITY_TIERS[cst.tier + 1].name}】！`;
     } else if (evoOrb.active) {
-      hintEl.textContent = `🧬 冰蓝进化星环已降临！飞入星环开启【进化试炼】，或追逐暖金光柱升城市！`;
-    } else if (cst.tier < 6) {
-      hintEl.textContent = `🏙️ 碰暖金光柱升「${CITY_TIERS[cst.tier + 1].name}」 · 吃 ${Math.max(1, form.needOrbs - Math.floor(evoEnergy))} 颗星光出冰蓝进化星环！`;
+      hintEl.textContent = `🧬 冰蓝【进化星环】已降临前方！飞入进化为【${EVO_FORMS[evoStage + 1].name}】！`;
     } else {
-      hintEl.textContent = `✨ 城市已达 Lv.6 极境神域！继续吸星冲刺满阶【六翼蓝猫御光使】！`;
+      const evoPart = nextEvoTarget !== null
+        ? `距进化【${EVO_FORMS[evoStage + 1].short}】差 ${Math.max(0, nextEvoTarget - starlight)}✨`
+        : '进化已满阶';
+      const cityPart = cst.nextCityTarget !== null
+        ? `距城市 Lv.${cst.tier + 1} 差 ${Math.max(0, cst.nextCityTarget - starlight)}✨`
+        : '城市已满档';
+      hintEl.textContent = `✨ 追逐星光弧（普通+100 / 金星+200）· ${evoPart} · ${cityPart}`;
     }
 
     const hideHud = mode === 'boss' || mode === 'evolving';
@@ -907,12 +1183,12 @@
     if (switchLive) {
       closeQuizModal();
       mode = 'gliding';
-      relocateCityOrb(true);
-      cityOrb.cooldown = 0.5;
+      cityOrb.active = false;
       const c = getCurrentCity();
       const cst = getCurrentCityState();
       showToast(`${c.icon} 已切换舞台：${c.name}（Lv.${cst.tier}/6 ${CITY_TIERS[cst.tier].name}）`, 'normal', 2600);
       playResonanceChord(cityIdx);
+      checkMilestoneSpawns();
       updateHud();
     }
   }
@@ -935,29 +1211,33 @@
     player.ty = player.y;
     player.vx = 0;
     player.vy = 0;
+    player.eatPulse = 0;
+    player.eatRareFlash = 0;
     player.ahogeTimer = 0;
     player.autoTarget = null;
     tail.forEach((n, i) => { n.x = player.x - i * 6; n.y = player.y; });
 
-    // Start genuinely at Lv.0 沉睡灰雾 so every single tier 0->6 transformation hits hard!
+    // Start genuinely at Lv.0 沉睡灰雾 with NO premature City Pillar!
+    // Evolution arrives FIRST at 1000 starlight, City Upgrade arrives at 1800 starlight!
     cityState.forEach(s => { s.envVis = s.tier; });
     evoOrb.active = false;
+    cityOrb.active = false;
     resetSkyEntities();
-    relocateCityOrb(true);
-    cityOrb.cooldown = 0.6;
     triggerResonance(true);
     updateHud();
     const c = getCurrentCity();
-    showToast(`${c.icon} 进入「${c.short}」Lv.0 沉睡灰雾！碰暖金光柱唤醒城市，吸 4 颗星光出进化星环！`, 'normal', 3800);
+    showToast(`${c.icon} 启程「${c.short}」Lv.0！吸满 1000 星光迎首次进化，1800 星光迎城市升级光环！`, 'normal', 4000);
     ensureLoop();
   }
 
   function resetAll(autoStart = false) {
     closeQuizModal();
+    starlight = 0;
     evoStage = 0;
-    evoEnergy = 0;
+    nextEvoTarget = EVO_MILESTONES[0];
     totalOrbsEaten = 0;
     chimeCombo = 0;
+    comboResetTimer = 0;
     shieldCount = 0;
     evoAnim = null;
     cityUpgradeAnim = null;
@@ -965,7 +1245,10 @@
     bossSnapshotCanvas = null;
     stormCloud = null;
     evoOrb.active = false;
-    cityState = CITIES.map(() => ({ tier: 0, envVis: 0 }));
+    evoOrb.announceTimer = 0;
+    cityOrb.active = false;
+    cityOrb.announceTimer = 0;
+    cityState = CITIES.map(() => ({ tier: 0, envVis: 0, nextCityTarget: CITY_MILESTONES[0] }));
     timeLeft = EXPLORE_DURATION;
     pendingBossAuto = false;
     peakPrompted = false;
@@ -1006,13 +1289,13 @@
     else playBell(SCALE[3 + (cityIdx % 4)], 0.065, 1.2, 0);
 
     if (!quiet) {
-      const pullR = Math.max(W * 0.50, 220) + form.magBonus + Math.min(totalOrbsEaten * 2.5, 65);
+      const pullR = Math.max(W * 0.56, 245) + form.magBonus + Math.min(totalOrbsEaten * 2.5, 70);
       starOrbs.forEach(o => {
         if (Math.hypot(o.x - player.x, o.y - player.y) < pullR) o.mag = true;
       });
     }
 
-    if (getCurrentCityState().tier < 6) {
+    if (cityOrb.active && getCurrentCityState().tier < 6) {
       cityOrb.pulse = 1.0;
       cityOrb.guideBeam = 1.0;
       ripples.push({
@@ -1022,21 +1305,27 @@
     }
   }
 
-  // ---- Apply City Tier-Up (+1 or +2) with Unmistakable 1.35s Golden Shockwave! ----
+  // ---- Apply City Tier-Up (+1 or +2) with Unmistakable 1.38s Golden Shockwave! ----
   function applyCityTierUpgrade(delta, fromHard, extraNote) {
     const cst = getCurrentCityState();
     const oldTier = cst.tier;
     const newTier = Math.min(6, oldTier + delta);
     if (newTier <= oldTier) return;
 
-    cst.tier = newTier;
-    const tierMeta = CITY_TIERS[newTier];
+    const burstX = cityOrb.active ? cityOrb.x : player.x;
+    const burstY = cityOrb.active ? cityOrb.y : player.y;
 
+    cst.tier = newTier;
+    cityOrb.active = false;
+    cityOrb.announceTimer = 0;
+    syncCityMilestoneAfterUpgrade(cst);
+
+    const tierMeta = CITY_TIERS[newTier];
     cityUpgradeAnim = {
       t: 0,
       dur: 1.38,
-      x: cityOrb.x,
-      y: cityOrb.y,
+      x: burstX,
+      y: burstY,
       oldTier,
       newTier,
       tierName: tierMeta.name,
@@ -1061,12 +1350,7 @@
         color: fwCols[k % fwCols.length],
       });
     }
-    spawnSparkBurst(cityOrb.x, cityOrb.y, 32, ['#fde047', '#fff8dc', '#38bdf8'], 1.5);
-
-    if (newTier < 6) {
-      relocateCityOrb(false);
-      cityOrb.cooldown = 1.6;
-    }
+    spawnSparkBurst(burstX, burstY, 34, ['#fde047', '#fff8dc', '#38bdf8'], 1.5);
 
     const prefix = `✨ 城市蜕变 Lv.${newTier}/6：【${tierMeta.name}】已点亮！`;
     showToast(extraNote ? `${prefix} ${extraNote}` : prefix, 'city', 4400);
@@ -1078,7 +1362,7 @@
   function startDigimonEvolution(deltaStages, grantShield, fromHard) {
     closeQuizModal();
     evoOrb.active = false;
-    evoEnergy = 0;
+    evoOrb.announceTimer = 0;
     const fromStage = evoStage;
     const toStage = Math.min(EVO_FORMS.length - 1, evoStage + deltaStages);
     if (grantShield) shieldCount += 1;
@@ -1105,7 +1389,7 @@
     if (peakPrompted) return;
     if (getCurrentCityState().tier >= 6 && evoStage >= EVO_FORMS.length - 1) {
       peakPrompted = true;
-      showToast('👑 满配神域达成！城市 Lv.6 + 六翼究极蓝猫齐聚，可立即点击「巅峰迎战 Boss」！', 'evo', 5200);
+      showToast('👑 满配神域达成！城市 Lv.6 + 六翼星冠蓝猫齐聚，随时点击「⚔️ 终极迎战」！', 'evo', 5200);
     }
   }
 
@@ -1142,7 +1426,7 @@
     if (kind === 'city') {
       const jump = isHard ? 2 : 1;
       const targetTier = Math.min(6, cst.tier + jump);
-      kicker = `🏙️ 城市唤醒题 · ${getCurrentCity().short}`;
+      kicker = `🏙️ 城市升级光环 · ${getCurrentCity().short}`;
       title = isHard
         ? `🔥 高难题暴击！答对直接连升 +${targetTier - cst.tier} 档！`
         : `点亮下一档风景：【${CITY_TIERS[targetTier].name}】`;
@@ -1154,10 +1438,10 @@
       const jump = isHard ? 2 : 1;
       const targetStage = Math.min(EVO_FORMS.length - 1, evoStage + jump);
       const nextForm = EVO_FORMS[targetStage];
-      kicker = `🧬 进化试炼题 · ${q.category || '阿蓝档案'}`;
+      kicker = `🧬 进化星环试炼 · ${q.category || '阿蓝档案'}`;
       title = isHard
         ? `🔥 高难超级进化！答对形态跃迁 + 送极光护盾！`
-        : `星环充能完毕！准备进化为【${nextForm.name}】`;
+        : `星光共鸣完成！准备进化为【${nextForm.name}】`;
       bannerLeft = `${curForm.icon} Lv.${curForm.lv} ${curForm.name}`;
       bannerRight = `➔ ${nextForm.icon} Lv.${nextForm.lv} ${nextForm.name}${isHard ? ' + 🛡️' : ''}`;
       playBell(587.33, 0.07, 1.1, 0);
@@ -1199,8 +1483,8 @@
     document.getElementById('sd-q-close')?.addEventListener('click', () => {
       closeQuizModal();
       mode = 'gliding';
-      if (kind === 'city') cityOrb.cooldown = 1.6;
-      else evoOrb.cooldown = 1.8;
+      if (kind === 'city') cityOrb.cooldown = 2.0;
+      else evoOrb.cooldown = 2.0;
       updateHud();
     });
 
@@ -1215,6 +1499,7 @@
   function handleQuizChoice(kind, q, chosenIdx) {
     const sess = getQuizSession();
     const isHard = q.difficulty === 'hard';
+    const cst = getCurrentCityState();
 
     // Option D: "我不知道 / 谁在乎" -> Visible Random Roulette via LJQuizCore!
     if (chosenIdx === q.idkIndex) {
@@ -1222,48 +1507,52 @@
       window.LJQuizCore.rollRoulette({
         gameEffects: {
           buff: {
-            title: '极光暴走 · 直接进阶！',
-            desc: '云海涌来神秘星流，直接免费推进 1 档进化/风景！',
+            title: '极光暴走 · +400 星光 & 免费进阶！',
+            desc: '云海涌来璀璨星流，额外赠送 +400 星光并免费推进 1 档进化/城市！',
           },
           neutral: {
             title: '云海静漂 · 保持原样',
-            desc: '温柔的晚风吹过，无事发生，继续自在飞翔。',
+            desc: '温柔的晚风吹过，星光与光环完好保留，继续自在飞翔。',
           },
           penalty: {
-            title: '灰雾回潮 · 能量微减',
-            desc: '一片周一雾气挡路，星光能量回落少许，加油收集！',
+            title: '灰雾回潮 · 光环暂退',
+            desc: '一片周一雾气挡路，星光绝不倒扣！再吸 400 星光光环便再次降临！',
           },
         },
         onComplete(res) {
           if (sess) sess.record(q, chosenIdx, res);
           if (res.kind === 'buff') {
+            mode = 'gliding';
+            starlight += 400;
+            spawnFloatingText(player.x, player.y - 16, '+400 ⭐ 极光赠礼', true);
+            flashStarlightHud(true);
             if (kind === 'city') {
-              mode = 'gliding';
-              applyCityTierUpgrade(1, false, '（🎲 极光暴走免费进阶！）');
+              applyCityTierUpgrade(1, false, '（🎲 极光暴走 +400✨ 并免费升档！）');
+              checkMilestoneSpawns();
             } else {
               startDigimonEvolution(1, false, false);
             }
           } else if (res.kind === 'neutral') {
             mode = 'gliding';
-            if (kind === 'city') { relocateCityOrb(false); cityOrb.cooldown = 1.8; }
-            else { evoOrb.cooldown = 2.0; }
-            showToast('🌀 云海静漂 · 保持原样，继续自在飞翔～', 'normal', 3000);
+            if (kind === 'city') cityOrb.cooldown = 2.0;
+            else evoOrb.cooldown = 2.0;
+            showToast('🌀 云海静漂 · 星光与光环完好保留，继续自在飞翔～', 'normal', 3000);
             updateHud();
           } else {
-            // Penalty: gentle mist sweeps sky, starlight dips slightly (never drops tier or form!)
+            // Penalty: gentle mist dissipates current halo, respectful +400 starlight retry threshold!
             mode = 'gliding';
             stormCloud = { x: W + 90, y: H * 0.24, vx: -245, life: 3.0 };
             if (kind === 'evo') {
               evoOrb.active = false;
-              const need = getCurrentForm().needOrbs || 4;
-              evoEnergy = Math.max(0, Math.floor(need * 0.35));
+              evoOrb.announceTimer = 0;
+              nextEvoTarget = starlight + RETRY_STARLIGHT_DELTA;
             } else {
-              evoEnergy = Math.max(0, evoEnergy - 1);
-              relocateCityOrb(false);
-              cityOrb.cooldown = 2.0;
+              cityOrb.active = false;
+              cityOrb.announceTimer = 0;
+              cst.nextCityTarget = starlight + RETRY_STARLIGHT_DELTA;
             }
             playSoftMiss();
-            showToast('🌫️ 灰雾回潮 · 星光能量微减，再收集几颗就能重新充能！', 'wrong', 3400);
+            showToast(`🌫️ 灰雾回潮 · 星光完好保留！再吸 ${RETRY_STARLIGHT_DELTA} 星光，光环即再次降临！`, 'wrong', 3600);
             updateHud();
           }
           if (pendingBossAuto && mode === 'gliding') startBossCinematic();
@@ -1282,6 +1571,7 @@
         mode = 'gliding';
         const delta = isHard ? 2 : 1;
         applyCityTierUpgrade(delta, isHard, q.roast ? `💡 ${q.roast}` : '');
+        checkMilestoneSpawns();
         if (pendingBossAuto) setTimeout(() => { if (mode === 'gliding') startBossCinematic(); }, 1100);
       } else {
         const deltaStages = isHard ? 2 : 1;
@@ -1290,18 +1580,15 @@
       return;
     }
 
-    // Wrong Answer: warm non-punishing feedback + partial starlight refund!
+    // Wrong Answer: warm respectful feedback — NEVER lose starlight or downgrade, gentle +400 starlight retry!
     playSoftMiss();
     const rightText = q.options[q.answer];
     const roast = q.roast || `其实阿蓝${q.fact}～`;
 
     if (kind === 'evo') {
-      const curForm = getCurrentForm();
-      const need = curForm.needOrbs || 4;
-      const refund = Math.max(1, Math.ceil(need * 0.5));
-      const remain = Math.max(1, need - refund);
       evoOrb.active = false;
-      evoEnergy = refund;
+      evoOrb.announceTimer = 0;
+      nextEvoTarget = starlight + RETRY_STARLIGHT_DELTA;
       player.ahogeTimer = 4.8;
       spawnSparkBurst(player.x, player.y, 16, ['#93c5fd', '#cbd5e1', '#fde68a'], 0.9);
 
@@ -1312,15 +1599,18 @@
         </div>
         <h3>正确答案：${escHtml(rightText)}</h3>
         <div class="sd-roast-box is-evo-keep">
-          <strong>🛡️ 形态绝不降级 · 返还 ${refund}/${need} 颗星光能量！</strong>
+          <strong>🛡️ 形态与 ${starlight} 星光完好保留！</strong>
           ${escHtml(roast)}
         </div>
-        <p class="sd-m-q" style="font-size:12.5px;color:#cbd5e1;font-weight:500">只需再吃 <strong>${remain}</strong> 颗星光，进化星环就会再次降临！</p>
+        <p class="sd-m-q" style="font-size:12.5px;color:#cbd5e1;font-weight:500">只需再吸 <strong>${RETRY_STARLIGHT_DELTA}</strong> 星光（达 <strong>${nextEvoTarget}</strong>），进化星环就会再次降临！</p>
         <div class="sd-modal-acts">
-          <button type="button" class="sd-primary-btn" id="sd-w-ok">✨ 记住这条冷知识 · 继续飞翔</button>
+          <button type="button" class="sd-primary-btn" id="sd-w-ok">✨ 记住这条冷知识 · 继续吸星</button>
         </div>
       `;
     } else {
+      cityOrb.active = false;
+      cityOrb.announceTimer = 0;
+      cst.nextCityTarget = starlight + RETRY_STARLIGHT_DELTA;
       stormCloud = { x: W + 90, y: H * 0.22, vx: -235, life: 3.0 };
       quizModal.innerHTML = `
         <div class="sd-m-head">
@@ -1329,12 +1619,12 @@
         </div>
         <h3>正确答案：${escHtml(rightText)}</h3>
         <div class="sd-roast-box">
-          <strong>☁️ 阿蓝档案揭秘：</strong>
+          <strong>☁️ 城市档位与 ${starlight} 星光完好保留！</strong>
           ${escHtml(roast)}
         </div>
-        <p class="sd-m-q" style="font-size:12.5px;color:#cbd5e1;font-weight:500">城市档位稳稳保留，暖金风景光柱已飞到前方等你再战！</p>
+        <p class="sd-m-q" style="font-size:12.5px;color:#cbd5e1;font-weight:500">只需再吸 <strong>${RETRY_STARLIGHT_DELTA}</strong> 星光（达 <strong>${cst.nextCityTarget}</strong>），城市升级光环就会再次降临！</p>
         <div class="sd-modal-acts">
-          <button type="button" class="sd-primary-btn" id="sd-w-ok">🏃 继续追逐风景光柱</button>
+          <button type="button" class="sd-primary-btn" id="sd-w-ok">🏃 继续追逐星光弧</button>
         </div>
       `;
     }
@@ -1342,10 +1632,6 @@
     const back = () => {
       closeQuizModal();
       mode = 'gliding';
-      if (kind === 'city') {
-        relocateCityOrb(false);
-        cityOrb.cooldown = 2.0;
-      }
       updateHud();
       if (pendingBossAuto) startBossCinematic();
     };
@@ -1459,10 +1745,11 @@
         recordBucket: 'sky-drift',
         recordBucketLabel: '云海漫游',
         recordTag: `${city.short}·城Lv.${ba.cityTier}`,
-        score: ba.cityTier * 20 + form.lv * 20 + stats.right * 10,
+        score: ba.cityTier * 20 + form.lv * 20 + stats.right * 10 + Math.floor(starlight / 100),
         extraMetrics: [
           { label: '城市蜕变', value: `Lv.${ba.cityTier}/6` },
           { label: '进化形态', value: form.short },
+          { label: '累计星光', value: `${starlight}✨` },
           { label: '答对题数', value: `${stats.right}/${stats.total}` },
         ],
         onReplay: () => { resetAll(true); },
@@ -1483,81 +1770,240 @@
   }
 
   // =========================================================================
-  // 12. 6 RADICALLY DISTINCT CREATURE RENDERERS (Lv.1 -> Lv.6)
+  // 12. 6 EXQUISITE LUMINOUS EVOLUTION ART RENDERERS (Lv.1 -> Lv.6)
+  //     Sky: Children of the Light / Ori / Studio Ghibli Storybook Aesthetic
   // =========================================================================
+
+  function drawStarSparkle(g, x, y, r, col, alpha = 1, rot = 0) {
+    g.save();
+    g.translate(x, y);
+    g.rotate(rot);
+    g.globalAlpha = clamp(alpha, 0, 1);
+    g.fillStyle = col;
+    const ir = r * 0.28;
+    g.beginPath();
+    g.moveTo(0, -r); g.lineTo(ir, -ir);
+    g.lineTo(r, 0); g.lineTo(ir, ir);
+    g.lineTo(0, r); g.lineTo(-ir, ir);
+    g.lineTo(-r, 0); g.lineTo(-ir, -ir);
+    g.closePath();
+    g.fill();
+    g.restore();
+  }
+
+  function drawLightPetal(g, x, y, rx, ry, rot, col, alpha = 0.8) {
+    g.save();
+    g.translate(x, y);
+    g.rotate(rot);
+    g.globalAlpha = clamp(alpha, 0, 1);
+    g.fillStyle = col;
+    g.beginPath();
+    g.moveTo(rx, 0);
+    g.quadraticCurveTo(0, -ry, -rx, 0);
+    g.quadraticCurveTo(0, ry, rx, 0);
+    g.closePath();
+    g.fill();
+    g.restore();
+  }
 
   function drawBlueCatSidekick(g, cx, cy, sc, tSec) {
     g.save();
-    g.translate(cx, cy + Math.sin(tSec * 3.8) * 4.5 * sc);
+    g.translate(cx, cy + Math.sin(tSec * 3.4) * 4.2 * sc);
     g.scale(sc, sc);
 
-    // Radiant golden-blue guardian aura
-    const ag = g.createRadialGradient(0, 0, 3, 0, 0, safeR(32));
-    ag.addColorStop(0, 'rgba(255, 250, 205, 0.85)');
-    ag.addColorStop(0.55, 'rgba(147, 197, 253, 0.42)');
+    // 1. Soft Luminous Pearlescent Guardian Halo
+    const ag = g.createRadialGradient(2, 0, 3, 2, 0, safeR(38));
+    ag.addColorStop(0, 'rgba(255, 253, 232, 0.86)');
+    ag.addColorStop(0.45, 'rgba(165, 243, 252, 0.36)');
+    ag.addColorStop(0.75, 'rgba(244, 114, 182, 0.16)');
     ag.addColorStop(1, 'rgba(147, 197, 253, 0)');
     g.fillStyle = ag;
-    g.beginPath(); g.arc(0, 0, safeR(32), 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.arc(2, 0, safeR(38), 0, Math.PI * 2); g.fill();
 
-    // Floating golden halo above chubby 8.7kg cat!
-    g.strokeStyle = '#fde047';
-    g.lineWidth = 2.4;
-    g.beginPath(); g.ellipse(2, -20, safeR(11), safeR(3.5), 0, 0, Math.PI * 2); g.stroke();
-
-    // Flowing starry golden mini-cape
-    g.fillStyle = 'rgba(253, 224, 71, 0.88)';
+    // 2. Fluttering Iridescent Aurora Silk Scarf (back billowing tail!)
+    const sw1 = Math.sin(tSec * 5.6) * 5;
+    const sw2 = Math.cos(tSec * 4.8) * 4.5;
+    const scGrad1 = g.createLinearGradient(-34, 4, 8, 6);
+    scGrad1.addColorStop(0, 'rgba(192, 132, 252, 0.18)');
+    scGrad1.addColorStop(0.35, 'rgba(103, 232, 249, 0.82)');
+    scGrad1.addColorStop(0.72, 'rgba(244, 114, 182, 0.85)');
+    scGrad1.addColorStop(1, 'rgba(254, 240, 138, 0.94)');
+    g.fillStyle = scGrad1;
     g.beginPath();
-    g.moveTo(-4, 2);
-    g.quadraticCurveTo(-22, 7, -27, 15);
-    g.quadraticCurveTo(-12, 18, 2, 11);
-    g.closePath(); g.fill();
+    g.moveTo(-2, 1);
+    g.bezierCurveTo(-15, -2 + sw1 * 0.5, -26, 6 + sw1, -38, 2 - sw2 * 0.6);
+    g.quadraticCurveTo(-30, 12 + sw1 * 0.6, -14, 9 + sw2 * 0.3);
+    g.lineTo(0, 6);
+    g.closePath();
+    g.fill();
 
-    // Swishing plush slate-blue tail
-    g.strokeStyle = '#6f87ab';
-    g.lineWidth = 5;
-    g.lineCap = 'round';
+    // Secondary gossamer aurora scarf streamer with fine gold edge
+    const scGrad2 = g.createLinearGradient(-32, 10, 4, 6);
+    scGrad2.addColorStop(0, 'rgba(254, 240, 138, 0.12)');
+    scGrad2.addColorStop(0.5, 'rgba(94, 234, 212, 0.72)');
+    scGrad2.addColorStop(1, 'rgba(253, 224, 71, 0.9)');
+    g.fillStyle = scGrad2;
     g.beginPath();
-    g.moveTo(-11, 8);
-    g.quadraticCurveTo(-23, 2 + Math.sin(tSec * 5.2) * 5, -18, -7);
+    g.moveTo(-1, 4);
+    g.bezierCurveTo(-14, 10 + sw2 * 0.5, -23, 18 - sw1 * 0.6, -34, 14 + sw2 * 0.5);
+    g.quadraticCurveTo(-22, 14, -10, 11);
+    g.lineTo(2, 7);
+    g.closePath();
+    g.fill();
+    g.strokeStyle = 'rgba(255, 250, 220, 0.65)';
+    g.lineWidth = 0.8;
     g.stroke();
 
-    // Chunky 8.7kg British Shorthair round body (with crisp rim)
-    g.fillStyle = '#849cc2';
-    g.strokeStyle = '#e2ecff';
-    g.lineWidth = 1.4;
-    g.beginPath(); g.ellipse(-1, 7, safeR(15.5), safeR(11.8), 0, 0, Math.PI * 2); g.fill(); g.stroke();
+    // 3. Plush Swishing British Shorthair Tail (soft blue-grey velvet gradient)
+    const tailTipY = -7 + Math.sin(tSec * 4.5) * 4.5;
+    g.strokeStyle = '#62799b';
+    g.lineWidth = 6.2;
+    g.lineCap = 'round';
+    g.beginPath();
+    g.moveTo(-11, 9);
+    g.quadraticCurveTo(-24, 4 + Math.sin(tSec * 4.5) * 3, -20, tailTipY);
+    g.stroke();
+    g.strokeStyle = '#9db5d8';
+    g.lineWidth = 2.6;
+    g.beginPath();
+    g.moveTo(-11, 8.2);
+    g.quadraticCurveTo(-22.5, 3 + Math.sin(tSec * 4.5) * 3, -19.5, tailTipY);
+    g.stroke();
 
-    // Big chubby round cheeks head
-    g.fillStyle = '#97b0d6';
-    g.beginPath(); g.ellipse(4, -3.5, safeR(11.8), safeR(10.5), 0, 0, Math.PI * 2); g.fill(); g.stroke();
+    // 4. Chunky 8.7kg Plush Blue Cat Body (multi-tone velvety shading!)
+    const bodyGrad = g.createRadialGradient(2, 4, 2, -2, 8, safeR(18));
+    bodyGrad.addColorStop(0, '#adc4e4');
+    bodyGrad.addColorStop(0.55, '#829bc0');
+    bodyGrad.addColorStop(1, '#5d7496');
+    g.fillStyle = bodyGrad;
+    g.beginPath(); g.ellipse(-1, 8, safeR(15.5), safeR(11.6), -0.05, 0, Math.PI * 2); g.fill();
+    // Soft pale-silver chest fluff highlight
+    g.fillStyle = 'rgba(226, 236, 252, 0.58)';
+    g.beginPath(); g.ellipse(6.5, 8.5, safeR(6.8), safeR(6.2), 0.15, 0, Math.PI * 2); g.fill();
+    // Subtle luminous rim highlight
+    g.strokeStyle = 'rgba(241, 247, 255, 0.72)';
+    g.lineWidth = 1.1;
+    g.beginPath(); g.ellipse(-1, 8, safeR(15.5), safeR(11.6), -0.05, 0, Math.PI * 2); g.stroke();
 
-    // Cute British Shorthair rounded triangular ears
-    g.fillStyle = '#7e96bc';
-    g.beginPath(); g.moveTo(-4, -10); g.lineTo(-2, -19); g.lineTo(3, -13); g.closePath(); g.fill();
-    g.beginPath(); g.moveTo(5, -13); g.lineTo(11, -19); g.lineTo(13, -9); g.closePath(); g.fill();
+    // 5. Rounded British Shorthair Ears (plush outer + peach inner fluff)
+    g.fillStyle = '#7189ad';
+    g.beginPath(); g.moveTo(-4.5, -9.5); g.quadraticCurveTo(-4, -20, 3.2, -13); g.closePath(); g.fill();
+    g.beginPath(); g.moveTo(5.8, -13); g.quadraticCurveTo(13.2, -20, 13.5, -9); g.closePath(); g.fill();
+    g.fillStyle = '#fecdd3';
+    g.beginPath(); g.moveTo(-2.6, -10.8); g.quadraticCurveTo(-2.2, -16.2, 1.8, -12.6); g.closePath(); g.fill();
+    g.beginPath(); g.moveTo(7.2, -12.6); g.quadraticCurveTo(11.2, -16.2, 11.4, -10.5); g.closePath(); g.fill();
+
+    // 6. Chubby Round British Shorthair Head & Plush Cheeks
+    const headGrad = g.createRadialGradient(6, -6, 1.5, 4.5, -3, safeR(13));
+    headGrad.addColorStop(0, '#c0d5f0');
+    headGrad.addColorStop(0.55, '#8fa8cc');
+    headGrad.addColorStop(1, '#667ea1');
+    g.fillStyle = headGrad;
+    g.beginPath(); g.ellipse(4.5, -3.5, safeR(12.2), safeR(10.6), 0, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = 'rgba(241, 247, 255, 0.72)';
+    g.lineWidth = 1.0;
+    g.stroke();
+
+    // Cute soft muzzle pillow
+    g.fillStyle = 'rgba(226, 238, 252, 0.72)';
+    g.beginPath(); g.ellipse(5.3, 0.2, safeR(4.8), safeR(3.0), 0, 0, Math.PI * 2); g.fill();
+
+    // 7. Snug Wrapped Aurora Scarf Collar around neck!
+    const colGrad = g.createLinearGradient(-5, 3, 14, 5);
+    colGrad.addColorStop(0, '#67e8f9');
+    colGrad.addColorStop(0.5, '#f472b6');
+    colGrad.addColorStop(1, '#fde047');
+    g.strokeStyle = colGrad;
+    g.lineWidth = 4.2;
+    g.lineCap = 'round';
+    g.beginPath();
+    g.moveTo(-4, 2.5);
+    g.quadraticCurveTo(5, 7.2, 13.5, 3);
+    g.stroke();
+    g.strokeStyle = 'rgba(255, 254, 240, 0.75)';
+    g.lineWidth = 0.9;
+    g.beginPath();
+    g.moveTo(-3, 2.2);
+    g.quadraticCurveTo(5, 6.2, 12.5, 2.6);
+    g.stroke();
+
+    // 8. Luminous Warm Honey-Amber Glass Eyes + Adorable ':3' Mouth + Fine Whiskers!
+    [0.8, 9.2].forEach(ex => {
+      const eg = g.createRadialGradient(ex, -4.5, 0.4, ex, -4, safeR(3.1));
+      eg.addColorStop(0, '#fef08a');
+      eg.addColorStop(0.65, '#f59e0b');
+      eg.addColorStop(1, '#b45309');
+      g.fillStyle = eg;
+      g.beginPath(); g.arc(ex, -4, safeR(3.0), 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#1e1b2e';
+      g.beginPath(); g.arc(ex + 0.35, -4, safeR(1.55), 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#ffffff';
+      g.beginPath(); g.arc(ex - 0.7, -5.0, safeR(0.9), 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.arc(ex + 1.1, -3.1, safeR(0.45), 0, Math.PI * 2); g.fill();
+    });
+    // Tiny rosy nose & ':3' mouth
     g.fillStyle = '#fda4af';
-    g.beginPath(); g.moveTo(-2.5, -11); g.lineTo(-1.5, -16); g.lineTo(1.5, -12.5); g.closePath(); g.fill();
-    g.beginPath(); g.moveTo(6.5, -12.5); g.lineTo(10, -16); g.lineTo(11.2, -10.5); g.closePath(); g.fill();
+    g.beginPath(); g.arc(5.1, -1.2, safeR(1.1), 0, Math.PI * 2); g.fill();
+    g.strokeStyle = '#334155';
+    g.lineWidth = 1.0;
+    g.beginPath();
+    g.arc(3.8, 0.1, safeR(1.3), 0, Math.PI * 0.9);
+    g.stroke();
+    g.beginPath();
+    g.arc(6.4, 0.1, safeR(1.3), Math.PI * 0.1, Math.PI);
+    g.stroke();
+    // Rosy cheek blushes
+    g.fillStyle = 'rgba(251, 113, 133, 0.42)';
+    g.beginPath(); g.ellipse(-2.8, -0.4, safeR(2.7), safeR(1.7), 0, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.ellipse(12.2, -0.4, safeR(2.7), safeR(1.7), 0, 0, Math.PI * 2); g.fill();
+    // Delicate silver-white cat whiskers
+    g.strokeStyle = 'rgba(241, 245, 249, 0.75)';
+    g.lineWidth = 0.75;
+    g.beginPath();
+    g.moveTo(-4, -1.2); g.lineTo(-9.5, -2.5);
+    g.moveTo(-4, 0.6); g.lineTo(-9.8, 1.2);
+    g.moveTo(13, -1.2); g.lineTo(18.5, -2.4);
+    g.moveTo(13, 0.6); g.lineTo(18.5, 1.3);
+    g.stroke();
 
-    // Big bright copper-amber eyes + happy ':3' mouth + rosy cheeks
-    g.fillStyle = '#facc15';
-    g.beginPath(); g.arc(0.5, -4, safeR(2.8), 0, Math.PI * 2); g.fill();
-    g.beginPath(); g.arc(8.5, -4, safeR(2.8), 0, Math.PI * 2); g.fill();
-    g.fillStyle = '#0f172a';
-    g.beginPath(); g.arc(1.1, -4, safeR(1.4), 0, Math.PI * 2); g.fill();
-    g.beginPath(); g.arc(9.1, -4, safeR(1.4), 0, Math.PI * 2); g.fill();
-    g.fillStyle = '#ffffff';
-    g.beginPath(); g.arc(0.4, -4.8, safeR(0.7), 0, Math.PI * 2); g.fill();
-    g.beginPath(); g.arc(8.4, -4.8, safeR(0.7), 0, Math.PI * 2); g.fill();
+    // 9. Plump Plush Paws tucked sweetly in flight
+    g.fillStyle = '#b8cde8';
+    g.beginPath(); g.ellipse(10.2, 11.4, safeR(3.6), safeR(2.7), 0.2, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.ellipse(3.4, 13.2, safeR(3.5), safeR(2.6), -0.1, 0, Math.PI * 2); g.fill();
 
-    g.fillStyle = 'rgba(251, 113, 133, 0.55)';
-    g.beginPath(); g.arc(-3, -0.5, safeR(2.6), 0, Math.PI * 2); g.fill();
-    g.beginPath(); g.arc(11.5, -0.5, safeR(2.6), 0, Math.PI * 2); g.fill();
+    // 10. TINY GLOWING GOLDEN STAR CROWN perched jauntily between the ears!
+    g.save();
+    g.translate(4.6, -13.6);
+    g.rotate(0.06 + Math.sin(tSec * 3.4) * 0.04);
+    const crGlow = g.createRadialGradient(0, -4, 1, 0, -4, safeR(13));
+    crGlow.addColorStop(0, 'rgba(255, 252, 220, 0.92)');
+    crGlow.addColorStop(0.55, 'rgba(253, 224, 71, 0.35)');
+    crGlow.addColorStop(1, 'rgba(253, 224, 71, 0)');
+    g.fillStyle = crGlow;
+    g.beginPath(); g.arc(0, -4, safeR(13), 0, Math.PI * 2); g.fill();
 
-    // Tiny paws sticking out
-    g.fillStyle = '#b4c9e8';
-    g.beginPath(); g.arc(10, 11, safeR(3.3), 0, Math.PI * 2); g.fill();
-    g.beginPath(); g.arc(3, 13, safeR(3.3), 0, Math.PI * 2); g.fill();
+    const crGrad = g.createLinearGradient(-6, -8, 6, 1);
+    crGrad.addColorStop(0, '#fffbeb');
+    crGrad.addColorStop(0.45, '#fde047');
+    crGrad.addColorStop(1, '#d97706');
+    g.fillStyle = crGrad;
+    g.strokeStyle = '#fffef4';
+    g.lineWidth = 0.9;
+    g.beginPath();
+    g.moveTo(-6.2, 0);
+    g.lineTo(-7.2, -6.5);
+    g.lineTo(-2.6, -3.4);
+    g.lineTo(0, -9.2);
+    g.lineTo(2.6, -3.4);
+    g.lineTo(7.2, -6.5);
+    g.lineTo(6.2, 0);
+    g.closePath();
+    g.fill();
+    g.stroke();
+
+    // Sparkling pearl star-gem crowning the top peak!
+    drawStarSparkle(g, 0, -9.5, 4.4, '#fffef4', 0.96, tSec * 1.4);
+    g.restore();
 
     g.restore();
   }
@@ -1574,91 +2020,205 @@
       ahoge = false,
       shield = false,
       tailNodes = null,
+      eatFlash = 0,
+      eatRare = 0,
     } = opts || {};
 
     g.save();
 
-    // ---- Stage 4 (Lv.5 炽金星龙): Multi-segment serpentine celestial body drawn in world space BEFORE head! ----
+    // ---- Stage 4 (Lv.5 苍穹星河应龙): Graceful Undulating Luminous Ribbon Body + Scales + Cloud-Fins + 5 Constellation Star-Pearls! ----
     if (stage === 4) {
-      const segCount = 14;
+      const segCount = 19;
       const pts = [];
       for (let i = 0; i < segCount; i++) {
         if (tailNodes && tailNodes[i]) {
           pts.push({ x: tailNodes[i].x, y: tailNodes[i].y });
         } else {
           pts.push({
-            x: x - i * 9.5 * scale,
-            y: y + Math.sin(tSec * 4.5 - i * 0.55) * (9 + i * 0.45) * scale,
+            x: x - i * 8.4 * scale,
+            y: y + Math.sin(tSec * 4.2 - i * 0.48) * (10 + i * 0.55) * scale,
           });
         }
       }
 
-      // Draw blazing serpentine dragon spine back-to-front
-      for (let i = segCount - 1; i >= 1; i--) {
+      // Compute smooth tangents & normals along spline
+      const norms = pts.map((p, i) => {
+        const prev = pts[Math.max(0, i - 1)];
+        const next = pts[Math.min(segCount - 1, i + 1)];
+        const dx = next.x - prev.x;
+        const dy = next.y - prev.y;
+        const len = Math.hypot(dx, dy) || 1;
+        return { nx: -dy / len, ny: dx / len, ang: Math.atan2(dy, dx) };
+      });
+
+      // 1. Soft Outer Celestial Aurora Glow Ribbon wrapping the sinuous spline
+      g.save();
+      g.lineCap = 'round';
+      g.lineJoin = 'round';
+      g.strokeStyle = 'rgba(94, 234, 212, 0.22)';
+      g.lineWidth = 28 * scale;
+      g.beginPath();
+      pts.forEach((p, i) => (i === 0 ? g.moveTo(p.x, p.y) : g.lineTo(p.x, p.y)));
+      g.stroke();
+
+      g.strokeStyle = 'rgba(254, 240, 138, 0.26)';
+      g.lineWidth = 17 * scale;
+      g.stroke();
+
+      // 2. Delicate Celestial Cloud-Fins (应龙 Gossamer Wing-Fins along spine at indices 4 & 10!)
+      [4, 10].forEach((idx, fIdx) => {
+        const p = pts[idx];
+        const n = norms[idx];
+        const finScale = (fIdx === 0 ? 1.15 : 0.85) * scale;
+        const finBeat = Math.sin(tSec * 5.2 - fIdx * 1.4) * 0.26 + flap * 0.3;
+        g.save();
+        g.translate(p.x, p.y);
+        g.rotate(n.ang + Math.PI + finBeat);
+        const fg = g.createLinearGradient(0, 0, -28 * finScale, -34 * finScale);
+        fg.addColorStop(0, 'rgba(254, 240, 138, 0.86)');
+        fg.addColorStop(0.45, 'rgba(94, 234, 212, 0.62)');
+        fg.addColorStop(1, 'rgba(192, 132, 252, 0.14)');
+        g.fillStyle = fg;
+        g.strokeStyle = 'rgba(255, 252, 224, 0.78)';
+        g.lineWidth = 1.1 * scale;
+        g.beginPath();
+        g.moveTo(4 * finScale, -2 * finScale);
+        g.bezierCurveTo(-6 * finScale, -26 * finScale, -26 * finScale, -36 * finScale, -38 * finScale, -22 * finScale);
+        g.quadraticCurveTo(-24 * finScale, -16 * finScale, -30 * finScale, -8 * finScale);
+        g.quadraticCurveTo(-14 * finScale, -6 * finScale, -6 * finScale, 1 * finScale);
+        g.closePath();
+        g.fill();
+        g.stroke();
+        // Fine golden filigree fin-veins
+        g.strokeStyle = 'rgba(254, 240, 138, 0.72)';
+        g.lineWidth = 0.8 * scale;
+        g.beginPath();
+        g.moveTo(0, -2 * finScale); g.quadraticCurveTo(-14 * finScale, -18 * finScale, -33 * finScale, -21 * finScale);
+        g.moveTo(-2 * finScale, -2 * finScale); g.quadraticCurveTo(-14 * finScale, -12 * finScale, -26 * finScale, -10 * finScale);
+        g.stroke();
+        g.restore();
+      });
+
+      // 3. Smooth Tapered Translucent Jade-Gold Luminous Ribbon Body
+      const leftEdge = [];
+      const rightEdge = [];
+      for (let i = 0; i < segCount; i++) {
+        const frac = 1 - i / (segCount - 1);
+        const halfW = (2.2 + Math.pow(frac, 0.78) * 8.8) * scale;
+        leftEdge.push({ x: pts[i].x + norms[i].nx * halfW, y: pts[i].y + norms[i].ny * halfW });
+        rightEdge.push({ x: pts[i].x - norms[i].nx * halfW, y: pts[i].y - norms[i].ny * halfW });
+      }
+      const bGrad = g.createLinearGradient(pts[segCount - 1].x, pts[segCount - 1].y, pts[0].x, pts[0].y);
+      bGrad.addColorStop(0, 'rgba(45, 212, 191, 0.78)');
+      bGrad.addColorStop(0.42, 'rgba(153, 246, 228, 0.9)');
+      bGrad.addColorStop(0.76, 'rgba(254, 243, 199, 0.95)');
+      bGrad.addColorStop(1, '#fffef4');
+      g.fillStyle = bGrad;
+      g.beginPath();
+      leftEdge.forEach((p, i) => (i === 0 ? g.moveTo(p.x, p.y) : g.lineTo(p.x, p.y)));
+      for (let i = segCount - 1; i >= 0; i--) g.lineTo(rightEdge[i].x, rightEdge[i].y);
+      g.closePath();
+      g.fill();
+      g.strokeStyle = 'rgba(253, 224, 71, 0.82)';
+      g.lineWidth = 1.2 * scale;
+      g.stroke();
+
+      // 4. Layered Luminous Jade-Gold Dragon Scales + Gossamer Dorsal Silk Spine
+      for (let i = segCount - 2; i >= 1; i--) {
         const p = pts[i];
         const frac = 1 - i / segCount;
-        const segR = safeR((3.5 + frac * 9.5) * scale);
-
-        // Glowing golden aura behind segment
-        const sg = g.createRadialGradient(p.x, p.y, 1, p.x, p.y, safeR(segR * 2.1));
-        sg.addColorStop(0, 'rgba(254, 240, 138, 0.72)');
-        sg.addColorStop(0.5, 'rgba(249, 115, 22, 0.34)');
-        sg.addColorStop(1, 'rgba(249, 115, 22, 0)');
-        g.fillStyle = sg;
-        g.beginPath(); g.arc(p.x, p.y, safeR(segR * 2.1), 0, Math.PI * 2); g.fill();
-
-        // Dorsal golden-crimson flame ridge spike
-        g.fillStyle = i % 2 === 0 ? '#fb7185' : '#fde047';
+        const sr = safeR((2.8 + frac * 6.4) * scale);
+        g.save();
+        g.translate(p.x, p.y);
+        g.rotate(norms[i].ang + Math.PI);
+        // Overlapping iridescent scale crescent
+        g.strokeStyle = i % 2 === 0 ? 'rgba(254, 240, 138, 0.85)' : 'rgba(255, 255, 255, 0.75)';
+        g.lineWidth = 1.15 * scale;
         g.beginPath();
-        g.moveTo(p.x - segR * 0.6, p.y - segR * 0.5);
-        g.lineTo(p.x, p.y - segR * 1.85);
-        g.lineTo(p.x + segR * 0.6, p.y - segR * 0.5);
-        g.closePath(); g.fill();
-
-        // Scaled golden dragon segment
-        const bodyGrad = g.createRadialGradient(p.x, p.y - segR * 0.3, 1, p.x, p.y, segR);
-        bodyGrad.addColorStop(0, '#fffef0');
-        bodyGrad.addColorStop(0.55, '#fbbf24');
-        bodyGrad.addColorStop(1, '#d97706');
-        g.fillStyle = bodyGrad;
-        g.beginPath(); g.arc(p.x, p.y, segR, 0, Math.PI * 2); g.fill();
-
-        // Tiny dragon claws on segments 3 & 8
-        if (i === 3 || i === 8) {
-          g.strokeStyle = '#fef08a';
-          g.lineWidth = 2.2 * scale;
+        g.arc(0, 0, sr * 0.75, -1.1, 1.1);
+        g.stroke();
+        // Delicate jade-gold dorsal spine crest
+        if (i % 2 === 1) {
+          g.fillStyle = 'rgba(254, 240, 138, 0.78)';
           g.beginPath();
-          g.moveTo(p.x, p.y + segR * 0.7);
-          g.lineTo(p.x + 5 * scale, p.y + segR * 1.7);
-          g.lineTo(p.x + 10 * scale, p.y + segR * 1.4);
-          g.stroke();
+          g.moveTo(-sr * 0.35, -sr * 0.85);
+          g.quadraticCurveTo(0, -sr * 1.9, sr * 0.45, -sr * 0.85);
+          g.closePath();
+          g.fill();
         }
+        g.restore();
       }
 
-      // Fiery tassel tail tip
-      const last = pts[segCount - 1];
-      g.fillStyle = '#fb7185';
+      // Gossamer Lotus-Silk Tail Plume Fan
+      const tailP = pts[segCount - 1];
+      const tailAng = norms[segCount - 1].ang;
+      g.save();
+      g.translate(tailP.x, tailP.y);
+      g.rotate(tailAng);
+      const tfG = g.createLinearGradient(0, 0, 26 * scale, 0);
+      tfG.addColorStop(0, 'rgba(254, 240, 138, 0.9)');
+      tfG.addColorStop(0.55, 'rgba(94, 234, 212, 0.65)');
+      tfG.addColorStop(1, 'rgba(192, 132, 252, 0.1)');
+      g.fillStyle = tfG;
+      [-0.45, 0, 0.45].forEach(oa => {
+        g.save();
+        g.rotate(oa + Math.sin(tSec * 5 + oa) * 0.12);
+        g.beginPath();
+        g.moveTo(0, 0);
+        g.quadraticCurveTo(14 * scale, -7 * scale, 26 * scale, 0);
+        g.quadraticCurveTo(14 * scale, 7 * scale, 0, 0);
+        g.closePath();
+        g.fill();
+        g.restore();
+      });
+      g.restore();
+
+      // 5. FIVE GLOWING CONSTELLATION STAR-PEARLS orbiting harmoniously along its curves!
+      const pearlPts = [];
+      for (let k = 0; k < 5; k++) {
+        const anchorIdx = Math.min(segCount - 2, 1 + k * 3);
+        const ap = pts[anchorIdx];
+        const orbAng = tSec * 2.5 + k * ((Math.PI * 2) / 5);
+        const px = ap.x + Math.cos(orbAng) * (16 + (k % 2) * 5) * scale;
+        const py = ap.y + Math.sin(orbAng) * (18 + (k % 2) * 4) * scale;
+        pearlPts.push({ x: px, y: py });
+      }
+      // Subtle gossamer star-constellation thread connecting the 5 pearls
+      g.strokeStyle = 'rgba(254, 240, 138, 0.34)';
+      g.lineWidth = 0.9 * scale;
+      g.setLineDash([3, 4]);
       g.beginPath();
-      g.moveTo(last.x, last.y);
-      g.lineTo(last.x - 16 * scale, last.y - 7 * scale);
-      g.lineTo(last.x - 12 * scale, last.y);
-      g.lineTo(last.x - 16 * scale, last.y + 7 * scale);
-      g.closePath(); g.fill();
+      pearlPts.forEach((pp, i) => (i === 0 ? g.moveTo(pp.x, pp.y) : g.lineTo(pp.x, pp.y)));
+      g.stroke();
+      g.setLineDash([]);
+
+      const pearlCols = ['#fef08a', '#67e8f9', '#f9a8d4', '#a7f3d0', '#fde047'];
+      pearlPts.forEach((pp, k) => {
+        const pr = safeR(9.2 * scale);
+        const pg = g.createRadialGradient(pp.x, pp.y, 0.8, pp.x, pp.y, pr);
+        pg.addColorStop(0, '#ffffff');
+        pg.addColorStop(0.4, pearlCols[k]);
+        pg.addColorStop(1, 'rgba(254, 240, 138, 0)');
+        g.fillStyle = pg;
+        g.beginPath(); g.arc(pp.x, pp.y, pr, 0, Math.PI * 2); g.fill();
+        drawStarSparkle(g, pp.x, pp.y, 4.8 * scale, '#fffef4', 0.95, tSec * 1.6 + k);
+      });
+      g.restore();
     }
 
     g.translate(x, y);
     g.rotate(tilt);
     g.scale(scale, scale);
 
-    const beat = Math.sin(tSec * (5.6 + stage * 0.45)) * 0.28 + flap * 0.65;
+    const beat = Math.sin(tSec * (5.2 + stage * 0.42)) * 0.26 + flap * 0.62;
 
-    // Optional Rotating Hexagonal Aurora Shield (from Hard Evolution Quiz!)
+    // Optional Rotating Hexagonal Filigree Aurora Shield (from Hard Evolution Quiz!)
     if (shield) {
       g.save();
-      g.rotate(tSec * 1.1);
-      const sr = 24 + stage * 7;
-      g.strokeStyle = 'rgba(103, 232, 249, 0.85)';
-      g.lineWidth = 2.2;
+      g.rotate(tSec * 0.9);
+      const sr = 26 + stage * 7.5;
+      g.strokeStyle = 'rgba(103, 232, 249, 0.82)';
+      g.lineWidth = 1.8;
       g.beginPath();
       for (let k = 0; k <= 6; k++) {
         const a = (k / 6) * Math.PI * 2;
@@ -1666,435 +2226,843 @@
         else g.lineTo(Math.cos(a) * sr, Math.sin(a) * sr);
       }
       g.stroke();
-      g.fillStyle = 'rgba(56, 189, 248, 0.12)';
+      g.fillStyle = 'rgba(103, 232, 249, 0.09)';
       g.fill();
       g.restore();
     }
 
     if (stage === 0) {
       // ================================================================
-      // Lv.1 微光萤火虫 — tiny pulsing pale-cyan firefly (~12px)
+      // Lv.1 微光萤火精灵 (~14px) — Pearlescent Liquid-Gold Teardrop Core,
+      // Twin Translucent Gossamer Wings with Fine Vein Lines & Warm Pollen!
       // ================================================================
-      const auraR = safeR(20 * glow);
-      const hg = g.createRadialGradient(0, 0, 1, 0, 0, auraR);
-      hg.addColorStop(0, 'rgba(224, 242, 254, 0.92)');
-      hg.addColorStop(0.45, 'rgba(103, 232, 249, 0.45)');
-      hg.addColorStop(1, 'rgba(103, 232, 249, 0)');
+      // Soft multi-layer storybook warm-pearl bloom
+      const auraR = safeR(26 * glow);
+      const hg = g.createRadialGradient(0, 0, 1.5, 0, 0, auraR);
+      hg.addColorStop(0, 'rgba(255, 253, 235, 0.95)');
+      hg.addColorStop(0.38, 'rgba(254, 240, 138, 0.52)');
+      hg.addColorStop(0.7, 'rgba(165, 243, 252, 0.22)');
+      hg.addColorStop(1, 'rgba(254, 240, 138, 0)');
       g.fillStyle = hg;
       g.beginPath(); g.arc(0, 0, auraR, 0, Math.PI * 2); g.fill();
 
-      // Delicate fluttering tiny pale-cyan wings
-      g.fillStyle = 'rgba(224, 242, 254, 0.78)';
+      // Tiny orbiting warm golden pollen motes
+      for (let p = 0; p < 3; p++) {
+        const pa = tSec * 2.8 + p * 2.1;
+        const px = -4 + Math.cos(pa) * 14;
+        const py = Math.sin(pa) * 9;
+        drawStarSparkle(g, px, py, 2.6, '#fef08a', 0.72 + 0.25 * Math.sin(tSec * 6 + p), pa);
+      }
+
+      // Twin Translucent Fluttering Gossamer Wings (Back + Front paired!)
+      const wingFlap = Math.sin(tSec * 11) * 0.42 + beat * 0.7;
+      // Back gossamer hindwing
       g.save();
-      g.rotate(-0.4 - beat * 1.1);
-      g.beginPath(); g.ellipse(-3, -7, safeR(7.5), safeR(3.2), -0.3, 0, Math.PI * 2); g.fill();
+      g.translate(-2, -1);
+      g.rotate(-0.18 - wingFlap * 0.75);
+      const wgBack = g.createLinearGradient(0, 0, -14, -9);
+      wgBack.addColorStop(0, 'rgba(255, 253, 240, 0.72)');
+      wgBack.addColorStop(0.55, 'rgba(186, 230, 253, 0.45)');
+      wgBack.addColorStop(1, 'rgba(254, 240, 138, 0.14)');
+      g.fillStyle = wgBack;
+      g.strokeStyle = 'rgba(254, 243, 199, 0.78)';
+      g.lineWidth = 0.85;
+      g.beginPath();
+      g.moveTo(0, 0);
+      g.bezierCurveTo(-4, -10, -13, -11, -15, -4);
+      g.bezierCurveTo(-13, 1, -5, 2, 0, 0);
+      g.closePath(); g.fill(); g.stroke();
       g.restore();
 
-      // Tiny glowing cyan firefly orb (10px x 8px)
-      const bg = g.createRadialGradient(-2, 0, 1, 0, 0, safeR(11));
-      bg.addColorStop(0, '#ffffff');
-      bg.addColorStop(0.55, '#a5f3fc');
-      bg.addColorStop(1, '#38bdf8');
-      g.fillStyle = bg;
-      g.beginPath(); g.ellipse(0, 1, safeR(10), safeR(7.6), 0, 0, Math.PI * 2); g.fill();
-
-      // Tiny bouncing antennae
-      g.strokeStyle = '#bae6fd';
-      g.lineWidth = 1.3;
+      // Front translucent gossamer forewing with fine glowing filigree veins!
+      g.save();
+      g.translate(0, -2);
+      g.rotate(-0.48 - wingFlap);
+      const wgFront = g.createLinearGradient(0, 0, -16, -13);
+      wgFront.addColorStop(0, 'rgba(255, 254, 246, 0.9)');
+      wgFront.addColorStop(0.5, 'rgba(254, 240, 138, 0.56)');
+      wgFront.addColorStop(1, 'rgba(165, 243, 252, 0.22)');
+      g.fillStyle = wgFront;
+      g.strokeStyle = 'rgba(255, 250, 224, 0.9)';
+      g.lineWidth = 0.95;
       g.beginPath();
-      g.moveTo(6, -4); g.quadraticCurveTo(11, -11, 14, -9 + Math.sin(tSec * 8) * 1.6);
+      g.moveTo(1, 0);
+      g.bezierCurveTo(-1, -12, -13, -16, -17, -7);
+      g.bezierCurveTo(-16, -1, -6, 2, 1, 0);
+      g.closePath(); g.fill(); g.stroke();
+      // Fine delicate glowing wing veins!
+      g.strokeStyle = 'rgba(255, 254, 242, 0.82)';
+      g.lineWidth = 0.65;
+      g.beginPath();
+      g.moveTo(0, -0.5); g.quadraticCurveTo(-7, -7, -14.5, -6.5);
+      g.moveTo(-2, -1.5); g.quadraticCurveTo(-6, -8.5, -10.5, -11);
+      g.moveTo(-4, -1); g.quadraticCurveTo(-9, -4, -13.5, -3);
+      g.stroke();
+      g.restore();
+
+      // Pearlescent Liquid-Gold Teardrop Core (~14px)
+      const coreGrad = g.createRadialGradient(3, -1.5, 1, 0, 0, safeR(11.5));
+      coreGrad.addColorStop(0, '#ffffff');
+      coreGrad.addColorStop(0.38, '#fef9c3');
+      coreGrad.addColorStop(0.75, '#fbbf24');
+      coreGrad.addColorStop(1, '#d97706');
+      g.fillStyle = coreGrad;
+      g.beginPath();
+      g.moveTo(10.5, 0);
+      g.bezierCurveTo(10.5, -6.8, 1.5, -7.8, -5.5, -4.2);
+      g.quadraticCurveTo(-11.5, -1.2, -12.5, 0.5);
+      g.quadraticCurveTo(-10.5, 3.6, -4.5, 5.2);
+      g.bezierCurveTo(2.5, 7.2, 10.5, 6.2, 10.5, 0);
+      g.closePath();
+      g.fill();
+      // Pearlescent inner opal highlight
+      g.fillStyle = 'rgba(255, 255, 255, 0.82)';
+      g.beginPath(); g.ellipse(2.8, -2.5, safeR(4.2), safeR(1.8), -0.2, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = 'rgba(255, 253, 232, 0.88)';
+      g.lineWidth = 0.9;
       g.stroke();
 
-      // Cute bright eye
-      g.fillStyle = '#0f172a';
-      g.beginPath(); g.arc(5.5, -1, safeR(1.9), 0, Math.PI * 2); g.fill();
+      // Delicate curved glowing golden antennae with tiny dew-star tips
+      const antSway = Math.sin(tSec * 7.5) * 1.4;
+      g.strokeStyle = '#fef08a';
+      g.lineWidth = 1.1;
+      g.beginPath();
+      g.moveTo(7.5, -4); g.quadraticCurveTo(12, -11, 15.5, -9.5 + antSway);
+      g.moveTo(8.2, -2.5); g.quadraticCurveTo(13, -7.5, 16.5, -5.2 - antSway * 0.7);
+      g.stroke();
+      g.fillStyle = '#fffef4';
+      g.beginPath(); g.arc(15.6, -9.5 + antSway, safeR(1.3), 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.arc(16.6, -5.2 - antSway * 0.7, safeR(1.1), 0, Math.PI * 2); g.fill();
+
+      // Sweet luminous jewel eye
+      g.fillStyle = '#1e1b2e';
+      g.beginPath(); g.arc(6.4, -0.6, safeR(1.7), 0, Math.PI * 2); g.fill();
       g.fillStyle = '#ffffff';
-      g.beginPath(); g.arc(6.1, -1.6, safeR(0.75), 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.arc(6.9, -1.2, safeR(0.68), 0, Math.PI * 2); g.fill();
 
     } else if (stage === 1) {
       // ================================================================
-      // Lv.2 星尾光鱼 — sleek glowing turquoise-gold sky koi / manta (~22px)
+      // Lv.2 琉璃星尾锦鲤 (~22px) — Graceful S-Curving Translucent Jade-and-Champagne
+      // Celestial Koi, Multi-Layered Silk Chiffon Fins, Iridescent Scales & Wave Rings!
       // ================================================================
-      const auraR = safeR(30 * glow);
+      const auraR = safeR(35 * glow);
       const hg = g.createRadialGradient(0, 0, 2, 0, 0, auraR);
-      hg.addColorStop(0, 'rgba(204, 251, 241, 0.85)');
-      hg.addColorStop(0.45, 'rgba(45, 212, 191, 0.42)');
+      hg.addColorStop(0, 'rgba(236, 254, 255, 0.88)');
+      hg.addColorStop(0.42, 'rgba(94, 234, 212, 0.42)');
+      hg.addColorStop(0.76, 'rgba(254, 240, 138, 0.2)');
       hg.addColorStop(1, 'rgba(45, 212, 191, 0)');
       g.fillStyle = hg;
       g.beginPath(); g.arc(0, 0, auraR, 0, Math.PI * 2); g.fill();
 
-      // Undulating twin silk-gold ribbon tails
-      const sway = Math.sin(tSec * 6.4) * 7;
-      g.fillStyle = 'rgba(253, 224, 71, 0.78)';
-      g.beginPath();
-      g.moveTo(-14, 0);
-      g.quadraticCurveTo(-28, -14 + sway, -38, -9 - sway * 0.5);
-      g.quadraticCurveTo(-26, -2, -14, 2);
-      g.closePath(); g.fill();
+      const sway = Math.sin(tSec * 5.6) * 5.5;
+      const sway2 = Math.cos(tSec * 5.6) * 4.2;
 
-      g.fillStyle = 'rgba(45, 212, 191, 0.72)';
-      g.beginPath();
-      g.moveTo(-14, 1);
-      g.quadraticCurveTo(-28, 14 + sway, -37, 11 - sway * 0.4);
-      g.quadraticCurveTo(-24, 5, -14, 3);
-      g.closePath(); g.fill();
+      // Gentle trailing liquid-starlight wave rings shimmering behind the koi!
+      for (let r = 0; r < 2; r++) {
+        const rp = (tSec * 0.9 + r * 0.5) % 1;
+        g.strokeStyle = r === 0
+          ? `rgba(153, 246, 228, ${(0.55 * (1 - rp)).toFixed(2)})`
+          : `rgba(254, 240, 138, ${(0.48 * (1 - rp)).toFixed(2)})`;
+        g.lineWidth = 1.1;
+        g.beginPath();
+        g.ellipse(-18 - rp * 22, sway * 0.35, safeR(4 + rp * 8), safeR(8 + rp * 13), 0, 0, Math.PI * 2);
+        g.stroke();
+      }
 
-      // Translucent sweeping manta/koi pectoral fins
-      const finWave = Math.sin(tSec * 5.2) * 5 + flap * 8;
-      g.fillStyle = 'rgba(103, 232, 249, 0.62)';
-      g.strokeStyle = 'rgba(254, 240, 138, 0.85)';
-      g.lineWidth = 1.4;
-      g.beginPath();
-      g.moveTo(4, -5);
-      g.quadraticCurveTo(-5, -24 - finWave, -18, -12 - finWave * 0.4);
-      g.quadraticCurveTo(-8, -6, -4, -3);
-      g.closePath(); g.fill(); g.stroke();
+      // Multi-Layered Flowing Silk Chiffon Caudal (Tail) Fins (3 overlapping translucent veils!)
+      const tailVeils = [
+        { c0: 'rgba(254, 243, 199, 0.82)', c1: 'rgba(253, 224, 71, 0.14)', y1: -18 + sway, y2: -11 - sway2 * 0.6, len: -46 },
+        { c0: 'rgba(94, 234, 212, 0.78)', c1: 'rgba(56, 189, 248, 0.12)', y1: 18 + sway * 0.9, y2: 12 - sway2 * 0.5, len: -45 },
+        { c0: 'rgba(255, 241, 242, 0.72)', c1: 'rgba(244, 114, 182, 0.12)', y1: sway * 0.6, y2: -sway * 0.5, len: -40 },
+      ];
+      tailVeils.forEach((tv, vi) => {
+        const tg = g.createLinearGradient(-13, 0, tv.len, tv.y2);
+        tg.addColorStop(0, tv.c0);
+        tg.addColorStop(1, tv.c1);
+        g.fillStyle = tg;
+        g.beginPath();
+        g.moveTo(-13, sway * 0.2);
+        g.bezierCurveTo(-24, tv.y1 * 0.75, -35, tv.y1, tv.len, tv.y2);
+        g.quadraticCurveTo(-30, tv.y2 * 0.35, -13, sway * 0.2 + (vi === 0 ? -1.5 : 1.5));
+        g.closePath();
+        g.fill();
+        // Delicate golden chiffon fin-ray vein
+        g.strokeStyle = 'rgba(255, 251, 228, 0.62)';
+        g.lineWidth = 0.7;
+        g.beginPath();
+        g.moveTo(-14, sway * 0.2);
+        g.quadraticCurveTo(-28, tv.y1 * 0.55, tv.len * 0.88, tv.y2 * 0.85);
+        g.stroke();
+      });
 
-      g.beginPath();
-      g.moveTo(3, 5);
-      g.quadraticCurveTo(-5, 22 + finWave * 0.7, -16, 13 + finWave * 0.3);
-      g.quadraticCurveTo(-6, 7, -4, 4);
-      g.closePath(); g.fill(); g.stroke();
+      // Multi-Layered Flowing Silk Chiffon Pectoral Fins (upper + lower pairs with golden veins!)
+      const finWave = Math.sin(tSec * 4.8) * 4.5 + flap * 7;
+      [-1, 1].forEach(side => {
+        const fy = side * (25 + finWave * 0.85);
+        const fg = g.createLinearGradient(5, side * 4, -18, fy);
+        fg.addColorStop(0, 'rgba(255, 254, 245, 0.86)');
+        fg.addColorStop(0.45, 'rgba(94, 234, 212, 0.56)');
+        fg.addColorStop(1, 'rgba(254, 240, 138, 0.14)');
+        g.fillStyle = fg;
+        g.strokeStyle = 'rgba(254, 240, 138, 0.75)';
+        g.lineWidth = 0.9;
+        g.beginPath();
+        g.moveTo(6, side * 4.5);
+        g.bezierCurveTo(0, side * (20 + finWave * 0.6), -12, fy, -23, side * (13 + finWave * 0.35));
+        g.quadraticCurveTo(-11, side * 8, -4, side * 3.5);
+        g.closePath();
+        g.fill();
+        g.stroke();
+        // Delicate translucent inner silk overlay & veins
+        g.strokeStyle = 'rgba(255, 253, 238, 0.65)';
+        g.lineWidth = 0.65;
+        g.beginPath();
+        g.moveTo(4, side * 4.5); g.quadraticCurveTo(-4, side * (14 + finWave * 0.4), -17, side * (14 + finWave * 0.35));
+        g.moveTo(1, side * 4.5); g.quadraticCurveTo(-6, side * (11 + finWave * 0.3), -14, side * (10 + finWave * 0.2));
+        g.stroke();
+      });
 
-      // Sleek curved turquoise-gold sky koi body
-      const fg = g.createLinearGradient(-16, 0, 18, 0);
-      fg.addColorStop(0, '#0d9488');
-      fg.addColorStop(0.5, '#2dd4bf');
-      fg.addColorStop(0.82, '#fef08a');
-      fg.addColorStop(1, '#ffffff');
-      g.fillStyle = fg;
+      // Graceful S-Curving Translucent Jade-and-Champagne Koi Body (~22px half-length)
+      const bodyGrad = g.createLinearGradient(-16, 0, 22, 0);
+      bodyGrad.addColorStop(0, '#0f766e');
+      bodyGrad.addColorStop(0.32, '#2dd4bf');
+      bodyGrad.addColorStop(0.65, '#fef3c7');
+      bodyGrad.addColorStop(0.9, '#fffef6');
+      bodyGrad.addColorStop(1, '#ffffff');
+      g.fillStyle = bodyGrad;
       g.beginPath();
-      g.moveTo(19, 0);
-      g.quadraticCurveTo(9, -10, -14, -3);
-      g.lineTo(-17, 0);
-      g.lineTo(-14, 4);
-      g.quadraticCurveTo(9, 10, 19, 0);
-      g.closePath(); g.fill();
+      g.moveTo(22, 0);
+      g.bezierCurveTo(15, -9.5, 2, -9.5 + sway * 0.25, -14, -2.2 + sway * 0.3);
+      g.lineTo(-17, sway * 0.25);
+      g.lineTo(-14, 2.8 + sway * 0.3);
+      g.bezierCurveTo(2, 9.8 + sway * 0.25, 15, 9.2, 22, 0);
+      g.closePath();
+      g.fill();
+      g.strokeStyle = 'rgba(255, 254, 240, 0.85)';
+      g.lineWidth = 1.05;
+      g.stroke();
 
-      // Gold koi crown mark & sparkling eye
-      g.fillStyle = '#f59e0b';
-      g.beginPath(); g.arc(8, -2.5, safeR(2.8), 0, Math.PI * 2); g.fill();
+      // Iridescent Scale Shimmer Highlights glistening along the back!
+      for (let s = 0; s < 5; s++) {
+        const sx = 9 - s * 4.5;
+        const sy = -2.2 + sway * (s * 0.05);
+        const sa = 0.45 + 0.45 * Math.sin(tSec * 5 + s * 1.1);
+        g.strokeStyle = s % 2 === 0 ? `rgba(254, 240, 138, ${sa})` : `rgba(165, 243, 252, ${sa})`;
+        g.lineWidth = 1.05;
+        g.beginPath();
+        g.arc(sx, sy, safeR(2.8 - s * 0.18), -1.1, 1.1);
+        g.stroke();
+      }
+
+      // Luminous champagne-coral koi crown mark & delicate golden whiskers
+      g.fillStyle = 'rgba(251, 113, 133, 0.85)';
+      g.beginPath(); g.ellipse(10.5, -2.2, safeR(3.6), safeR(2.2), -0.1, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = '#fef08a';
+      g.lineWidth = 1.0;
+      g.beginPath();
+      g.moveTo(20, 1.5); g.quadraticCurveTo(25, 5.5 + sway * 0.2, 22, 9.5);
+      g.moveTo(20, -1.5); g.quadraticCurveTo(26, -5 - sway * 0.2, 23, -8.5);
+      g.stroke();
+
+      // Crystal koi eye
       g.fillStyle = '#0f172a';
-      g.beginPath(); g.arc(13, -1.5, safeR(2.0), 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.arc(15.2, -1.6, safeR(1.95), 0, Math.PI * 2); g.fill();
       g.fillStyle = '#ffffff';
-      g.beginPath(); g.arc(13.7, -2.2, safeR(0.8), 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.arc(15.8, -2.3, safeR(0.8), 0, Math.PI * 2); g.fill();
 
     } else if (stage === 2) {
       // ================================================================
-      // Lv.3 琉璃星蝶 — LARGE flapping iridescent stained-glass butterfly wings (~30px span)
+      // Lv.3 极光幻彩星蝶 (~31px) — Exquisite Double-Paired Stained-Glass Morpho Wings,
+      // Intricate Golden Filigree Veins, Cyan->Amethyst->Rose Gradients & Diamond Stardust!
       // ================================================================
-      const auraR = safeR(40 * glow);
+      const auraR = safeR(46 * glow);
       const hg = g.createRadialGradient(0, 0, 3, 0, 0, auraR);
-      hg.addColorStop(0, 'rgba(255, 240, 245, 0.9)');
-      hg.addColorStop(0.45, 'rgba(244, 114, 182, 0.44)');
-      hg.addColorStop(1, 'rgba(168, 85, 247, 0)');
+      hg.addColorStop(0, 'rgba(255, 248, 255, 0.92)');
+      hg.addColorStop(0.38, 'rgba(168, 85, 247, 0.42)');
+      hg.addColorStop(0.7, 'rgba(56, 189, 248, 0.26)');
+      hg.addColorStop(1, 'rgba(244, 114, 182, 0)');
       g.fillStyle = hg;
       g.beginPath(); g.arc(0, 0, auraR, 0, Math.PI * 2); g.fill();
 
-      const wingScaleY = 0.55 + 0.55 * Math.abs(Math.cos(tSec * 5.4)) + flap * 0.35;
+      const wingFold = 0.56 + 0.48 * Math.abs(Math.cos(tSec * 4.8)) + flap * 0.3;
 
-      // Back lower wing (electric violet + cyan stained glass)
       g.save();
-      g.scale(1, wingScaleY);
-      g.fillStyle = 'rgba(168, 85, 247, 0.84)';
-      g.strokeStyle = '#fef08a';
-      g.lineWidth = 2;
-      g.beginPath();
-      g.moveTo(-2, 2);
-      g.bezierCurveTo(-18, 8, -32, 24, -18, 30);
-      g.bezierCurveTo(-6, 32, 4, 18, 2, 4);
-      g.closePath(); g.fill(); g.stroke();
+      g.scale(1, wingFold);
 
-      // Inner stained glass teal crystal pane
-      g.fillStyle = 'rgba(45, 212, 191, 0.85)';
+      // 1. Far-side translucent depth wing silhouette (gives 3D double-paired morpho grace!)
+      g.save();
+      g.translate(4, -3);
+      g.scale(0.88, 0.9);
+      const backWG = g.createLinearGradient(-34, -32, 6, 4);
+      backWG.addColorStop(0, 'rgba(103, 232, 249, 0.52)');
+      backWG.addColorStop(0.5, 'rgba(192, 132, 252, 0.48)');
+      backWG.addColorStop(1, 'rgba(244, 114, 182, 0.35)');
+      g.fillStyle = backWG;
       g.beginPath();
-      g.ellipse(-14, 19, safeR(6.5), safeR(4.2), -0.4, 0, Math.PI * 2);
+      g.moveTo(2, 0);
+      g.bezierCurveTo(10, -24, -14, -40, -34, -24);
+      g.bezierCurveTo(-38, -12, -20, 4, -2, 2);
+      g.closePath();
       g.fill();
-
-      // HUGE Upper Stained-Glass Butterfly Forewing (vivid magenta -> gold!)
-      const wg = g.createLinearGradient(-34, -34, 8, 2);
-      wg.addColorStop(0, '#fde047');
-      wg.addColorStop(0.42, '#f472b6');
-      wg.addColorStop(0.85, '#c026d3');
-      wg.addColorStop(1, '#7e22ce');
-      g.fillStyle = wg;
-      g.strokeStyle = '#fff9db';
-      g.lineWidth = 2.2;
-      g.beginPath();
-      g.moveTo(2, -1);
-      g.bezierCurveTo(10, -24, -16, -42, -34, -26);
-      g.bezierCurveTo(-40, -14, -22, 4, -2, 3);
-      g.closePath(); g.fill(); g.stroke();
-
-      // Bold stained-glass leaded mosaic ribs & luminous diamond panes
-      g.strokeStyle = 'rgba(30, 14, 48, 0.72)';
-      g.lineWidth = 1.6;
-      g.beginPath();
-      g.moveTo(-2, -1); g.lineTo(-27, -23);
-      g.moveTo(-2, -1); g.lineTo(-15, -31);
-      g.moveTo(-2, -1); g.lineTo(-28, -9);
-      g.stroke();
-
-      g.fillStyle = '#fef08a';
-      g.beginPath(); g.arc(-22, -22, safeR(4.2), 0, Math.PI * 2); g.fill();
-      g.fillStyle = '#67e8f9';
-      g.beginPath(); g.arc(-11, -18, safeR(3.4), 0, Math.PI * 2); g.fill();
       g.restore();
 
-      // Slender glowing butterfly body + curled golden antennae
-      g.fillStyle = '#fffdf5';
-      g.beginPath(); g.ellipse(4, 0, safeR(11), safeR(3.6), -0.05, 0, Math.PI * 2); g.fill();
-      g.strokeStyle = '#fde047';
-      g.lineWidth = 1.7;
+      // 2. Lower Scalloped Swallowtail Hindwing (Amethyst -> Cyan -> Rose Stained-Glass!)
+      const hwg = g.createLinearGradient(-30, 32, 4, 2);
+      hwg.addColorStop(0, 'rgba(244, 114, 182, 0.88)');
+      hwg.addColorStop(0.45, 'rgba(168, 85, 247, 0.86)');
+      hwg.addColorStop(0.82, 'rgba(56, 189, 248, 0.84)');
+      hwg.addColorStop(1, 'rgba(224, 242, 254, 0.92)');
+      g.fillStyle = hwg;
+      g.strokeStyle = '#fef08a';
+      g.lineWidth = 1.6;
       g.beginPath();
-      g.moveTo(13, -2); g.quadraticCurveTo(22, -12, 25, -7);
-      g.moveTo(13, -1); g.quadraticCurveTo(21, -6, 26, -2);
+      g.moveTo(-2, 2);
+      g.bezierCurveTo(-18, 8, -32, 20, -24, 32);
+      g.lineTo(-27, 38); // delicate swallowtail point!
+      g.quadraticCurveTo(-16, 33, -10, 30);
+      g.bezierCurveTo(-2, 28, 5, 16, 2, 3);
+      g.closePath();
+      g.fill();
       g.stroke();
+
+      // Hindwing intricate golden filigree veins + pearl crystal eye-spot
+      g.strokeStyle = 'rgba(254, 240, 138, 0.82)';
+      g.lineWidth = 0.85;
+      g.beginPath();
+      g.moveTo(-2, 4); g.quadraticCurveTo(-14, 14, -23, 30);
+      g.moveTo(-1, 4); g.quadraticCurveTo(-8, 16, -12, 28);
+      g.moveTo(-3, 4); g.quadraticCurveTo(-16, 11, -24, 19);
+      g.stroke();
+      g.fillStyle = 'rgba(165, 243, 252, 0.92)';
+      g.beginPath(); g.ellipse(-14, 19, safeR(4.6), safeR(3.0), -0.45, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#fffef4';
+      g.beginPath(); g.arc(-14, 19, safeR(1.6), 0, Math.PI * 2); g.fill();
+
+      // 3. GRAND Sculpted Stained-Glass Morpho Forewing (Luminous Cyan -> Amethyst -> Rose -> Gold!)
+      const fwg = g.createLinearGradient(-38, -38, 8, 4);
+      fwg.addColorStop(0, 'rgba(244, 114, 182, 0.94)');
+      fwg.addColorStop(0.32, 'rgba(168, 85, 247, 0.9)');
+      fwg.addColorStop(0.68, 'rgba(56, 189, 248, 0.9)');
+      fwg.addColorStop(1, 'rgba(254, 249, 195, 0.96)');
+      g.fillStyle = fwg;
+      g.strokeStyle = '#fff9db';
+      g.lineWidth = 1.9;
+      g.beginPath();
+      g.moveTo(3, -1);
+      g.bezierCurveTo(13, -24, -14, -46, -36, -28);
+      g.bezierCurveTo(-43, -15, -24, 4, -2, 3);
+      g.closePath();
+      g.fill();
+      g.stroke();
+
+      // Translucent stained-glass iridescent sheen window inside forewing
+      const sheenG = g.createRadialGradient(-16, -20, 2, -16, -20, safeR(20));
+      sheenG.addColorStop(0, 'rgba(255, 255, 255, 0.52)');
+      sheenG.addColorStop(0.55, 'rgba(103, 232, 249, 0.22)');
+      sheenG.addColorStop(1, 'rgba(244, 114, 182, 0)');
+      g.fillStyle = sheenG;
+      g.beginPath(); g.arc(-16, -20, safeR(20), 0, Math.PI * 2); g.fill();
+
+      // Intricate Golden Filigree Venation + Stained-Glass Cell Arcs!
+      g.strokeStyle = 'rgba(254, 240, 138, 0.88)';
+      g.lineWidth = 1.05;
+      g.beginPath();
+      g.moveTo(1, -1); g.quadraticCurveTo(-12, -18, -32, -26);
+      g.moveTo(1, -1); g.quadraticCurveTo(-6, -22, -18, -35);
+      g.moveTo(0, 0); g.quadraticCurveTo(-15, -10, -34, -14);
+      g.moveTo(-1, 1); g.quadraticCurveTo(-14, -2, -26, -2);
+      // Delicate arched filigree cross-bars
+      g.moveTo(-10, -24); g.quadraticCurveTo(-18, -22, -22, -13);
+      g.moveTo(-16, -30); g.quadraticCurveTo(-24, -24, -28, -14);
+      g.stroke();
+
+      // Luminous Pearl & Diamond Margin Jewels along wing tip
+      drawStarSparkle(g, -26, -24, 4.5, '#fffef4', 0.96, 0.4);
+      drawStarSparkle(g, -15, -28, 3.4, '#fef08a', 0.92, 0);
+      drawStarSparkle(g, -29, -12, 3.2, '#a5f3fc', 0.9, 0.2);
+      g.restore();
+
+      // Slender Opalescent Butterfly Body + Delicate Curled Glowing Antennae!
+      const bdG = g.createLinearGradient(-10, 0, 15, 0);
+      bdG.addColorStop(0, '#c084fc');
+      bdG.addColorStop(0.55, '#fffef6');
+      bdG.addColorStop(1, '#fef08a');
+      g.fillStyle = bdG;
+      g.beginPath(); g.ellipse(3, 0, safeR(12), safeR(3.3), -0.05, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#fffef4';
+      g.beginPath(); g.arc(13, -1, safeR(3.2), 0, Math.PI * 2); g.fill();
+
+      // Delicate curled glowing antennae with star-dew tips
+      const ac = Math.sin(tSec * 5.2) * 1.6;
+      g.strokeStyle = '#fef08a';
+      g.lineWidth = 1.3;
+      g.beginPath();
+      g.moveTo(15, -2.5); g.bezierCurveTo(22, -13, 28, -14 + ac, 25, -8 + ac);
+      g.moveTo(15, -1); g.bezierCurveTo(23, -7, 30, -5 - ac, 28, -1 - ac);
+      g.stroke();
+      drawStarSparkle(g, 25, -8 + ac, 2.8, '#fffef4', 0.92, tSec);
+      drawStarSparkle(g, 28, -1 - ac, 2.5, '#67e8f9', 0.9, -tSec);
 
     } else if (stage === 3) {
       // ================================================================
-      // Lv.4 极光天马 — luminous white-gold winged sky-stag / pegasus (~38px span)
+      // Lv.4 星穹玉鹿 · 天羽白驹 (~40px) — Ethereal Porcelain-White & Aurora-Cyan
+      // Sky Spirit, Crystalline Golden Antlers Blossoming with Cherry/Star Buds,
+      // Layered Multi-Feathered Radiant Wings & Flowing Iridescent Aurora Silk Mane!
       // ================================================================
-      const auraR = safeR(50 * glow);
-      const hg = g.createRadialGradient(0, 0, 4, 0, 0, auraR);
-      hg.addColorStop(0, 'rgba(255, 254, 240, 0.94)');
-      hg.addColorStop(0.45, 'rgba(253, 224, 71, 0.45)');
-      hg.addColorStop(0.75, 'rgba(103, 232, 249, 0.25)');
-      hg.addColorStop(1, 'rgba(103, 232, 249, 0)');
+      const auraR = safeR(56 * glow);
+      const hg = g.createRadialGradient(0, -2, 4, 0, -2, auraR);
+      hg.addColorStop(0, 'rgba(255, 254, 248, 0.95)');
+      hg.addColorStop(0.38, 'rgba(165, 243, 252, 0.45)');
+      hg.addColorStop(0.7, 'rgba(254, 240, 138, 0.24)');
+      hg.addColorStop(1, 'rgba(168, 85, 247, 0)');
       g.fillStyle = hg;
-      g.beginPath(); g.arc(0, 0, auraR, 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.arc(0, -2, auraR, 0, Math.PI * 2); g.fill();
 
-      // Flowing Iridescent Aurora Mane & Ribbon behind neck
-      g.strokeStyle = '#5eead4';
-      g.lineWidth = 4;
+      // 1. Flowing Iridescent Aurora Silk Mane (3 overlapping gossamer silk ribbons!)
+      const maneSpecs = [
+        { c0: '#5eead4', c1: 'rgba(94, 234, 212, 0.08)', y0: -17, y1: -8, amp: 4.5, w: 4.2, ph: 0 },
+        { c0: '#c084fc', c1: 'rgba(192, 132, 252, 0.08)', y0: -14, y1: -2, amp: 5.2, w: 3.2, ph: 1.4 },
+        { c0: '#fda4af', c1: 'rgba(254, 240, 138, 0.1)', y0: -11, y1: 4, amp: 4.0, w: 2.4, ph: 2.6 },
+      ];
+      maneSpecs.forEach(ms => {
+        const mg = g.createLinearGradient(16, ms.y0, -26, ms.y1);
+        mg.addColorStop(0, ms.c0);
+        mg.addColorStop(1, ms.c1);
+        g.strokeStyle = mg;
+        g.lineWidth = ms.w;
+        g.lineCap = 'round';
+        g.beginPath();
+        g.moveTo(16, ms.y0);
+        g.bezierCurveTo(
+          4, ms.y0 + Math.sin(tSec * 6 + ms.ph) * ms.amp,
+          -10, ms.y1 - Math.cos(tSec * 5.2 + ms.ph) * ms.amp,
+          -26, ms.y1 + Math.sin(tSec * 4.8 + ms.ph) * 3.5
+        );
+        g.stroke();
+      });
+
+      // 2. Layered Multi-Feathered Radiant Wings Beating Gracefully!
+      const wSpr = 1.18 + flap * 0.32;
+      // Far aurora-cyan feather wing
+      g.save();
+      g.rotate(-0.18 - beat * 0.32);
+      const backWingG = g.createLinearGradient(-46, -34, 2, 0);
+      backWingG.addColorStop(0, 'rgba(103, 232, 249, 0.85)');
+      backWingG.addColorStop(0.55, 'rgba(196, 181, 253, 0.65)');
+      backWingG.addColorStop(1, 'rgba(255, 255, 255, 0.88)');
+      g.fillStyle = backWingG;
+      g.beginPath();
+      g.moveTo(0, -3);
+      g.quadraticCurveTo(-20 * wSpr, -42, -46 * wSpr, -24);
+      g.quadraticCurveTo(-28 * wSpr, -12, -38 * wSpr, -9);
+      g.quadraticCurveTo(-18 * wSpr, -2, 0, 2);
+      g.closePath();
+      g.fill();
+      g.restore();
+
+      // Near grand layered porcelain-white & champagne-gold multi-feathered wing!
+      g.save();
+      g.rotate(-0.08 - beat * 0.44);
+      // 5 distinct sculpted primary flight plumes fanning out
+      for (let f = 0; f < 5; f++) {
+        const fAng = -0.58 + f * 0.17;
+        const fLen = (48 - f * 4.2) * wSpr;
+        g.save();
+        g.rotate(fAng);
+        const fGrad = g.createLinearGradient(0, 0, -fLen, 0);
+        fGrad.addColorStop(0, '#fffef9');
+        fGrad.addColorStop(0.55, f % 2 === 0 ? '#fef9c3' : '#e0f2fe');
+        fGrad.addColorStop(1, f % 2 === 0 ? '#fde047' : '#67e8f9');
+        g.fillStyle = fGrad;
+        g.strokeStyle = 'rgba(245, 158, 11, 0.55)';
+        g.lineWidth = 0.85;
+        g.beginPath();
+        g.moveTo(-2, 0);
+        g.quadraticCurveTo(-fLen * 0.52, -7.2, -fLen, -1.2);
+        g.quadraticCurveTo(-fLen * 0.55, 5.2, -2, 2.2);
+        g.closePath();
+        g.fill();
+        g.stroke();
+        // Fine golden feather shaft filigree
+        g.strokeStyle = 'rgba(254, 240, 138, 0.82)';
+        g.lineWidth = 0.65;
+        g.beginPath(); g.moveTo(-3, 0.4); g.lineTo(-fLen * 0.88, -0.5); g.stroke();
+        g.restore();
+      }
+      // Upper gilded pearl covert feathers
+      g.fillStyle = 'rgba(255, 253, 240, 0.94)';
+      g.strokeStyle = '#fde047';
+      g.lineWidth = 1.1;
+      g.beginPath();
+      g.moveTo(0, -2);
+      g.quadraticCurveTo(-16 * wSpr, -22, -28 * wSpr, -12);
+      g.quadraticCurveTo(-14 * wSpr, 2, -2, 4);
+      g.closePath();
+      g.fill(); g.stroke();
+      g.restore();
+
+      // 3. Ethereal Glowing Porcelain-White & Aurora-Cyan Sky Spirit Body
+      const bodyG = g.createLinearGradient(-20, 8, 28, -18);
+      bodyG.addColorStop(0, '#bae6fd');
+      bodyG.addColorStop(0.42, '#f0f9ff');
+      bodyG.addColorStop(0.8, '#ffffff');
+      bodyG.addColorStop(1, '#fef9c3');
+      g.fillStyle = bodyG;
+      g.strokeStyle = 'rgba(103, 232, 249, 0.82)';
+      g.lineWidth = 1.25;
+      g.beginPath();
+      g.moveTo(-20, 4);
+      g.bezierCurveTo(-10, -7, 4, -7, 11, -5);
+      g.bezierCurveTo(16, -13, 19, -19, 23, -20);
+      g.lineTo(33, -14.5);
+      g.lineTo(31, -10.5);
+      g.quadraticCurveTo(23, -8.5, 17, 3);
+      g.bezierCurveTo(6, 11.5, -10, 11.5, -20, 8);
+      g.closePath();
+      g.fill();
+      g.stroke();
+
+      // Graceful prancing porcelain legs with luminous golden stardust hooves!
+      const stride = Math.sin(tSec * 5.5) * 5.2;
+      g.strokeStyle = '#fffef8';
+      g.lineWidth = 2.6;
       g.lineCap = 'round';
       g.beginPath();
-      g.moveTo(15, -15);
-      g.quadraticCurveTo(2, -14 + Math.sin(tSec * 7) * 4, -14, -5);
+      g.moveTo(11, 5); g.quadraticCurveTo(16, 11, 20 + stride, 17);
+      g.moveTo(7, 6); g.quadraticCurveTo(11, 13, 13 - stride * 0.6, 18);
+      g.moveTo(-12, 6); g.quadraticCurveTo(-16, 12, -21 - stride, 17);
       g.stroke();
-      g.strokeStyle = '#f472b6';
-      g.lineWidth = 2.4;
-      g.beginPath();
-      g.moveTo(12, -11);
-      g.quadraticCurveTo(-2, -9 + Math.cos(tSec * 7) * 4, -18, 2);
-      g.stroke();
+      g.fillStyle = '#fde047';
+      g.beginPath(); g.arc(20 + stride, 17.5, safeR(1.8), 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.arc(-21 - stride, 17.5, safeR(1.8), 0, Math.PI * 2); g.fill();
 
-      // HUGE Sweeping Feathered White-Gold Pegasus Wings!
-      const wSpr = 1.2 + flap * 0.35;
-      // Back wing
-      g.fillStyle = 'rgba(125, 211, 252, 0.72)';
-      g.beginPath();
-      g.moveTo(-2, -3);
-      g.quadraticCurveTo(-18 * wSpr, -40 - beat * 20, -44 * wSpr, -24 - beat * 18);
-      g.quadraticCurveTo(-20 * wSpr, -4, -2, 3);
-      g.closePath(); g.fill();
-      // Main luminous white-gold feathered wing
-      const pwg = g.createLinearGradient(-46, -28, 4, 4);
-      pwg.addColorStop(0, '#fef08a');
-      pwg.addColorStop(0.55, '#fffef7');
-      pwg.addColorStop(1, '#fde68a');
-      g.fillStyle = pwg;
-      g.strokeStyle = '#f59e0b';
-      g.lineWidth = 1.5;
-      g.beginPath();
-      g.moveTo(-3, -1);
-      g.quadraticCurveTo(-24 * wSpr, -35 - beat * 24, -48 * wSpr, -10 - beat * 20);
-      g.quadraticCurveTo(-24 * wSpr, 8, -3, 6);
-      g.closePath(); g.fill(); g.stroke();
-
-      // Noble Sky-Stag / Pegasus Body & Prancing Legs
-      g.fillStyle = '#fffef9';
+      // 4. Branching Crystalline Golden Antlers Blossoming with Luminous Cherry/Star Buds!
       g.strokeStyle = '#fde047';
-      g.lineWidth = 1.4;
+      g.lineWidth = 2.1;
+      g.lineCap = 'round';
       g.beginPath();
-      g.moveTo(-18, 5);
-      g.quadraticCurveTo(-6, -7, 10, -4);
-      g.quadraticCurveTo(17, -16, 22, -18);
-      g.lineTo(31, -13);
-      g.lineTo(29, -9);
-      g.quadraticCurveTo(21, -7, 16, 4);
-      g.quadraticCurveTo(4, 11, -18, 9);
-      g.closePath(); g.fill(); g.stroke();
-
-      // Prancing luminous legs
-      const stride = Math.sin(tSec * 6) * 5;
-      g.strokeStyle = '#fffef2';
-      g.lineWidth = 3;
-      g.beginPath();
-      g.moveTo(11, 6); g.lineTo(18 + stride, 17);
-      g.moveTo(-12, 7); g.lineTo(-19 - stride, 17);
+      g.moveTo(21, -19); g.quadraticCurveTo(18, -29, 23, -38);
+      g.moveTo(19.5, -27); g.lineTo(12, -32);
+      g.moveTo(23.5, -18.5); g.quadraticCurveTo(29, -29, 37, -36);
+      g.moveTo(28, -26); g.lineTo(35.5, -24.5);
+      g.moveTo(31, -31); g.lineTo(29, -39);
       g.stroke();
+      // Tiny luminous cherry-pink & pearl star blossoms perched on the antler tips!
+      const buds = [
+        { bx: 23, by: -38.5, col: '#fda4af' },
+        { bx: 12, by: -32.2, col: '#fffef4' },
+        { bx: 37, by: -36.2, col: '#fda4af' },
+        { bx: 35.8, by: -24.5, col: '#fef08a' },
+        { bx: 29, by: -39.2, col: '#f9a8d4' },
+      ];
+      buds.forEach((b, bi) => {
+        const bg = g.createRadialGradient(b.bx, b.by, 0.5, b.bx, b.by, safeR(6.2));
+        bg.addColorStop(0, '#ffffff');
+        bg.addColorStop(0.5, b.col);
+        bg.addColorStop(1, 'rgba(253, 164, 175, 0)');
+        g.fillStyle = bg;
+        g.beginPath(); g.arc(b.bx, b.by, safeR(6.2), 0, Math.PI * 2); g.fill();
+        drawStarSparkle(g, b.bx, b.by, 3.6, '#fffef4', 0.95, tSec * 1.2 + bi);
+      });
 
-      // UNMISTAKABLE Branching Glowing Golden Antlers Crown!
-      g.strokeStyle = '#fde047';
-      g.lineWidth = 2.4;
-      g.beginPath();
-      g.moveTo(21, -18); g.lineTo(18, -33); g.lineTo(25, -39);
-      g.moveTo(19, -26); g.lineTo(11, -31);
-      g.moveTo(23, -17); g.lineTo(29, -31); g.lineTo(36, -35);
-      g.moveTo(27, -25); g.lineTo(34, -24);
-      g.stroke();
-
+      // Serene glowing aurora-sapphire eye
       g.fillStyle = '#38bdf8';
-      g.beginPath(); g.arc(24.5, -13.5, safeR(1.8), 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.arc(25.2, -14.8, safeR(1.8), 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#ffffff';
+      g.beginPath(); g.arc(25.7, -15.3, safeR(0.75), 0, Math.PI * 2); g.fill();
 
     } else if (stage === 4) {
       // ================================================================
-      // Lv.5 炽金星龙 — Eastern Celestial Dragon Head + Horns + Whiskers + Orbiting Pearls!
+      // Lv.5 苍穹星河应龙 — Noble Eastern Celestial Dragon Head, Translucent
+      // Jade-Gold Silk Mane, Crystalline Antlers & Long Flowing Golden Whiskers!
       // ================================================================
-      const auraR = safeR(54 * glow);
-      const hg = g.createRadialGradient(0, 0, 4, 0, 0, auraR);
-      hg.addColorStop(0, 'rgba(255, 250, 210, 0.96)');
-      hg.addColorStop(0.45, 'rgba(251, 191, 36, 0.5)');
-      hg.addColorStop(1, 'rgba(239, 68, 68, 0)');
+      const auraR = safeR(56 * glow);
+      const hg = g.createRadialGradient(4, 0, 4, 4, 0, auraR);
+      hg.addColorStop(0, 'rgba(255, 253, 232, 0.95)');
+      hg.addColorStop(0.4, 'rgba(94, 234, 212, 0.42)');
+      hg.addColorStop(0.72, 'rgba(253, 224, 71, 0.25)');
+      hg.addColorStop(1, 'rgba(45, 212, 191, 0)');
       g.fillStyle = hg;
-      g.beginPath(); g.arc(0, 0, auraR, 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.arc(4, 0, auraR, 0, Math.PI * 2); g.fill();
 
-      // 2 Orbiting Glowing Golden Dragon Pearls!
-      for (let p = 0; p < 2; p++) {
-        const ang = tSec * 3.4 + p * Math.PI;
-        const px = Math.cos(ang) * 34;
-        const py = Math.sin(ang) * 19;
-        const pg = g.createRadialGradient(px, py, 1, px, py, safeR(10));
-        pg.addColorStop(0, '#ffffff');
-        pg.addColorStop(0.45, '#fde047');
-        pg.addColorStop(1, 'rgba(251, 191, 36, 0)');
-        g.fillStyle = pg;
-        g.beginPath(); g.arc(px, py, safeR(10), 0, Math.PI * 2); g.fill();
-      }
-
-      // Blazing Crimson-Gold Dragon Mane
-      g.fillStyle = '#f43f5e';
-      for (let m = 0; m < 5; m++) {
-        const a = -1.7 + m * 0.48;
+      // Flowing Translucent Jade-Gold Silk Mane fanning like celestial clouds!
+      for (let m = 0; m < 6; m++) {
+        const a = -2.0 + m * 0.44;
+        const mLen = 25 + (m % 2) * 7;
+        const mWave = Math.sin(tSec * 5.8 + m) * 0.14;
+        g.save();
+        g.rotate(a + mWave);
+        const mg = g.createLinearGradient(0, 0, mLen, 0);
+        mg.addColorStop(0, m % 2 === 0 ? 'rgba(254, 240, 138, 0.9)' : 'rgba(94, 234, 212, 0.85)');
+        mg.addColorStop(1, 'rgba(255, 255, 255, 0.08)');
+        g.fillStyle = mg;
         g.beginPath();
-        g.moveTo(0, 0);
-        g.lineTo(Math.cos(a) * 23 - 6, Math.sin(a) * 21);
-        g.lineTo(Math.cos(a + 0.28) * 14 - 4, Math.sin(a + 0.28) * 14);
-        g.closePath(); g.fill();
+        g.moveTo(-2, 0);
+        g.quadraticCurveTo(mLen * 0.5, -5.5, mLen, 0);
+        g.quadraticCurveTo(mLen * 0.5, 5.5, -2, 0);
+        g.closePath();
+        g.fill();
+        g.restore();
       }
 
-      // Majestic Sculpted Eastern Dragon Head
-      const dg = g.createLinearGradient(-10, -12, 28, 12);
-      dg.addColorStop(0, '#f59e0b');
-      dg.addColorStop(0.55, '#fde047');
-      dg.addColorStop(1, '#fffef2');
+      // Majestic Sculpted Jade-Gold Celestial Dragon Head
+      const dg = g.createLinearGradient(-10, -11, 31, 10);
+      dg.addColorStop(0, '#5eead4');
+      dg.addColorStop(0.45, '#fef3c7');
+      dg.addColorStop(0.82, '#fde047');
+      dg.addColorStop(1, '#fffef8');
       g.fillStyle = dg;
-      g.strokeStyle = '#b45309';
-      g.lineWidth = 1.6;
+      g.strokeStyle = '#d97706';
+      g.lineWidth = 1.3;
       g.beginPath();
-      g.moveTo(-8, -10);
-      g.lineTo(12, -13);
-      g.lineTo(29, -5);
-      g.lineTo(27, 4);
-      g.lineTo(14, 9);
-      g.lineTo(-8, 10);
-      g.closePath(); g.fill(); g.stroke();
+      g.moveTo(-8, -9.5);
+      g.quadraticCurveTo(5, -14.5, 16, -11.5);
+      g.lineTo(31, -4.5);
+      g.quadraticCurveTo(32, 1.5, 27, 4.5);
+      g.lineTo(14, 8.8);
+      g.quadraticCurveTo(1, 11, -8, 8.5);
+      g.closePath();
+      g.fill();
+      g.stroke();
+      // Pearlescent brow ridge filigree
+      g.strokeStyle = '#fffef4';
+      g.lineWidth = 1.2;
+      g.beginPath();
+      g.moveTo(4, -10.5); g.quadraticCurveTo(16, -11, 27, -4.5);
+      g.stroke();
 
-      // Sweeping Celestial Dragon Antler Horns
-      g.strokeStyle = '#fff8dc';
-      g.lineWidth = 3;
+      // Sweeping Crystalline Jade-Gold Dragon Antlers with Starlight Tips!
+      g.strokeStyle = '#fffbeb';
+      g.lineWidth = 2.6;
       g.lineCap = 'round';
       g.beginPath();
-      g.moveTo(4, -12); g.quadraticCurveTo(-8, -28, -22, -24);
-      g.moveTo(-4, -21); g.lineTo(-10, -31);
-      g.moveTo(10, -12); g.quadraticCurveTo(2, -26, -10, -29);
+      g.moveTo(4, -11.5); g.quadraticCurveTo(-8, -28, -23, -24);
+      g.moveTo(-4, -21); g.lineTo(-10, -32);
+      g.moveTo(11, -11.5); g.quadraticCurveTo(2, -26, -10, -30);
       g.stroke();
+      drawStarSparkle(g, -23, -24, 4.2, '#67e8f9', 0.95, tSec);
+      drawStarSparkle(g, -10, -32, 3.8, '#fef08a', 0.95, -tSec);
 
-      // Long Flowing Golden Dragon Whiskers!
+      // Long Graceful Undulating Golden Silk Whiskers!
+      const wh = Math.sin(tSec * 6.5) * 6;
       g.strokeStyle = '#fef08a';
-      g.lineWidth = 2;
-      const wh = Math.sin(tSec * 7.5) * 6;
+      g.lineWidth = 1.65;
       g.beginPath();
-      g.moveTo(26, -2); g.bezierCurveTo(36, -10 + wh, 18, -22 - wh, 4, -18 + wh);
-      g.moveTo(25, 3); g.bezierCurveTo(36, 12 - wh, 18, 22 + wh, 2, 18 - wh);
+      g.moveTo(28, -2); g.bezierCurveTo(39, -11 + wh, 20, -23 - wh, 3, -18 + wh * 0.7);
+      g.moveTo(27, 3); g.bezierCurveTo(38, 12 - wh, 19, 23 + wh, 1, 18 - wh * 0.7);
       g.stroke();
 
-      // Fierce glowing turquoise-amber eye
+      // Luminous jade-turquoise dragon eye with golden rim
       g.fillStyle = '#06b6d4';
-      g.beginPath(); g.ellipse(14, -4, safeR(3.6), safeR(2.5), -0.15, 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.ellipse(15.5, -4, safeR(3.6), safeR(2.4), -0.15, 0, Math.PI * 2); g.fill();
       g.fillStyle = '#ffffff';
-      g.beginPath(); g.arc(15, -4.3, safeR(1.2), 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.arc(16.6, -4.4, safeR(1.2), 0, Math.PI * 2); g.fill();
 
     } else {
       // ================================================================
-      // Lv.6 六翼究极体 · 蓝猫御光使 — 6 Radiant Wings + Prism Halo + 8.7kg Chunky Blue Cat!
+      // Lv.6 鎏金六翼光使 · 星冠蓝猫御光者 — ULTIMATE SHOWSTOPPER!
+      // Slow-Rotating Golden Sacred-Geometry Filigree Halo,
+      // 6-Layered Iridescent Stained-Glass & Feathered Seraphic Wings,
+      // Cascading Rainbow Stardust Ribbon Veil & Plush Crowned Blue Cat!
       // ================================================================
-      const auraR = safeR(68 * glow);
+      const auraR = safeR(76 * glow);
       const hg = g.createRadialGradient(0, 0, 6, 0, 0, auraR);
-      hg.addColorStop(0, 'rgba(255, 254, 240, 0.98)');
-      hg.addColorStop(0.38, 'rgba(254, 240, 138, 0.62)');
-      hg.addColorStop(0.7, 'rgba(103, 232, 249, 0.34)');
+      hg.addColorStop(0, 'rgba(255, 254, 245, 0.96)');
+      hg.addColorStop(0.32, 'rgba(254, 240, 138, 0.54)');
+      hg.addColorStop(0.62, 'rgba(103, 232, 249, 0.28)');
+      hg.addColorStop(0.84, 'rgba(244, 114, 182, 0.14)');
       hg.addColorStop(1, 'rgba(192, 132, 252, 0)');
       g.fillStyle = hg;
       g.beginPath(); g.arc(0, 0, auraR, 0, Math.PI * 2); g.fill();
 
-      // Rotating Prismatic Sacred Geometry Halo Ring
+      // 1. Slow-Rotating Golden Sacred-Geometry Filigree Halo behind Crown!
       g.save();
-      g.rotate(tSec * 0.9);
-      const hGrad = g.createLinearGradient(-38, -38, 38, 38);
-      hGrad.addColorStop(0, '#fde047');
-      hGrad.addColorStop(0.35, '#2dd4bf');
-      hGrad.addColorStop(0.7, '#c084fc');
-      hGrad.addColorStop(1, '#fb7185');
-      g.strokeStyle = hGrad;
-      g.lineWidth = 2.6;
-      g.beginPath(); g.arc(0, 0, safeR(36), 0, Math.PI * 2); g.stroke();
-      g.beginPath();
-      for (let k = 0; k <= 6; k++) {
-        const a = (k / 6) * Math.PI * 2;
-        if (k === 0) g.moveTo(Math.cos(a) * 32, Math.sin(a) * 32);
-        else g.lineTo(Math.cos(a) * 32, Math.sin(a) * 32);
+      g.rotate(tSec * 0.42);
+      // Outer delicate etched filigree circle
+      g.strokeStyle = 'rgba(254, 240, 138, 0.85)';
+      g.lineWidth = 1.6;
+      g.beginPath(); g.arc(0, 0, safeR(43), 0, Math.PI * 2); g.stroke();
+      g.strokeStyle = 'rgba(103, 232, 249, 0.55)';
+      g.lineWidth = 0.95;
+      g.beginPath(); g.arc(0, 0, safeR(38.5), 0, Math.PI * 2); g.stroke();
+      // 12-point sacred-geometry twin overlapping hexagrams!
+      [0, Math.PI / 6].forEach((off, hi) => {
+        g.strokeStyle = hi === 0 ? 'rgba(253, 224, 71, 0.72)' : 'rgba(244, 114, 182, 0.52)';
+        g.lineWidth = 1.05;
+        g.beginPath();
+        for (let k = 0; k <= 6; k++) {
+          const a = off + (k / 6) * Math.PI * 2;
+          const rx = Math.cos(a) * 38;
+          const ry = Math.sin(a) * 38;
+          if (k === 0) g.moveTo(rx, ry);
+          else g.lineTo(rx, ry);
+        }
+        g.stroke();
+      });
+      // 12 subtle radial sun-filigree ticks & 6 glowing pearl stars on rim
+      for (let k = 0; k < 12; k++) {
+        const a = (k / 12) * Math.PI * 2;
+        g.strokeStyle = 'rgba(255, 252, 230, 0.65)';
+        g.lineWidth = 0.8;
+        g.beginPath();
+        g.moveTo(Math.cos(a) * 39, Math.sin(a) * 39);
+        g.lineTo(Math.cos(a) * 45.5, Math.sin(a) * 45.5);
+        g.stroke();
+        if (k % 2 === 0) {
+          drawStarSparkle(g, Math.cos(a) * 43, Math.sin(a) * 43, 3.8, k % 4 === 0 ? '#fffef4' : '#67e8f9', 0.92, a);
+        }
       }
-      g.stroke();
       g.restore();
 
-      // SIX MAJESTIC SERAPHIC WINGS (3 bold pairs fanning high, mid, low!)
-      const wSpr = 1.24 + flap * 0.32;
-      const wingSpecs = [
-        { ang: -0.62 - beat * 0.45, len: 58 * wSpr, w: 18, col: 'rgba(254, 240, 138, 0.95)', edge: '#fffef4' },
-        { ang: -0.14 - beat * 0.30, len: 54 * wSpr, w: 15, col: 'rgba(103, 232, 249, 0.82)', edge: '#fef08a' },
-        { ang: 0.34 + beat * 0.25, len: 48 * wSpr, w: 13, col: 'rgba(244, 114, 182, 0.80)', edge: '#fff1f2' },
+      // 2. Cascading Rainbow Stardust Ribbon Veil billowing gracefully behind!
+      const veilBands = [
+        { c0: 'rgba(254, 240, 138, 0.72)', c1: 'rgba(254, 240, 138, 0.04)', yOff: -8, ph: 0 },
+        { c0: 'rgba(103, 232, 249, 0.68)', c1: 'rgba(103, 232, 249, 0.04)', yOff: 2, ph: 1.3 },
+        { c0: 'rgba(244, 114, 182, 0.62)', c1: 'rgba(192, 132, 252, 0.04)', yOff: 12, ph: 2.5 },
       ];
-      wingSpecs.forEach(ws => {
-        g.save();
-        g.rotate(ws.ang);
-        g.fillStyle = ws.col;
-        g.strokeStyle = ws.edge;
-        g.lineWidth = 1.5;
+      veilBands.forEach(vb => {
+        const vg = g.createLinearGradient(-4, vb.yOff, -62, vb.yOff + 10);
+        vg.addColorStop(0, vb.c0);
+        vg.addColorStop(1, vb.c1);
+        g.strokeStyle = vg;
+        g.lineWidth = 6.5;
+        g.lineCap = 'round';
         g.beginPath();
-        g.moveTo(-2, 0);
-        g.quadraticCurveTo(-ws.len * 0.55, -ws.w, -ws.len, -ws.w * 0.22);
-        g.quadraticCurveTo(-ws.len * 0.5, ws.w * 0.55, -2, 3);
-        g.closePath(); g.fill(); g.stroke();
+        g.moveTo(-4, vb.yOff);
+        g.bezierCurveTo(
+          -22, vb.yOff + Math.sin(tSec * 4.5 + vb.ph) * 7,
+          -40, vb.yOff - Math.cos(tSec * 4.0 + vb.ph) * 8,
+          -62, vb.yOff + 6 + Math.sin(tSec * 3.8 + vb.ph) * 6
+        );
+        g.stroke();
+      });
+
+      // 3. SIX-LAYERED SYMMETRICAL IRIDESCENT STAINED-GLASS & FEATHERED SERAPHIC WINGS!
+      // Draw subtle far-side symmetrical wing tips + grand near 3-tier feathered stained-glass wings!
+      const wSpr = 1.2 + flap * 0.28;
+      const wingTiers = [
+        // Upper Grand Champagne-Gold & Pearl Feathered Seraphic Wing
+        { ang: -0.68 - beat * 0.42, len: 64 * wSpr, w: 19, c0: '#fffef6', c1: '#fef08a', c2: 'rgba(251, 191, 36, 0.85)', edge: '#fffbeb', vein: 'rgba(255, 254, 240, 0.9)' },
+        // Mid Iridescent Cyan -> Amethyst Stained-Glass Feathered Wing
+        { ang: -0.16 - beat * 0.28, len: 59 * wSpr, w: 16, c0: '#ecfeff', c1: '#67e8f9', c2: 'rgba(168, 85, 247, 0.82)', edge: '#fef08a', vein: 'rgba(254, 240, 138, 0.88)' },
+        // Lower Blossom-Rose -> Champagne Gossamer Seraphic Wing
+        { ang: 0.36 + beat * 0.24, len: 52 * wSpr, w: 14, c0: '#fff1f2', c1: '#f9a8d4', c2: 'rgba(244, 114, 182, 0.78)', edge: '#fff9db', vein: 'rgba(255, 250, 235, 0.86)' },
+      ];
+
+      // Symmetrical Far-Side Upper/Mid/Lower Wing Hints (depth pair => full 6-wing silhouette!)
+      wingTiers.forEach((wt, idx) => {
+        g.save();
+        g.translate(6, -3);
+        g.rotate(wt.ang * 0.85 - 0.14);
+        g.globalAlpha = 0.46;
+        const fg = g.createLinearGradient(0, 0, -wt.len * 0.76, 0);
+        fg.addColorStop(0, wt.c0);
+        fg.addColorStop(0.55, wt.c1);
+        fg.addColorStop(1, wt.c2);
+        g.fillStyle = fg;
+        g.beginPath();
+        g.moveTo(0, 0);
+        g.quadraticCurveTo(-wt.len * 0.42, -wt.w * 0.78, -wt.len * 0.76, -wt.w * 0.18);
+        g.quadraticCurveTo(-wt.len * 0.38, wt.w * 0.42, 0, 2);
+        g.closePath();
+        g.fill();
+        g.restore();
+
+        // Grand Near Stained-Glass & Feathered Wing with Golden Filigree Veins!
+        g.save();
+        g.rotate(wt.ang);
+        const ng = g.createLinearGradient(0, 0, -wt.len, 0);
+        ng.addColorStop(0, wt.c0);
+        ng.addColorStop(0.45, wt.c1);
+        ng.addColorStop(1, wt.c2);
+        g.fillStyle = ng;
+        g.strokeStyle = wt.edge;
+        g.lineWidth = 1.4;
+        // Scalloped feathered wing contour
+        g.beginPath();
+        g.moveTo(-1, 0);
+        g.bezierCurveTo(-wt.len * 0.35, -wt.w * 1.15, -wt.len * 0.75, -wt.w * 0.92, -wt.len, -wt.w * 0.22);
+        g.quadraticCurveTo(-wt.len * 0.78, wt.w * 0.12, -wt.len * 0.86, wt.w * 0.28);
+        g.quadraticCurveTo(-wt.len * 0.58, wt.w * 0.45, -wt.len * 0.64, wt.w * 0.52);
+        g.quadraticCurveTo(-wt.len * 0.34, wt.w * 0.62, -1, 3.2);
+        g.closePath();
+        g.fill();
+        g.stroke();
+
+        // Fine Golden Filigree Feather Veins & Stained-Glass Ribs!
+        g.strokeStyle = wt.vein;
+        g.lineWidth = 0.85;
+        g.beginPath();
+        g.moveTo(-2, 0.5); g.quadraticCurveTo(-wt.len * 0.5, -wt.w * 0.42, -wt.len * 0.92, -wt.w * 0.18);
+        g.moveTo(-2, 1.2); g.quadraticCurveTo(-wt.len * 0.45, -wt.w * 0.08, -wt.len * 0.78, wt.w * 0.22);
+        g.moveTo(-2, 2.0); g.quadraticCurveTo(-wt.len * 0.32, wt.w * 0.24, -wt.len * 0.58, wt.w * 0.42);
+        g.stroke();
+
+        // Tiny glowing diamond gem on wingtip
+        drawStarSparkle(g, -wt.len * 0.94, -wt.w * 0.2, 3.2, '#fffef4', 0.9, tSec + idx);
         g.restore();
       });
 
-      // Radiant Golden Seraphic Cloak & Sovereign Crown
-      const bg = g.createLinearGradient(-20, -14, 18, 14);
-      bg.addColorStop(0, '#fffef4');
-      bg.addColorStop(0.5, '#fef08a');
-      bg.addColorStop(1, '#f59e0b');
-      g.fillStyle = bg;
+      // Harmonic Floating Light-Petals dancing gently around the Seraph!
+      for (let p = 0; p < 5; p++) {
+        const pa = tSec * 1.8 + p * ((Math.PI * 2) / 5);
+        const px = Math.cos(pa) * (32 + (p % 2) * 8);
+        const py = Math.sin(pa) * 24;
+        const pCols = ['#fef08a', '#a5f3fc', '#fbcfe8', '#fffef4', '#c4b5fd'];
+        drawLightPetal(g, px, py, 4.2, 2.0, pa + 0.6, pCols[p], 0.82);
+      }
+
+      // 4. Radiant Draped Celestial Seraphic Mantle & Sovereign Star-Crown!
+      const mantleG = g.createLinearGradient(-22, -10, 18, 12);
+      mantleG.addColorStop(0, 'rgba(255, 254, 248, 0.95)');
+      mantleG.addColorStop(0.5, '#fef08a');
+      mantleG.addColorStop(1, '#f59e0b');
+      g.fillStyle = mantleG;
       g.strokeStyle = '#ffffff';
-      g.lineWidth = 1.6;
+      g.lineWidth = 1.4;
       g.beginPath();
-      g.moveTo(15, -3);
-      g.lineTo(-18, -12);
-      g.lineTo(-27, 14);
-      g.lineTo(12, 11);
-      g.closePath(); g.fill(); g.stroke();
+      g.moveTo(15, -3.5);
+      g.quadraticCurveTo(-2, -11, -20, -10);
+      g.quadraticCurveTo(-30, 3, -24, 15);
+      g.quadraticCurveTo(-4, 14, 13, 10.5);
+      g.closePath();
+      g.fill();
+      g.stroke();
+      // Gold filigree cloak trim
+      g.strokeStyle = 'rgba(255, 252, 224, 0.9)';
+      g.lineWidth = 1.1;
+      g.beginPath();
+      g.moveTo(-22, 12); g.quadraticCurveTo(-4, 10, 12, 7.5);
+      g.stroke();
 
-      g.fillStyle = '#fbbf24';
-      g.beginPath(); g.arc(15, -5, safeR(8.4), 0, Math.PI * 2); g.fill();
-      g.fillStyle = '#ffffff';
-      g.beginPath(); g.arc(16.6, -5.5, safeR(5.5), 0, Math.PI * 2); g.fill();
+      // Luminous Seraphic Head & Sovereign Halo Crown
+      const hdG = g.createRadialGradient(16, -6, 1, 15, -5, safeR(9));
+      hdG.addColorStop(0, '#ffffff');
+      hdG.addColorStop(0.6, '#fef9c3');
+      hdG.addColorStop(1, '#fbbf24');
+      g.fillStyle = hdG;
+      g.beginPath(); g.arc(15, -5, safeR(8.2), 0, Math.PI * 2); g.fill();
       g.strokeStyle = '#fef08a';
-      g.lineWidth = 2.2;
-      g.beginPath(); g.ellipse(15, -16, safeR(10), safeR(3.2), -0.1, 0, Math.PI * 2); g.stroke();
+      g.lineWidth = 1.9;
+      g.beginPath(); g.ellipse(15, -16.5, safeR(10.5), safeR(3.2), -0.08, 0, Math.PI * 2); g.stroke();
+      drawStarSparkle(g, 15, -19.5, 4.5, '#fffef4', 0.96, tSec * 0.8);
 
-      // 8.7kg CHUNKY GLOWING BRITISH SHORTHAIR BLUE CAT floating proudly right beside you!
-      drawBlueCatSidekick(g, 18 + Math.cos(tSec * 2.2) * 4, -36 + Math.sin(tSec * 2.6) * 3, 0.94, tSec);
+      // 5. EXQUISITE PLUSH BRITISH SHORTHAIR BLUE CAT with Star Crown & Aurora Scarf gliding right beside you!
+      drawBlueCatSidekick(g, 20 + Math.cos(tSec * 2.1) * 4, -38 + Math.sin(tSec * 2.5) * 3.5, 0.96, tSec);
+    }
+
+    // Radiant White-Gold Core Bloom Flash during Starlight Absorption (220ms!)
+    if (eatFlash > 0.01) {
+      const fR = safeR((28 + stage * 6.5) * (1 + (1 - eatFlash) * 0.45));
+      const fg = g.createRadialGradient(0, 0, 1, 0, 0, fR);
+      fg.addColorStop(0, `rgba(255, 255, 255, ${(0.92 * eatFlash).toFixed(2)})`);
+      fg.addColorStop(0.4, eatRare > 0.85
+        ? `rgba(253, 224, 71, ${(0.72 * eatFlash).toFixed(2)})`
+        : `rgba(165, 243, 252, ${(0.58 * eatFlash).toFixed(2)})`);
+      fg.addColorStop(1, 'rgba(254, 240, 138, 0)');
+      g.fillStyle = fg;
+      g.beginPath(); g.arc(0, 0, fR, 0, Math.PI * 2); g.fill();
+      drawStarSparkle(g, 0, 0, (16 + stage * 2.5) * eatFlash, '#ffffff', eatFlash * 0.95, tSec * 3.5);
     }
 
     // Comical crooked ahoge + '?' briefly after missed Evolution Quiz
@@ -3018,116 +3986,210 @@
   }
 
   // =========================================================================
-  // 14. COLLECTIBLE STARLIGHTS + DUAL COLOR-CODED TRIGGER ORBS + LIVE HERO
+  // 14. COLLECTIBLE STARLIGHTS (MAGNETIC LIGHT-STREAMS) + MILESTONE HALOS
+  //     + ADVANCE COUNTDOWN PREVIEW BANNER + EXQUISITE HERO TRAILS
   // =========================================================================
 
   function drawStarlightOrbs(dt, waterY) {
     const form = getCurrentForm();
-    const collectR = 30 + evoStage * 4.5;
-    const autoMagR = 56 + evoStage * 11 + Math.min(totalOrbsEaten * 1.5, 32);
+    const collectR = 32 + evoStage * 4.5;
+    const autoMagR = 88 + evoStage * 12 + Math.min(totalOrbsEaten * 1.4, 34);
 
-    for (let i = 0; i < starOrbs.length; i++) {
+    // Rhythmic inviting arc spawner (~1.4-1.6 starlights/sec -> ~120-150 starlight/sec!)
+    if (mode === 'gliding' || mode === 'cover') {
+      orbWaveTimer -= dt;
+      if ((orbWaveTimer <= 0 && starOrbs.length < 14) || starOrbs.length < 5) {
+        spawnStarlightArc(W + 28 + Math.random() * 44);
+        orbWaveTimer = 2.15 + Math.random() * 0.35;
+      }
+      if (comboResetTimer > 0) {
+        comboResetTimer -= dt;
+        if (comboResetTimer <= 0) chimeCombo = 0;
+      }
+    }
+
+    for (let i = starOrbs.length - 1; i >= 0; i--) {
       const o = starOrbs[i];
+      let beingPulled = false;
+
       if (mode === 'gliding' || mode === 'cover') {
         const dx = player.x - o.x;
         const dy = player.y - o.y;
         const dist = Math.hypot(dx, dy) || 1;
         if (mode === 'gliding' && (o.mag || dist < autoMagR)) {
-          const pullSpd = o.mag ? 410 : 225;
-          o.x += (dx / dist) * pullSpd * dt;
-          o.y += (dy / dist) * pullSpd * dt;
+          beingPulled = true;
+          o.mag = true;
+          o.magT = Math.min(1, (o.magT || 0) + dt * 5.2);
+          // Smoothly whip orb along a gentle curved magnetic spiral right into creature's core!
+          const pullSpd = 275 + o.magT * 310;
+          const curveBias = (1 - o.magT) * Math.sin(o.ph) * 0.38;
+          const nx = dx / dist;
+          const ny = dy / dist;
+          o.x += (nx - ny * curveBias) * pullSpd * dt;
+          o.y += (ny + nx * curveBias) * pullSpd * dt;
         } else {
           o.x += o.vx * dt;
-          o.y += Math.sin(time * 2.5 + o.ph) * 18 * dt;
+          o.y += Math.sin(time * 2.4 + o.ph) * 16 * dt;
         }
-        if (o.x < -24) { starOrbs[i] = spawnOneOrb(); continue; }
+
+        if (o.x < -36) {
+          starOrbs.splice(i, 1);
+          continue;
+        }
 
         if (mode === 'gliding' && dist < collectR) {
-          totalOrbsEaten += 1;
-          chimeCombo += 1;
-          player.glow = Math.min(2.2, player.glow + 0.3);
-          player.eatPulse = 1.0;
-          playEatChime(chimeCombo);
-          spawnSparkBurst(o.x, o.y, 8, ['#fff9db', '#fde047', '#67e8f9'], 0.78);
-          starOrbs[i] = spawnOneOrb();
-
-          if (evoStage < EVO_FORMS.length - 1 && !evoOrb.active) {
-            evoEnergy += 1;
-            updateHud();
-            if (evoEnergy >= form.needOrbs) {
-              spawnEvolutionRing();
-            }
-          } else {
-            updateHud();
-          }
+          const sx = o.x;
+          const sy = o.y;
+          const val = o.value || STARLIGHT_REGULAR;
+          const isRare = !!o.rare;
+          starOrbs.splice(i, 1);
+          grantStarlight(val, sx, sy, isRare);
           continue;
         }
       }
 
-      // Small glowing starlight mote
-      const gr = safeR(12.5 + (o.mag ? 5 : 0) + Math.sin(time * 5 + o.ph) * 1.8);
-      const og = ctx.createRadialGradient(o.x, o.y, 0.5, o.x, o.y, gr);
-      og.addColorStop(0, 'rgba(255, 254, 240, 0.98)');
-      og.addColorStop(0.45, 'rgba(103, 232, 249, 0.55)');
-      og.addColorStop(1, 'rgba(250, 204, 21, 0)');
-      ctx.fillStyle = og;
-      ctx.beginPath(); ctx.arc(o.x, o.y, gr, 0, Math.PI * 2); ctx.fill();
+      // ---- CURVED MAGNETIC LIGHT-STREAM RIBBON when within attraction radius! ----
+      if (beingPulled) {
+        const dx = player.x - o.x;
+        const dy = player.y - o.y;
+        const dist = Math.hypot(dx, dy) || 1;
+        const mx = (o.x + player.x) * 0.5;
+        const my = (o.y + player.y) * 0.5;
+        const bend = clamp(dist * 0.24, 10, 44) * (Math.sin(o.ph) >= 0 ? 1 : -1);
+        const cpx = mx - (dy / dist) * bend;
+        const cpy = my + (dx / dist) * bend;
 
-      ctx.fillStyle = '#fffef2';
-      ctx.beginPath();
-      ctx.moveTo(o.x, o.y - 5); ctx.lineTo(o.x + 1.8, o.y - 1.8);
-      ctx.lineTo(o.x + 5, o.y); ctx.lineTo(o.x + 1.8, o.y + 1.8);
-      ctx.lineTo(o.x, o.y + 5); ctx.lineTo(o.x - 1.8, o.y + 1.8);
-      ctx.lineTo(o.x - 5, o.y); ctx.lineTo(o.x - 1.8, o.y - 1.8);
-      ctx.closePath(); ctx.fill();
+        ctx.save();
+        ctx.lineCap = 'round';
+        // Soft luminous outer golden-cyan arc
+        const ribG = ctx.createLinearGradient(o.x, o.y, player.x, player.y);
+        if (o.rare) {
+          ribG.addColorStop(0, 'rgba(253, 224, 71, 0.92)');
+          ribG.addColorStop(0.55, 'rgba(251, 191, 36, 0.72)');
+          ribG.addColorStop(1, 'rgba(255, 254, 240, 0.95)');
+        } else {
+          ribG.addColorStop(0, 'rgba(103, 232, 249, 0.88)');
+          ribG.addColorStop(0.55, 'rgba(254, 240, 138, 0.76)');
+          ribG.addColorStop(1, 'rgba(255, 254, 245, 0.95)');
+        }
+        ctx.strokeStyle = ribG;
+        ctx.lineWidth = o.rare ? 5.8 : 4.4;
+        ctx.beginPath();
+        ctx.moveTo(o.x, o.y);
+        ctx.quadraticCurveTo(cpx, cpy, player.x, player.y);
+        ctx.stroke();
+
+        // Crisp bright inner silk core filament
+        ctx.strokeStyle = 'rgba(255, 254, 244, 0.92)';
+        ctx.lineWidth = o.rare ? 2.1 : 1.5;
+        ctx.beginPath();
+        ctx.moveTo(o.x, o.y);
+        ctx.quadraticCurveTo(cpx, cpy, player.x, player.y);
+        ctx.stroke();
+
+        // 2 energy beads racing smoothly along the magnetic curve toward the creature!
+        for (let b = 0; b < 2; b++) {
+          const u = (time * 3.8 + o.ph + b * 0.5) % 1;
+          const iu = 1 - u;
+          const bx = iu * iu * o.x + 2 * iu * u * cpx + u * u * player.x;
+          const by = iu * iu * o.y + 2 * iu * u * cpy + u * u * player.y;
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath(); ctx.arc(bx, by, safeR(o.rare ? 2.9 : 2.2), 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      // ---- Render Starlight Orb: Rare Golden (+200 ⭐) vs Regular Pearlescent (+100 ✨) ----
+      const pulse = Math.sin(time * 5.2 + o.ph) * 2.0;
+      if (o.rare) {
+        const gr = safeR(19 + (beingPulled ? 6 : 0) + pulse);
+        const og = ctx.createRadialGradient(o.x, o.y, 1, o.x, o.y, gr);
+        og.addColorStop(0, 'rgba(255, 254, 238, 1)');
+        og.addColorStop(0.42, 'rgba(253, 224, 71, 0.8)');
+        og.addColorStop(0.75, 'rgba(245, 158, 11, 0.34)');
+        og.addColorStop(1, 'rgba(245, 158, 11, 0)');
+        ctx.fillStyle = og;
+        ctx.beginPath(); ctx.arc(o.x, o.y, gr, 0, Math.PI * 2); ctx.fill();
+
+        // Rotating delicate golden ring around rare starlight
+        ctx.strokeStyle = 'rgba(254, 240, 138, 0.82)';
+        ctx.lineWidth = 1.25;
+        ctx.beginPath();
+        ctx.ellipse(o.x, o.y, safeR(11), safeR(5.5), time * 2.2 + o.ph, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // 8-point radiant golden star gem
+        drawStarSparkle(ctx, o.x, o.y, 9.2, '#fffef4', 0.98, time * 1.1 + o.ph);
+        drawStarSparkle(ctx, o.x, o.y, 6.2, '#fde047', 0.95, time * 1.1 + o.ph + Math.PI / 4);
+      } else {
+        const gr = safeR(14 + (beingPulled ? 5 : 0) + pulse * 0.8);
+        const og = ctx.createRadialGradient(o.x, o.y, 0.8, o.x, o.y, gr);
+        og.addColorStop(0, 'rgba(255, 254, 242, 0.98)');
+        og.addColorStop(0.45, 'rgba(103, 232, 249, 0.62)');
+        og.addColorStop(0.8, 'rgba(254, 240, 138, 0.22)');
+        og.addColorStop(1, 'rgba(250, 204, 21, 0)');
+        ctx.fillStyle = og;
+        ctx.beginPath(); ctx.arc(o.x, o.y, gr, 0, Math.PI * 2); ctx.fill();
+
+        drawStarSparkle(ctx, o.x, o.y, 6.4, '#fffef4', 0.98, Math.sin(time * 2 + o.ph) * 0.2);
+      }
     }
   }
 
-  // ---- Orb 1: WARM GOLD City Memory Pillar (🏙️ 风景记忆光柱) ----
+  // ---- Orb 1: WARM GOLD City Upgrade Halo (🏙️ 城市升级光环 — milestone-driven!) ----
   function drawCityMemoryOrb(dt, waterY) {
     const cst = getCurrentCityState();
-    if (cst.tier >= 6 || mode === 'boss' || mode === 'evolving') return;
+    if (!cityOrb.active || cst.tier >= 6 || mode === 'boss' || mode === 'evolving') return;
 
-    cityOrb.x = lerp(cityOrb.x, cityOrb.targetX + Math.sin(time * 0.8) * 14, Math.min(1, dt * 2.2));
-    cityOrb.y = lerp(cityOrb.y, cityOrb.targetY + Math.sin(time * 1.65) * 13, Math.min(1, dt * 2.2));
+    cityOrb.x = lerp(cityOrb.x, cityOrb.targetX + Math.sin(time * 0.8) * 14, Math.min(1, dt * 2.6));
+    cityOrb.y = lerp(cityOrb.y, cityOrb.targetY + Math.sin(time * 1.65) * 13, Math.min(1, dt * 2.6));
     cityOrb.pulse = Math.max(0, cityOrb.pulse - dt * 1.2);
     cityOrb.cooldown = Math.max(0, cityOrb.cooldown - dt);
-    cityOrb.guideBeam = Math.max(0, cityOrb.guideBeam - dt * 0.75);
+    cityOrb.guideBeam = Math.max(0, cityOrb.guideBeam - dt * 0.65);
+    cityOrb.spawnFlash = Math.max(0, cityOrb.spawnFlash - dt * 1.3);
+    cityOrb.announceTimer = Math.max(0, cityOrb.announceTimer - dt);
 
-    if (cityOrb.guideBeam > 0.02) {
-      ctx.save();
-      ctx.strokeStyle = `rgba(253, 224, 71, ${0.72 * cityOrb.guideBeam})`;
-      ctx.lineWidth = 2;
-      ctx.setLineDash([6, 6]);
-      ctx.beginPath(); ctx.moveTo(player.x, player.y); ctx.lineTo(cityOrb.x, cityOrb.y); ctx.stroke();
-      ctx.restore();
-    }
+    // Subtle warm-gold guide tether from player to City Upgrade Halo
+    ctx.save();
+    const tg = ctx.createLinearGradient(player.x, player.y, cityOrb.x, cityOrb.y);
+    tg.addColorStop(0, 'rgba(254, 240, 138, 0.14)');
+    tg.addColorStop(1, `rgba(251, 191, 36, ${0.46 + 0.36 * cityOrb.guideBeam})`);
+    ctx.strokeStyle = tg;
+    ctx.lineWidth = 2;
+    ctx.setLineDash([6, 6]);
+    ctx.beginPath(); ctx.moveTo(player.x, player.y); ctx.lineTo(cityOrb.x, cityOrb.y); ctx.stroke();
+    ctx.restore();
 
     ctx.save();
-    const boost = 1 + cityOrb.pulse * 0.32;
+    const boost = 1 + cityOrb.pulse * 0.32 + cityOrb.spawnFlash * 0.3 + Math.sin(time * 5.2) * 0.06;
 
     // Warm Golden Vertical Sky Pillar!
     const pil = ctx.createLinearGradient(cityOrb.x, 0, cityOrb.x, waterY);
     pil.addColorStop(0, 'rgba(251, 191, 36, 0)');
-    pil.addColorStop(0.5, `rgba(251, 191, 36, ${0.24 + 0.16 * cityOrb.pulse})`);
-    pil.addColorStop(1, 'rgba(251, 191, 36, 0.05)');
+    pil.addColorStop(0.5, `rgba(251, 191, 36, ${0.26 + 0.18 * cityOrb.pulse})`);
+    pil.addColorStop(1, 'rgba(251, 191, 36, 0.06)');
     ctx.fillStyle = pil;
-    ctx.fillRect(cityOrb.x - 18, 0, 36, waterY);
+    ctx.fillRect(cityOrb.x - 19, 0, 38, waterY);
 
     // Warm Gold Halo
-    const haloR = safeR(52 * boost);
+    const haloR = safeR(54 * boost);
     const hg = ctx.createRadialGradient(cityOrb.x, cityOrb.y, 4, cityOrb.x, cityOrb.y, haloR);
     hg.addColorStop(0, 'rgba(255, 251, 235, 0.96)');
-    hg.addColorStop(0.42, 'rgba(251, 191, 36, 0.56)');
+    hg.addColorStop(0.42, 'rgba(251, 191, 36, 0.58)');
     hg.addColorStop(1, 'rgba(245, 158, 11, 0)');
     ctx.fillStyle = hg;
     ctx.beginPath(); ctx.arc(cityOrb.x, cityOrb.y, haloR, 0, Math.PI * 2); ctx.fill();
 
-    // Spinning Warm-Gold Compass Ring
-    ctx.strokeStyle = 'rgba(254, 240, 138, 0.88)';
-    ctx.lineWidth = 1.8;
+    // Counter-Rotating Warm-Gold Filigree Compass Rings
+    ctx.strokeStyle = 'rgba(254, 240, 138, 0.92)';
+    ctx.lineWidth = 2.0;
     ctx.beginPath();
-    ctx.ellipse(cityOrb.x, cityOrb.y, safeR(28 * boost), safeR(11 * boost), time * 0.8, 0, Math.PI * 2);
+    ctx.ellipse(cityOrb.x, cityOrb.y, safeR(29 * boost), safeR(11 * boost), time * 0.9, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(251, 146, 60, 0.78)';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.ellipse(cityOrb.x, cityOrb.y, safeR(26 * boost), safeR(10 * boost), -time * 1.1 + 0.8, 0, Math.PI * 2);
     ctx.stroke();
 
     // Golden Sun-Lantern Diamond Core
@@ -3145,14 +4207,14 @@
 
     // Crisp Color-Coded Pill Label!
     const nextTier = CITY_TIERS[cst.tier + 1];
-    const lbl = `🏙️ 风景光柱 · 升Lv.${cst.tier + 1} ${nextTier.name}`;
+    const lbl = `🏙️ 城市升级光环 · 升Lv.${cst.tier + 1} ${nextTier.name}`;
     ctx.font = '800 11px "PingFang SC", -apple-system, sans-serif';
     const lw = ctx.measureText(lbl).width + 18;
     roundRectPath(ctx, -lw / 2, -46, lw, 22, 11);
-    ctx.fillStyle = 'rgba(30, 18, 6, 0.84)';
+    ctx.fillStyle = 'rgba(30, 18, 6, 0.88)';
     ctx.fill();
     ctx.strokeStyle = '#fbbf24';
-    ctx.lineWidth = 1.3;
+    ctx.lineWidth = 1.4;
     ctx.stroke();
     ctx.fillStyle = '#fef08a';
     ctx.textAlign = 'center';
@@ -3161,7 +4223,7 @@
     ctx.restore();
 
     if (mode === 'gliding' && cityOrb.cooldown <= 0) {
-      if (Math.hypot(player.x - cityOrb.x, player.y - cityOrb.y) < 42) {
+      if (Math.hypot(player.x - cityOrb.x, player.y - cityOrb.y) < 44) {
         openUnifiedQuiz('city');
       }
     }
@@ -3175,6 +4237,7 @@
     evoOrb.y = lerp(evoOrb.y, evoOrb.targetY + Math.sin(time * 2.1) * 12, Math.min(1, dt * 3.0));
     evoOrb.cooldown = Math.max(0, evoOrb.cooldown - dt);
     evoOrb.spawnFlash = Math.max(0, evoOrb.spawnFlash - dt * 1.4);
+    evoOrb.announceTimer = Math.max(0, evoOrb.announceTimer - dt);
 
     // Subtle electric guide tether from player to Evolution Ring!
     ctx.save();
@@ -3238,13 +4301,149 @@
     ctx.restore();
 
     if (mode === 'gliding' && evoOrb.cooldown <= 0) {
-      if (Math.hypot(player.x - evoOrb.x, player.y - evoOrb.y) < 42) {
+      if (Math.hypot(player.x - evoOrb.x, player.y - evoOrb.y) < 44) {
         openUnifiedQuiz('evo');
       }
     }
   }
 
-  // ---- Update & Draw Live Hero + Distinct Per-Form Trails ----
+  // ---- Advance Countdown Preview Sky Banner (提前预告 City Upgrade & Evolution!) ----
+  function computeActivePreview() {
+    if (mode !== 'gliding' || cityUpgradeAnim || evoAnim) return null;
+    const cst = getCurrentCityState();
+
+    // 1. Freshly arrived City Upgrade Halo callout
+    if (cityOrb.active && cityOrb.announceTimer > 0 && cst.tier < 6) {
+      return {
+        key: `city-ready-${cst.tier + 1}`,
+        kind: 'city',
+        urgent: true,
+        progress: 1,
+        text: '✨ 【城市升级光环】已降临前方！飞入答题点亮城市！',
+      };
+    }
+
+    // 2. Freshly arrived Evolution Halo callout
+    if (evoOrb.active && evoOrb.announceTimer > 0 && evoStage < EVO_FORMS.length - 1) {
+      const nf = EVO_FORMS[evoStage + 1];
+      return {
+        key: `evo-ready-${nf.lv}`,
+        kind: 'evo',
+        urgent: true,
+        progress: 1,
+        text: `✨ 【进化星环】已降临前方！飞入答题进化【${nf.name}】！`,
+      };
+    }
+
+    // 3. Countdown advance warnings: City within 400 starlight, Evo within 300 starlight
+    let cityWarn = null;
+    if (cst.tier < 6 && !cityOrb.active && cst.nextCityTarget !== null) {
+      const rem = cst.nextCityTarget - starlight;
+      if (rem > 0 && rem <= CITY_PREVIEW_LEAD) {
+        const nt = CITY_TIERS[cst.tier + 1];
+        cityWarn = {
+          key: `city-warn-${cst.tier + 1}-${cst.nextCityTarget}`,
+          kind: 'city',
+          urgent: false,
+          rem,
+          progress: clamp(1 - rem / CITY_PREVIEW_LEAD, 0, 1),
+          text: `🏙️ 预告：再吸 ${rem} 星光，【城市 Lv.${cst.tier + 1} · ${nt.name}】光环即将降临！`,
+        };
+      }
+    }
+
+    let evoWarn = null;
+    if (evoStage < EVO_FORMS.length - 1 && !evoOrb.active && nextEvoTarget !== null) {
+      const rem = nextEvoTarget - starlight;
+      if (rem > 0 && rem <= EVO_PREVIEW_LEAD) {
+        const nf = EVO_FORMS[evoStage + 1];
+        evoWarn = {
+          key: `evo-warn-${nf.lv}-${nextEvoTarget}`,
+          kind: 'evo',
+          urgent: false,
+          rem,
+          progress: clamp(1 - rem / EVO_PREVIEW_LEAD, 0, 1),
+          text: `🧬 预告：再吸 ${rem} 星光，【${nf.name}】进化星环即将降临！`,
+        };
+      }
+    }
+
+    if (cityWarn && evoWarn) {
+      return cityWarn.rem <= evoWarn.rem ? cityWarn : evoWarn;
+    }
+    return cityWarn || evoWarn;
+  }
+
+  function drawMilestonePreviewBanner(dt) {
+    const active = computeActivePreview();
+    if (active) {
+      if (previewBanner.lastKey !== active.key) {
+        previewBanner.lastKey = active.key;
+        if (!active.urgent) playPreviewChime(active.kind === 'city');
+      }
+      previewBanner.kind = active.kind;
+      previewBanner.text = active.text;
+      previewBanner.urgent = active.urgent;
+      previewBanner.progress = active.progress;
+      previewBanner.vis = Math.min(1, previewBanner.vis + dt * 5.2);
+    } else {
+      previewBanner.vis = Math.max(0, previewBanner.vis - dt * 4.5);
+    }
+
+    if (previewBanner.vis <= 0.01 || !previewBanner.text) return;
+
+    const v = easeOutCubic(previewBanner.vis);
+    const isCity = previewBanner.kind === 'city';
+    const fontSize = W < 440 ? 11 : 12.5;
+    ctx.save();
+    ctx.globalAlpha = v;
+    ctx.font = `800 ${fontSize}px "PingFang SC", -apple-system, sans-serif`;
+
+    const maxW = W - 24;
+    const textW = ctx.measureText(previewBanner.text).width;
+    const bw = Math.min(maxW, Math.max(220, textW + 30));
+    const bh = W < 440 ? 30 : 33;
+    const bx = (W - bw) / 2;
+    const baseY = W < 560 ? 74 : 50;
+    const by = lerp(baseY - 14, baseY, v);
+
+    // Sleek glowing translucent glass sky-banner
+    roundRectPath(ctx, bx, by, bw, bh, bh / 2);
+    const bgG = ctx.createLinearGradient(bx, by, bx + bw, by);
+    if (isCity) {
+      bgG.addColorStop(0, 'rgba(66, 32, 6, 0.90)');
+      bgG.addColorStop(0.5, 'rgba(30, 22, 46, 0.92)');
+      bgG.addColorStop(1, 'rgba(66, 32, 6, 0.90)');
+    } else {
+      bgG.addColorStop(0, 'rgba(12, 44, 68, 0.90)');
+      bgG.addColorStop(0.5, 'rgba(38, 18, 72, 0.92)');
+      bgG.addColorStop(1, 'rgba(12, 44, 68, 0.90)');
+    }
+    ctx.fillStyle = bgG;
+    ctx.fill();
+
+    const pulseA = previewBanner.urgent ? (0.75 + 0.25 * Math.sin(time * 9)) : 0.85;
+    ctx.strokeStyle = isCity
+      ? `rgba(253, 224, 71, ${pulseA})`
+      : `rgba(103, 232, 249, ${pulseA})`;
+    ctx.lineWidth = previewBanner.urgent ? 2.0 : 1.4;
+    ctx.stroke();
+
+    // Sleek inner countdown fill shimmer bar at bottom of pill
+    const barPad = 14;
+    const barW = (bw - barPad * 2) * clamp(previewBanner.progress, 0.08, 1);
+    ctx.fillStyle = isCity ? 'rgba(253, 224, 71, 0.85)' : 'rgba(103, 232, 249, 0.85)';
+    roundRectPath(ctx, bx + barPad, by + bh - 3.5, Math.max(8, barW), 2.2, 1.1);
+    ctx.fill();
+
+    ctx.fillStyle = isCity ? '#fef9c3' : '#e0f2fe';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(previewBanner.text, W / 2, by + bh * 0.47, bw - 18);
+    ctx.restore();
+  }
+
+  // ---- Update & Draw Live Hero + Exquisite Luminous Per-Form Trails ----
   function updateAndDrawLiveHero(dt, waterY) {
     if (mode === 'cover') {
       player.tx = W * 0.24 + Math.sin(time * 0.7) * 32;
@@ -3268,7 +4467,7 @@
       } else if (player.autoTarget === 'evo' && evoOrb.active) {
         player.tx = evoOrb.x;
         player.ty = evoOrb.y;
-      } else if (player.autoTarget === 'city' && getCurrentCityState().tier < 6) {
+      } else if (player.autoTarget === 'city' && cityOrb.active && getCurrentCityState().tier < 6) {
         player.tx = cityOrb.x;
         player.ty = cityOrb.y;
       }
@@ -3285,22 +4484,24 @@
       player.x = clamp(player.x + player.vx * dt, 34, W - 34);
       player.y = clamp(player.y + player.vy * dt, 38, waterY - 18);
       player.flap = Math.max(0, player.flap - dt * 1.9);
-      player.eatPulse = Math.max(0, player.eatPulse - dt * 3.2);
+      // 220ms Creature Core Bloom Pulse decay!
+      player.eatPulse = Math.max(0, player.eatPulse - dt / 0.22);
+      player.eatRareFlash = Math.max(0, player.eatRareFlash - dt / 0.24);
       player.glow = lerp(player.glow, 1.0 + evoStage * 0.08, Math.min(1, dt * 3.0));
       player.ahogeTimer = Math.max(0, player.ahogeTimer - dt);
     }
 
     // Verlet Tail Chain
     const form = getCurrentForm();
-    const activeLen = clamp(form.tailLen, 6, MAX_TAIL_NODES - 1);
-    const segDist = evoStage === 4 ? 10.2 : (7.8 + evoStage * 0.8);
+    const activeLen = clamp(form.tailLen, 7, MAX_TAIL_NODES - 1);
+    const segDist = evoStage === 4 ? 9.0 : (7.8 + evoStage * 0.8);
     tail[0].x = player.x - (evoStage === 4 ? 10 : 6);
     tail[0].y = player.y + 1;
     for (let i = 1; i <= activeLen; i++) {
       const prev = tail[i - 1];
       const cur = tail[i];
       cur.x -= (94 + evoStage * 12) * dt;
-      cur.y += Math.sin(time * 6.0 - i * 0.55) * (15 + i * 0.9) * dt;
+      cur.y += Math.sin(time * 5.8 - i * 0.52) * (14 + i * 0.85) * dt;
       const dx = cur.x - prev.x;
       const dy = cur.y - prev.y;
       const d = Math.hypot(dx, dy) || 1;
@@ -3310,65 +4511,99 @@
       }
     }
 
-    // Per-Stage Distinct Trail Rendering!
+    // Exquisite Per-Stage Luminous Trail Rendering!
     ctx.save();
     if (evoStage === 0) {
-      // Lv.1 Firefly: faint pale-cyan dot trail
+      // Lv.1 Firefly Spirit: warm liquid-gold pollen sparkles
       for (let i = activeLen; i >= 1; i--) {
         const ratio = 1 - i / (activeLen + 1);
-        ctx.fillStyle = `rgba(165, 243, 252, ${(0.55 * ratio).toFixed(2)})`;
-        ctx.beginPath(); ctx.arc(tail[i].x, tail[i].y, safeR(2.6 * ratio), 0, Math.PI * 2); ctx.fill();
+        const px = tail[i].x + Math.sin(time * 6 + i * 1.4) * 3;
+        const py = tail[i].y + Math.cos(time * 5 + i) * 2.5;
+        ctx.fillStyle = i % 2 === 0
+          ? `rgba(254, 240, 138, ${(0.72 * ratio).toFixed(2)})`
+          : `rgba(255, 254, 240, ${(0.64 * ratio).toFixed(2)})`;
+        ctx.beginPath(); ctx.arc(px, py, safeR(2.5 * ratio), 0, Math.PI * 2); ctx.fill();
       }
     } else if (evoStage === 1) {
-      // Lv.2 Sky Koi: turquoise-gold silk ribbon
+      // Lv.2 Celestial Koi: jade-champagne chiffon ribbon + gentle trailing liquid-starlight wave rings!
       for (let i = activeLen; i >= 1; i--) {
         const ratio = 1 - i / (activeLen + 1);
-        ctx.strokeStyle = i % 2 === 0 ? `rgba(45, 212, 191, ${0.62 * ratio})` : `rgba(253, 224, 71, ${0.52 * ratio})`;
-        ctx.lineWidth = Math.max(2, 7.5 * ratio);
+        ctx.strokeStyle = i % 2 === 0
+          ? `rgba(94, 234, 212, ${(0.62 * ratio).toFixed(2)})`
+          : `rgba(254, 243, 199, ${(0.56 * ratio).toFixed(2)})`;
+        ctx.lineWidth = Math.max(1.8, 7.2 * ratio);
         ctx.lineCap = 'round';
         ctx.beginPath(); ctx.moveTo(tail[i - 1].x, tail[i - 1].y); ctx.lineTo(tail[i].x, tail[i].y); ctx.stroke();
+        if (i % 4 === 0) {
+          ctx.strokeStyle = `rgba(165, 243, 252, ${(0.42 * ratio).toFixed(2)})`;
+          ctx.lineWidth = 1.0;
+          ctx.beginPath();
+          ctx.ellipse(tail[i].x, tail[i].y, safeR(3.5 + (1 - ratio) * 7), safeR(6 + (1 - ratio) * 11), 0, 0, Math.PI * 2);
+          ctx.stroke();
+        }
       }
     } else if (evoStage === 2) {
-      // Lv.3 Stained-Glass Butterfly: shedding bright magenta-gold stardust!
+      // Lv.3 Aurora Morpho Butterfly: fluttering luminous diamond stardust crystals!
+      const dCols = ['#67e8f9', '#c084fc', '#f472b6', '#fef08a'];
       for (let i = activeLen; i >= 1; i--) {
         const ratio = 1 - i / (activeLen + 1);
-        const p = tail[i];
-        ctx.fillStyle = i % 2 === 0 ? `rgba(244, 114, 182, ${0.82 * ratio})` : `rgba(253, 224, 71, ${0.85 * ratio})`;
-        ctx.beginPath();
-        ctx.arc(p.x + Math.sin(time * 5 + i) * 5, p.y + Math.cos(time * 4 + i) * 5, safeR(4.2 * ratio), 0, Math.PI * 2);
-        ctx.fill();
+        const px = tail[i].x + Math.sin(time * 4.5 + i * 1.3) * 6;
+        const py = tail[i].y + Math.cos(time * 3.8 + i * 1.1) * 5;
+        drawStarSparkle(ctx, px, py, 4.8 * ratio + 1.2, dCols[i % 4], 0.85 * ratio, time * 2.2 + i);
       }
     } else if (evoStage === 3) {
-      // Lv.4 Aurora Pegasus: shimmering aurora mane ribbon
-      const cols = ['rgba(94,234,212,', 'rgba(125,211,252,', 'rgba(192,132,252,', 'rgba(254,240,138,'];
+      // Lv.4 Celestial Sky Stag: iridescent aurora silk mane ribbon + floating sakura-star petals!
+      const cols = ['rgba(94,234,212,', 'rgba(165,243,252,', 'rgba(192,132,252,', 'rgba(253,164,175,'];
       for (let i = activeLen; i >= 1; i--) {
         const ratio = 1 - i / (activeLen + 1);
-        ctx.strokeStyle = `${cols[i % 4]}${(0.72 * ratio).toFixed(2)})`;
-        ctx.lineWidth = Math.max(2.5, 11 * ratio);
+        ctx.strokeStyle = `${cols[i % 4]}${(0.68 * ratio).toFixed(2)})`;
+        ctx.lineWidth = Math.max(2.2, 10.5 * ratio);
         ctx.lineCap = 'round';
         ctx.beginPath(); ctx.moveTo(tail[i - 1].x, tail[i - 1].y); ctx.lineTo(tail[i].x, tail[i].y); ctx.stroke();
+        if (i % 3 === 0) {
+          drawLightPetal(
+            ctx,
+            tail[i].x,
+            tail[i].y + Math.sin(time * 4 + i) * 7,
+            4.2 * ratio + 1,
+            2.1 * ratio + 0.6,
+            time * 2 + i,
+            i % 2 === 0 ? '#fecdd3' : '#fef08a',
+            0.82 * ratio
+          );
+        }
       }
     } else if (evoStage >= 5) {
-      // Lv.6 Six-Winged Seraph + Blue Cat: dazzling rainbow stardust wake!
-      const rainbow = ['#fb7185', '#fbbf24', '#fde047', '#2dd4bf', '#38bdf8', '#c084fc'];
+      // Lv.6 Gilded Six-Winged Seraph & Crowned Blue Cat: cascading rainbow stardust ribbon veil + light-petals!
+      const rainbow = ['#fef08a', '#67e8f9', '#c084fc', '#f472b6', '#5eead4', '#fde047'];
       for (let i = activeLen; i >= 1; i--) {
         const ratio = 1 - i / (activeLen + 1);
         ctx.strokeStyle = rainbow[i % rainbow.length];
-        ctx.globalAlpha = 0.72 * ratio;
-        ctx.lineWidth = Math.max(3, 15 * ratio);
+        ctx.globalAlpha = 0.66 * ratio;
+        ctx.lineWidth = Math.max(2.6, 14.5 * ratio);
         ctx.lineCap = 'round';
         ctx.beginPath(); ctx.moveTo(tail[i - 1].x, tail[i - 1].y); ctx.lineTo(tail[i].x, tail[i].y); ctx.stroke();
-        ctx.fillStyle = '#ffffff';
-        ctx.beginPath(); ctx.arc(tail[i].x, tail[i].y, safeR(4.4 * ratio), 0, Math.PI * 2); ctx.fill();
+        if (i % 2 === 0) {
+          drawStarSparkle(
+            ctx,
+            tail[i].x + Math.sin(time * 5 + i) * 6,
+            tail[i].y + Math.cos(time * 4 + i) * 6,
+            4.6 * ratio + 1.2,
+            '#fffef4',
+            0.88 * ratio,
+            time * 2 + i
+          );
+        }
       }
     }
     ctx.restore();
 
     const tilt = clamp(player.vy * 0.0022, -0.34, 0.34);
+    const pulseScale = 1 + easeOutCubic(player.eatPulse) * 0.18;
     drawHeroCreature(ctx, evoStage, {
       x: player.x,
       y: player.y,
-      scale: 1 + player.eatPulse * 0.09,
+      scale: pulseScale,
       tilt,
       flap: player.flap,
       glow: player.glow,
@@ -3376,6 +4611,8 @@
       ahoge: player.ahogeTimer > 0,
       shield: shieldCount > 0,
       tailNodes: tail,
+      eatFlash: player.eatPulse,
+      eatRare: player.eatRareFlash,
     });
   }
 
@@ -3392,6 +4629,7 @@
     if (p >= 0.46 && !evoAnim.switched) {
       evoAnim.switched = true;
       evoStage = evoAnim.toStage;
+      syncEvoMilestoneAfterUpgrade();
       player.ahogeTimer = 0;
       spawnSparkBurst(player.x, player.y, 58, ['#ffffff', '#fde047', '#67e8f9', '#f472b6', '#c084fc'], 1.85);
       ripples.push({ x: player.x, y: player.y, r: 10, maxR: Math.max(W, H) * 0.9, delay: 0, alpha: 0.98, color: '#fef08a', width: 9 });
@@ -3521,6 +4759,8 @@
       const nfm = EVO_FORMS[evoStage];
       evoAnim = null;
       mode = 'gliding';
+      syncEvoMilestoneAfterUpgrade();
+      checkMilestoneSpawns();
       updateHud();
       showToast(`⚡ 进化成功！当前形态 Lv.${nfm.lv}/6【${nfm.name}】！`, 'evo', 4200);
       checkPeakAutoReady();
@@ -4036,11 +5276,11 @@
       updateAndDrawLiveHero(dt, waterY);
     }
 
-    // 12. Resonance Ripples & Stardust Sparks
+    // 12. Resonance Ripples, Fine Golden Radial Spark Needles, Stardust & Floating Pop-ups!
     ripples.forEach(rp => {
       if (rp.delay > 0) { rp.delay -= dt; return; }
-      rp.r += 225 * dt;
-      rp.alpha -= 0.85 * dt;
+      rp.r += 235 * dt;
+      rp.alpha -= 1.05 * dt;
       if (rp.alpha > 0.01) {
         ctx.save();
         ctx.strokeStyle = rp.color;
@@ -4051,6 +5291,30 @@
       }
     });
     ripples = ripples.filter(rp => rp.alpha > 0.01 && rp.r < rp.maxR);
+
+    sparkNeedles.forEach(sn => {
+      sn.life -= dt;
+      sn.dist += sn.spd * dt;
+      sn.spd *= 0.93;
+      const a = clamp(sn.life / sn.maxLife, 0, 1);
+      if (a > 0.01) {
+        const x1 = sn.x + Math.cos(sn.ang) * sn.dist;
+        const y1 = sn.y + Math.sin(sn.ang) * sn.dist;
+        const x2 = sn.x + Math.cos(sn.ang) * (sn.dist + sn.len * a);
+        const y2 = sn.y + Math.sin(sn.ang) * (sn.dist + sn.len * a);
+        ctx.save();
+        ctx.globalAlpha = a;
+        ctx.strokeStyle = sn.color;
+        ctx.lineWidth = Math.max(0.7, sn.width * a);
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+        ctx.restore();
+      }
+    });
+    sparkNeedles = sparkNeedles.filter(sn => sn.life > 0);
 
     sparks.forEach(sp => {
       sp.life -= dt;
@@ -4069,7 +5333,34 @@
     });
     sparks = sparks.filter(sp => sp.life > 0);
 
-    // 13. Full-Canvas Sweeping Golden City Tier-Up Shockwave + Poetic Callout!
+    // Crisp Floating Numeric Pop-ups (+100 ✨ / +200 ⭐)
+    floatingTexts.forEach(ft => {
+      ft.life -= dt;
+      ft.y += ft.vy * dt;
+      ft.vy *= 0.95;
+      const p = 1 - clamp(ft.life / ft.maxLife, 0, 1);
+      const a = p < 0.18 ? p / 0.18 : clamp(1 - (p - 0.55) / 0.45, 0, 1);
+      const popSc = p < 0.2 ? lerp(0.65, 1.15, p / 0.2) : lerp(1.15, 0.96, clamp((p - 0.2) / 0.8, 0, 1));
+      if (a > 0.01) {
+        ctx.save();
+        ctx.globalAlpha = a;
+        ctx.translate(ft.x, ft.y);
+        ctx.scale(popSc, popSc);
+        ctx.font = `800 ${ft.size}px ui-monospace, "PingFang SC", -apple-system, sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.lineWidth = 3.4;
+        ctx.strokeStyle = 'rgba(10, 16, 36, 0.86)';
+        ctx.strokeText(ft.text, 0, 0);
+        ctx.fillStyle = ft.color;
+        ctx.fillText(ft.text, 0, 0);
+        ctx.restore();
+      }
+    });
+    floatingTexts = floatingTexts.filter(ft => ft.life > 0);
+
+    // 13. Advance Countdown Preview Banner & Full-Canvas Sweeping Golden City Tier-Up Shockwave!
+    drawMilestonePreviewBanner(dt);
     renderCityUpgradeShockwave(dt);
 
     shootingStars.forEach(ss => {
@@ -4171,7 +5462,7 @@
 
     if (evoOrb.active && Math.hypot(pt.x - evoOrb.x, pt.y - evoOrb.y) < 58) {
       player.autoTarget = 'evo';
-    } else if (getCurrentCityState().tier < 6 && Math.hypot(pt.x - cityOrb.x, pt.y - cityOrb.y) < 58) {
+    } else if (cityOrb.active && getCurrentCityState().tier < 6 && Math.hypot(pt.x - cityOrb.x, pt.y - cityOrb.y) < 58) {
       player.autoTarget = 'city';
     }
 
@@ -4269,25 +5560,45 @@
 
   document.getElementById('sd-start-btn').addEventListener('click', startRun);
   document.getElementById('sd-call-btn').addEventListener('click', () => triggerResonance());
-  document.getElementById('sd-boss-btn').addEventListener('click', startBossCinematic);
+  document.getElementById('sd-boss-btn').addEventListener('click', () => {
+    if (mode !== 'gliding') return;
+    if (!isBossUnlocked()) {
+      const need = Math.max(0, BOSS_UNLOCK_STARLIGHT - starlight);
+      showToast(`🔒 再吸 ${need} 星光（或进化至 Lv.3 / 城市升至 Lv.2）即可解锁迎战 Boss！`, 'normal', 2800);
+      triggerResonance();
+      return;
+    }
+    startBossCinematic();
+  });
   document.getElementById('sd-restart-btn').addEventListener('click', () => resetAll(false));
 
-  // Tapping top HUD pills auto-glides straight to the matching orb (great mobile shortcut!)
+  // Tapping top HUD pills auto-glides straight to the matching orb (or pulses resonance to help gather starlight!)
   document.getElementById('sd-evo-meter').addEventListener('click', () => {
     if (mode !== 'gliding') return;
     if (evoOrb.active) {
       player.autoTarget = 'evo';
       showToast('🧬 正在全速飞向冰蓝进化星环！', 'evo', 1800);
+    } else if (nextEvoTarget !== null) {
+      const rem = Math.max(0, nextEvoTarget - starlight);
+      showToast(`✨ 还差 ${rem} 星光召唤【${EVO_FORMS[evoStage + 1].name}】进化星环，已发动吸星共鸣！`, 'evo', 2400);
+      triggerResonance();
     } else {
       triggerResonance();
     }
   });
   document.getElementById('sd-city-meter').addEventListener('click', () => {
     if (mode !== 'gliding') return;
-    if (getCurrentCityState().tier < 6) {
+    const cst = getCurrentCityState();
+    if (cityOrb.active && cst.tier < 6) {
       player.autoTarget = 'city';
       cityOrb.guideBeam = 1.0;
-      showToast('🏙️ 正在飞向暖金风景记忆光柱！', 'city', 1800);
+      showToast('🏙️ 正在全速飞向暖金城市升级光环！', 'city', 1800);
+    } else if (cst.tier < 6 && cst.nextCityTarget !== null) {
+      const rem = Math.max(0, cst.nextCityTarget - starlight);
+      showToast(`🏙️ 还差 ${rem} 星光降临【城市 Lv.${cst.tier + 1} · ${CITY_TIERS[cst.tier + 1].name}】光环，已发动吸星！`, 'city', 2400);
+      triggerResonance();
+    } else {
+      triggerResonance();
     }
   });
 
@@ -4324,7 +5635,6 @@
 
   initStaticBackdrop();
   resize();
-  relocateCityOrb(true);
   resetSkyEntities();
   updateHud();
   if (typeof ResizeObserver !== 'undefined') {

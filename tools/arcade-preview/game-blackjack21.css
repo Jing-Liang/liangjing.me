@@ -1,4 +1,4 @@
-/* ===== 《阿蓝的 21 点牌局》 V3 · Luxury Emerald Velvet & High-Clarity Showdown =====
+/* ===== 《阿蓝的 21 点牌局》 V4 · Deep 10-Chip Stack, Dynamic Stakes & Luxury Velvet =====
    Strictly scoped under .bj-* (zero global pollution) */
 
 .bj-game {
@@ -359,6 +359,113 @@ body:not(.in-game-mode) .bj-game {
   color: rgba(252, 248, 236, 0.92);
 }
 
+/* ===== Always-Visible Round Pot / Stake Pill Bar ===== */
+.bj-pot-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 7px 12px;
+  border-radius: 12px;
+  background: linear-gradient(90deg, rgba(8, 34, 27, 0.88) 0%, rgba(5, 22, 18, 0.92) 100%);
+  border: 1.5px solid rgba(217, 180, 98, 0.36);
+  box-shadow: inset 0 1px 0 rgba(255, 244, 210, 0.12), 0 4px 12px rgba(0, 0, 0, 0.25);
+  transition: border-color 0.25s ease, box-shadow 0.25s ease, background 0.25s ease;
+  min-width: 0;
+}
+
+.bj-pot-bar.is-boosted {
+  background: linear-gradient(90deg, rgba(96, 56, 10, 0.56) 0%, rgba(30, 38, 22, 0.9) 52%, rgba(8, 30, 23, 0.94) 100%);
+  border-color: #ffe285;
+  box-shadow: 0 0 22px rgba(250, 204, 21, 0.28), inset 0 1px 0 rgba(255, 248, 216, 0.28);
+}
+
+.bj-pot-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+  padding: 4px 11px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 800;
+  color: #fff6dc;
+  background: rgba(217, 180, 98, 0.16);
+  border: 1px solid rgba(250, 229, 168, 0.44);
+  line-height: 1.25;
+}
+
+.bj-pot-pill strong {
+  color: #ffe79a;
+  font-size: 14px;
+  font-weight: 900;
+}
+
+.bj-pot-pill small {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: rgba(255, 245, 214, 0.85);
+}
+
+.bj-pot-pill.is-boosted {
+  background: linear-gradient(135deg, #fff0b3 0%, #e5b243 58%, #b97d1d 100%);
+  border-color: #fff9df;
+  color: #261402;
+  box-shadow: 0 0 16px rgba(255, 219, 112, 0.52);
+  animation: bj-pill-pop 0.28s cubic-bezier(0.22, 1.32, 0.36, 1);
+}
+
+.bj-pot-pill.is-boosted strong {
+  color: #1f0e00;
+}
+
+.bj-pot-pill.is-boosted small {
+  color: rgba(38, 20, 2, 0.84);
+}
+
+.bj-pot-extras {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.bj-pot-hint {
+  font-size: 12px;
+  font-weight: 700;
+  color: rgba(243, 239, 228, 0.76);
+}
+
+.bj-pot-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.bj-pot-tag.is-fire {
+  background: linear-gradient(135deg, rgba(234, 88, 12, 0.42), rgba(185, 28, 28, 0.48));
+  border: 1px solid #fdba74;
+  color: #fff7ed;
+}
+
+.bj-pot-tag.is-crit {
+  background: linear-gradient(135deg, rgba(234, 179, 8, 0.38), rgba(161, 98, 7, 0.5));
+  border: 1px solid #fde047;
+  color: #fefce8;
+}
+
+.bj-pot-tag.is-warn {
+  background: rgba(220, 38, 38, 0.34);
+  border: 1px solid #fca5a5;
+  color: #fef2f2;
+}
+
 /* ===== Dealer & Player Sections ===== */
 .bj-side {
   position: relative;
@@ -392,6 +499,12 @@ body:not(.in-game-mode) .bj-game {
   justify-content: space-between;
   gap: 10px;
   margin-bottom: 6px;
+  min-width: 0;
+}
+
+.bj-side-ident {
+  min-width: 0;
+  flex: 1 1 auto;
 }
 
 .bj-eyebrow {
@@ -490,33 +603,172 @@ body:not(.in-game-mode) .bj-game {
   color: #fef2f2;
 }
 
-/* Metallic Gold Casino Chips */
-.bj-chips {
+/* Luxury 10-Segment Poker Chip Stack Meter (Scales cleanly up to 12) */
+.bj-chip-meter {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 170px;
+  max-width: 230px;
+  padding: 6px 10px 7px;
+  border-radius: 12px;
+  background: linear-gradient(180deg, rgba(8, 26, 20, 0.88), rgba(3, 14, 11, 0.92));
+  border: 1.5px solid rgba(217, 180, 98, 0.44);
+  box-shadow: inset 0 1px 0 rgba(255, 245, 212, 0.14), 0 4px 10px rgba(0, 0, 0, 0.35);
+  transition: border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.bj-chip-meter.is-low {
+  border-color: rgba(248, 113, 113, 0.72);
+  box-shadow: 0 0 16px rgba(239, 68, 68, 0.28), inset 0 1px 0 rgba(254, 202, 202, 0.18);
+}
+
+.bj-chip-meter.is-loss-flash {
+  animation: bj-meter-shake 0.46s ease;
+  border-color: #f87171;
+  box-shadow: 0 0 20px rgba(248, 113, 113, 0.42);
+}
+
+.bj-chip-meter.is-gain-flash {
+  border-color: #6ee7b7;
+  box-shadow: 0 0 20px rgba(52, 211, 153, 0.44);
+}
+
+@keyframes bj-meter-shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-3px); }
+  45% { transform: translateX(3px); }
+  70% { transform: translateX(-2px); }
+}
+
+.bj-chip-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.bj-chip-counter {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 3px;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.bj-chip-icon {
+  font-size: 13px;
+  line-height: 1;
+  filter: drop-shadow(0 0 6px rgba(250, 204, 21, 0.65));
+}
+
+.bj-chip-counter strong {
+  font-family: Georgia, "Songti SC", serif;
+  font-size: 18px;
+  font-weight: 900;
+  color: #fff2be;
+  text-shadow: 0 0 10px rgba(250, 204, 21, 0.45);
+}
+
+.bj-chip-meter.is-low .bj-chip-counter strong {
+  color: #fecaca;
+  text-shadow: 0 0 10px rgba(248, 113, 113, 0.55);
+}
+
+.bj-chip-counter small {
+  font-size: 11px;
+  font-weight: 700;
+  color: rgba(243, 239, 228, 0.72);
+}
+
+.bj-chip-delta {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  padding: 4px 10px;
+  padding: 2px 7px;
   border-radius: 999px;
-  background: rgba(0, 0, 0, 0.3);
-  border: 1px solid rgba(217, 180, 98, 0.3);
+  font-size: 11px;
+  font-weight: 900;
+  line-height: 1.15;
+  white-space: nowrap;
+  animation: bj-delta-pop 0.34s cubic-bezier(0.22, 1.38, 0.36, 1) both;
 }
 
-.bj-chip {
-  width: 21px;
-  height: 21px;
-  border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #fff3c7 0%, #e7bf67 45%, #9f7328 100%);
-  border: 2.5px dashed #5e3b09;
-  box-shadow:
-    inset 0 0 0 2px rgba(255, 248, 224, 0.55),
-    0 2px 6px rgba(0, 0, 0, 0.5);
-  transition: transform 0.25s ease, opacity 0.25s ease, filter 0.25s ease;
+.bj-chip-delta.is-loss {
+  background: linear-gradient(135deg, #fca5a5, #dc2626);
+  color: #fff;
+  box-shadow: 0 0 12px rgba(239, 68, 68, 0.58);
 }
 
-.bj-chip-spent {
-  opacity: 0.2;
-  filter: grayscale(1);
-  transform: scale(0.84);
+.bj-chip-delta.is-gain {
+  background: linear-gradient(135deg, #a7f3d0, #10b981);
+  color: #032219;
+  box-shadow: 0 0 12px rgba(16, 185, 129, 0.58);
+}
+
+.bj-chip-delta.is-shield {
+  background: linear-gradient(135deg, #bae6fd, #0ea5e9);
+  color: #041f31;
+  box-shadow: 0 0 10px rgba(56, 189, 248, 0.5);
+}
+
+@keyframes bj-delta-pop {
+  0% { opacity: 0; transform: translateY(5px) scale(0.75); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.bj-chip-bar {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  width: 100%;
+  height: 8px;
+}
+
+.bj-chip-seg {
+  flex: 1 1 0;
+  height: 100%;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(217, 180, 98, 0.16);
+  transition: background 0.25s ease, transform 0.25s ease, opacity 0.25s ease;
+}
+
+.bj-chip-seg.is-filled {
+  background: linear-gradient(180deg, #fff5c7 0%, #e5b752 55%, #9b6c1e 100%);
+  border-color: rgba(255, 246, 210, 0.72);
+  box-shadow: 0 0 6px rgba(250, 204, 21, 0.36);
+}
+
+.bj-chip-meter.is-low .bj-chip-seg.is-filled {
+  background: linear-gradient(180deg, #fed7aa 0%, #ef4444 62%, #991b1b 100%);
+  border-color: rgba(254, 202, 202, 0.78);
+  box-shadow: 0 0 8px rgba(239, 68, 68, 0.52);
+}
+
+.bj-chip-seg.is-draining {
+  background: linear-gradient(180deg, #fca5a5, #dc2626);
+  border-color: #fecaca;
+  animation: bj-seg-drain 0.9s ease forwards;
+}
+
+.bj-chip-seg.is-gained {
+  background: linear-gradient(180deg, #d1fae5 0%, #34d399 55%, #059669 100%);
+  border-color: #ecfdf5;
+  box-shadow: 0 0 10px rgba(52, 211, 153, 0.75);
+  animation: bj-seg-gain 0.7s cubic-bezier(0.22, 1.35, 0.36, 1);
+}
+
+@keyframes bj-seg-drain {
+  0% { opacity: 1; transform: scaleY(1.25); box-shadow: 0 0 12px rgba(248, 113, 113, 0.9); }
+  55% { opacity: 0.9; transform: scaleY(1); }
+  100% { opacity: 0.24; transform: scaleY(0.85); box-shadow: none; }
+}
+
+@keyframes bj-seg-gain {
+  0% { transform: scaleY(0.4); opacity: 0.4; }
+  60% { transform: scaleY(1.3); opacity: 1; }
+  100% { transform: scaleY(1); opacity: 1; }
 }
 
 /* Dealer & Player Hand Rows */
@@ -1164,8 +1416,27 @@ body:not(.in-game-mode) .bj-game {
 .bj-action-row {
   margin-top: 10px;
   display: grid;
-  grid-template-columns: 1fr 1fr 1.5fr;
-  gap: 10px;
+  grid-template-columns: 1fr 1.05fr 1.05fr 1.45fr;
+  gap: 9px;
+}
+
+.bj-control.bj-raise-btn {
+  background: linear-gradient(180deg, rgba(124, 45, 18, 0.94), rgba(69, 20, 9, 0.98));
+  border-color: rgba(253, 186, 116, 0.62);
+  color: #ffedd5;
+  box-shadow: 0 4px 0 rgba(42, 10, 4, 0.85), inset 0 1px 0 rgba(255, 237, 213, 0.2);
+}
+
+.bj-control.bj-raise-btn:hover:not(:disabled) {
+  border-color: #fde047;
+  box-shadow: 0 6px 16px rgba(234, 88, 12, 0.42);
+}
+
+.bj-control.bj-raise-btn.is-raised {
+  background: linear-gradient(135deg, rgba(194, 65, 12, 0.96), rgba(127, 29, 29, 0.98));
+  border-color: #fde047;
+  color: #fef3c7;
+  box-shadow: 0 4px 0 rgba(56, 12, 6, 0.88), 0 0 16px rgba(251, 146, 60, 0.36);
 }
 
 .bj-control {
@@ -1702,6 +1973,40 @@ button.bj-skill:disabled {
 
   .bj-side { padding: 9px 10px; }
 
+  .bj-side-title {
+    gap: 8px;
+    align-items: center;
+  }
+
+  .bj-eyebrow { font-size: 10px; }
+  .bj-side-title h3 { font-size: 16px; }
+
+  .bj-chip-meter {
+    min-width: 132px;
+    max-width: 158px;
+    padding: 5px 7px 6px;
+    gap: 4px;
+  }
+
+  .bj-chip-counter strong { font-size: 15px; }
+  .bj-chip-counter small { font-size: 10px; }
+  .bj-chip-delta { font-size: 10px; padding: 1.5px 5px; }
+  .bj-chip-bar { height: 7px; gap: 2px; }
+
+  .bj-pot-bar {
+    padding: 6px 9px;
+    gap: 6px;
+  }
+
+  .bj-pot-pill {
+    font-size: 12px;
+    padding: 3px 9px;
+  }
+
+  .bj-pot-pill strong { font-size: 13px; }
+  .bj-pot-hint,
+  .bj-pot-tag { font-size: 11px; }
+
   .bj-buff-pill {
     font-size: 11px;
     padding: 3px 8px;
@@ -1786,7 +2091,12 @@ button.bj-skill:disabled {
     gap: 8px;
   }
 
-  .bj-action-row .bj-gold { grid-column: 1 / -1; }
+  .bj-action-row .bj-control {
+    padding: 10px 6px;
+    font-size: 12.5px;
+    white-space: nowrap;
+  }
+
   .bj-skill-grid { grid-template-columns: 1fr; }
   .bj-blessing-grid { grid-template-columns: 1fr; }
   .bj-reward.bj-reward-double { grid-template-columns: 1fr; }

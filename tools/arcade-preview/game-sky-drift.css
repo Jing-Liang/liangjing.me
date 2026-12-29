@@ -1,5 +1,5 @@
 /* ==========================================================================
-   《云海漫游 · 极光进化版》 (V6) Sky Drift · 6-Tier World & 6-Form Evolution
+   《云海漫游 · 极光进化版》 (V7) Sky Drift · Luminous Evolution & Milestones
    Strictly scoped under .sd-* (Mobile-First 390px + Desktop 1440px)
    ========================================================================== */
 
@@ -236,19 +236,54 @@
   flex-wrap: wrap;
 }
 
-/* Starlight -> Evolution Ring Meter Pill */
+/* Live Total Starlight Pill */
+.sd-starlight-pill {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: rgba(14, 22, 44, 0.78);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1.2px solid rgba(254, 240, 138, 0.52);
+  color: #fef9c3;
+  font-size: 11.5px;
+  font-weight: 800;
+  font-family: ui-monospace, SFMono-Regular, Menlo, "PingFang SC", monospace;
+  white-space: nowrap;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.24);
+  transition: transform 0.16s ease, box-shadow 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+}
+
+.sd-starlight-pill.is-absorbing {
+  transform: scale(1.09);
+  border-color: #67e8f9;
+  background: rgba(14, 65, 96, 0.88);
+  box-shadow: 0 0 18px rgba(103, 232, 249, 0.75), 0 0 6px rgba(254, 240, 138, 0.7);
+}
+
+.sd-starlight-pill.is-rare-absorb {
+  transform: scale(1.13);
+  border-color: #fde047;
+  background: rgba(113, 63, 18, 0.92);
+  box-shadow: 0 0 22px rgba(253, 224, 71, 0.92), 0 0 8px rgba(255, 255, 255, 0.85);
+}
+
+/* Starlight -> Evolution Milestone Meter Pill */
 .sd-evo-meter {
   pointer-events: auto;
   appearance: none;
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  padding: 5px 11px;
+  gap: 6px;
+  padding: 5px 10px;
   border-radius: 999px;
-  background: rgba(10, 18, 38, 0.72);
+  background: rgba(10, 18, 38, 0.74);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
-  border: 1.2px solid rgba(103, 232, 249, 0.42);
+  border: 1.2px solid rgba(103, 232, 249, 0.44);
   color: #e0f2fe;
   cursor: pointer;
   transition: transform 0.14s ease, border-color 0.2s ease, box-shadow 0.2s ease;
@@ -260,8 +295,13 @@
   border-color: rgba(167, 139, 250, 0.8);
 }
 
+.sd-evo-meter.is-absorbing {
+  border-color: #a5f3fc;
+  box-shadow: 0 0 16px rgba(103, 232, 249, 0.72);
+}
+
 .sd-evo-meter.is-ring-ready {
-  background: linear-gradient(135deg, rgba(14, 116, 144, 0.88), rgba(109, 40, 217, 0.88));
+  background: linear-gradient(135deg, rgba(14, 116, 144, 0.9), rgba(109, 40, 217, 0.9));
   border-color: #67e8f9;
   animation: sd-evo-ring-pulse 1.3s ease-in-out infinite;
 }
@@ -276,7 +316,7 @@
 }
 
 .sd-evo-label {
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 800;
   color: #e0f2fe;
   white-space: nowrap;
@@ -284,47 +324,51 @@
 
 .sd-evo-track {
   position: relative;
-  width: 82px;
+  width: 68px;
   height: 7px;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.16);
   overflow: hidden;
-  flex: 0 0 82px;
+  flex: 0 0 68px;
 }
 
 .sd-evo-fill {
   height: 100%;
   width: 0%;
   border-radius: 999px;
-  background: linear-gradient(90deg, #38bdf8 0%, #a855f7 55%, #fde047 100%);
+  background: linear-gradient(90deg, #38bdf8 0%, #67e8f9 55%, #c084fc 100%);
   box-shadow: 0 0 10px rgba(56, 189, 248, 0.72);
-  transition: width 0.22s ease;
+  transition: width 0.22s ease, filter 0.18s ease;
+}
+
+.sd-evo-meter.is-absorbing .sd-evo-fill {
+  filter: brightness(1.45);
 }
 
 .sd-evo-num {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 800;
   color: #67e8f9;
   white-space: nowrap;
 }
 
-/* City 6-Tier Live Progress Ticks Pill */
+/* City Upgrade Milestone Meter Pill */
 .sd-city-meter {
   pointer-events: auto;
   appearance: none;
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  padding: 5px 11px;
+  gap: 6px;
+  padding: 5px 10px;
   border-radius: 999px;
-  background: rgba(12, 20, 38, 0.74);
+  background: rgba(14, 20, 38, 0.76);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
-  border: 1.2px solid rgba(251, 191, 36, 0.46);
+  border: 1.2px solid rgba(251, 191, 36, 0.48);
   color: #fef3c7;
   cursor: pointer;
-  transition: transform 0.14s ease, border-color 0.2s ease;
+  transition: transform 0.14s ease, border-color 0.2s ease, box-shadow 0.2s ease;
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.24);
 }
 
@@ -333,35 +377,62 @@
   border-color: #fde047;
 }
 
+.sd-city-meter.is-absorbing {
+  border-color: #fef08a;
+  box-shadow: 0 0 16px rgba(253, 224, 71, 0.78);
+}
+
+.sd-city-meter.is-ring-ready {
+  background: linear-gradient(135deg, rgba(161, 98, 7, 0.92), rgba(217, 119, 6, 0.9));
+  border-color: #fef08a;
+  animation: sd-city-ring-pulse 1.3s ease-in-out infinite;
+}
+
+@keyframes sd-city-ring-pulse {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(253, 224, 71, 0.72), 0 6px 20px rgba(217, 119, 6, 0.45);
+  }
+  50% {
+    box-shadow: 0 0 0 8px rgba(253, 224, 71, 0), 0 6px 26px rgba(251, 191, 36, 0.78);
+  }
+}
+
 .sd-city-meter-label {
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 800;
   color: #fde68a;
   white-space: nowrap;
 }
 
-.sd-tier-ticks {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-}
-
-.sd-tier-tick {
-  width: 11px;
-  height: 6px;
+.sd-city-track {
+  position: relative;
+  width: 68px;
+  height: 7px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.18);
-  transition: background 0.28s ease, box-shadow 0.28s ease, transform 0.28s ease;
+  background: rgba(255, 255, 255, 0.16);
+  overflow: hidden;
+  flex: 0 0 68px;
 }
 
-.sd-tier-tick.is-lit {
-  background: linear-gradient(90deg, #fbbf24, #fef08a);
-  box-shadow: 0 0 8px rgba(251, 191, 36, 0.85);
+.sd-city-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #f59e0b 0%, #fbbf24 55%, #fef08a 100%);
+  box-shadow: 0 0 10px rgba(251, 191, 36, 0.78);
+  transition: width 0.22s ease, filter 0.18s ease;
 }
 
-.sd-tier-tick.is-lit.is-aurora {
-  background: linear-gradient(90deg, #2dd4bf, #a855f7, #fde047);
-  box-shadow: 0 0 9px rgba(45, 212, 191, 0.9);
+.sd-city-meter.is-absorbing .sd-city-fill {
+  filter: brightness(1.45);
+}
+
+.sd-city-num {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10.5px;
+  font-weight: 800;
+  color: #fde047;
+  white-space: nowrap;
 }
 
 .sd-hud-right {
@@ -535,10 +606,24 @@
   transform: scale(0.95);
 }
 
+.sd-boss-btn.is-locked {
+  opacity: 0.72;
+  border-color: rgba(203, 213, 225, 0.35);
+  background: rgba(15, 23, 42, 0.72);
+  color: #cbd5e1;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.24);
+}
+
 .sd-boss-btn.is-ready {
   border-color: #fef08a;
   background: linear-gradient(135deg, #dc2626 0%, #ea580c 50%, #ca8a04 100%);
   animation: sd-boss-pulse 1.45s ease-in-out infinite;
+}
+
+.sd-boss-btn.is-maxed {
+  border-color: #fffbeb;
+  background: linear-gradient(135deg, #f59e0b 0%, #ec4899 48%, #6366f1 100%);
+  animation: sd-boss-pulse 1.25s ease-in-out infinite;
 }
 
 .sd-control-hint {
@@ -577,11 +662,11 @@
   }
 }
 
-/* Gentle Toast */
+/* Gentle Toast (positioned cleanly above bottom controls so it never overlaps top sky preview banner!) */
 .sd-toast {
   position: absolute;
   left: 50%;
-  top: 52px;
+  bottom: 60px;
   transform: translateX(-50%);
   z-index: 12;
   max-width: min(520px, calc(100% - 24px));
@@ -1110,32 +1195,35 @@
 
   .sd-hud-left-group {
     gap: 4px;
+    max-width: calc(100% - 76px);
+  }
+
+  .sd-starlight-pill {
+    padding: 3.5px 7.5px;
+    font-size: 10px;
   }
 
   .sd-evo-meter,
   .sd-city-meter {
-    padding: 4px 8px;
-    gap: 5px;
+    padding: 3.5px 7.5px;
+    gap: 4px;
   }
 
   .sd-evo-label,
   .sd-city-meter-label {
-    font-size: 10px;
+    font-size: 9.5px;
   }
 
-  .sd-evo-track {
-    width: 48px;
-    flex: 0 0 48px;
-    height: 6px;
+  .sd-evo-track,
+  .sd-city-track {
+    width: 36px;
+    flex: 0 0 36px;
+    height: 5.5px;
   }
 
-  .sd-evo-num {
-    font-size: 10px;
-  }
-
-  .sd-tier-tick {
-    width: 7px;
-    height: 5px;
+  .sd-evo-num,
+  .sd-city-num {
+    font-size: 9.5px;
   }
 
   .sd-timer-pill {
@@ -1148,6 +1236,12 @@
     right: 8px;
     bottom: 8px;
     gap: 6px;
+  }
+
+  .sd-toast {
+    bottom: 76px;
+    font-size: 11px;
+    padding: 5px 12px;
   }
 
   .sd-control-hint {
