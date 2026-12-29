@@ -2,576 +2,636 @@
   const host = document.getElementById('panel-gomoku');
   if (!host) return;
 
-  // Inject minimal scoped styles for Boss Telegraph & Player Counterplay (never modifies arcade.css)
-  if (!document.getElementById('ng-v4-counter-css')) {
-    const st = document.createElement('style');
-    st.id = 'ng-v4-counter-css';
-    st.textContent = `
-      .g4-ult-banner{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 11px;border:2px solid #fbbf24;border-radius:11px;background:linear-gradient(90deg,#7f1d1d 0%,#b91c1c 58%,#991b1b 100%);color:#fff;font-size:12.5px;font-weight:700;line-height:1.38;box-shadow:0 3px 0 #450a0a,0 0 0 0 rgba(239,68,68,.55);animation:g4-ult-glow 1.4s ease-in-out infinite}
-      .g4-ult-banner[hidden]{display:none}
-      .g4-ult-banner strong{color:#fde047;font-weight:900}
-      .g4-ult-banner.is-shielded{border-color:#fde047;background:linear-gradient(90deg,#065f46 0%,#047857 60%,#065f46 100%);box-shadow:0 3px 0 #022c22;animation:none}
-      .g4-ult-tag{flex:none;padding:2px 7px;border-radius:999px;background:#fde047;color:#7f1d1d;font:900 10.5px/1.2 ui-monospace,monospace;white-space:nowrap}
-      .g4-ult-banner.is-shielded .g4-ult-tag{background:#fde047;color:#064e3b}
-      .g4-ult-txt{flex:1;min-width:0}
-      @keyframes g4-ult-glow{0%,100%{box-shadow:0 3px 0 #450a0a,0 0 0 0 rgba(239,68,68,.48)}50%{box-shadow:0 3px 0 #450a0a,0 0 0 5px rgba(239,68,68,0)}}
-
-      .g4-quiz-banner.is-counter{border-color:#7f1d1d;background:linear-gradient(90deg,#ef4444 0%,#f59e0b 52%,#fde047 100%);color:#111827;box-shadow:0 3px 0 #7f1d1d;animation:g4-counter-glow 1.15s ease-in-out infinite}
-      .g4-quiz-banner.is-counter .g4-qb-pulse{background:#fff;box-shadow:0 0 0 4px rgba(255,255,255,.35)}
-      .g4-quiz-banner.is-counter .g4-qb-text{color:#fff;text-shadow:0 1px 2px rgba(69,10,10,.5)}
-      .g4-quiz-banner.is-counter .g4-qb-text strong{color:#fef08a}
-      .g4-quiz-banner.is-counter .g4-qb-cta{background:#7f1d1d;color:#fde047;border:1.5px solid #fde047}
-      @keyframes g4-counter-glow{0%,100%{box-shadow:0 3px 0 #7f1d1d,0 0 0 0 rgba(245,158,11,.65)}50%{box-shadow:0 3px 0 #7f1d1d,0 0 0 7px rgba(239,68,68,0)}}
-
-      .g4-rail-quiz.can-quiz.is-counter{background:linear-gradient(135deg,#dc2626,#f59e0b);color:#fff;border-color:#7f1d1d;box-shadow:0 3px 0 #7f1d1d,0 0 12px rgba(239,68,68,.45);animation:g4-counter-glow 1.2s ease-in-out infinite}
-      .g4-rail-quiz.can-quiz.is-counter .g4-rq-sub{color:#fef08a;opacity:1}
-
-      .g4-boss-chip.is-locked{border-color:#dc2626;background:#fee2e2;color:#7f1d1d;box-shadow:0 0 0 2px rgba(220,38,38,.2)}
-      .g4-boss-chip.is-shielded{border-color:#059669;background:#d1fae5;color:#065f46}
-      .g4-scard.is-counter-card{border-color:#b45309;box-shadow:0 2px 0 #b45309,0 0 8px rgba(245,158,11,.35)}
-      .g4-pk-rec.is-counter{background:linear-gradient(135deg,#dc2626,#d97706);color:#fff}
-
-      .g4-lock-pulse{animation:g4-svg-lock 1.05s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
-      @keyframes g4-svg-lock{0%,100%{opacity:1}50%{opacity:.52}}
-      .g4-shield-pulse{animation:g4-svg-shield 1.6s ease-in-out infinite}
-      @keyframes g4-svg-shield{0%,100%{opacity:1}50%{opacity:.68}}
-
-      @media(max-width:680px){
-        .g4-ult-banner{padding:5px 8px;font-size:11.5px;gap:6px}
-        .g4-ult-tag{padding:2px 5px;font-size:9.5px}
-      }
-    `;
-    document.head.appendChild(st);
-  }
-
   const N = 13;
   const CELLS = N * N;
   const COLS = 'ABCDEFGHIJKLM';
-  const STARS = [
-    [3, 3], [9, 3], [6, 6], [3, 9], [9, 9],
-  ];
+  const STARS = [[3, 3], [9, 3], [6, 6], [3, 9], [9, 9]];
   const DIRS = [[1, 0], [0, 1], [1, 1], [1, -1]];
-  const LS_KEY = 'lj_gomoku_v4_rec';
-  const MAX_ENERGY = 5;
-  const MAX_HAND = 6;
-  const BOSS_MAX_ENERGY = 3;
+  const BOSS_MAX_CHARGE = 3;
+  const MAX_HAND = 5;
 
   const gx = i => i % N;
   const gy = i => Math.floor(i / N);
   const at = (x, y) => (x < 0 || x >= N || y < 0 || y >= N ? -1 : y * N + x);
   const coordLabel = i => (i < 0 ? '' : `${COLS[gx(i)]}${gy(i) + 1}`);
 
-  const TIERS = [
-    { id: 'UR', cls: 't-ur', minWins: 3, title: 'UR · 3GPP 主席·阿蓝克星', sub: '3 胜达成 · 破局神选王' },
-    { id: 'SSR', cls: 't-ssr', minWins: 2, title: 'SSR · 蓝猫谈判专家', sub: '2 胜达成 · 熟练见招拆招' },
-    { id: 'SR', cls: 't-sr', minWins: 1, title: 'SR · 逆风翻盘老友', sub: '1 胜达成 · 懂阿蓝才能赢' },
-    { id: 'R', cls: 't-r', minWins: 0, title: 'R · 初入棋局挑战者', sub: '答题三选一见招拆招！' },
-  ];
+  function escapeHtml(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
 
-  // Player Skills (Original 8 + Balanced Fairness Rules + New Counter Shield!)
+  // ===== PLAYER SKILLS (6 Standard + 1 SSR Supreme Card) =====
   const SKILLS = {
-    counter: {
-      id: 'counter',
-      icon: '🛡️',
-      short: '金身',
-      name: '见招拆招·金身反制',
-      cost: 1,
-      bg: '#fef3c7',
-      mode: 'instant_counter',
-      confirmText: '开启金身反制',
-      desc: '给被锁定黑子套金身护盾，反弹阿蓝下回合大招令其失效，并反送你 1 次额外 3 选 1 摸牌！',
-    },
-    remove: {
-      id: 'remove',
-      icon: '💥',
-      short: '移除',
-      name: '移除白子',
-      cost: 1,
-      bg: '#fee2e2',
-      mode: 'enemy',
-      rage: 1,
-      confirmText: '确认移除',
-      desc: '移除阿蓝 1 颗白子（该点本回合不可回填，并令阿蓝怒气 +1）。',
+    double: {
+      id: 'double',
+      icon: '⚡',
+      name: '双连落子',
+      short: '双连落子',
+      bg: '#ede9fe',
+      mode: 'instant_double',
+      desc: '本回合连续落下 2 颗黑子，强攻双杀或双线急防！',
     },
     convert: {
       id: 'convert',
-      icon: '🀄',
-      short: '策反',
-      name: '红中碰·策反',
-      cost: 2,
-      bg: '#ffd1dc',
+      icon: '🔄',
+      name: '白变黑',
+      short: '白变黑',
+      bg: '#fce7f3',
       mode: 'enemy',
-      rage: 1,
-      confirmText: '确认策反(计落子)',
-      desc: '将阿蓝 1 颗白子变黑（计作本回合落子，不可直接连五绝杀，阿蓝怒气 +1）。',
+      desc: '点选任意 1 颗阿蓝白子，直接策反成你的黑子！',
+    },
+    blast: {
+      id: 'blast',
+      icon: '🌪️',
+      name: '飞沙走石',
+      short: '飞沙走石',
+      bg: '#fee2e2',
+      mode: 'enemy',
+      desc: '刮起狂风，直接震飞棋盘上任意 1 颗阿蓝白子！',
+    },
+    shield: {
+      id: 'shield',
+      icon: '🛡️',
+      name: '金身护盾',
+      short: '金身护盾',
+      bg: '#fef3c7',
+      mode: 'shield',
+      desc: '给 1 颗黑子套 3 回合金身盾，并开启 1 回合屏障弹反阿蓝大招！',
     },
     undo: {
       id: 'undo',
       icon: '⏪',
-      short: '悔棋',
-      name: '时光悔棋',
-      cost: 1,
+      name: '悔棋重来',
+      short: '悔棋重来',
       bg: '#e0f2fe',
       mode: 'instant_undo',
-      confirmText: '确认悔棋',
-      desc: '撤回上一轮你和阿蓝的落子、大招锁定与局势。',
+      desc: '时光倒流，撤回上一轮你与阿蓝的落子及大招局势！',
     },
-    double: {
-      id: 'double',
-      icon: '⚡',
-      short: '连下',
-      name: '双机位连拍',
-      cost: 2,
-      bg: '#ede9fe',
-      mode: 'instant_double',
-      rage: 1,
-      confirmText: '确认连拍',
-      desc: '本回合连落 2 颗黑子（第 2 子用于做双杀/强力防守，不能直接连五秒杀；阿蓝怒气 +1）。',
+    interrupt: {
+      id: 'interrupt',
+      icon: '🚫',
+      name: '破招打断',
+      short: '破招打断',
+      bg: '#d1fae5',
+      mode: 'instant_interrupt',
+      desc: '立刻削掉阿蓝 2 格大招蓄力，直接震碎红色大招预警！',
     },
-    stealth: {
-      id: 'stealth',
-      icon: '👻',
-      short: '隐身',
-      name: '隐身落子',
-      cost: 1,
-      bg: '#e0e7ff',
-      mode: 'empty',
-      confirmText: '确认隐身落子',
-      desc: '下一颗只有你看得见的黑子，可偷偷凑五连；阿蓝下到同一点会踩出并拿掉。',
-    },
-    scan: {
-      id: 'scan',
-      icon: '📡',
-      short: '扫描',
-      name: '扫描 5×5',
-      cost: 1,
-      bg: '#cffafe',
-      mode: 'area5',
-      confirmText: '确认扫描 5×5',
-      desc: '照出 5×5 内阿蓝的暗影白子，并直接拆除该区域内阿蓝埋的暗雷！',
-    },
-    bomb: {
-      id: 'bomb',
-      icon: '💣',
-      short: '炸弹',
-      name: '埋炸弹',
-      cost: 1,
-      bg: '#ffedd5',
-      mode: 'empty',
-      rage: 1,
-      confirmText: '确认埋炸弹',
-      desc: '在空位埋雷，谁踩到周围 3×3 黑白子全炸飞（金身子免疫；阿蓝怒气 +1）。',
-    },
-    shuffle: {
-      id: 'shuffle',
-      icon: '🎲',
-      short: '重排',
-      name: '3×3 随机重排',
-      cost: 2,
-      bg: '#f3e8ff',
-      mode: 'area3',
-      confirmText: '确认重排 3×3',
-      desc: '选一片 3×3，里面的未护盾棋子随机换位，可打乱阿蓝攻势（可能伤到双方）。',
+    ssr_supreme: {
+      id: 'ssr_supreme',
+      icon: '👑',
+      name: '终极反制',
+      short: '终极反制',
+      ssr: true,
+      bg: '#fef08a',
+      mode: 'instant_ssr',
+      desc: 'SSR 神技：立刻清空阿蓝全部蓄力 + 本回合直接获赠连落两子！',
     },
   };
-  const SKILL_LIST = Object.values(SKILLS);
 
-  // Symmetric, 1-Turn Telegraphed Boss Skills (Zero sneak attacks — always gives player 1 full counter turn!)
+  const STANDARD_SKILLS = [
+    SKILLS.double,
+    SKILLS.convert,
+    SKILLS.blast,
+    SKILLS.shield,
+    SKILLS.undo,
+    SKILLS.interrupt,
+  ];
+
+  // ===== ALAN'S 6 EQUALLY POWERFUL BOSS SKILLS =====
   const BOSS_SKILLS = [
     {
       id: 'convert',
       icon: '🔄',
-      name: '荷官策反',
-      short: '黑变白',
-      targetType: 'playerStone',
-      desc: '提前锁定你的威胁黑子，下回合若未反制将直接把它染成白子！',
+      name: '反客为主（黑变白）',
+      short: '黑变白策反',
+      desc: '将你 1 颗未护盾的关键威胁黑子，当场策反成白子！',
     },
     {
       id: 'double',
       icon: '⚡',
-      name: '荷官双落',
+      name: '双连压境（连落两白）',
       short: '连落两白',
-      targetType: 'none',
-      desc: '下回合连续落下 2 颗白子反攻（第 2 子不可直接连五秒杀，用于做杀/双堵）！',
-    },
-    {
-      id: 'remove',
-      icon: '💨',
-      name: '微信撤回',
-      short: '移除一黑',
-      targetType: 'playerStone',
-      desc: '提前锁定你的关键进攻黑子，下回合将其直接移除！',
+      desc: '阿蓝在同一回合内连续落下 2 颗高威胁战术白子！',
     },
     {
       id: 'cat',
-      icon: '🐾',
-      name: '8.7kg 蓝猫压盘',
-      short: '压9点2回合',
-      targetType: 'catArea',
-      desc: '下回合蓝猫压住红框 3×3 共 9 个交叉点，持续 2 回合不能落子！',
+      icon: '🐱',
+      name: '8.7kg 蓝猫镇盘',
+      short: '蓝猫镇盘2×2',
+      desc: '8.7kg 蓝猫重磅坐镇战局热点 2×2 共 4 格，肉垫封印 3 回合！',
     },
     {
-      id: 'stealth',
-      icon: '👻',
-      name: '暗影白子',
-      short: '隐身白子',
-      targetType: 'none',
-      desc: '下回合在关键处落下一颗隐身白子（可用【📡 扫描 5×5】照出显形）！',
+      id: 'whistle',
+      icon: '⏪',
+      name: '裁判吹哨（退回黑子）',
+      short: '吹哨退黑子',
+      desc: '前扑克裁判吹响红牌哨，将你刚落的未护盾黑子直接退场！',
     },
     {
-      id: 'bomb',
-      icon: '💣',
-      name: '荷官暗雷',
-      short: '埋藏暗雷',
-      targetType: 'none',
-      desc: '下回合在关键处偷偷埋下暗雷（可用【📡 扫描 5×5】一扫拆弹）！',
+      id: 'tornado',
+      icon: '🌪️',
+      name: '飞沙走石（震飞一黑）',
+      short: '震飞一黑',
+      desc: '狂风卷走你三连/关键进攻线上的 1 颗核心黑子！',
+    },
+    {
+      id: 'lock3gpp',
+      icon: '🔒',
+      name: '3GPP 协议封锁',
+      short: '协议封锁2回合',
+      desc: '给全盘最有价值的空交叉点加挂 3GPP 锁，封印 2 回合！',
     },
   ];
 
-  const QUIZZES = [
-    { q: '阿蓝做 5G/6G 通信标准十年，大致攒了多少件全球授权专利？', opts: [{ t: '150+ 件全球授权专利', ok: true }, { t: '不到 15 件', ok: false }, { t: '只有 2 件外观专利', ok: false }], fact: '200+ 篇 3GPP 技术文稿 + 150+ 全球授权专利！' },
-    { q: '给阿蓝发微信，最符合现实的朋友体验是？', opts: [{ t: '脑内秒回但手上慢半拍，真见面超真诚', ok: true }, { t: '3 秒必回人肉回复机', ok: false }, { t: '只发 60 秒长语音', ok: false }], fact: '70% INFP 的经典毛病：脑海里回完了忘了点发送！' },
-    { q: '阿蓝买过 4 台大疆无人机，最真实的名场面战绩是？', opts: [{ t: '进过广州湖、挂过雅典与老家树、泉州飞丢过 1 台', ok: true }, { t: '零炸机完美老飞手', ok: false }, { t: '买来至今没拆封', ok: false }], fact: '4 次史诗名场面，但新疆航拍真的美哭！' },
-    { q: '大学毕业后，阿蓝干过的第一份最反差兼职是？', opts: [{ t: '在传奇扑克当裁判和发牌荷官', ok: true }, { t: '健身房私教', ok: false }, { t: '酒吧驻唱吉他手', ok: false }], fact: '外加四川麻将业余 9 级 + 立直麻将业余 8 级！' },
-    { q: '阿蓝家里真正的话事人，一屁股能坐住 9 个交叉点的是？', opts: [{ t: '一只 8.7kg 的蓝猫主子', ok: true }, { t: '一只每天 5 点拆家的柴犬', ok: false }, { t: '一缸安静的锦鲤', ok: false }], fact: '8.7kg 蓝猫，走路自带低音炮！' },
-    { q: '阿蓝在加拿大卡尔加里出差，拿着拍风景的相机去干了啥？', opts: [{ t: '给一群通信工程师组的摇滚乐队做多机位全场直播', ok: true }, { t: '通宵拍极光延时摄影', ok: false }, { t: '借给了酒店大堂经理', ok: false }], fact: '一群写标准的工程师在异国舞台摇滚的滚烫夜晚！' },
-    { q: '阿蓝抖音播放最高（25.66 万）的爆款视频拍了什么？', opts: [{ t: '把中国无人机交给荷兰小镇小孩拍摄', ok: true }, { t: '极简工位桌面改造', ok: false }, { t: '十小时写 PPT 实录', ok: false }], fact: '荷兰小镇奇遇记，温暖又出圈！' },
-    { q: '30 多岁后，阿蓝对“智力竞技与游戏”的新感悟是？', opts: [{ t: '朋友大过输赢，创造游戏比赢更有价值', ok: true }, { t: '每盘必须算出 100% 胜率', ok: false }, { t: '彻底卸载所有游戏', ok: false }], fact: '这也是这个网站小游戏诞生的原因！' },
-  ];
+  // Fallback question if LJQuizCore hasn't loaded yet (safety net only)
+  const FALLBACK_QUIZ = {
+    id: 0,
+    q: '阿蓝家里真正的话事人，一屁股能镇住棋盘的是？',
+    options: ['一只 8.7kg 的蓝猫主子', '一只柴犬', '一缸锦鲤', '我不知道 / 谁在乎'],
+    answer: 0,
+    idkIndex: 3,
+    difficulty: 'easy',
+    fact: '养了一只 8.7kg 的蓝猫',
+    roast: '8.7kg 蓝猫压盘，谁顶得住！',
+  };
 
-  // Synthesized Web Audio
-  let sfxOn = true, actx = null;
+  // ===== SYNTHESIZED WEB AUDIO SFX =====
+  let sfxOn = true;
+  let actx = null;
   function getCtx() {
     if (!sfxOn) return null;
     try {
-      if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
-      if (actx.state === 'suspended') actx.resume();
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      if (!actx) actx = new AC();
+      if (actx.state === 'suspended') actx.resume().catch(() => {});
       return actx;
-    } catch { return null; }
+    } catch {
+      return null;
+    }
   }
   function tone(freq, dur, type = 'triangle', vol = 0.11, delay = 0, endFreq = null) {
-    const c = getCtx(); if (!c) return;
-    const t0 = c.currentTime + delay, o = c.createOscillator(), g = c.createGain();
-    o.type = type; o.frequency.setValueAtTime(freq, t0);
+    const c = getCtx();
+    if (!c) return;
+    const t0 = c.currentTime + delay;
+    const o = c.createOscillator();
+    const g = c.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(freq, t0);
     if (endFreq) o.frequency.exponentialRampToValueAtTime(endFreq, t0 + dur);
-    g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol, t0 + 0.012);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(vol, t0 + 0.012);
     g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-    o.connect(g).connect(c.destination); o.start(t0); o.stop(t0 + dur + 0.02);
+    o.connect(g).connect(c.destination);
+    o.start(t0);
+    o.stop(t0 + dur + 0.025);
   }
   const SFX = {
-    place(me) { tone(me ? 290 : 215, 0.08, 'triangle', 0.14, 0, me ? 135 : 98); },
-    preview() { tone(520, 0.04, 'sine', 0.05, 0, 620); },
-    warn() { tone(330, 0.14, 'sawtooth', 0.08, 0, 440); tone(440, 0.2, 'sawtooth', 0.09, 0.14, 290); },
-    bossUlt() { tone(165, 0.34, 'sawtooth', 0.12, 0, 68); tone(230, 0.25, 'square', 0.07, 0.08, 108); },
-    counter() { [523, 784, 1046, 1318].forEach((f, i) => tone(f, 0.2, 'triangle', 0.12, i * 0.045)); },
-    shield() { tone(440, 0.18, 'sine', 0.11, 0, 880); tone(660, 0.22, 'triangle', 0.1, 0.07, 990); },
-    gacha() { [440, 554, 659, 880].forEach((f, i) => tone(f, 0.24, 'triangle', 0.11, i * 0.06)); },
-    skill() { [392, 587, 784].forEach((f, i) => tone(f, 0.16, 'triangle', 0.11, i * 0.04)); },
-    scan() { tone(420, 0.28, 'sine', 0.1, 0, 1200); tone(840, 0.2, 'sine', 0.08, 0.12, 1480); },
-    boom() { tone(120, 0.42, 'sawtooth', 0.18, 0, 36); tone(85, 0.38, 'square', 0.12, 0.05, 28); },
-    undo() { [587, 440, 330].forEach((f, i) => tone(f, 0.14, 'sine', 0.1, i * 0.05)); },
-    oops() { tone(240, 0.24, 'sawtooth', 0.11, 0, 95); },
-    win() { [523, 659, 784, 1046, 1318].forEach((f, i) => tone(f, 0.34, 'triangle', 0.13, i * 0.065)); },
+    place(me) { tone(me ? 305 : 220, 0.075, 'triangle', 0.14, 0, me ? 140 : 96); },
+    preview() { tone(540, 0.038, 'sine', 0.045, 0, 640); },
+    chargeUp(lvl) {
+      const base = lvl >= 3 ? 520 : (lvl === 2 ? 410 : 310);
+      tone(base, 0.12, 'sawtooth', 0.075, 0, base * 1.42);
+      if (lvl >= 2) tone(base * 1.25, 0.16, 'triangle', 0.08, 0.09, base * 1.6);
+    },
+    warn() {
+      tone(340, 0.13, 'sawtooth', 0.07, 0, 460);
+      tone(460, 0.18, 'sawtooth', 0.08, 0.12, 300);
+    },
+    bossCast(skillId) {
+      if (skillId === 'whistle') {
+        tone(2150, 0.13, 'sine', 0.08, 0, 2450);
+        tone(2350, 0.22, 'sine', 0.09, 0.14, 1920);
+      } else if (skillId === 'cat') {
+        tone(145, 0.32, 'sawtooth', 0.15, 0, 48);
+        tone(620, 0.14, 'triangle', 0.07, 0.1, 360);
+      } else if (skillId === 'tornado') {
+        tone(420, 0.34, 'sawtooth', 0.1, 0, 110);
+        tone(280, 0.28, 'triangle', 0.09, 0.08, 680);
+      } else if (skillId === 'lock3gpp') {
+        tone(620, 0.08, 'square', 0.09, 0, 440);
+        tone(290, 0.22, 'square', 0.11, 0.09, 175);
+      } else if (skillId === 'double') {
+        tone(240, 0.16, 'sawtooth', 0.11, 0, 110);
+        tone(340, 0.2, 'sawtooth', 0.12, 0.12, 130);
+      } else {
+        tone(190, 0.28, 'sawtooth', 0.12, 0, 440);
+        tone(440, 0.22, 'triangle', 0.1, 0.14, 180);
+      }
+    },
+    playerSkill() {
+      [420, 600, 820].forEach((f, i) => tone(f, 0.15, 'triangle', 0.1, i * 0.045));
+    },
+    ssr() {
+      [523, 659, 784, 1046, 1318].forEach((f, i) => tone(f, 0.22, 'triangle', 0.11, i * 0.05));
+    },
+    shield() {
+      tone(460, 0.16, 'sine', 0.1, 0, 880);
+      tone(690, 0.22, 'triangle', 0.09, 0.07, 1040);
+    },
+    interrupt() {
+      tone(780, 0.1, 'square', 0.08, 0, 310);
+      tone(520, 0.18, 'triangle', 0.1, 0.08, 920);
+    },
+    undo() { [587, 440, 330].forEach((f, i) => tone(f, 0.13, 'sine', 0.09, i * 0.045)); },
+    oops() { tone(235, 0.24, 'sawtooth', 0.1, 0, 96); },
+    win() { [523, 659, 784, 1046, 1318, 1568].forEach((f, i) => tone(f, 0.3, 'triangle', 0.12, i * 0.06)); },
   };
 
-  function loadRec() { try { return JSON.parse(localStorage.getItem(LS_KEY) || '{}'); } catch { return {}; } }
-  function saveWin(won) {
-    const r = loadRec();
-    if (won) r.wins = (r.wins || 0) + 1;
-    r.games = (r.games || 0) + 1;
-    try { localStorage.setItem(LS_KEY, JSON.stringify(r)); } catch {}
+  // ===== ALAN BOSS AVATAR SVG (Changes expression with Charge 0..3!) =====
+  function renderBossAvatarSvg(charge) {
+    const furious = charge >= 3;
+    const alert = charge === 2;
+    const bg = furious ? '#fecaca' : (alert ? '#fed7aa' : '#e0f2fe');
+    const brow = furious
+      ? '<path d="M16 24 L27 28 M48 24 L37 28" stroke="#7f1d1d" stroke-width="3.2" stroke-linecap="round"/>'
+      : (alert
+        ? '<path d="M17 25 L27 27 M47 25 L37 27" stroke="#9a3412" stroke-width="2.6" stroke-linecap="round"/>'
+        : '<path d="M18 25 Q22 23 26 25 M38 25 Q42 23 46 25" stroke="#092541" stroke-width="2.2" fill="none" stroke-linecap="round"/>');
+    const eyes = furious
+      ? '<circle cx="23" cy="32" r="3.4" fill="#dc2626"/><circle cx="41" cy="32" r="3.4" fill="#dc2626"/><circle cx="23" cy="32" r="1.3" fill="#fef08a"/><circle cx="41" cy="32" r="1.3" fill="#fef08a"/>'
+      : '<circle cx="23" cy="32" r="3" fill="#092541"/><circle cx="41" cy="32" r="3" fill="#092541"/><circle cx="24" cy="31" r="1" fill="#fff"/><circle cx="42" cy="31" r="1" fill="#fff"/>';
+    const mouth = furious
+      ? '<path d="M24 44 Q32 39 40 44" stroke="#7f1d1d" stroke-width="3" fill="none" stroke-linecap="round"/>'
+      : (alert
+        ? '<path d="M25 43 Q32 46 39 41" stroke="#092541" stroke-width="2.6" fill="none" stroke-linecap="round"/>'
+        : '<path d="M25 42 Q32 47 39 42" stroke="#092541" stroke-width="2.4" fill="none" stroke-linecap="round"/>');
+    const aura = furious
+      ? '<path d="M6 12 L13 18 M58 12 L51 18 M32 3 L32 10" stroke="#ef4444" stroke-width="3" stroke-linecap="round"/>'
+      : '';
+    return `
+      <svg viewBox="0 0 64 64" aria-hidden="true">
+        <rect width="64" height="64" fill="${bg}"/>
+        ${aura}
+        <path d="M13 24 C13 12 22 8 32 8 C42 8 51 12 51 24 L50 28 C44 21 20 21 14 28 Z" fill="#1e293b"/>
+        <circle cx="32" cy="34" r="17" fill="#fde6c4" stroke="#092541" stroke-width="2.4"/>
+        <rect x="16" y="27" width="14" height="10" rx="4" fill="rgba(255,255,255,0.42)" stroke="#092541" stroke-width="2"/>
+        <rect x="34" y="27" width="14" height="10" rx="4" fill="rgba(255,255,255,0.42)" stroke="#092541" stroke-width="2"/>
+        <line x1="30" y1="32" x2="34" y2="32" stroke="#092541" stroke-width="2"/>
+        ${brow}${eyes}${mouth}
+        <circle cx="53" cy="52" r="9" fill="#64748b" stroke="#092541" stroke-width="2"/>
+        <text x="53" y="56" text-anchor="middle" font-size="11">🐱</text>
+      </svg>
+    `;
   }
 
+  // ===== MOUNT CLEAN, DECLUTTERED V5 DOM =====
   host.innerHTML = `
-    <div id="g4-root" class="g4-root">
-      <!-- Slim Top Status Bar (board-first, zero clutter) -->
-      <div class="g4-topbar">
-        <div class="g4-top-left">
-          <span id="g4-turn-pill" class="g4-turn-pill">● 轮到你</span>
-          <button type="button" id="g4-boss-chip" class="g4-boss-chip" title="点击查看阿蓝怒气与大招说明">
-            <span class="g4-boss-name">○ 阿蓝</span>
-            <span id="g4-boss-pips" class="g4-boss-pips"></span>
-            <span id="g4-boss-next" class="g4-boss-next">怒气 1/3</span>
-          </button>
-        </div>
-        <div class="g4-top-right">
-          <span id="g4-round-pill" class="g4-round-pill">第 1 回合</span>
-          <button type="button" id="g4-sfx-btn" class="g4-icon-btn is-on" aria-label="开关音效" title="开关音效">🔊</button>
-          <button type="button" id="g4-rule-btn" class="g4-icon-btn" aria-label="规则与战绩" title="规则与战绩">📖</button>
-          <button type="button" id="g4-restart-btn" class="g4-icon-btn" aria-label="重开棋局" title="重开棋局">↻</button>
-        </div>
+    <div id="g5-root" class="g5-root">
+      <!-- Pulsing RED ALERT Telegraph Banner (ONLY visible when Alan is at 2/3, 3/3, or Shielded!) -->
+      <div id="g5-telegraph" class="g5-telegraph" hidden>
+        <span id="g5-tg-badge" class="g5-tg-badge">⚠️ 高能预警</span>
+        <span id="g5-tg-text" class="g5-tg-text"></span>
       </div>
 
-      <!-- Boss Telegraph Warning Banner (1-turn open-info warning with zero sneak attacks) -->
-      <div id="g4-ult-banner" class="g4-ult-banner" hidden>
-        <span id="g4-ult-tag" class="g4-ult-tag">⚠️ 预警</span>
-        <span id="g4-ult-txt" class="g4-ult-txt"></span>
-      </div>
-
-      <!-- Unmissable Turn Quiz Reminder / Counter-Interrupt Banner -->
-      <button type="button" id="g4-quiz-banner" class="g4-quiz-banner">
-        <span class="g4-qb-pulse" aria-hidden="true"></span>
-        <span id="g4-qb-text" class="g4-qb-text"><strong>本回合可答题！</strong>答对 3 选 1 拿技能 +1 能量</span>
-        <span id="g4-qb-cta" class="g4-qb-cta">去答题 →</span>
-      </button>
-
-      <!-- Active Skill / Cat Alert Strip (only shown when relevant) -->
-      <div id="g4-alert-bar" class="g4-alert-bar" hidden>
-        <span id="g4-alert-txt"></span>
-        <button type="button" id="g4-cancel-skill" class="g4-cancel-btn" hidden>取消技能</button>
-      </div>
-
-      <!-- 2-Column Core Stage: ALWAYS Left Skill Rail + Right Main Board (Desktop & Mobile!) -->
-      <div id="g4-arena" class="g4-arena">
-        <aside class="g4-skill-rail" aria-label="技能栏">
-          <div class="g4-energy-chip" id="g4-energy-chip" title="当前技能能量">
-            <span class="g4-e-val" id="g4-energy-val">⚡2/5</span>
-            <div class="g4-e-pips" id="g4-energy-pips"></div>
-          </div>
-
-          <button type="button" id="g4-quiz-btn" class="g4-rail-quiz">
-            <span class="g4-rq-dot" id="g4-rq-dot" aria-hidden="true"></span>
-            <span class="g4-rq-ico">❓</span>
-            <strong class="g4-rq-title">答题</strong>
-            <small class="g4-rq-sub">3选1</small>
-          </button>
-
-          <div id="g4-hand" class="g4-hand-list"></div>
-        </aside>
-
-        <div class="g4-board-col">
-          <div class="g4-board-wrap" id="g4-board-wrap">
-            <svg id="g4-svg" class="g4-board-svg" viewBox="0 0 1300 1300" role="application" aria-label="13路五子棋盘">
+      <!-- Tight 2-Column Combat Stage (Desktop: Board Left + Command Rail Right | Mobile: Boss Top + Board + Skill Dock Bottom) -->
+      <div id="g5-stage" class="g5-stage">
+        <!-- Board Column -->
+        <div class="g5-board-area">
+          <div id="g5-board-wrap" class="g5-board-wrap">
+            <svg id="g5-svg" class="g5-board-svg" viewBox="0 0 1300 1300" role="application" aria-label="13×13 技能五子棋盘">
               <defs>
-                <radialGradient id="g4-grad-black" cx="32%" cy="26%" r="70%">
+                <radialGradient id="g5-grad-black" cx="32%" cy="26%" r="70%">
                   <stop offset="0%" stop-color="#5a6c70" />
                   <stop offset="55%" stop-color="#1a2c2e" />
                   <stop offset="100%" stop-color="#0b1315" />
                 </radialGradient>
-                <radialGradient id="g4-grad-white" cx="32%" cy="26%" r="70%">
+                <radialGradient id="g5-grad-white" cx="32%" cy="26%" r="70%">
                   <stop offset="0%" stop-color="#ffffff" />
                   <stop offset="62%" stop-color="#fff9ed" />
                   <stop offset="100%" stop-color="#cfc5b2" />
                 </radialGradient>
-                <filter id="g4-stone-shadow" x="-20%" y="-20%" width="140%" height="140%">
+                <filter id="g5-stone-shadow" x="-20%" y="-20%" width="140%" height="140%">
                   <feDropShadow dx="0" dy="5" stdDeviation="4" flood-color="#3c260d" flood-opacity="0.34" />
                 </filter>
               </defs>
-              <g id="g4-layer-grid"></g>
-              <g id="g4-layer-zones"></g>
-              <g id="g4-layer-stones"></g>
-              <g id="g4-layer-badges"></g>
-              <g id="g4-layer-preview"></g>
+              <g id="g5-layer-grid"></g>
+              <g id="g5-layer-zones"></g>
+              <g id="g5-layer-stones"></g>
+              <g id="g5-layer-badges"></g>
+              <g id="g5-layer-vfx"></g>
+              <g id="g5-layer-preview"></g>
             </svg>
-          </div>
 
-          <!-- Touch Preview Confirmation Bar / Slim Note -->
-          <div id="g4-confirm-bar" class="g4-confirm-bar" hidden>
-            <span id="g4-confirm-txt">已选 G7 · 再点该点或确认</span>
-            <div class="g4-confirm-btns">
-              <button type="button" id="g4-confirm-ok" class="g4-confirm-ok">✓ 确认落子</button>
-              <button type="button" id="g4-confirm-no" class="g4-confirm-no" aria-label="取消预览">✕</button>
+            <!-- Active Skill Targeting Prompt Pill -->
+            <div id="g5-target-pill" class="g5-target-pill" hidden>
+              <span id="g5-target-txt"></span>
+              <button type="button" id="g5-target-cancel" class="g5-target-cancel">取消</button>
+            </div>
+
+            <!-- Floating Coordinate Toasts Layer -->
+            <div id="g5-float-layer" class="g5-float-layer" aria-hidden="true"></div>
+
+            <!-- Dramatic Center-Board Cut-In VFX Overlay -->
+            <div id="g5-cutin" class="g5-cutin" aria-hidden="true">
+              <div class="g5-cutin-slash">
+                <span id="g5-cutin-kicker" class="g5-cutin-kicker">BOSS SKILL</span>
+                <strong id="g5-cutin-title" class="g5-cutin-title"></strong>
+                <small id="g5-cutin-sub" class="g5-cutin-sub"></small>
+              </div>
             </div>
           </div>
 
-          <div id="g4-note" class="g4-note-line">点交叉点预览落子，再点确认；左侧随时选技能或答题 3 选 1。</div>
+          <!-- Touch 2-Tap Confirm Bar -->
+          <div id="g5-confirm-bar" class="g5-confirm-bar" hidden>
+            <span id="g5-confirm-txt"></span>
+            <div class="g5-confirm-btns">
+              <button type="button" id="g5-confirm-ok" class="g5-confirm-ok">✓ 确认落子</button>
+              <button type="button" id="g5-confirm-no" class="g5-confirm-no" aria-label="取消预览">✕</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Boss 阿蓝 Status Card -->
+        <div role="region" id="g5-boss-card" class="g5-boss-card" data-charge="1" aria-label="Boss 阿蓝状态">
+          <div class="g5-boss-head">
+            <div id="g5-boss-avatar" class="g5-boss-avatar"></div>
+            <div class="g5-boss-meta">
+              <div class="g5-boss-title-row">
+                <strong>○ Boss 阿蓝</strong>
+                <span id="g5-turn-badge" class="g5-turn-badge">● 轮到你</span>
+              </div>
+              <span id="g5-boss-sub" class="g5-boss-sub">每回合蓄力 +1 · 满 3 格必放大招！</span>
+            </div>
+          </div>
+
+          <div id="g5-charge-box" class="g5-charge-box">
+            <div class="g5-charge-top">
+              <span id="g5-charge-label" class="g5-charge-label">⚡ 阿蓝蓄力</span>
+              <span id="g5-charge-num" class="g5-charge-num">1 / 3</span>
+            </div>
+            <div id="g5-charge-cells" class="g5-charge-cells">
+              <div class="g5-orb" data-orb="0">○</div>
+              <div class="g5-orb" data-orb="1">○</div>
+              <div class="g5-orb" data-orb="2">○</div>
+            </div>
+          </div>
+
+          <div class="g5-next-skill" id="g5-next-skill" title="阿蓝满 3 格蓄力后即将发动的大招">
+            <span class="g5-next-tag">下个大招</span>
+            <span id="g5-next-name" class="g5-next-name">🔄 反客为主（黑变白）</span>
+          </div>
+        </div>
+
+        <!-- Player Skill Dock (Flush right beside board!) -->
+        <div role="region" class="g5-player-card" aria-label="我方技能卡槽">
+          <button type="button" id="g5-quiz-btn" class="g5-quiz-cta">
+            <span id="g5-quiz-cta-main">📚 答题抽技能</span>
+            <span id="g5-quiz-cta-sub" class="g5-quiz-cta-sub">每回合1次</span>
+          </button>
+
+          <div class="g5-hand-head">
+            <span id="g5-hand-count">我方技能卡 (1/5)</span>
+            <span id="g5-shield-pill" class="g5-shield-pill" hidden>🛡️ 金身屏障中</span>
+          </div>
+
+          <div id="g5-hand-list" class="g5-hand-list"></div>
+        </div>
+
+        <!-- Compact 1-Line Combat Status + Icon Controls -->
+        <div class="g5-footer-bar">
+          <span id="g5-status" class="g5-status-line">点交叉点落黑子，每回合可答题抽技能反制阿蓝！</span>
+          <div class="g5-footer-btns">
+            <button type="button" id="g5-report-btn" class="g5-ico-btn is-report" hidden>📋 战报</button>
+            <button type="button" id="g5-sfx-btn" class="g5-ico-btn is-on" title="开关音效" aria-label="开关音效">🔊</button>
+            <button type="button" id="g5-restart-btn" class="g5-ico-btn" title="重新开局" aria-label="重新开局">🔄</button>
+          </div>
         </div>
       </div>
 
-      <!-- Diagonal Cut-In Banner -->
-      <div id="g4-cutin" class="ng-cutin" aria-hidden="true">
-        <div class="ng-cutin-inner">
-          <span id="g4-cutin-tag" class="ng-cutin-tag">SKILL</span>
-          <strong id="g4-cutin-name">技能触发</strong>
-          <small id="g4-cutin-sub"></small>
-        </div>
-      </div>
-
-      <dialog id="g4-dlg" class="ng-dlg"></dialog>
+      <dialog id="g5-dlg" class="g5-dlg"></dialog>
     </div>
   `;
+
+  // Fallback stylesheet loader only if game-gomoku-v2.css was neither linked nor inlined
+  requestAnimationFrame(() => {
+    const rootEl = document.getElementById('g5-root');
+    if (rootEl && !getComputedStyle(rootEl).getPropertyValue('--g5-loaded').trim()) {
+      if (!document.querySelector('link[href*="game-gomoku-v2.css"]')) {
+        const lk = document.createElement('link');
+        lk.rel = 'stylesheet';
+        lk.href = '/arcade/game-gomoku-v2.css';
+        document.head.appendChild(lk);
+      }
+    }
+  });
 
   const $ = id => document.getElementById(id);
 
   // ===== GAME STATE =====
-  let board = new Int8Array(CELLS);   // 0=empty, 1=visible black, 2=visible white
-  let stealth = new Map();            // idx -> 1 (player stealth black) | 2 (boss stealth white)
-  let bombs = new Map();              // idx -> { owner: 1 | 2, revealed: boolean }
-  let shieldedStones = new Map();     // idx -> remaining turns of Gold Shield protection for black stone
-  let catCenter = -1;
-  let catTurns = 0;
-  let history = [];
+  let quizSession = null;
+  let board = new Int8Array(CELLS);      // 0=empty, 1=black (player), 2=white (Alan)
+  let shieldedStones = new Map();        // idx -> remaining turns (3 turns protection)
+  let playerMoveOrder = [];              // stack of player black stone placements (for Referee Whistle)
+  let catSealOrigin = -1;                // top-left idx of 2x2 pawprint seal (-1 if none)
+  let catSealTurns = 0;                  // remaining turns (3 when cast)
+  let protocolLockIdx = -1;              // single intersection locked by 3GPP Protocol (-1 if none)
+  let protocolLockTurns = 0;             // remaining turns (2 when cast)
+
+  let history = [];                      // full round snapshots for Undo
+  let hand = [];                         // player held skill cards
+  let activeCardIdx = -1;
 
   let round = 1;
+  let moves = 0;                         // total stones placed
+  let mySkills = 0;                      // player skills cast
+  let aiSkills = 0;                      // Alan Boss skills cast
   let myTurn = true;
   let gameOver = false;
-  let doubleStep = 0;                 // 0 = normal, 1 = double active (placing 1st stone), 2 = placing 2nd stone (no instant 5!)
-  let removedThisTurnIdx = -1;        // intersection removed by player's Remove this turn (cannot refill same turn)
-  let myEnergy = 2;
-  let bossEnergy = 1;                 // 0..3 rage bar
-  let bossMoveCount = 0;              // +1 energy every 3 Alan moves
-  let bossPendingUlt = null;          // null | { skill: BOSS_SKILLS_ITEM, targetIdx: number }
-  let bossSkillBag = [];
-  let lastBossSkillId = '';
-  let playerCounterArmed = false;     // true when 🛡️ 金身反制 is armed for Alan's next ult
-  let bonusDrawPending = false;       // true when Counter Shield reflected an ult -> free extra 3-pick-1!
-  let counterCount = 0;               // number of Boss ults disrupted / reflected this match
-
-  let hand = [];
-  let activeCardIdx = -1;
-  let lastMove = -1;
+  let lastResult = null;                 // 'win' | 'lose' | 'draw'
+  let doubleRemaining = 0;               // 0 = normal, 2 = 1st of 2, 1 = 2nd of 2
+  let goldenBarrier = false;             // 1-turn personal barrier deflecting Alan's next Boss Skill
   let quizUsedThisTurn = false;
-  let quizCursor = 0;
-  let cardsPlayed = 0;
+  let lastMove = -1;
   let winLine = [];
 
-  // Visual transient effects
-  let flashEffect = null; // { type: 'scan'|'boom'|'shuffle'|'counter', center: number, radius: number, cells: Set<number> }
-  let recentlyRevealed = new Set();
+  // Alan Boss Skill Engine State
+  let bossCharge = 1;                    // 0..3 orbs (gains +1 EVERY player turn + +1 wrong quiz + +2 roulette penalty!)
+  let bossSkillBag = [];
+  let bossNextSkill = BOSS_SKILLS[0];
+  let lastBossSkillId = '';
+  let lastFilledOrb = -1;
 
-  // Pointer preview / touch confirm state
+  // On-board transient VFX items
+  // Each item: { id, kind, idx, extraIdx, expiresAt }
+  let activeVfx = [];
+  let vfxSeq = 1;
+
+  // Pointer & touch preview state
   let previewIdx = -1;
   let hoverIdx = -1;
   let pointerDragging = false;
   let dragStartIdx = -1;
   let dragMoved = false;
-  let bossTimers = [];
 
-  function clearBossTimers() {
-    while (bossTimers.length) clearTimeout(bossTimers.pop());
+  let pendingTimers = [];
+  function clearTimers() {
+    while (pendingTimers.length) clearTimeout(pendingTimers.pop());
   }
-
-  function scheduleBoss(fn, ms) {
+  function schedule(fn, ms) {
     const id = setTimeout(() => {
-      bossTimers = bossTimers.filter(t => t !== id);
+      pendingTimers = pendingTimers.filter(t => t !== id);
       fn();
     }, ms);
-    bossTimers.push(id);
+    pendingTimers.push(id);
+    return id;
   }
 
-  // Build static SVG grid once (strict 50 + k * 100 intersections for 0px exact snap)
+  function ensureQuizSession(reset = false) {
+    if (window.LJQuizCore && typeof window.LJQuizCore.createSession === 'function') {
+      if (!quizSession) {
+        quizSession = window.LJQuizCore.createSession({
+          gameId: 'gomoku',
+          gameName: '♟️ 13×13 技能五子棋',
+        });
+      } else if (reset) {
+        quizSession.reset();
+      }
+      return quizSession;
+    }
+    return null;
+  }
+
+  // ===== STATIC SVG BOARD GRID (Exact 50 + k*100 Intersections) =====
   function buildStaticGrid() {
-    const g = $('g4-layer-grid');
+    const g = $('g5-layer-grid');
     const parts = [];
     for (let i = 0; i < N; i++) {
       const p = 50 + i * 100;
-      parts.push(`<text x="${p}" y="26" text-anchor="middle" font-size="22" font-weight="700" fill="#7c5b36" opacity="0.58" font-family="ui-monospace,monospace">${COLS[i]}</text>`);
-      parts.push(`<text x="20" y="${p + 8}" text-anchor="middle" font-size="22" font-weight="700" fill="#7c5b36" opacity="0.58" font-family="ui-monospace,monospace">${i + 1}</text>`);
+      parts.push(`<text x="${p}" y="27" text-anchor="middle" font-size="22" font-weight="700" fill="#6b4e2e" opacity="0.6" font-family="ui-monospace,monospace">${COLS[i]}</text>`);
+      parts.push(`<text x="20" y="${p + 8}" text-anchor="middle" font-size="22" font-weight="700" fill="#6b4e2e" opacity="0.6" font-family="ui-monospace,monospace">${i + 1}</text>`);
     }
     for (let i = 0; i < N; i++) {
       const p = 50 + i * 100;
-      const sw = (i === 0 || i === N - 1) ? 4 : 2.6;
+      const sw = (i === 0 || i === N - 1) ? 4.2 : 2.6;
       parts.push(`<line x1="50" y1="${p}" x2="1250" y2="${p}" stroke="#6b4e2e" stroke-width="${sw}" stroke-linecap="square" />`);
       parts.push(`<line x1="${p}" y1="50" x2="${p}" y2="1250" stroke="#6b4e2e" stroke-width="${sw}" stroke-linecap="square" />`);
     }
     for (const [sx, sy] of STARS) {
-      parts.push(`<circle cx="${50 + sx * 100}" cy="${50 + sy * 100}" r="11" fill="#52391f" />`);
+      parts.push(`<circle cx="${50 + sx * 100}" cy="${50 + sy * 100}" r="11" fill="#4f361c" />`);
     }
     g.innerHTML = parts.join('');
   }
 
-  function cloneBombs(map) {
-    const m = new Map();
-    for (const [k, v] of map.entries()) m.set(k, { ...v });
-    return m;
-  }
-
-  function snapshot() {
-    history.push({
-      board: new Int8Array(board),
-      stealth: new Map(stealth),
-      bombs: cloneBombs(bombs),
-      shieldedStones: new Map(shieldedStones),
-      catCenter,
-      catTurns,
-      bossEnergy,
-      bossMoveCount,
-      bossPendingUlt: bossPendingUlt ? { skill: bossPendingUlt.skill, targetIdx: bossPendingUlt.targetIdx } : null,
-      bossSkillBag: [...bossSkillBag],
-      lastBossSkillId,
-      playerCounterArmed,
-      lastMove,
-      round,
-    });
-    if (history.length > 20) history.shift();
-  }
-
-  function catCells(center = catCenter, turns = catTurns) {
-    if (center < 0 || turns <= 0) return new Set();
-    const s = new Set(), cx = gx(center), cy = gy(center);
-    for (let dy = -1; dy <= 1; dy++) {
-      for (let dx = -1; dx <= 1; dx++) {
-        const idx = at(cx + dx, cy + dy);
+  // ===== SEALED INTERSECTION HELPERS =====
+  function getCatSealCells(origin = catSealOrigin, turns = catSealTurns) {
+    const s = new Set();
+    if (origin < 0 || turns <= 0) return s;
+    const ox = gx(origin), oy = gy(origin);
+    for (let dy = 0; dy <= 1; dy++) {
+      for (let dx = 0; dx <= 1; dx++) {
+        const idx = at(ox + dx, oy + dy);
         if (idx >= 0) s.add(idx);
       }
     }
     return s;
   }
 
-  function areaCells(centerIdx, radius) {
-    const res = [];
-    if (centerIdx < 0) return res;
-    const cx = gx(centerIdx), cy = gy(centerIdx);
-    for (let dy = -radius; dy <= radius; dy++) {
-      for (let dx = -radius; dx <= radius; dx++) {
-        const ni = at(cx + dx, cy + dy);
-        if (ni >= 0) res.push(ni);
-      }
+  function getBlockedSet() {
+    const s = getCatSealCells();
+    if (protocolLockIdx >= 0 && protocolLockTurns > 0) {
+      s.add(protocolLockIdx);
     }
-    return res;
+    return s;
   }
 
-  function setFlash(type, center, radius, durationMs = 1100) {
-    const cells = new Set(areaCells(center, radius));
-    flashEffect = { type, center, radius, cells };
+  function isCellSealed(idx) {
+    if (protocolLockTurns > 0 && protocolLockIdx === idx) return '3gpp';
+    if (getCatSealCells().has(idx)) return 'cat';
+    return '';
+  }
+
+  function setStatus(msg) {
+    $('g5-status').textContent = msg;
+  }
+
+  function shakeBoard(hard = false) {
+    const el = $('g5-board-wrap');
+    el.classList.remove('shake-soft', 'shake-hard');
+    void el.offsetWidth;
+    el.classList.add(hard ? 'shake-hard' : 'shake-soft');
+  }
+
+  function showCenterCutIn(kicker, title, sub, theme = 'boss') {
+    const el = $('g5-cutin');
+    const palettes = {
+      boss: { bg: '#991b1b', accent: '#fde047', glow: 'rgba(239,68,68,0.72)' },
+      player: { bg: '#092541', accent: '#ffce19', glow: 'rgba(255,206,25,0.55)' },
+      shield: { bg: '#065f46', accent: '#fde047', glow: 'rgba(16,185,129,0.65)' },
+      ssr: { bg: '#92400e', accent: '#fef08a', glow: 'rgba(250,204,21,0.8)' },
+    };
+    const p = palettes[theme] || palettes.boss;
+    el.style.setProperty('--cut-bg', p.bg);
+    el.style.setProperty('--cut-accent', p.accent);
+    el.style.setProperty('--cut-glow', p.glow);
+    $('g5-cutin-kicker').textContent = kicker;
+    $('g5-cutin-title').textContent = title;
+    $('g5-cutin-sub').textContent = sub;
+    el.classList.add('show');
+    clearTimeout(el._t);
+    el._t = setTimeout(() => el.classList.remove('show'), 1280);
+  }
+
+  function spawnCellToast(idx, text, toneClass = '') {
+    if (idx < 0) return;
+    const layer = $('g5-float-layer');
+    const el = document.createElement('div');
+    el.className = `g5-cell-toast ${toneClass}`;
+    el.textContent = text;
+    // Clamp horizontal position so toast never clips outside board edges
+    const pctX = Math.max(18, Math.min(82, ((50 + gx(idx) * 100) / 1300) * 100));
+    const pctY = Math.max(14, Math.min(92, ((50 + gy(idx) * 100) / 1300) * 100));
+    el.style.left = `${pctX}%`;
+    el.style.top = `${pctY}%`;
+    layer.appendChild(el);
+    setTimeout(() => el.remove(), 1280);
+  }
+
+  function spawnBoardVfx(kind, idx, durationMs = 1220) {
+    const id = vfxSeq++;
+    activeVfx.push({ id, kind, idx });
     renderBoardSvg();
-    clearTimeout(setFlash._t);
-    setFlash._t = setTimeout(() => {
-      flashEffect = null;
+    schedule(() => {
+      activeVfx = activeVfx.filter(v => v.id !== id);
       renderBoardSvg();
     }, durationMs);
   }
 
-  function showCutIn(tag, name, sub, accent = '#ffce19') {
-    const el = $('g4-cutin');
-    el.style.setProperty('--cut-accent', accent);
-    $('g4-cutin-tag').textContent = tag;
-    $('g4-cutin-name').textContent = name;
-    $('g4-cutin-sub').textContent = sub;
-    el.classList.add('show');
-    clearTimeout(el._t);
-    el._t = setTimeout(() => el.classList.remove('show'), 1550);
+  function showChargeDeltaPop(text, isDown = false) {
+    const box = $('g5-charge-box');
+    const el = document.createElement('span');
+    el.className = `g5-charge-delta ${isDown ? 'is-down' : ''}`;
+    el.textContent = text;
+    box.appendChild(el);
+    setTimeout(() => el.remove(), 1020);
   }
 
-  function shake(hard = false) {
-    const st = $('g4-arena');
-    st.classList.remove('ng-shake', 'ng-shake-hard');
-    void st.offsetWidth;
-    st.classList.add(hard ? 'ng-shake-hard' : 'ng-shake');
+  // ===== SNAPSHOT FOR UNDO =====
+  function saveSnapshot() {
+    history.push({
+      board: new Int8Array(board),
+      shieldedStones: new Map(shieldedStones),
+      playerMoveOrder: [...playerMoveOrder],
+      catSealOrigin,
+      catSealTurns,
+      protocolLockIdx,
+      protocolLockTurns,
+      bossCharge,
+      bossSkillBag: [...bossSkillBag],
+      bossNextSkill,
+      lastBossSkillId,
+      goldenBarrier,
+      lastMove,
+      round,
+      moves,
+    });
+    if (history.length > 20) history.shift();
   }
 
-  function stoneAt(idx, who) {
-    return board[idx] === who || stealth.get(idx) === who;
-  }
-
-  // Checks if placing/converting `who` at `idx` immediately forms a 5-in-a-row (using full real board + who's stealth)
-  function wouldMakeFive(idx, who) {
-    const x0 = gx(idx), y0 = gy(idx);
-    for (const [dx, dy] of DIRS) {
-      let cnt = 1;
-      for (const s of [-1, 1]) {
-        for (let k = 1; k < 5; k++) {
-          const ni = at(x0 + dx * k * s, y0 + dy * k * s);
-          if (ni < 0 || !stoneAt(ni, who)) break;
-          cnt++;
-        }
-      }
-      if (cnt >= 5) return true;
-    }
-    return false;
-  }
-
-  // Checks if placing `who` at `idx` on a given Int8Array `bArr` forms 5-in-a-row
+  // ===== WIN & BOARD CHECKS =====
   function wouldMakeFiveOnArr(idx, who, bArr) {
     const x0 = gx(idx), y0 = gy(idx);
     for (const [dx, dy] of DIRS) {
@@ -590,13 +650,13 @@
 
   function checkWin(who) {
     for (let i = 0; i < CELLS; i++) {
-      if (!stoneAt(i, who)) continue;
+      if (board[i] !== who) continue;
       const x0 = gx(i), y0 = gy(i);
       for (const [dx, dy] of DIRS) {
         const line = [i];
         for (let k = 1; k < 5; k++) {
           const ni = at(x0 + dx * k, y0 + dy * k);
-          if (ni < 0 || !stoneAt(ni, who)) break;
+          if (ni < 0 || board[ni] !== who) break;
           line.push(ni);
         }
         if (line.length >= 5) return line;
@@ -605,67 +665,30 @@
     return null;
   }
 
-  function countVisibleStones(who) {
+  function countStones(who) {
     let n = 0;
     for (let i = 0; i < CELLS; i++) if (board[i] === who) n++;
     return n;
   }
 
-  function countConvertibleWhiteStones() {
+  function countLegalEmptyCells() {
+    const blocked = getBlockedSet();
     let n = 0;
     for (let i = 0; i < CELLS; i++) {
-      if (board[i] === 2 && !wouldMakeFive(i, 1)) n++;
+      if (board[i] === 0 && !blocked.has(i)) n++;
     }
     return n;
   }
 
-  function countAllStones() {
+  function countAnyEmptyCells() {
     let n = 0;
-    for (let i = 0; i < CELLS; i++) {
-      if (board[i] !== 0 || stealth.has(i)) n++;
-    }
+    for (let i = 0; i < CELLS; i++) if (board[i] === 0) n++;
     return n;
   }
 
-  function countHiddenBossHazards() {
-    let n = 0;
-    for (const v of stealth.values()) if (v === 2) n++;
-    for (const b of bombs.values()) if (b.owner === 2 && !b.revealed) n++;
-    return n;
-  }
-
-  function hasHiddenOrHazardOnBoard() {
-    return countHiddenBossHazards() > 0 ||
-      (bossPendingUlt && (bossPendingUlt.skill.id === 'stealth' || bossPendingUlt.skill.id === 'bomb'));
-  }
-
-  function addBossEnergy(delta) {
-    if (delta <= 0) return;
-    bossEnergy = Math.min(BOSS_MAX_ENERGY, bossEnergy + delta);
-  }
-
-  // ===== HIGH-STRENGTH TACTICAL GOMOKU AI ENGINE =====
-  // Exact 4-axis pattern scanner + combo threat detector + shallow VCF + 2-ply Minimax lookahead
-  // Alan respects fog-of-war: cannot see player's stealth black stones or unrevealed player bombs.
-  function buildAiBoardView() {
-    const view = new Int8Array(board);
-    for (const [idx, owner] of stealth.entries()) {
-      if (owner === 2 && view[idx] === 0) view[idx] = 2;
-    }
-    return view;
-  }
-
-  function aiAvoidSet() {
-    const avoid = catCells();
-    for (const [idx, b] of bombs.entries()) {
-      if (b.owner === 2 || b.revealed) avoid.add(idx);
-    }
-    return avoid;
-  }
-
-  // Reusable 11-cell scratch buffer (indices 0..10, center = 5) for zero-GC speed
+  // ===== HIGH-STRENGTH 2-PLY TACTICAL GOMOKU AI ENGINE + SHALLOW VCF =====
+  // Preserved intact from V4 and adapted cleanly to V5's 2x2 Cat Seal & 3GPP Protocol Lock!
   const _lineBuf = new Int8Array(11);
-
   const PAT_NONE = 0;
   const PAT_SLEEP2 = 1;
   const PAT_OPEN2 = 2;
@@ -675,7 +698,6 @@
   const PAT_OPEN4 = 6;
   const PAT_FIVE = 7;
 
-  // Analyze exact tactical shape created by placing `who` at (x0, y0) along axis (dx, dy)
   function analyzeAxis(x0, y0, dx, dy, who, bArr) {
     _lineBuf[5] = 1;
     for (let k = 1; k <= 5; k++) {
@@ -693,13 +715,11 @@
       }
     }
 
-    // 1. Check FIVE (contiguous >= 5 around center 5)
     let l = 5, r = 5;
     while (l > 0 && _lineBuf[l - 1] === 1) l--;
     while (r < 10 && _lineBuf[r + 1] === 1) r++;
     if (r - l + 1 >= 5) return { pat: PAT_FIVE, winOff: 0 };
 
-    // 2. Check win points (empty cells p in 1..9 that complete a FIVE containing center 5)
     let winCount = 0;
     let firstWinOff = 0;
     for (let p = 1; p <= 9; p++) {
@@ -717,7 +737,6 @@
     }
     if (winCount === 1) return { pat: PAT_RUSH4, winOff: firstWinOff };
 
-    // 3. Check true OPEN_THREE (live 3 or split live 3: adding 1 stone at p in 2..8 creates 011110 containing center 5)
     for (let p = 2; p <= 8; p++) {
       if (_lineBuf[p] !== 0) continue;
       _lineBuf[p] = 1;
@@ -729,7 +748,6 @@
       if (isOpenFour) return { pat: PAT_OPEN3, winOff: 0 };
     }
 
-    // 4. Check SLEEP_THREE (any 5-window containing center 5 has 3 friendly + 2 empty, 0 blocked)
     for (let s = 1; s <= 5; s++) {
       let ones = 0, blocked = false;
       for (let j = s; j < s + 5; j++) {
@@ -739,7 +757,6 @@
       if (!blocked && ones >= 3) return { pat: PAT_SLEEP3, winOff: 0 };
     }
 
-    // 5. Check OPEN_TWO (any 6-window containing center 5 with both ends empty, 0 blocked, >= 2 friendly)
     for (let s = 0; s <= 5; s++) {
       if (_lineBuf[s] !== 0 || _lineBuf[s + 5] !== 0) continue;
       let ones = 0, blocked = false;
@@ -750,7 +767,6 @@
       if (!blocked && ones >= 2) return { pat: PAT_OPEN2, winOff: 0 };
     }
 
-    // 6. Check SLEEP_TWO (any 5-window containing center 5 with 2 friendly + 3 empty, 0 blocked)
     for (let s = 1; s <= 5; s++) {
       let ones = 0, blocked = false;
       for (let j = s; j < s + 5; j++) {
@@ -763,9 +779,6 @@
     return { pat: PAT_NONE, winOff: 0 };
   }
 
-  // Exact tactical evaluation matching required tier hierarchy:
-  // FIVE(1000000) > OPEN_FOUR(180000) > DOUBLE_FOUR/FOUR_THREE(140000) > RUSH_FOUR(45000)
-  // > DOUBLE_THREE(42000) > OPEN_THREE(12000) > SLEEP_THREE(2800) > DOUBLE_TWO(2600) > OPEN_TWO(800)
   function evalMoveDetailed(idx, who, bArr) {
     const x0 = gx(idx), y0 = gy(idx);
     let five = 0, open4 = 0, rush4 = 0, open3 = 0, sleep3 = 0, open2 = 0, sleep2 = 0;
@@ -809,14 +822,13 @@
       if (sleep3 >= 2) score += 2000;
     }
 
-    // Center control & nearby stone cohesion tie-breaker
     const centerDist = Math.abs(x0 - 6) + Math.abs(y0 - 6);
     score += Math.max(0, 24 - centerDist * 2);
 
     return { score, five, open4, rush4, open3, sleep3, open2, sleep2, rush4WinIdx };
   }
 
-  function getAiCandidates(view, avoid, radius = 2) {
+  function getAiCandidates(view, blocked, radius = 2) {
     const cands = new Set();
     let hasAny = false;
     for (let i = 0; i < CELLS; i++) {
@@ -826,30 +838,28 @@
       for (let dy = -radius; dy <= radius; dy++) {
         for (let dx = -radius; dx <= radius; dx++) {
           const ni = at(x0 + dx, y0 + dy);
-          if (ni >= 0 && view[ni] === 0 && !avoid.has(ni)) cands.add(ni);
+          if (ni >= 0 && view[ni] === 0 && !blocked.has(ni)) cands.add(ni);
         }
       }
     }
     if (!hasAny) {
-      if (!avoid.has(6 * N + 6)) cands.add(6 * N + 6);
+      if (!blocked.has(6 * N + 6)) cands.add(6 * N + 6);
       else {
-        for (let i = 0; i < CELLS; i++) if (!avoid.has(i)) { cands.add(i); break; }
+        for (let i = 0; i < CELLS; i++) if (!blocked.has(i)) { cands.add(i); break; }
       }
     }
     if (!cands.size) {
-      for (let i = 0; i < CELLS; i++) if (view[i] === 0 && !avoid.has(i)) cands.add(i);
+      for (let i = 0; i < CELLS; i++) if (view[i] === 0 && !blocked.has(i)) cands.add(i);
     }
     return [...cands];
   }
 
-  // Shallow VCF (Victory by Continuous Fours) verification — finds forcing 冲四连杀 up to 5 plies!
-  function findVcfMove(view, who, aiAvoid, catBlocked, maxDepth, budget) {
+  function findVcfMove(view, who, blocked, maxDepth, budget) {
     if (maxDepth <= 0 || budget.nodes <= 0) return -1;
     const opp = who === 2 ? 1 : 2;
-    const cands = getAiCandidates(view, who === 2 ? aiAvoid : catBlocked, 2);
+    const cands = getAiCandidates(view, blocked, 2);
     const forcing = [];
 
-    // First check if opponent already has an immediate FIVE — if so, only an immediate FIVE by `who` wins!
     let oppHasFive = false;
     for (let i = 0; i < cands.length; i++) {
       const idx = cands[i];
@@ -861,7 +871,7 @@
     for (let i = 0; i < cands.length; i++) {
       const idx = cands[i];
       const det = evalMoveDetailed(idx, who, view);
-      if (det.open4 >= 1 || det.rush4 >= 2) return idx; // Unstoppable!
+      if (det.open4 >= 1 || det.rush4 >= 2) return idx;
       if (det.rush4 === 1 && det.rush4WinIdx >= 0 && view[det.rush4WinIdx] === 0) {
         forcing.push({ idx, winIdx: det.rush4WinIdx, prio: det.score });
       }
@@ -876,16 +886,13 @@
       budget.nodes--;
       const { idx, winIdx } = forcing[k];
       view[idx] = who;
-      if (catBlocked.has(winIdx)) {
-        // Opponent literally cannot block inside blue cat's 9 locked points -> instant win!
+      if (blocked.has(winIdx)) {
         view[idx] = 0;
         return idx;
       }
-      // Opponent MUST block at winIdx
-      const oppCounterWin = wouldMakeFiveOnArr(winIdx, opp, view);
-      if (!oppCounterWin) {
+      if (!wouldMakeFiveOnArr(winIdx, opp, view)) {
         view[winIdx] = opp;
-        const nextWin = findVcfMove(view, who, aiAvoid, catBlocked, maxDepth - 2, budget);
+        const nextWin = findVcfMove(view, who, blocked, maxDepth - 2, budget);
         view[winIdx] = 0;
         if (nextWin >= 0) {
           view[idx] = 0;
@@ -899,11 +906,10 @@
 
   function pickStrongAiMove(opts = {}) {
     const { forbidInstantWin = false, excludeIdx = -1 } = opts;
-    const view = buildAiBoardView();
-    const avoid = aiAvoidSet();
-    if (excludeIdx >= 0) avoid.add(excludeIdx);
-    const catOnly = catCells();
-    let cands = getAiCandidates(view, avoid, 2);
+    const view = new Int8Array(board);
+    const blocked = getBlockedSet();
+    if (excludeIdx >= 0) blocked.add(excludeIdx);
+    let cands = getAiCandidates(view, blocked, 2);
     if (!cands.length) return -1;
 
     if (forbidInstantWin) {
@@ -914,33 +920,28 @@
     const scored = [];
     let bestBlockFive = -1, bestBlockFiveAtk = -1;
     let bestAtk = -1, maxAtkScore = -1;
-    let maxDefScore = -1;
 
     for (let k = 0; k < cands.length; k++) {
       const i = cands[k];
       const atk = evalMoveDetailed(i, 2, view);
-      if (!forbidInstantWin && atk.five >= 1) return i; // Instant 5-in-a-row win!
+      if (!forbidInstantWin && atk.five >= 1) return i;
       const def = evalMoveDetailed(i, 1, view);
       if (def.five >= 1 && atk.score > bestBlockFiveAtk) {
         bestBlockFiveAtk = atk.score;
         bestBlockFive = i;
       }
       if (atk.score > maxAtkScore) { maxAtkScore = atk.score; bestAtk = i; }
-      if (def.score > maxDefScore) { maxDefScore = def.score; }
       scored.push({ i, atk, def, base: atk.score * 1.16 + def.score * 1.08 });
     }
 
-    // Must block player's immediate 5-in-a-row
     if (bestBlockFive >= 0) return bestBlockFive;
 
-    // Shallow VCF attack verification (only when winning is permitted)
     if (!forbidInstantWin) {
-      if (maxAtkScore >= 180000) return bestAtk; // Alan's unstoppable 活四!
-      const vcfMove = findVcfMove(view, 2, avoid, catOnly, 5, { nodes: 48 });
+      if (maxAtkScore >= 180000) return bestAtk;
+      const vcfMove = findVcfMove(view, 2, blocked, 5, { nodes: 48 });
       if (vcfMove >= 0) return vcfMove;
     }
 
-    // Build top 12 high-value candidates (blend of top combined, top attack, top defense)
     scored.sort((a, b) => b.base - a.base);
     const pickedMap = new Map();
     for (const s of scored.slice(0, 10)) pickedMap.set(s.i, s);
@@ -950,7 +951,6 @@
     for (const s of byAtk.slice(0, 4)) if (pickedMap.size < 14) pickedMap.set(s.i, s);
     const top = [...pickedMap.values()];
 
-    // 2-Ply Minimax Lookahead: simulate Alan's move -> evaluate Player's sharpest reply & Alan's follow-up
     let bestMove = top[0].i;
     let bestNet = -Infinity;
 
@@ -960,15 +960,13 @@
 
       let worstReply = 0;
       let bestWhiteFollow = 0;
-      const replies = getAiCandidates(view, catOnly, 2);
+      const replies = getAiCandidates(view, blocked, 2);
 
-      // If Alan's candidate creates a forcing RUSH_FOUR (and player has no FIVE), player MUST block at rush4WinIdx!
-      const forcedIdx = (cand.atk.rush4 >= 1 && cand.atk.rush4WinIdx >= 0 && view[cand.atk.rush4WinIdx] === 0 && !catOnly.has(cand.atk.rush4WinIdx))
+      const forcedIdx = (cand.atk.rush4 >= 1 && cand.atk.rush4WinIdx >= 0 && view[cand.atk.rush4WinIdx] === 0 && !blocked.has(cand.atk.rush4WinIdx))
         ? cand.atk.rush4WinIdx
         : -1;
 
       if (forcedIdx >= 0) {
-        // Check if player has an existing FIVE elsewhere first
         let playerCanWinNow = false;
         for (let r = 0; r < replies.length; r++) {
           if (wouldMakeFiveOnArr(replies[r], 1, view)) { playerCanWinNow = true; break; }
@@ -976,11 +974,9 @@
         if (playerCanWinNow) {
           worstReply = 1000000;
         } else {
-          // Player is forced to play forcedIdx! Evaluate player's accidental counter-threat + Alan's next strike
-          const forcedDet = evalMoveDetailed(forcedIdx, 1, view);
-          worstReply = forcedDet.score;
+          worstReply = evalMoveDetailed(forcedIdx, 1, view).score;
           view[forcedIdx] = 1;
-          const followCands = getAiCandidates(view, avoid, 2);
+          const followCands = getAiCandidates(view, blocked, 2);
           for (let f = 0; f < followCands.length; f++) {
             const fi = followCands[f];
             if (forbidInstantWin && wouldMakeFiveOnArr(fi, 2, view)) continue;
@@ -993,8 +989,7 @@
       } else {
         let blackMultiThreats = 0;
         for (let r = 0; r < replies.length; r++) {
-          const ri = replies[r];
-          const pDet = evalMoveDetailed(ri, 1, view);
+          const pDet = evalMoveDetailed(replies[r], 1, view);
           if (pDet.score > worstReply) worstReply = pDet.score;
           if (pDet.score >= 42000) blackMultiThreats++;
           if (worstReply >= 1000000) break;
@@ -1002,12 +997,10 @@
         if (blackMultiThreats >= 2 && worstReply < 140000) {
           worstReply = Math.max(worstReply, 95000);
         }
-        // Check Alan's offensive follow-up potential (constructs 四三杀 & 双活三 proactively!)
         if (worstReply < 140000) {
-          const wCands = getAiCandidates(view, avoid, 1);
+          const wCands = getAiCandidates(view, blocked, 1);
           for (let f = 0; f < wCands.length; f++) {
-            const fi = wCands[f];
-            const wDet = evalMoveDetailed(fi, 2, view);
+            const wDet = evalMoveDetailed(wCands[f], 2, view);
             if (wDet.score > bestWhiteFollow) bestWhiteFollow = wDet.score;
             if (bestWhiteFollow >= 180000) break;
           }
@@ -1017,17 +1010,14 @@
       view[cand.i] = 0;
 
       let net = cand.atk.score * 1.18 + cand.def.score * 0.96;
-
-      // Penalize allowing player lethal/forcing counterplay
       if (worstReply >= 1000000) net -= 1200000;
       else if (worstReply >= 180000) net -= 340000;
       else if (worstReply >= 140000) net -= 260000;
       else if (worstReply >= 45000) net -= 72000;
-      else if (worstReply >= 42000) net -= 88000; // Must stop player 双活三!
-      else if (worstReply >= 12000) net -= 22000; // Must pre-empt player 活三!
+      else if (worstReply >= 42000) net -= 88000;
+      else if (worstReply >= 12000) net -= 22000;
       else net -= worstReply * 0.75;
 
-      // Reward Alan's follow-up attack threats (四三杀 / 双活三 construction)
       if (worstReply < 140000) {
         if (bestWhiteFollow >= 180000) net += 36000;
         else if (bestWhiteFollow >= 140000) net += 30000;
@@ -1035,7 +1025,6 @@
         else net += bestWhiteFollow * 0.22;
       }
 
-      // Bonus for proactively building Alan's own 活四/四三杀/双活三 when safe
       if (cand.atk.score >= 140000 && worstReply < 180000) net += 90000;
       else if (cand.atk.score >= 42000 && worstReply < 45000) net += 28000;
 
@@ -1049,153 +1038,171 @@
     return bestMove;
   }
 
-  // Find player's highest-threat visible black stone (for Boss Convert / Remove lock-on)
-  function findBestPlayerTarget(opts = {}) {
-    const { forbidWhiteInstantWin = false, includeShielded = false } = opts;
-    const view = buildAiBoardView();
-    let best = -1, bestS = -1;
+  // ===== BOSS SKILL TARGET FINDERS =====
+  function findDangerousPlayerBlackStone(forbidWhiteInstantFive = false) {
+    const view = new Int8Array(board);
+    let best = -1, bestScore = -1;
+    let fallback = -1, fallbackScore = -1;
     for (let i = 0; i < CELLS; i++) {
-      if (board[i] !== 1) continue;
-      if (!includeShielded && shieldedStones.has(i)) continue;
-      if (forbidWhiteInstantWin && wouldMakeFiveOnArr(i, 2, view)) continue;
+      if (board[i] !== 1 || shieldedStones.has(i)) continue;
       view[i] = 0;
-      const pScore = evalMoveDetailed(i, 1, view).score;
-      const wScore = evalMoveDetailed(i, 2, view).score;
+      const pThreat = evalMoveDetailed(i, 1, view).score;
+      const wGain = evalMoveDetailed(i, 2, view).score;
       view[i] = 1;
-      const total = pScore * 1.15 + wScore * 0.35;
-      if (total > bestS) { bestS = total; best = i; }
+      const total = pThreat * 1.25 + wGain * 0.35;
+      if (total > fallbackScore) { fallbackScore = total; fallback = i; }
+      if (forbidWhiteInstantFive && wouldMakeFiveOnArr(i, 2, view)) continue;
+      if (total > bestScore) { bestScore = total; best = i; }
+    }
+    return best >= 0 ? best : fallback;
+  }
+
+  function findLastUnshieldedPlayerStone() {
+    for (let k = playerMoveOrder.length - 1; k >= 0; k--) {
+      const idx = playerMoveOrder[k];
+      if (board[idx] === 1 && !shieldedStones.has(idx)) return idx;
+    }
+    return findDangerousPlayerBlackStone(false);
+  }
+
+  function findBestCat2x2Origin() {
+    const view = new Int8Array(board);
+    let bestOrigin = at(5, 5);
+    let bestScore = -Infinity;
+    for (let oy = 0; oy <= N - 2; oy++) {
+      for (let ox = 0; ox <= N - 2; ox++) {
+        let s = 0;
+        let empties = 0;
+        for (let dy = 0; dy <= 1; dy++) {
+          for (let dx = 0; dx <= 1; dx++) {
+            const ni = at(ox + dx, oy + dy);
+            if (view[ni] === 0) {
+              empties++;
+              const pDet = evalMoveDetailed(ni, 1, view);
+              const wDet = evalMoveDetailed(ni, 2, view);
+              // Prioritize sealing empty intersections where player wants to extend!
+              s += Math.min(pDet.score, 50000) * 0.14 - Math.min(wDet.score, 40000) * 0.06;
+            } else if (view[ni] === 1) {
+              s += 420;
+            } else {
+              s -= 260;
+            }
+          }
+        }
+        if (empties === 0) continue; // Ensure the 2x2 seal actually blocks playable intersections
+        const dist = Math.abs(ox + 0.5 - 6) + Math.abs(oy + 0.5 - 6);
+        s += Math.max(0, 60 - dist * 5);
+        if (s > bestScore) { bestScore = s; bestOrigin = at(ox, oy); }
+      }
+    }
+    return bestOrigin;
+  }
+
+  function findBest3gppLockCell() {
+    const view = new Int8Array(board);
+    const blocked = getBlockedSet();
+    const cands = getAiCandidates(view, blocked, 2);
+    if (!cands.length) return -1;
+    let best = cands[0], bestS = -1;
+    for (const i of cands) {
+      const pDet = evalMoveDetailed(i, 1, view);
+      const wDet = evalMoveDetailed(i, 2, view);
+      // Lock the single most valuable hotspot intersection for the player!
+      const s = pDet.score * 1.3 + wDet.score * 0.25;
+      if (s > bestS) { bestS = s; best = i; }
     }
     return best;
   }
 
-  // Find densest player attack cluster for 8.7kg Blue Cat 3x3 pressure (always 9 points inside 1..N-2)
-  function findBestCatCenter() {
-    const view = buildAiBoardView();
-    let bestCenter = 6 * N + 6;
-    let bestScore = -1;
-    for (let cy = 1; cy <= N - 2; cy++) {
-      for (let cx = 1; cx <= N - 2; cx++) {
-        let s = 0;
-        for (let dy = -1; dy <= 1; dy++) {
-          for (let dx = -1; dx <= 1; dx++) {
-            const ni = at(cx + dx, cy + dy);
-            if (view[ni] === 1) s += 380;
-            else if (view[ni] === 2) s -= 260;
-            else if (view[ni] === 0) {
-              const pDet = evalMoveDetailed(ni, 1, view);
-              s += Math.min(pDet.score, 45000) * 0.08;
-            }
-          }
-        }
-        if (s > bestScore) { bestScore = s; bestCenter = at(cx, cy); }
-      }
-    }
-    return bestCenter;
-  }
-
-  // ===== BOMB DETONATION (3x3 clears all unshielded black & white stones) =====
-  function detonateBomb(centerIdx, whoStepped) {
-    bombs.delete(centerIdx);
-    const blast = areaCells(centerIdx, 1);
-    let cleared = 0, savedByShield = 0;
-    for (const ni of blast) {
-      if (shieldedStones.has(ni) && board[ni] === 1) {
-        savedByShield++;
-        continue;
-      }
-      if (board[ni] !== 0) { board[ni] = 0; cleared++; }
-      if (stealth.has(ni)) { stealth.delete(ni); cleared++; }
-      recentlyRevealed.delete(ni);
-    }
-    if (lastMove >= 0 && blast.includes(lastMove) && board[lastMove] === 0) lastMove = -1;
-    SFX.boom();
-    shake(true);
-    setFlash('boom', centerIdx, 1, 950);
-    const stepper = whoStepped === 1 ? '你' : '阿蓝';
-    const shieldNote = savedByShield > 0 ? `（🛡️ ${savedByShield} 颗金身黑子免疫爆炸！）` : '';
-    showCutIn('💣 炸弹引爆！', `${stepper}踩中了炸弹！`, `以 ${coordLabel(centerIdx)} 为中心 3×3 共炸掉 ${cleared} 颗棋子！${shieldNote}`, '#f97316');
-    $('g4-note').textContent = `💣 ${stepper}在 ${coordLabel(centerIdx)} 踩到炸弹！周围 3×3 炸飞 ${cleared} 颗棋子！${shieldNote}`;
-  }
-
-  // ===== SKILL VALIDATION & TARGETING =====
-  function isSkillUsableNow(sk) {
-    if (sk.id === 'remove') return countVisibleStones(2) > 0;
-    if (sk.id === 'convert') return countConvertibleWhiteStones() > 0;
-    if (sk.id === 'undo') return history.length > 0;
-    if (sk.id === 'double') return doubleStep === 0;
-    if (sk.id === 'shuffle') return countAllStones() >= 1;
-    if (sk.id === 'counter') return !playerCounterArmed;
+  function isBossSkillEligible(sk) {
+    const unshieldedBlacks = (() => {
+      let c = 0;
+      for (let i = 0; i < CELLS; i++) if (board[i] === 1 && !shieldedStones.has(i)) c++;
+      return c;
+    })();
+    if (sk.id === 'convert') return unshieldedBlacks >= 1;
+    if (sk.id === 'whistle') return unshieldedBlacks >= 1;
+    if (sk.id === 'tornado') return unshieldedBlacks >= 2;
+    if (sk.id === 'cat') return catSealTurns <= 0;
+    if (sk.id === 'lock3gpp') return protocolLockTurns <= 0 && countLegalEmptyCells() >= 2;
+    if (sk.id === 'double') return countLegalEmptyCells() >= 2;
     return true;
   }
 
+  function rollNextBossSkill(requireEligible = false) {
+    if (!bossSkillBag.length) {
+      bossSkillBag = [...BOSS_SKILLS].sort(() => Math.random() - 0.5);
+    }
+    let idx = bossSkillBag.findIndex(sk => sk.id !== lastBossSkillId && (!requireEligible || isBossSkillEligible(sk)));
+    if (idx < 0) idx = bossSkillBag.findIndex(sk => !requireEligible || isBossSkillEligible(sk));
+    if (idx >= 0) {
+      const [chosen] = bossSkillBag.splice(idx, 1);
+      bossNextSkill = chosen;
+      return chosen;
+    }
+    const eligible = BOSS_SKILLS.filter(sk => sk.id !== lastBossSkillId && isBossSkillEligible(sk));
+    bossNextSkill = eligible.length ? eligible[Math.floor(Math.random() * eligible.length)] : BOSS_SKILLS[1];
+    return bossNextSkill;
+  }
+
+  function addBossCharge(delta, reasonText = '') {
+    if (delta === 0) return;
+    const prev = bossCharge;
+    bossCharge = Math.max(0, Math.min(BOSS_MAX_CHARGE, bossCharge + delta));
+    const actual = bossCharge - prev;
+    if (actual > 0) {
+      lastFilledOrb = bossCharge - 1;
+      SFX.chargeUp(bossCharge);
+      showChargeDeltaPop(`+${actual}⚡ 蓄力`, false);
+      if (bossCharge === 2 && !isBossSkillEligible(bossNextSkill)) {
+        rollNextBossSkill(true);
+      }
+      if (bossCharge >= 2) SFX.warn();
+    } else if (actual < 0) {
+      lastFilledOrb = -1;
+      showChargeDeltaPop(`${actual}⚡ 破招`, true);
+    }
+    if (reasonText) setStatus(reasonText);
+    schedule(() => { lastFilledOrb = -1; renderBossPanel(); }, 460);
+  }
+
+  // ===== PLAYER SKILL VALIDATION =====
   function getActiveSkill() {
     return activeCardIdx >= 0 ? hand[activeCardIdx] : null;
   }
 
-  function hasLegalDoubleSecondMove() {
-    const blocked = catCells();
-    for (let i = 0; i < CELLS; i++) {
-      if (blocked.has(i) || i === removedThisTurnIdx) continue;
-      if (board[i] !== 0 || stealth.get(i) === 1) continue;
-      if (!wouldMakeFive(i, 1)) return true;
-    }
-    return false;
+  function isPlayerSkillUsable(sk) {
+    if (!myTurn || gameOver) return false;
+    if (sk.id === 'convert' || sk.id === 'blast') return countStones(2) > 0;
+    if (sk.id === 'undo') return history.length > 0;
+    if (sk.id === 'double') return doubleRemaining === 0;
+    if (sk.id === 'interrupt') return bossCharge > 0;
+    if (sk.id === 'ssr_supreme') return bossCharge > 0 || doubleRemaining === 0;
+    return true;
   }
 
-  function validateTarget(idx) {
-    if (idx < 0 || idx >= CELLS) return { ok: false, reason: '请点棋盘交叉点。' };
-    const blocked = catCells();
+  function validateCellAction(idx) {
+    if (idx < 0 || idx >= CELLS) return { ok: false, reason: '请点击棋盘交叉点。' };
     const sk = getActiveSkill();
 
     if (!sk) {
-      if (blocked.has(idx)) {
-        return { ok: false, reason: `🐾 蓝猫压住这 3×3 共 9 个交叉点，剩 ${catTurns} 回合内不能落子。` };
-      }
-      if (idx === removedThisTurnIdx) {
-        return { ok: false, reason: `💥 ${coordLabel(idx)} 刚被移除余波未散，本回合请在其他空交叉点落子。` };
-      }
-      if (board[idx] !== 0) return { ok: false, reason: '这个交叉点已有棋子，请选择空交叉点。' };
-      if (stealth.get(idx) === 1) return { ok: false, reason: '这里已有你的隐身黑子。' };
-      if (doubleStep === 2 && wouldMakeFive(idx, 1)) {
-        return { ok: false, reason: '⚡ 双机位连拍第 2 子不可直接连五绝杀！请用于做双杀/活四或强力防守。' };
-      }
-      return { ok: true, label: doubleStep === 2 ? '确认连拍第2子' : '确认落子' };
+      const seal = isCellSealed(idx);
+      if (seal === 'cat') return { ok: false, reason: `🐱 8.7kg 蓝猫镇盘中！这 2×2 共 4 格剩 ${catSealTurns} 回合不可落子。` };
+      if (seal === '3gpp') return { ok: false, reason: `🔒 3GPP 协议封锁中！${coordLabel(idx)} 剩 ${protocolLockTurns} 回合不可落子。` };
+      if (board[idx] !== 0) return { ok: false, reason: '该交叉点已有棋子，请选择空白交叉点。' };
+      return { ok: true, label: doubleRemaining === 1 ? '确认第2子' : '确认落子' };
     }
 
     if (sk.mode === 'enemy') {
-      if (board[idx] !== 2) return { ok: false, reason: `【${sk.name}】请选择棋盘上绿圈高亮的阿蓝白子。` };
-      if (sk.id === 'convert' && wouldMakeFive(idx, 1)) {
-        return { ok: false, reason: '🀄 策反白变黑不能一步直接变出五连绝杀！请用于破阿蓝攻势或做双活三。' };
-      }
-      return { ok: true, label: sk.confirmText };
+      if (board[idx] !== 2) return { ok: false, reason: `【${sk.name}】请选择棋盘上高亮的阿蓝白子！` };
+      return { ok: true, label: sk.id === 'convert' ? '确认白变黑' : '确认震飞' };
     }
-    if (sk.mode === 'empty') {
-      if (blocked.has(idx)) {
-        return { ok: false, reason: `🐾 蓝猫压住这 3×3 共 9 个交叉点，不能在此使用【${sk.name}】。` };
-      }
-      if (sk.id === 'stealth' && idx === removedThisTurnIdx) {
-        return { ok: false, reason: `💥 ${coordLabel(idx)} 刚被移除余波未散，本回合不能立刻回填。` };
-      }
-      if (board[idx] !== 0 || stealth.get(idx) === 1) {
-        return { ok: false, reason: `【${sk.name}】请选择空白交叉点。` };
-      }
-      if (sk.id === 'stealth' && doubleStep === 2 && wouldMakeFive(idx, 1)) {
-        return { ok: false, reason: '⚡ 连拍第 2 子（含隐身）不可直接连五绝杀！请用于做双杀或防守。' };
-      }
-      if (sk.id === 'bomb' && bombs.has(idx) && (bombs.get(idx).owner === 1 || bombs.get(idx).revealed)) {
-        return { ok: false, reason: '这个点已经有炸弹了，换一个空位埋雷吧。' };
-      }
-      return { ok: true, label: sk.confirmText };
+
+    if (sk.mode === 'shield') {
+      if (board[idx] !== 1) return { ok: false, reason: '【🛡️ 金身护盾】请选择棋盘上你的任意 1 颗黑子！' };
+      return { ok: true, label: '套上金身盾' };
     }
-    if (sk.mode === 'area5') {
-      return { ok: true, label: sk.confirmText };
-    }
-    if (sk.mode === 'area3') {
-      const cells = areaCells(idx, 1).filter(c => !blocked.has(c));
-      const hasStone = cells.some(c => (board[c] !== 0 && !shieldedStones.has(c)) || stealth.has(c));
-      if (!hasStone) return { ok: false, reason: '这片 3×3 里没有可重排的棋子，请选其他有棋子的区域。' };
-      return { ok: true, label: sk.confirmText };
-    }
+
     return { ok: false, reason: '' };
   }
 
@@ -1205,409 +1212,367 @@
     const zones = [];
     const stones = [];
     const badges = [];
+    const vfxParts = [];
     const prev = [];
 
-    // 1. Zones Layer: Active Blue Cat 3x3 pressure box + crisp badge above stones
-    if (catCenter >= 0 && catTurns > 0) {
-      const cx = gx(catCenter), cy = gy(catCenter);
-      const x0 = Math.max(0, cx - 1) * 100;
-      const y0 = Math.max(0, cy - 1) * 100;
-      const x1 = (Math.min(N - 1, cx + 1) + 1) * 100;
-      const y1 = (Math.min(N - 1, cy + 1) + 1) * 100;
-      const w = x1 - x0, h = y1 - y0;
-      const midX = x0 + w / 2;
-      const badgeW = 348, badgeH = 54;
-      const bx = Math.max(16, Math.min(1300 - badgeW - 16, midX - badgeW / 2));
-      const by = y0 >= badgeH + 14 ? (y0 - badgeH - 6) : Math.min(1300 - badgeH - 12, y1 + 8);
+    // 1. Active 2x2 Blue Cat Pawprint Seal (4 intersections!)
+    if (catSealOrigin >= 0 && catSealTurns > 0) {
+      const ox = gx(catSealOrigin), oy = gy(catSealOrigin);
+      const x0 = ox * 100 + 8;
+      const y0 = oy * 100 + 8;
+      const w = 200 - 16, h = 200 - 16;
       zones.push(`
-        <rect x="${x0 + 6}" y="${y0 + 6}" width="${w - 12}" height="${h - 12}" rx="22"
-          fill="rgba(220,38,38,0.16)" stroke="#dc2626" stroke-width="6" stroke-dasharray="18 10" />
+        <rect x="${x0}" y="${y0}" width="${w}" height="${h}" rx="24"
+          fill="rgba(220, 38, 38, 0.2)" stroke="#dc2626" stroke-width="6.5" stroke-dasharray="16 9" />
       `);
-      badges.push(`
-        <g class="g4-cat-zone">
-          <rect x="${bx}" y="${by}" width="${badgeW}" height="${badgeH}" rx="16"
-            fill="rgba(15,23,42,0.92)" stroke="#fca5a5" stroke-width="3" />
-          <text x="${bx + badgeW / 2}" y="${by + 35}" text-anchor="middle" font-size="22" font-weight="800" fill="#fef08a">🐾 蓝猫压住9点不能落子·剩${catTurns}回合</text>
-        </g>
-      `);
-    }
-
-    // Telegraphed Blue Cat 3x3 Target Zone (next turn preview!)
-    if (bossPendingUlt && bossPendingUlt.skill.id === 'cat' && bossPendingUlt.targetIdx >= 0) {
-      const t = bossPendingUlt.targetIdx;
-      const cx = gx(t), cy = gy(t);
-      const x0 = Math.max(0, cx - 1) * 100;
-      const y0 = Math.max(0, cy - 1) * 100;
-      const x1 = (Math.min(N - 1, cx + 1) + 1) * 100;
-      const y1 = (Math.min(N - 1, cy + 1) + 1) * 100;
-      const w = x1 - x0, h = y1 - y0;
-      const midX = x0 + w / 2;
-      const isShielded = playerCounterArmed;
-      const badgeW = 336, badgeH = 52;
-      const bx = Math.max(16, Math.min(1300 - badgeW - 16, midX - badgeW / 2));
-      const by = y0 >= badgeH + 14 ? (y0 - badgeH - 6) : Math.min(1300 - badgeH - 12, y1 + 8);
-      zones.push(`
-        <rect class="${isShielded ? 'g4-shield-pulse' : 'g4-lock-pulse'}"
-          x="${x0 + 8}" y="${y0 + 8}" width="${w - 16}" height="${h - 16}" rx="22"
-          fill="${isShielded ? 'rgba(16,185,129,0.16)' : 'rgba(239,68,68,0.14)'}"
-          stroke="${isShielded ? '#059669' : '#dc2626'}" stroke-width="7" stroke-dasharray="16 10" />
-      `);
+      for (const ci of getCatSealCells()) {
+        const cx = 50 + gx(ci) * 100, cy = 50 + gy(ci) * 100;
+        zones.push(`
+          <circle cx="${cx}" cy="${cy}" r="34" fill="rgba(254, 202, 202, 0.55)" stroke="#ef4444" stroke-width="3.5" />
+          <text x="${cx}" y="${cy + 13}" text-anchor="middle" font-size="38" opacity="0.88">🐾</text>
+        `);
+      }
+      const badgeW = 292, badgeH = 44;
+      const bx = Math.max(14, Math.min(1300 - badgeW - 14, x0 + w / 2 - badgeW / 2));
+      const by = y0 >= badgeH + 14 ? (y0 - badgeH - 6) : Math.min(1300 - badgeH - 12, y0 + h + 8);
       badges.push(`
         <g>
-          <rect x="${bx}" y="${by}" width="${badgeW}" height="${badgeH}" rx="15"
-            fill="${isShielded ? 'rgba(6,78,59,0.94)' : 'rgba(127,29,29,0.94)'}"
-            stroke="${isShielded ? '#fde047' : '#fbbf24'}" stroke-width="3" />
-          <text x="${bx + badgeW / 2}" y="${by + 34}" text-anchor="middle" font-size="21" font-weight="900" fill="#fef08a">
-            ${isShielded ? '🛡️ 金身已拦截·下回合反弹蓝猫' : '🎯 下回合蓝猫将压此 3×3 共9点'}
-          </text>
+          <rect x="${bx}" y="${by}" width="${badgeW}" height="${badgeH}" rx="13"
+            fill="rgba(127, 29, 29, 0.94)" stroke="#fde047" stroke-width="3" />
+          <text x="${bx + badgeW / 2}" y="${by + 29}" text-anchor="middle" font-size="20" font-weight="900" fill="#fef08a">🐱 蓝猫镇盘4格 · 剩${catSealTurns}回合</text>
         </g>
       `);
     }
 
-    if (flashEffect) {
-      const cx = gx(flashEffect.center), cy = gy(flashEffect.center), r = flashEffect.radius;
-      const x0 = Math.max(0, cx - r) * 100 + 8;
-      const y0 = Math.max(0, cy - r) * 100 + 8;
-      const x1 = (Math.min(N - 1, cx + r) + 1) * 100 - 8;
-      const y1 = (Math.min(N - 1, cy + r) + 1) * 100 - 8;
-      const colors = {
-        scan: ['rgba(6,182,212,0.22)', '#0891b2'],
-        boom: ['rgba(249,115,22,0.34)', '#ea580c'],
-        shuffle: ['rgba(168,85,247,0.26)', '#9333ea'],
-        counter: ['rgba(16,185,129,0.28)', '#059669'],
-      }[flashEffect.type] || ['rgba(255,206,25,0.24)', '#d97706'];
-      zones.push(`<rect x="${x0}" y="${y0}" width="${x1 - x0}" height="${y1 - y0}" rx="20" fill="${colors[0]}" stroke="${colors[1]}" stroke-width="7" />`);
-    }
-
-    // Highlight scorched spot from Remove this turn
-    if (removedThisTurnIdx >= 0 && myTurn) {
-      const cx = 50 + gx(removedThisTurnIdx) * 100, cy = 50 + gy(removedThisTurnIdx) * 100;
+    // 2. Active 3GPP Protocol Lock (single highest-value intersection!)
+    if (protocolLockIdx >= 0 && protocolLockTurns > 0) {
+      const cx = 50 + gx(protocolLockIdx) * 100, cy = 50 + gy(protocolLockIdx) * 100;
       zones.push(`
-        <circle cx="${cx}" cy="${cy}" r="36" fill="rgba(245,158,11,0.14)" stroke="#d97706" stroke-width="4" stroke-dasharray="10 8" />
-        <text x="${cx}" y="${cy + 10}" text-anchor="middle" font-size="24" font-weight="800" fill="#b45309">余波</text>
+        <circle cx="${cx}" cy="${cy}" r="44" fill="rgba(220, 38, 38, 0.24)" stroke="#dc2626" stroke-width="6" stroke-dasharray="12 7" />
+        <text x="${cx}" y="${cy + 14}" text-anchor="middle" font-size="40">🔒</text>
+      `);
+      const badgeW = 216, badgeH = 38;
+      const bx = Math.max(12, Math.min(1300 - badgeW - 12, cx - badgeW / 2));
+      const by = cy >= 110 ? (cy - 88) : (cy + 52);
+      badges.push(`
+        <g>
+          <rect x="${bx}" y="${by}" width="${badgeW}" height="${badgeH}" rx="11"
+            fill="rgba(153, 27, 27, 0.94)" stroke="#fde047" stroke-width="2.6" />
+          <text x="${bx + badgeW / 2}" y="${by + 25}" text-anchor="middle" font-size="18.5" font-weight="900" fill="#fef08a">🔒 3GPP封锁·剩${protocolLockTurns}回合</text>
+        </g>
       `);
     }
 
-    // Highlight enemy target stones when Remove / Convert is selected
+    // 3. Targetable stone highlights when player activates a targeted skill
     if (sk && sk.mode === 'enemy') {
       for (let i = 0; i < CELLS; i++) {
         if (board[i] !== 2) continue;
         const cx = 50 + gx(i) * 100, cy = 50 + gy(i) * 100;
-        const forbidden = sk.id === 'convert' && wouldMakeFive(i, 1);
-        if (forbidden) {
-          zones.push(`<circle cx="${cx}" cy="${cy}" r="48" fill="rgba(220,38,38,0.16)" stroke="#dc2626" stroke-width="5" stroke-dasharray="10 6" />`);
-          badges.push(`<text x="${cx}" y="${cy + 9}" text-anchor="middle" font-size="22" font-weight="900" fill="#dc2626">禁五</text>`);
-        } else {
-          zones.push(`<circle cx="${cx}" cy="${cy}" r="48" fill="rgba(16,185,129,0.22)" stroke="#059669" stroke-width="6" />`);
-        }
+        zones.push(`<circle cx="${cx}" cy="${cy}" r="48" fill="rgba(245, 158, 11, 0.24)" stroke="#d97706" stroke-width="6.5" stroke-dasharray="12 7" />`);
       }
-    }
-
-    // Mark forbidden instant-5 empty cells during Double Move Step 2 (so player sees rule clearly!)
-    if (doubleStep === 2 && myTurn && !gameOver && (!sk || sk.id === 'stealth')) {
-      const blocked = catCells();
+    } else if (sk && sk.mode === 'shield') {
       for (let i = 0; i < CELLS; i++) {
-        if (board[i] !== 0 || stealth.get(i) === 1 || blocked.has(i) || i === removedThisTurnIdx) continue;
-        if (wouldMakeFive(i, 1)) {
-          const cx = 50 + gx(i) * 100, cy = 50 + gy(i) * 100;
-          zones.push(`
-            <circle cx="${cx}" cy="${cy}" r="36" fill="rgba(220,38,38,0.16)" stroke="#dc2626" stroke-width="4" stroke-dasharray="8 6" />
-            <text x="${cx}" y="${cy + 8}" text-anchor="middle" font-size="22" font-weight="900" fill="#dc2626">禁五</text>
-          `);
-        }
+        if (board[i] !== 1) continue;
+        const cx = 50 + gx(i) * 100, cy = 50 + gy(i) * 100;
+        zones.push(`<circle cx="${cx}" cy="${cy}" r="48" fill="rgba(16, 185, 129, 0.22)" stroke="#059669" stroke-width="6.5" stroke-dasharray="12 7" />`);
       }
     }
 
-    // 2. Stones & Visible Hazards Layer
+    // 4. Winning 5-in-a-Row Connecting Beam
+    if (winLine.length >= 5) {
+      const first = winLine[0], last = winLine[winLine.length - 1];
+      const x1 = 50 + gx(first) * 100, y1 = 50 + gy(first) * 100;
+      const x2 = 50 + gx(last) * 100, y2 = 50 + gy(last) * 100;
+      zones.push(`
+        <line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#ffce19" stroke-width="18" stroke-linecap="round" opacity="0.55" />
+        <line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#ffffff" stroke-width="6" stroke-linecap="round" opacity="0.9" />
+      `);
+    }
+
+    // 5. Stones Layer (dead-center on 50 + k*100 intersections!)
     const winSet = new Set(winLine);
     for (let i = 0; i < CELLS; i++) {
+      if (board[i] === 0) continue;
       const cx = 50 + gx(i) * 100, cy = 50 + gy(i) * 100;
-
-      // Visible bombs (player's own OR scanned/revealed)
-      const bm = bombs.get(i);
-      if (bm && (bm.owner === 1 || bm.revealed)) {
-        const stroke = bm.owner === 1 ? '#ea580c' : '#dc2626';
-        const fill = bm.owner === 1 ? 'rgba(251,146,60,0.28)' : 'rgba(239,68,68,0.32)';
-        stones.push(`
-          <g>
-            <circle cx="${cx}" cy="${cy}" r="38" fill="${fill}" stroke="${stroke}" stroke-width="5" stroke-dasharray="10 6" />
-            <text x="${cx}" y="${cy + 14}" text-anchor="middle" font-size="38">💣</text>
-          </g>
-        `);
-      }
-
-      // Player's stealth black stone (visible to player, hidden from Alan!)
-      if (stealth.get(i) === 1 && board[i] === 0) {
-        const winRing = winSet.has(i) ? `<circle cx="${cx}" cy="${cy}" r="47" fill="none" stroke="#ffce19" stroke-width="8" />` : '';
-        stones.push(`
-          <g>
-            ${winRing}
-            <circle cx="${cx}" cy="${cy}" r="41" fill="url(#g4-grad-black)" fill-opacity="0.58" stroke="#4f46e5" stroke-width="5" stroke-dasharray="11 6" />
-            <text x="${cx}" y="${cy + 11}" text-anchor="middle" font-size="28" font-weight="900" fill="#e0e7ff">隐</text>
-          </g>
-        `);
-      }
-
-      // Visible normal stones
-      if (board[i] !== 0) {
-        const isWhite = board[i] === 2;
-        const winRing = winSet.has(i) ? `<circle cx="${cx}" cy="${cy}" r="47" fill="none" stroke="#ffce19" stroke-width="8" />` : '';
-        const scanRing = recentlyRevealed.has(i) ? `<circle cx="${cx}" cy="${cy}" r="47" fill="none" stroke="#06b6d4" stroke-width="6" stroke-dasharray="10 6" />` : '';
-        const isShielded = !isWhite && shieldedStones.has(i);
-        const shieldRing = isShielded
-          ? `<circle class="g4-shield-pulse" cx="${cx}" cy="${cy}" r="48" fill="rgba(250,204,21,0.16)" stroke="#f59e0b" stroke-width="7" />`
-          : '';
-        const lastDot = i === lastMove ? `<circle cx="${cx}" cy="${cy}" r="11" fill="#ee633e" />` : '';
-        const shieldIcon = isShielded
-          ? `<text x="${cx + 28}" y="${cy - 22}" text-anchor="middle" font-size="30">🛡️</text>`
-          : '';
-        stones.push(`
-          <g>
-            ${winRing}${scanRing}${shieldRing}
-            <circle cx="${cx}" cy="${cy}" r="42"
-              fill="url(#${isWhite ? 'g4-grad-white' : 'g4-grad-black'})"
-              stroke="${isWhite ? '#7c6a52' : '#111d20'}" stroke-width="3"
-              filter="url(#g4-stone-shadow)" />
-            ${lastDot}${shieldIcon}
-          </g>
-        `);
-      }
-    }
-
-    // 2.5 Boss Locked Stone Target Reticle (for 荷官策反 / 微信撤回 — pulsing red ring + 🎯 锁定 badge!)
-    if (bossPendingUlt && bossPendingUlt.targetIdx >= 0 &&
-        (bossPendingUlt.skill.id === 'convert' || bossPendingUlt.skill.id === 'remove')) {
-      const t = bossPendingUlt.targetIdx;
-      const cx = 50 + gx(t) * 100, cy = 50 + gy(t) * 100;
-      const isProtected = playerCounterArmed || shieldedStones.has(t);
-      const pillW = 166, pillH = 42;
-      const px = Math.max(12, Math.min(1300 - pillW - 12, cx - pillW / 2));
-      const py = cy >= 110 ? (cy - 92) : (cy + 54);
-      const lockText = isProtected
-        ? '🛡️ 金身反制'
-        : (bossPendingUlt.skill.id === 'convert' ? '🎯 策反锁定' : '🎯 撤回锁定');
-      badges.push(`
-        <g class="${isProtected ? 'g4-shield-pulse' : 'g4-lock-pulse'}">
-          <circle cx="${cx}" cy="${cy}" r="50" fill="none"
-            stroke="${isProtected ? '#eab308' : '#dc2626'}" stroke-width="8" stroke-dasharray="16 8" />
-          <line x1="${cx - 60}" y1="${cy}" x2="${cx - 42}" y2="${cy}" stroke="${isProtected ? '#eab308' : '#dc2626'}" stroke-width="6" />
-          <line x1="${cx + 42}" y1="${cy}" x2="${cx + 60}" y2="${cy}" stroke="${isProtected ? '#eab308' : '#dc2626'}" stroke-width="6" />
-          <line x1="${cx}" y1="${cy - 60}" x2="${cx}" y2="${cy - 42}" stroke="${isProtected ? '#eab308' : '#dc2626'}" stroke-width="6" />
-          <line x1="${cx}" y1="${cy + 42}" x2="${cx}" y2="${cy + 60}" stroke="${isProtected ? '#eab308' : '#dc2626'}" stroke-width="6" />
-          <rect x="${px}" y="${py}" width="${pillW}" height="${pillH}" rx="12"
-            fill="${isProtected ? 'rgba(6,78,59,0.95)' : 'rgba(153,27,27,0.96)'}"
-            stroke="#fde047" stroke-width="3" />
-          <text x="${px + pillW / 2}" y="${py + 28}" text-anchor="middle" font-size="21" font-weight="900" fill="#fef08a">${lockText}</text>
+      const isWhite = board[i] === 2;
+      const isWin = winSet.has(i);
+      const isShielded = !isWhite && shieldedStones.has(i);
+      const winRing = isWin
+        ? `<circle class="g5-win-pulse" cx="${cx}" cy="${cy}" r="50" fill="rgba(255, 206, 25, 0.28)" stroke="#ffce19" stroke-width="9" />`
+        : '';
+      const shieldRing = isShielded
+        ? `<circle class="g5-shield-halo" cx="${cx}" cy="${cy}" r="49" fill="rgba(250, 204, 21, 0.18)" stroke="#f59e0b" stroke-width="7" />`
+        : '';
+      const lastDot = i === lastMove
+        ? `<circle cx="${cx}" cy="${cy}" r="11" fill="${isWhite ? '#dc2626' : '#ffce19'}" stroke="#ffffff" stroke-width="2.5" />`
+        : '';
+      const shieldBadge = isShielded
+        ? `<text x="${cx + 28}" y="${cy - 22}" text-anchor="middle" font-size="30">🛡️</text>`
+        : '';
+      stones.push(`
+        <g>
+          ${winRing}${shieldRing}
+          <circle cx="${cx}" cy="${cy}" r="42"
+            fill="url(#${isWhite ? 'g5-grad-white' : 'g5-grad-black'})"
+            stroke="${isWhite ? '#7c6a52' : '#0f1b1e'}" stroke-width="3"
+            filter="url(#g5-stone-shadow)" />
+          ${lastDot}${shieldBadge}
         </g>
       `);
     }
 
-    // 3. Preview / Crosshair Layer
+    // 6. On-Board Animated VFX Layer (Shockwaves, Cat Paw Slam, Flip Halo, Tornado, Whistle Eject, Lock Clamp!)
+    for (const v of activeVfx) {
+      if (v.idx < 0) continue;
+      const cx = 50 + gx(v.idx) * 100, cy = 50 + gy(v.idx) * 100;
+      if (v.kind === 'boss_shock' || v.kind === 'double_white') {
+        vfxParts.push(`
+          <circle class="g5-vfx-ring" cx="${cx}" cy="${cy}" r="46" fill="none" stroke="#ef4444" stroke-width="11" />
+          <circle class="g5-vfx-ring-2" cx="${cx}" cy="${cy}" r="46" fill="none" stroke="#fde047" stroke-width="8" />
+        `);
+      } else if (v.kind === 'boss_convert') {
+        vfxParts.push(`
+          <circle class="g5-vfx-ring" cx="${cx}" cy="${cy}" r="48" fill="rgba(239,68,68,0.22)" stroke="#dc2626" stroke-width="10" />
+          <g class="g5-vfx-spin">
+            <circle cx="${cx}" cy="${cy}" r="56" fill="none" stroke="#fde047" stroke-width="9" stroke-dasharray="28 18" />
+            <text x="${cx}" y="${cy + 15}" text-anchor="middle" font-size="44">🔄</text>
+          </g>
+        `);
+      } else if (v.kind === 'boss_cat') {
+        const ox = gx(v.idx), oy = gy(v.idx);
+        const mx = (ox + 1) * 100, my = (oy + 1) * 100;
+        vfxParts.push(`
+          <circle class="g5-vfx-ring" cx="${mx}" cy="${my}" r="96" fill="none" stroke="#dc2626" stroke-width="14" />
+          <circle class="g5-vfx-ring-2" cx="${mx}" cy="${my}" r="96" fill="none" stroke="#fde047" stroke-width="10" />
+          <g class="g5-vfx-paw-slam">
+            <circle cx="${mx}" cy="${my}" r="76" fill="rgba(127, 29, 29, 0.85)" stroke="#fde047" stroke-width="7" />
+            <text x="${mx}" y="${my + 26}" text-anchor="middle" font-size="80">🐾</text>
+          </g>
+        `);
+      } else if (v.kind === 'boss_whistle') {
+        vfxParts.push(`
+          <circle class="g5-vfx-ring" cx="${cx}" cy="${cy}" r="48" fill="none" stroke="#dc2626" stroke-width="11" />
+          <circle class="g5-vfx-ring-2" cx="${cx}" cy="${cy}" r="48" fill="none" stroke="#facc15" stroke-width="8" />
+          <g class="g5-vfx-eject">
+            <circle cx="${cx}" cy="${cy}" r="38" fill="url(#g5-grad-black)" opacity="0.72" stroke="#ef4444" stroke-width="5" />
+            <text x="${cx}" y="${cy + 14}" text-anchor="middle" font-size="38">⏪</text>
+          </g>
+        `);
+      } else if (v.kind === 'boss_tornado') {
+        vfxParts.push(`
+          <circle class="g5-vfx-ring" cx="${cx}" cy="${cy}" r="50" fill="rgba(220,38,38,0.2)" stroke="#dc2626" stroke-width="10" />
+          <g class="g5-vfx-tornado">
+            <circle cx="${cx}" cy="${cy}" r="60" fill="none" stroke="#ef4444" stroke-width="9" stroke-dasharray="30 16" />
+            <text x="${cx}" y="${cy + 18}" text-anchor="middle" font-size="54">🌪️</text>
+          </g>
+        `);
+      } else if (v.kind === 'boss_lock') {
+        vfxParts.push(`
+          <circle class="g5-vfx-ring" cx="${cx}" cy="${cy}" r="52" fill="rgba(220,38,38,0.26)" stroke="#dc2626" stroke-width="12" />
+          <g class="g5-vfx-paw-slam">
+            <circle cx="${cx}" cy="${cy}" r="50" fill="rgba(153,27,27,0.85)" stroke="#fde047" stroke-width="6" />
+            <text x="${cx}" y="${cy + 17}" text-anchor="middle" font-size="48">🔒</text>
+          </g>
+        `);
+      } else if (v.kind === 'player_convert' || v.kind === 'player_blast') {
+        vfxParts.push(`
+          <circle class="g5-vfx-ring" cx="${cx}" cy="${cy}" r="46" fill="none" stroke="#ffce19" stroke-width="10" />
+          <circle class="g5-vfx-ring-2" cx="${cx}" cy="${cy}" r="46" fill="none" stroke="#092541" stroke-width="8" />
+        `);
+      } else if (v.kind === 'player_shield') {
+        vfxParts.push(`
+          <circle class="g5-vfx-ring" cx="${cx}" cy="${cy}" r="50" fill="rgba(250,204,21,0.25)" stroke="#10b981" stroke-width="11" />
+          <circle class="g5-vfx-ring-2" cx="${cx}" cy="${cy}" r="50" fill="none" stroke="#fde047" stroke-width="8" />
+        `);
+      }
+    }
+
+    // 7. Crosshair & Placement Preview Layer
     const pIdx = previewIdx >= 0 ? previewIdx : hoverIdx;
     if (pIdx >= 0 && myTurn && !gameOver) {
       const px = gx(pIdx), py = gy(pIdx);
       const cx = 50 + px * 100, cy = 50 + py * 100;
-      const v = validateTarget(pIdx);
-      const stroke = v.ok ? '#0a2138' : '#dc2626';
+      const v = validateCellAction(pIdx);
+      const stroke = v.ok ? '#092541' : '#dc2626';
 
-      prev.push(`<line x1="50" y1="${cy}" x2="1250" y2="${cy}" stroke="${stroke}" stroke-width="2.5" stroke-dasharray="10 10" opacity="0.48" />`);
-      prev.push(`<line x1="${cx}" y1="50" x2="${cx}" y2="1250" stroke="${stroke}" stroke-width="2.5" stroke-dasharray="10 10" opacity="0.48" />`);
+      prev.push(`<line x1="50" y1="${cy}" x2="1250" y2="${cy}" stroke="${stroke}" stroke-width="2.5" stroke-dasharray="10 10" opacity="0.45" />`);
+      prev.push(`<line x1="${cx}" y1="50" x2="${cx}" y2="1250" stroke="${stroke}" stroke-width="2.5" stroke-dasharray="10 10" opacity="0.45" />`);
 
-      if (sk && (sk.mode === 'area5' || sk.mode === 'area3')) {
-        const rad = sk.mode === 'area5' ? 2 : 1;
-        const x0 = Math.max(0, px - rad) * 100 + 8;
-        const y0 = Math.max(0, py - rad) * 100 + 8;
-        const x1 = (Math.min(N - 1, px + rad) + 1) * 100 - 8;
-        const y1 = (Math.min(N - 1, py + rad) + 1) * 100 - 8;
-        const fill = sk.mode === 'area5' ? 'rgba(6,182,212,0.22)' : 'rgba(168,85,247,0.22)';
-        const border = sk.mode === 'area5' ? '#0891b2' : '#9333ea';
-        prev.push(`<rect x="${x0}" y="${y0}" width="${x1 - x0}" height="${y1 - y0}" rx="20" fill="${fill}" stroke="${border}" stroke-width="6" stroke-dasharray="16 8" />`);
-        prev.push(`<circle cx="${cx}" cy="${cy}" r="14" fill="${border}" />`);
-      } else if (sk && sk.id === 'bomb' && v.ok) {
-        prev.push(`<circle cx="${cx}" cy="${cy}" r="42" fill="rgba(249,115,22,0.32)" stroke="#ea580c" stroke-width="6" stroke-dasharray="12 7" />`);
-        prev.push(`<text x="${cx}" y="${cy + 14}" text-anchor="middle" font-size="38">💣</text>`);
-      } else if (sk && sk.mode === 'enemy' && v.ok) {
-        prev.push(`<circle cx="${cx}" cy="${cy}" r="48" fill="rgba(239,68,68,0.2)" stroke="#dc2626" stroke-width="7" />`);
+      if (sk && sk.mode === 'enemy' && v.ok) {
+        prev.push(`<circle cx="${cx}" cy="${cy}" r="49" fill="rgba(239,68,68,0.22)" stroke="#dc2626" stroke-width="7" />`);
+      } else if (sk && sk.mode === 'shield' && v.ok) {
+        prev.push(`<circle cx="${cx}" cy="${cy}" r="49" fill="rgba(250,204,21,0.28)" stroke="#059669" stroke-width="7" />`);
       } else if (v.ok) {
-        prev.push(`<circle cx="${cx}" cy="${cy}" r="41" fill="url(#g4-grad-black)" fill-opacity="${sk?.id === 'stealth' ? '0.45' : '0.62'}" stroke="#ffce19" stroke-width="6" stroke-dasharray="12 7" />`);
-        if (sk?.id === 'stealth') {
-          prev.push(`<text x="${cx}" y="${cy + 11}" text-anchor="middle" font-size="28" font-weight="900" fill="#fff">隐</text>`);
-        }
+        prev.push(`<circle cx="${cx}" cy="${cy}" r="41" fill="url(#g5-grad-black)" fill-opacity="0.58" stroke="#ffce19" stroke-width="6" stroke-dasharray="12 7" />`);
       } else {
         prev.push(`<circle cx="${cx}" cy="${cy}" r="36" fill="rgba(220,38,38,0.2)" stroke="#dc2626" stroke-width="5" />`);
       }
     }
 
-    $('g4-layer-zones').innerHTML = zones.join('');
-    $('g4-layer-stones').innerHTML = stones.join('');
-    $('g4-layer-badges').innerHTML = badges.join('');
-    $('g4-layer-preview').innerHTML = prev.join('');
+    $('g5-layer-zones').innerHTML = zones.join('');
+    $('g5-layer-stones').innerHTML = stones.join('');
+    $('g5-layer-badges').innerHTML = badges.join('');
+    $('g5-layer-vfx').innerHTML = vfxParts.join('');
+    $('g5-layer-preview').innerHTML = prev.join('');
   }
 
-  function renderAll() {
-    renderBoardSvg();
+  function renderBossPanel() {
+    const card = $('g5-boss-card');
+    card.dataset.charge = String(bossCharge);
+    $('g5-boss-avatar').innerHTML = renderBossAvatarSvg(bossCharge);
 
-    // Top bar
-    $('g4-round-pill').textContent = `第 ${round} 回合`;
-    const turnEl = $('g4-turn-pill');
+    const turnBadge = $('g5-turn-badge');
     if (gameOver) {
-      turnEl.textContent = '对局结束';
-      turnEl.className = 'g4-turn-pill is-done';
-    } else if (myTurn) {
-      turnEl.textContent = doubleStep === 2 ? '● 连拍第2子(禁五)' : (doubleStep === 1 ? '● 连拍第1子' : '● 轮到你');
-      turnEl.className = 'g4-turn-pill is-me';
+      turnBadge.textContent = lastResult === 'win' ? '🏆 你赢了' : (lastResult === 'draw' ? '🤝 平局' : '💥 落败');
+      turnBadge.className = 'g5-turn-badge is-done';
+    } else if (!myTurn) {
+      turnBadge.textContent = '○ 阿蓝行动中';
+      turnBadge.className = 'g5-turn-badge is-ai';
+    } else if (doubleRemaining > 0) {
+      turnBadge.textContent = `⚡ 连落剩 ${doubleRemaining} 子`;
+      turnBadge.className = 'g5-turn-badge is-double';
     } else {
-      turnEl.textContent = '○ 阿蓝思考中…';
-      turnEl.className = 'g4-turn-pill is-ai';
+      turnBadge.textContent = '● 轮到你';
+      turnBadge.className = 'g5-turn-badge';
     }
 
-    // Compact Boss Energy Capsule (0~3 pips + live status)
-    $('g4-boss-pips').innerHTML = [0, 1, 2].map(k => `<i class="${k < bossEnergy ? 'on' : ''} ${bossEnergy >= BOSS_MAX_ENERGY ? 'full' : ''}"></i>`).join('');
-    const bossChip = $('g4-boss-chip');
-    bossChip.classList.toggle('danger', bossEnergy >= 2 && !playerCounterArmed);
-    bossChip.classList.toggle('is-locked', Boolean(bossPendingUlt) && !playerCounterArmed);
-    bossChip.classList.toggle('is-shielded', playerCounterArmed);
+    $('g5-boss-sub').textContent = bossCharge >= 3
+      ? '🔥 满蓄 3/3！落子后立刻发动大招！'
+      : (bossCharge === 2
+        ? '⚠️ 下回合必放大招！快答题抽盾/破招！'
+        : '每回合蓄力 +1 · 满 3 格必放大招！');
 
-    if (bossPendingUlt) {
-      $('g4-boss-next').textContent = playerCounterArmed
-        ? `🛡️ 反制 ${bossPendingUlt.skill.icon}`
-        : `⚠️ 锁定 ${bossPendingUlt.skill.icon}${bossPendingUlt.skill.short}`;
-    } else if (playerCounterArmed) {
-      $('g4-boss-next').textContent = `🛡️ 反制待命 (${bossEnergy}/3)`;
-    } else if (bossEnergy >= BOSS_MAX_ENERGY) {
-      $('g4-boss-next').textContent = '⚡ 满怒待锁定';
+    const lvlCls = bossCharge >= 3 ? 'lvl-3' : (bossCharge === 2 ? 'lvl-2' : 'lvl-1');
+    $('g5-charge-label').textContent = bossCharge >= 3
+      ? '🔥 蓄力已满 · 必放！'
+      : (bossCharge === 2 ? '⚠️ 蓄力临界 · 下回合放！' : '⚡ 阿蓝蓄力');
+    $('g5-charge-num').textContent = `${bossCharge} / ${BOSS_MAX_CHARGE}`;
+
+    $('g5-charge-cells').innerHTML = [0, 1, 2].map(idx => {
+      const on = idx < bossCharge;
+      const pop = idx === lastFilledOrb ? 'just-filled' : '';
+      return `<div class="g5-orb ${on ? `is-on ${lvlCls}` : ''} ${pop}">${on ? '⚡' : '○'}</div>`;
+    }).join('');
+
+    $('g5-next-name').textContent = `${bossNextSkill.icon} ${bossNextSkill.name}`;
+
+    // Pulsing RED ALERT TELEGRAPH BANNER (above combat stage)
+    const tg = $('g5-telegraph');
+    if (!gameOver && goldenBarrier) {
+      tg.hidden = false;
+      tg.className = 'g5-telegraph is-shielded';
+      $('g5-tg-badge').textContent = '🛡️ 金身屏障';
+      $('g5-tg-text').innerHTML = `金身屏障生效中！阿蓝下次大招<strong>【${escapeHtml(bossNextSkill.icon)} ${escapeHtml(bossNextSkill.name)}】</strong>将被当场弹反失效！`;
+    } else if (!gameOver && bossCharge >= 2) {
+      tg.hidden = false;
+      tg.className = `g5-telegraph ${bossCharge >= 3 ? 'is-max' : ''}`;
+      $('g5-tg-badge').textContent = bossCharge >= 3 ? '🔥 满蓄即发' : '⚠️ 下回合大招';
+      $('g5-tg-text').innerHTML = bossCharge >= 3
+        ? `⚠️ 阿蓝蓄力已满 3/3！本回合落子后立刻发动<strong>【${escapeHtml(bossNextSkill.icon)} ${escapeHtml(bossNextSkill.name)}】</strong>— 立刻出「金身盾」或「破招」反制！`
+        : `⚠️ 阿蓝下回合必放大招：<strong>【${escapeHtml(bossNextSkill.icon)} ${escapeHtml(bossNextSkill.name)}】</strong>— 立刻答题抽「金身盾」或「破招」反制！`;
     } else {
-      $('g4-boss-next').textContent = `怒气 ${bossEnergy}/3`;
+      tg.hidden = true;
     }
+  }
 
-    // Boss 1-Turn Open Telegraph Banner
-    const ultBar = $('g4-ult-banner');
-    if (bossPendingUlt && !gameOver) {
-      ultBar.hidden = false;
-      const u = bossPendingUlt;
-      const locStr = u.targetIdx >= 0 ? `（锁定 ${coordLabel(u.targetIdx)}）` : '';
-      if (playerCounterArmed) {
-        ultBar.className = 'g4-ult-banner is-shielded';
-        $('g4-ult-tag').textContent = '🛡️ 已布防';
-        $('g4-ult-txt').innerHTML = `金身反制就位！阿蓝下回合<strong>【${u.skill.icon} ${u.skill.name}】</strong>将反弹失效并反送你 1 次额外摸牌！`;
-      } else {
-        ultBar.className = 'g4-ult-banner';
-        $('g4-ult-tag').textContent = '⚠️ 大招预警';
-        $('g4-ult-txt').innerHTML = `阿蓝满怒！下回合释放<strong>【${u.skill.icon} ${u.skill.name}】${locStr}</strong> · 可答题破招或出🛡️金身反制！`;
-      }
-    } else if (playerCounterArmed && !gameOver) {
-      ultBar.hidden = false;
-      ultBar.className = 'g4-ult-banner is-shielded';
-      $('g4-ult-tag').textContent = '🛡️ 金身待命';
-      $('g4-ult-txt').innerHTML = '反制护盾生效中：将自动反弹阿蓝下一次大招并反送你额外摸牌！';
-    } else {
-      ultBar.hidden = true;
-    }
-
-    // Quiz Banner — transforms into ⚡ 答题拆招！ when Alan has a locked ult!
+  function renderPlayerPanel() {
     const canQuiz = myTurn && !gameOver && !quizUsedThisTurn;
-    const isCounterQuiz = canQuiz && Boolean(bossPendingUlt) && !playerCounterArmed;
-    const qBanner = $('g4-quiz-banner');
-    qBanner.hidden = !canQuiz;
-    qBanner.classList.toggle('is-counter', isCounterQuiz);
-    if (isCounterQuiz) {
-      $('g4-qb-text').innerHTML = `<strong>⚡ 答题拆招！</strong>答对震碎【${bossPendingUlt.skill.name}】清空 2 怒 + 3 选 1 拿卡！`;
-      $('g4-qb-cta').textContent = '⚡ 破招 →';
-    } else {
-      $('g4-qb-text').innerHTML = '<strong>本回合可答题！</strong>答对 3 选 1 拿技能 +1 能量';
-      $('g4-qb-cta').textContent = '去答题 →';
-    }
+    const isUrgent = canQuiz && bossCharge >= 2 && !goldenBarrier;
 
-    // Alert bar (Active Skill OR Double-2 Rule OR Blue Cat OR Hidden Hazards)
-    const activeSk = getActiveSkill();
-    const alertBar = $('g4-alert-bar');
-    const cancelBtn = $('g4-cancel-skill');
-    if (activeSk) {
-      alertBar.hidden = false;
-      alertBar.className = 'g4-alert-bar is-skill';
-      $('g4-alert-txt').textContent = `${activeSk.icon} ${activeSk.name}（⚡${activeSk.cost}）：${activeSk.desc}`;
-      cancelBtn.hidden = false;
-    } else if (doubleStep === 2) {
-      alertBar.hidden = false;
-      alertBar.className = 'g4-alert-bar is-skill';
-      $('g4-alert-txt').textContent = '⚡ 双机位连拍第 2 子：用于做活四/双活三或强力防守，不可直接连五秒杀！';
-      cancelBtn.hidden = true;
-    } else if (catTurns > 0) {
-      alertBar.hidden = false;
-      alertBar.className = 'g4-alert-bar is-cat';
-      $('g4-alert-txt').textContent = `🐾 蓝猫压盘中：已压住 3×3 共 9 个交叉点，这些点不能落子（剩 ${catTurns} 回合）`;
-      cancelBtn.hidden = true;
-    } else {
-      const hiddenBossCount = countHiddenBossHazards();
-      if (hiddenBossCount > 0 && !bossPendingUlt) {
-        alertBar.hidden = false;
-        alertBar.className = 'g4-alert-bar is-warn';
-        $('g4-alert-txt').textContent = `⚠️ 阿蓝在场上藏了 ${hiddenBossCount} 个暗影白子/暗雷，可用【📡 扫描 5×5】显形拆弹！`;
-        cancelBtn.hidden = true;
-      } else {
-        alertBar.hidden = true;
-        cancelBtn.hidden = true;
-      }
-    }
-
-    // Left Skill Rail: Energy + Quiz/Counter button + Skill cards
-    $('g4-energy-val').textContent = `⚡${myEnergy}/${MAX_ENERGY}`;
-    $('g4-energy-pips').innerHTML = [0, 1, 2, 3, 4].map(k => `<i class="${k < myEnergy ? 'on' : ''}"></i>`).join('');
-
-    const qBtn = $('g4-quiz-btn');
+    const qBtn = $('g5-quiz-btn');
     qBtn.disabled = !canQuiz;
-    qBtn.classList.toggle('can-quiz', canQuiz);
-    qBtn.classList.toggle('is-counter', isCounterQuiz);
-    $('g4-rq-dot').hidden = !canQuiz;
-    qBtn.querySelector('.g4-rq-ico').textContent = isCounterQuiz ? '⚡' : '❓';
-    qBtn.querySelector('.g4-rq-title').textContent = isCounterQuiz
-      ? '拆招'
-      : (canQuiz ? '答题' : (quizUsedThisTurn ? '已答' : '等待'));
-    qBtn.querySelector('.g4-rq-sub').textContent = isCounterQuiz
-      ? '破大招'
-      : (canQuiz ? '3选1' : (quizUsedThisTurn ? '下回合' : '阿蓝中'));
+    qBtn.classList.toggle('is-urgent', isUrgent);
+    $('g5-quiz-cta-main').textContent = isUrgent ? '⚡ 答题破招 / 抽盾' : '📚 答题抽技能';
+    $('g5-quiz-cta-sub').textContent = canQuiz
+      ? (isUrgent ? '高危必答！' : '高难抽SSR')
+      : (gameOver ? '对局结束' : (quizUsedThisTurn ? '本回合已答' : '阿蓝行动中'));
 
-    $('g4-hand').innerHTML = hand.length === 0
-      ? '<div class="g4-rail-empty">点上方<br/>答题拿技能</div>'
-      : hand.map((sk, idx) => {
-        const lowE = sk.cost > myEnergy;
-        const usable = isSkillUsableNow(sk);
+    $('g5-hand-count').textContent = `我方技能卡 (${hand.length}/${MAX_HAND})`;
+    $('g5-shield-pill').hidden = !goldenBarrier;
+
+    const listEl = $('g5-hand-list');
+    if (hand.length === 0) {
+      listEl.innerHTML = '<div class="g5-hand-empty">暂无技能卡 · 点「📚 答题抽技能」立刻抽牌！</div>';
+    } else {
+      listEl.innerHTML = hand.map((sk, idx) => {
         const active = activeCardIdx === idx;
-        const highlightCounter = sk.id === 'counter' && Boolean(bossPendingUlt) && !playerCounterArmed && !lowE;
+        const usable = isPlayerSkillUsable(sk);
+        const rec = usable && bossCharge >= 2 && !goldenBarrier &&
+          (sk.id === 'shield' || sk.id === 'interrupt' || sk.id === 'ssr_supreme');
         return `
-          <button type="button" class="g4-scard ${active ? 'active' : ''} ${lowE ? 'low-e' : ''} ${!usable ? 'unusable' : ''} ${highlightCounter ? 'is-counter-card' : ''}"
-            style="--sc-bg:${sk.bg}" data-si="${idx}" title="${sk.name}（⚡${sk.cost}）：${sk.desc}">
-            <span class="g4-sc-cost">⚡${sk.cost}</span>
-            <span class="g4-sc-ico">${sk.icon}</span>
-            <span class="g4-sc-short">${sk.short}</span>
-            <span class="g4-sc-full"><b>${sk.name}</b><small>${sk.desc}</small></span>
+          <button type="button"
+            class="g5-card ${active ? 'is-active' : ''} ${sk.ssr ? 'is-ssr' : ''} ${rec ? 'is-recommended' : ''}"
+            style="--sc-bg:${sk.bg}"
+            data-ci="${idx}"
+            ${!usable && !active ? 'disabled' : ''}
+            title="${escapeHtml(sk.name)}：${escapeHtml(sk.desc)}">
+            <span class="g5-card-ico">${sk.icon}</span>
+            <span class="g5-card-body">
+              <span class="g5-card-name">
+                ${escapeHtml(sk.name)}
+                ${sk.ssr ? '<span class="g5-card-ssr-tag">SSR</span>' : ''}
+              </span>
+              <span class="g5-card-desc">${escapeHtml(sk.desc)}</span>
+            </span>
+            <span class="g5-card-use">${active ? '取消' : '发动'}</span>
           </button>
         `;
       }).join('');
 
-    $('g4-hand').querySelectorAll('button[data-si]').forEach(btn => {
-      btn.onclick = () => onSkillClick(Number(btn.dataset.si));
-    });
+      listEl.querySelectorAll('button[data-ci]').forEach(btn => {
+        btn.onclick = () => onSkillCardClick(Number(btn.dataset.ci));
+      });
+    }
 
-    // Touch Confirm Bar
-    const cBar = $('g4-confirm-bar');
+    // Active targeting pill over board
+    const sk = getActiveSkill();
+    const wrap = $('g5-board-wrap');
+    const tPill = $('g5-target-pill');
+    wrap.classList.toggle('is-targeting', Boolean(sk));
+    if (sk && myTurn && !gameOver) {
+      tPill.hidden = false;
+      $('g5-target-txt').textContent = sk.id === 'convert'
+        ? '🔄 点击高亮白子将其策反为黑子'
+        : (sk.id === 'blast'
+          ? '🌪️ 点击高亮白子将其震飞出盘'
+          : '🛡️ 点击你的 1 颗黑子套上 3 回合金身盾');
+    } else {
+      tPill.hidden = true;
+    }
+
+    // Touch preview confirm bar
+    const cBar = $('g5-confirm-bar');
     if (previewIdx >= 0 && myTurn && !gameOver) {
-      const v = validateTarget(previewIdx);
+      const v = validateCellAction(previewIdx);
       if (v.ok) {
         cBar.hidden = false;
-        const actionName = activeSk ? `${activeSk.icon} ${activeSk.name}` : (doubleStep === 2 ? '连拍第2子' : '黑子落点');
-        $('g4-confirm-txt').textContent = `${actionName}：${coordLabel(previewIdx)}（再点该点或确认）`;
-        $('g4-confirm-ok').textContent = `✓ ${v.label}`;
+        const label = sk ? `${sk.icon} ${sk.name}` : (doubleRemaining === 1 ? '连落第2子' : '落黑子');
+        $('g5-confirm-txt').textContent = `${label}：${coordLabel(previewIdx)}（再点该点或确认）`;
+        $('g5-confirm-ok').textContent = `✓ ${v.label}`;
       } else {
         cBar.hidden = true;
       }
     } else {
       cBar.hidden = true;
     }
+
+    $('g5-report-btn').hidden = !gameOver;
   }
 
-  // ===== SKILL INTERACTION =====
-  function onSkillClick(idx) {
+  function renderAll() {
+    renderBoardSvg();
+    renderBossPanel();
+    renderPlayerPanel();
+  }
+
+  function addCardToHand(sk) {
+    if (!sk) return;
+    if (hand.length >= MAX_HAND) hand.shift();
+    hand.push(sk);
+  }
+
+  // ===== PLAYER SKILL ACTIVATION =====
+  function onSkillCardClick(idx) {
     if (!myTurn || gameOver) return;
     const sk = hand[idx];
     if (!sk) return;
@@ -1615,135 +1580,116 @@
     if (activeCardIdx === idx) {
       activeCardIdx = -1;
       previewIdx = -1;
-      $('g4-note').textContent = '已取消技能，点棋盘交叉点正常落子。';
+      setStatus('已取消技能，点棋盘交叉点正常落子。');
       renderAll();
       return;
     }
 
-    if (sk.cost > myEnergy) {
-      $('g4-note').textContent = `能量不足（需要 ⚡${sk.cost}）！点【答题】答对立刻 +1 能量并三选一拿技能！`;
-      return;
-    }
+    if (!isPlayerSkillUsable(sk)) return;
 
-    if (!isSkillUsableNow(sk)) {
-      if (sk.id === 'undo') $('g4-note').textContent = '还没下过棋，先落子再用【⏪ 时光悔棋】！';
-      else if (sk.id === 'remove') $('g4-note').textContent = '棋盘上还没有可见的白子，稍后再用吧！';
-      else if (sk.id === 'convert') $('g4-note').textContent = '当前没有可策反的白子（策反白变黑不可一步直接连五绝杀）！';
-      else if (sk.id === 'double') $('g4-note').textContent = '本回合已经发动【⚡ 双机位连拍】啦！';
-      else if (sk.id === 'counter') $('g4-note').textContent = '🛡️ 金身反制已在待命中，无需重复开启！';
-      else if (sk.id === 'shuffle') $('g4-note').textContent = '棋盘上还没有棋子可重排！';
-      return;
-    }
-
-    // Instant Skill 1: Counter Shield (🛡️ 见招拆招·金身反制)
-    if (sk.mode === 'instant_counter') {
-      myEnergy -= sk.cost;
+    // 1. Instant: ⚡ 双连落子
+    if (sk.mode === 'instant_double') {
       hand.splice(idx, 1);
-      cardsPlayed++;
+      mySkills++;
       activeCardIdx = -1;
       previewIdx = -1;
-      playerCounterArmed = true;
-
-      let shieldedIdx = -1;
-      if (bossPendingUlt && bossPendingUlt.targetIdx >= 0 &&
-          (bossPendingUlt.skill.id === 'convert' || bossPendingUlt.skill.id === 'remove') &&
-          board[bossPendingUlt.targetIdx] === 1) {
-        shieldedIdx = bossPendingUlt.targetIdx;
-      } else {
-        shieldedIdx = findBestPlayerTarget({ includeShielded: false });
-      }
-      if (shieldedIdx >= 0) {
-        shieldedStones.set(shieldedIdx, 2);
-      }
-
-      SFX.shield();
-      if (bossPendingUlt) {
-        showCutIn(
-          '🛡️ 见招拆招！',
-          '金身反制已就位！',
-          `已看穿阿蓝的【${bossPendingUlt.skill.name}】！下回合大招将反弹失效并反送你额外摸牌！`,
-          '#10b981'
-        );
-        $('g4-note').textContent = `🛡️ 金身反制启动！${shieldedIdx >= 0 ? `${coordLabel(shieldedIdx)} 黑子已套金身护盾，` : ''}阿蓝下回合【${bossPendingUlt.skill.name}】将反弹失效并送你额外摸牌！`;
-      } else {
-        showCutIn(
-          '🛡️ 金身反制！',
-          '护盾反制已待命！',
-          `${shieldedIdx >= 0 ? `${coordLabel(shieldedIdx)} 已获金身护盾，` : ''}将自动反弹阿蓝下一次大招并反送额外摸牌！`,
-          '#10b981'
-        );
-        $('g4-note').textContent = `🛡️ 金身反制待命中！${shieldedIdx >= 0 ? `${coordLabel(shieldedIdx)} 黑子已套金身，` : ''}继续正常落子吧！`;
-      }
+      doubleRemaining = 2;
+      SFX.playerSkill();
+      showCenterCutIn('PLAYER SKILL', '⚡ 双连落子！', '本回合连续落下 2 颗黑子！', 'player');
+      setStatus('⚡ 双连落子启动！请先落下第 1 颗黑子！');
       renderAll();
       return;
     }
 
-    // Instant Skill 2: Undo (⏪ 时光悔棋)
+    // 2. Instant: 🚫 破招打断
+    if (sk.mode === 'instant_interrupt') {
+      hand.splice(idx, 1);
+      mySkills++;
+      activeCardIdx = -1;
+      previewIdx = -1;
+      SFX.interrupt();
+      addBossCharge(-2, '🚫 破招打断成功！阿蓝蓄力 -2 格，大招预警粉碎！');
+      shakeBoard(false);
+      showCenterCutIn('COUNTER BREAK!', '🚫 破招打断！', '阿蓝蓄力 -2 格，红色大招预警当场震碎！', 'shield');
+      renderAll();
+      return;
+    }
+
+    // 3. Instant: 👑 SSR 终极反制
+    if (sk.mode === 'instant_ssr') {
+      hand.splice(idx, 1);
+      mySkills++;
+      activeCardIdx = -1;
+      previewIdx = -1;
+      const drop = bossCharge;
+      if (drop > 0) addBossCharge(-drop);
+      doubleRemaining = 2;
+      SFX.ssr();
+      shakeBoard(true);
+      showCenterCutIn('👑 SSR SUPREME', '👑 终极反制发动！', '清空阿蓝全部蓄力 + 本回合直接获赠连落两子！', 'ssr');
+      setStatus('👑 SSR 终极反制！阿蓝蓄力归零，立刻连落 2 颗黑子反杀！');
+      renderAll();
+      return;
+    }
+
+    // 4. Instant: ⏪ 悔棋重来
     if (sk.mode === 'instant_undo') {
-      myEnergy -= sk.cost;
+      if (!history.length) return;
       hand.splice(idx, 1);
-      cardsPlayed++;
+      mySkills++;
       activeCardIdx = -1;
       previewIdx = -1;
-      doubleStep = 0;
-      removedThisTurnIdx = -1;
+      doubleRemaining = 0;
       const prev = history.pop();
       board = prev.board;
-      stealth = prev.stealth;
-      bombs = prev.bombs;
       shieldedStones = prev.shieldedStones;
-      catCenter = prev.catCenter;
-      catTurns = prev.catTurns;
-      bossEnergy = prev.bossEnergy;
-      bossMoveCount = prev.bossMoveCount;
-      bossPendingUlt = prev.bossPendingUlt;
+      playerMoveOrder = prev.playerMoveOrder;
+      catSealOrigin = prev.catSealOrigin;
+      catSealTurns = prev.catSealTurns;
+      protocolLockIdx = prev.protocolLockIdx;
+      protocolLockTurns = prev.protocolLockTurns;
+      bossCharge = prev.bossCharge;
       bossSkillBag = prev.bossSkillBag;
+      bossNextSkill = prev.bossNextSkill;
       lastBossSkillId = prev.lastBossSkillId;
-      playerCounterArmed = prev.playerCounterArmed;
+      goldenBarrier = prev.goldenBarrier;
       lastMove = prev.lastMove;
       round = prev.round;
-      recentlyRevealed.clear();
+      moves = prev.moves;
       SFX.undo();
-      showCutIn('SKILL', '⏪ 时光悔棋！', '撤回了上一轮你和阿蓝的落子与大招局势！', '#0ea5e9');
-      $('g4-note').textContent = '悔棋成功！趁现在重新走一手好棋！';
+      showCenterCutIn('PLAYER SKILL', '⏪ 悔棋重来！', '已撤回上一轮双方落子与阿蓝大招状态！', 'player');
+      setStatus('⏪ 悔棋成功！重新规划你的致胜一手！');
       renderAll();
       return;
     }
 
-    // Instant Skill 3: Double Move (⚡ 双机位连拍 — 2nd stone cannot directly make 5, Alan rage +1)
-    if (sk.mode === 'instant_double') {
-      myEnergy -= sk.cost;
+    // 5. Shield: if player has NO black stones yet, immediately activate 1-turn Golden Barrier!
+    if (sk.mode === 'shield' && countStones(1) === 0) {
       hand.splice(idx, 1);
-      cardsPlayed++;
+      mySkills++;
       activeCardIdx = -1;
       previewIdx = -1;
-      doubleStep = 1;
-      addBossEnergy(sk.rage || 1);
-      SFX.skill();
-      showCutIn(
-        'SKILL · 阿蓝怒气 +1',
-        '⚡ 双机位连拍！',
-        '本回合连落 2 颗黑子（第 2 子用于做双杀/防守，不能直接连五秒杀）！',
-        '#a855f7'
-      );
-      $('g4-note').textContent = `⚡ 双机位连拍启动（阿蓝怒气 ${bossEnergy}/3）！请落下第 1 颗黑子（第 2 子不可直接连五）。`;
+      goldenBarrier = true;
+      SFX.shield();
+      showCenterCutIn('DEFENSE UP!', '🛡️ 金身护盾启动！', '已开启金身屏障，将自动弹反阿蓝下一次大招！', 'shield');
+      setStatus('🛡️ 金身屏障就位！继续落子，阿蓝下次大招将反弹失效！');
       renderAll();
       return;
     }
 
-    // Targeted skills
+    // Targeted skills: 🔄 白变黑, 🌪️ 飞沙走石, 🛡️ 金身护盾 (target a stone on board!)
     activeCardIdx = idx;
     previewIdx = -1;
-    $('g4-note').textContent = `${sk.icon} 已选【${sk.name}】：${sk.desc}`;
+    setStatus(`${sk.icon} 已选【${sk.name}】：请在棋盘上点击高亮目标棋子！`);
     renderAll();
   }
 
-  // ===== EXECUTE AT EXACT INTERSECTION =====
+  // ===== EXECUTE AT EXACT BOARD INTERSECTION =====
   function executeAt(idx) {
     if (!myTurn || gameOver) return;
-    const v = validateTarget(idx);
+    const v = validateCellAction(idx);
     if (!v.ok) {
-      if (v.reason) $('g4-note').textContent = v.reason;
+      if (v.reason) setStatus(v.reason);
       previewIdx = -1;
       renderAll();
       return;
@@ -1753,714 +1699,686 @@
     previewIdx = -1;
 
     if (sk) {
-      // 1. Remove white stone (rage +1, spot cools down this turn so it can't replace Convert)
-      if (sk.id === 'remove') {
-        myEnergy -= sk.cost;
-        hand.splice(activeCardIdx, 1);
-        activeCardIdx = -1;
-        cardsPlayed++;
-        board[idx] = 0;
-        recentlyRevealed.delete(idx);
-        removedThisTurnIdx = idx;
-        if (lastMove === idx) lastMove = -1;
-        addBossEnergy(sk.rage || 1);
-        SFX.skill();
-        shake(false);
-        showCutIn('SKILL · 阿蓝怒气 +1', '💥 移除白子！', `已移除 ${coordLabel(idx)} 的白子（该点本回合余波不可回填）！`, '#ef4444');
-        $('g4-note').textContent = `已移除 ${coordLabel(idx)} 的白子（阿蓝怒气 ${bossEnergy}/3），请在其他位置继续落子！`;
-        renderAll();
-        return;
-      }
-
-      // 2. Convert white stone to black (counts as placement, cannot directly make 5, rage +1!)
+      // 🔄 白变黑
       if (sk.id === 'convert') {
-        if (doubleStep <= 1) snapshot();
-        myEnergy -= sk.cost;
+        if (doubleRemaining !== 1) saveSnapshot();
         hand.splice(activeCardIdx, 1);
         activeCardIdx = -1;
-        cardsPlayed++;
+        mySkills++;
         board[idx] = 1;
-        recentlyRevealed.delete(idx);
+        playerMoveOrder.push(idx);
         lastMove = idx;
-        addBossEnergy(sk.rage || 1);
-        SFX.gacha();
-        shake(true);
-        showCutIn('SKILL · 阿蓝怒气 +1', '🀄 红中碰·策反！', `${coordLabel(idx)} 的白子已策反为黑子（计作本回合落子）！`, '#ec4899');
-        $('g4-note').textContent = `🀄 策反成功！${coordLabel(idx)} 已变黑（阿蓝怒气 ${bossEnergy}/3）！`;
-
-        if (doubleStep === 1) {
-          if (hasLegalDoubleSecondMove()) {
-            doubleStep = 2;
-            $('g4-note').textContent = '⚡ 连拍第 2 颗！请再落 1 颗黑子做双杀或防守（不可直接连五）！';
-            renderAll();
-            return;
-          }
-          doubleStep = 0;
-        } else {
-          doubleStep = 0;
-        }
-        myTurn = false;
-        renderAll();
-        scheduleBoss(runBossTurn, 460);
-        return;
-      }
-
-      // 3. Scan 5x5 (reveals stealth white stones AND disarms Alan's hidden bombs!)
-      if (sk.id === 'scan') {
-        myEnergy -= sk.cost;
-        hand.splice(activeCardIdx, 1);
-        activeCardIdx = -1;
-        cardsPlayed++;
-        const cells = areaCells(idx, 2);
-        let foundStealth = 0, disarmedBombs = 0;
-        for (const ni of cells) {
-          if (stealth.get(ni) === 2) {
-            stealth.delete(ni);
-            board[ni] = 2;
-            recentlyRevealed.add(ni);
-            foundStealth++;
-          }
-          const bm = bombs.get(ni);
-          if (bm && bm.owner === 2) {
-            bombs.delete(ni);
-            disarmedBombs++;
-          }
-        }
-        SFX.scan();
-        setFlash('scan', idx, 2, 1300);
-        const msg = (foundStealth + disarmedBombs > 0)
-          ? `照出 ${foundStealth} 颗暗影白子、拆除 ${disarmedBombs} 颗荷官暗雷！`
-          : '这片 5×5 安全，未发现暗影白子或暗雷。';
-        showCutIn('📡 扫描显形拆弹', `扫描 ${coordLabel(idx)} 周围 5×5`, msg, '#06b6d4');
-        $('g4-note').textContent = `📡 扫描完成：${msg}（本回合还可正常落子）`;
+        SFX.playerSkill();
+        shakeBoard(false);
+        spawnBoardVfx('player_convert', idx);
+        spawnCellToast(idx, '🔄 白→黑策反！', 'is-player');
+        showCenterCutIn('PLAYER SKILL', '🔄 白变黑策反！', `${coordLabel(idx)} 的白子已归入你麾下，本回合仍可落子！`, 'player');
+        setStatus(`🔄 已把 ${coordLabel(idx)} 策反为黑子！继续落子吧！`);
+        const w = checkWin(1);
+        if (w) { endMatch('win', w); return; }
         renderAll();
         return;
       }
 
-      // 4. Plant Bomb (rage +1)
-      if (sk.id === 'bomb') {
-        myEnergy -= sk.cost;
+      // 🌪️ 飞沙走石
+      if (sk.id === 'blast') {
         hand.splice(activeCardIdx, 1);
         activeCardIdx = -1;
-        cardsPlayed++;
-        addBossEnergy(sk.rage || 1);
-        if (bombs.has(idx)) {
-          detonateBomb(idx, 1);
-          renderAll();
-          return;
-        }
-        if (stealth.get(idx) === 2) {
-          stealth.delete(idx);
-          bombs.set(idx, { owner: 1, revealed: false });
-          SFX.skill();
-          showCutIn('💣 埋雷撞暗影！', '踩破阿蓝暗影白子并埋好炸弹！', `${coordLabel(idx)} 的暗影白子已被清掉，炸弹就位（阿蓝怒气 +1）！`, '#f97316');
-        } else {
-          bombs.set(idx, { owner: 1, revealed: false });
-          SFX.skill();
-          showCutIn('💣 埋炸弹 · 阿蓝怒气 +1', `已在 ${coordLabel(idx)} 埋雷！`, '谁踩到周围 3×3 黑白子全炸飞！', '#f97316');
-        }
-        $('g4-note').textContent = `💣 已在 ${coordLabel(idx)} 埋雷（阿蓝看不见，阿蓝怒气 ${bossEnergy}/3），继续正常落子！`;
+        mySkills++;
+        board[idx] = 0;
+        if (lastMove === idx) lastMove = -1;
+        SFX.playerSkill();
+        shakeBoard(false);
+        spawnBoardVfx('player_blast', idx);
+        spawnCellToast(idx, '🌪️ 震飞白子！', 'is-player');
+        showCenterCutIn('PLAYER SKILL', '🌪️ 飞沙走石！', `已将阿蓝在 ${coordLabel(idx)} 的白子震飞出盘！`, 'player');
+        setStatus(`🌪️ 已震飞 ${coordLabel(idx)} 的白子，本回合继续落子！`);
         renderAll();
         return;
       }
 
-      // 5. 3x3 Random Shuffle (gold-shielded stones remain anchored!)
-      if (sk.id === 'shuffle') {
-        myEnergy -= sk.cost;
+      // 🛡️ 金身护盾
+      if (sk.id === 'shield') {
         hand.splice(activeCardIdx, 1);
         activeCardIdx = -1;
-        cardsPlayed++;
-        const blocked = catCells();
-        const cells = areaCells(idx, 1).filter(c => !blocked.has(c) && !shieldedStones.has(c));
-        const items = cells.map(c => {
-          if (board[c] !== 0) return { kind: 'vis', who: board[c] };
-          if (stealth.has(c)) return { kind: 'stl', who: stealth.get(c) };
-          return null;
-        });
-        const sig = arr => arr.map(x => (x ? `${x.kind}${x.who}` : '_')).join(',');
-        const origSig = sig(items);
-        let shuffled = [...items];
-        for (let attempt = 0; attempt < 12; attempt++) {
-          shuffled = [...items];
-          for (let j = shuffled.length - 1; j > 0; j--) {
-            const k = Math.floor(Math.random() * (j + 1));
-            [shuffled[j], shuffled[k]] = [shuffled[k], shuffled[j]];
-          }
-          if (sig(shuffled) !== origSig) break;
-        }
-        const triggeredBombs = [];
-        cells.forEach((c, ci) => {
-          board[c] = 0;
-          stealth.delete(c);
-          recentlyRevealed.delete(c);
-          const it = shuffled[ci];
-          if (it) {
-            if (bombs.has(c)) {
-              triggeredBombs.push(c);
-            } else if (it.kind === 'vis') {
-              board[c] = it.who;
-            } else {
-              stealth.set(c, it.who);
-            }
-          }
-        });
-        SFX.skill();
-        shake(false);
-        setFlash('shuffle', idx, 1, 950);
-        showCutIn('🎲 3×3 随机重排', `${coordLabel(idx)} 周围 3×3 已打乱！`, '区域内未护盾棋子已随机换位！', '#a855f7');
-        for (const bc of triggeredBombs) {
-          if (bombs.has(bc)) detonateBomb(bc, 1);
-        }
-        const w1 = checkWin(1);
-        if (w1) { endMatch(true, w1); return; }
-        const w2 = checkWin(2);
-        if (w2) { endMatch(false, w2); return; }
-        $('g4-note').textContent = `🎲 ${coordLabel(idx)} 周围 3×3 棋子已随机换位，现在请继续落子！`;
+        mySkills++;
+        shieldedStones.set(idx, 3);
+        goldenBarrier = true;
+        SFX.shield();
+        spawnBoardVfx('player_shield', idx);
+        spawnCellToast(idx, '🛡️ 3回合金身护盾！', 'is-shield');
+        showCenterCutIn('DEFENSE UP!', '🛡️ 金身护盾就位！', `${coordLabel(idx)} 黑子 3 回合无敌 + 弹反阿蓝下次大招！`, 'shield');
+        setStatus(`🛡️ ${coordLabel(idx)} 已套 3 回合金身盾，且全盘金身屏障生效中！`);
         renderAll();
-        return;
-      }
-
-      // 6. Stealth Placement (counts as a placement move!)
-      if (sk.id === 'stealth') {
-        if (doubleStep <= 1) snapshot();
-        myEnergy -= sk.cost;
-        hand.splice(activeCardIdx, 1);
-        activeCardIdx = -1;
-        cardsPlayed++;
-        commitPlayerStone(idx, true);
         return;
       }
     }
 
     // Normal black stone placement
-    if (doubleStep <= 1) snapshot();
-    commitPlayerStone(idx, false);
-  }
-
-  function commitPlayerStone(idx, isStealth) {
-    // Check bomb trigger first
-    if (bombs.has(idx)) {
-      detonateBomb(idx, 1);
-      if (doubleStep === 1 && hasLegalDoubleSecondMove()) {
-        doubleStep = 2;
-        renderAll();
-        return;
-      }
-      doubleStep = 0;
-      myTurn = false;
-      renderAll();
-      scheduleBoss(runBossTurn, 540);
-      return;
-    }
-
-    // Check if stepping on Alan's hidden stealth white stone
-    let steppedBossStealth = false;
-    if (stealth.get(idx) === 2) {
-      stealth.delete(idx);
-      steppedBossStealth = true;
-    }
-
-    if (isStealth) {
-      stealth.set(idx, 1);
-      SFX.skill();
-      showCutIn(
-        '👻 隐身落子',
-        steppedBossStealth ? '踩破阿蓝暗影白子并潜行落子！' : `已在 ${coordLabel(idx)} 隐身落子！`,
-        '只有你看得见这颗黑子，阿蓝下到同一点才会踩出拿掉！',
-        '#6366f1'
-      );
-      $('g4-note').textContent = `👻 已在 ${coordLabel(idx)} 落下隐身黑子（阿蓝看不见，可偷偷凑五连）！`;
-    } else {
-      board[idx] = 1;
-      lastMove = idx;
-      SFX.place(true);
-      if (steppedBossStealth) {
-        shake(false);
-        showCutIn('👻 踩出暗影白子！', '阿蓝的暗影白子被踩掉啦！', `你在 ${coordLabel(idx)} 踩破并拿掉了阿蓝的暗影白子！`, '#10b981');
-        $('g4-note').textContent = `💥 好运！你在 ${coordLabel(idx)} 踩出并拿掉了阿蓝的暗影白子！`;
-      }
-    }
+    if (doubleRemaining !== 1) saveSnapshot();
+    board[idx] = 1;
+    playerMoveOrder.push(idx);
+    lastMove = idx;
+    moves++;
+    SFX.place(true);
 
     const w = checkWin(1);
-    if (w) {
-      for (const wi of w) {
-        if (stealth.get(wi) === 1) { stealth.delete(wi); board[wi] = 1; }
-      }
-      endMatch(true, w);
-      return;
-    }
+    if (w) { endMatch('win', w); return; }
 
-    if (doubleStep === 1) {
-      if (hasLegalDoubleSecondMove()) {
-        doubleStep = 2;
-        $('g4-note').textContent = '⚡ 双机位连拍第 2 颗！用于做双杀/防守（红圈禁五点不可直接连五绝杀）！';
+    if (doubleRemaining === 2) {
+      if (countLegalEmptyCells() > 0) {
+        doubleRemaining = 1;
+        setStatus('⚡ 连落第 2 颗黑子！请再选一个空交叉点！');
         renderAll();
         return;
       }
-      doubleStep = 0;
+      doubleRemaining = 0;
     } else {
-      doubleStep = 0;
+      doubleRemaining = 0;
     }
 
+    if (countAnyEmptyCells() === 0) {
+      endMatch('draw', []);
+      return;
+    }
+
+    // End of player turn -> Alan's Boss Turn!
     myTurn = false;
     renderAll();
-    scheduleBoss(runBossTurn, 420);
+    beginAlanTurn();
   }
 
-  // ===== BOSS TELEGRAPHED ULT & TURN EXECUTION =====
-  function pickNextBossSkill() {
-    if (!bossSkillBag.length) {
-      bossSkillBag = [...BOSS_SKILLS].sort(() => Math.random() - 0.5);
-    }
-
-    const canTargetConvert = findBestPlayerTarget({ forbidWhiteInstantWin: true }) >= 0;
-    const canTargetRemove = findBestPlayerTarget({ forbidWhiteInstantWin: false }) >= 0;
-
-    const isEligible = sk => {
-      if (sk.id === 'convert' && !canTargetConvert) return false;
-      if (sk.id === 'remove' && !canTargetRemove) return false;
-      if (sk.id === 'cat' && catTurns > 0) return false;
-      return true;
-    };
-
-    // Prefer next eligible non-repeating skill from shuffled bag
-    let pickIdx = bossSkillBag.findIndex(sk => isEligible(sk) && sk.id !== lastBossSkillId);
-    if (pickIdx < 0) pickIdx = bossSkillBag.findIndex(sk => isEligible(sk));
-    if (pickIdx >= 0) {
-      const [chosen] = bossSkillBag.splice(pickIdx, 1);
-      return chosen;
-    }
-
-    const fallback = BOSS_SKILLS.filter(sk => isEligible(sk) && sk.id !== lastBossSkillId);
-    if (fallback.length) return fallback[Math.floor(Math.random() * fallback.length)];
-    return BOSS_SKILLS.find(sk => sk.id === 'double');
-  }
-
-  function armBossUlt() {
-    if (bossPendingUlt || gameOver) return;
-    const sk = pickNextBossSkill();
-    let targetIdx = -1;
-    if (sk.id === 'convert') {
-      targetIdx = findBestPlayerTarget({ forbidWhiteInstantWin: true });
-    } else if (sk.id === 'remove') {
-      targetIdx = findBestPlayerTarget({ forbidWhiteInstantWin: false });
-    } else if (sk.id === 'cat') {
-      targetIdx = findBestCatCenter();
-    }
-
-    bossPendingUlt = { skill: sk, targetIdx };
-    lastBossSkillId = sk.id;
-
-    // If player already pre-armed Counter Shield, also shield the locked stone visually!
-    if (playerCounterArmed && targetIdx >= 0 && (sk.id === 'convert' || sk.id === 'remove') && board[targetIdx] === 1) {
-      shieldedStones.set(targetIdx, 2);
-    }
-
-    SFX.warn();
-    const locTxt = targetIdx >= 0 ? `锁定 ${coordLabel(targetIdx)}` : '全盘戒备';
-    showCutIn(
-      '⚠️ 阿蓝大招预警！',
-      `下回合准备：【${sk.icon} ${sk.name}】`,
-      `${locTxt}！本回合可【⚡ 答题拆招】直接打断，或出【🛡️ 金身反制】反弹！`,
-      '#ef4444'
-    );
-    $('g4-note').textContent = `⚠️ 阿蓝蓄满大招！下回合准备释放【${sk.icon} ${sk.name}】！快点【⚡ 答题拆招】或用【🛡️ 金身反制】！`;
-  }
-
-  function placeBossStone(mv, isStealth = false) {
-    if (mv < 0) return;
-
-    // Bomb trigger!
-    if (bombs.has(mv)) {
-      detonateBomb(mv, 2);
-      return;
-    }
-
-    // Did Alan step on player's stealth black stone?!
-    if (stealth.get(mv) === 1) {
-      stealth.delete(mv);
-      if (isStealth) stealth.set(mv, 2);
-      else { board[mv] = 2; lastMove = mv; }
-      SFX.oops();
-      shake(false);
-      showCutIn('👻 隐身子被踩破！', `阿蓝正好下到了 ${coordLabel(mv)}！`, '你的隐身黑子被踩出来并拿掉了！', '#f59e0b');
-      $('g4-note').textContent = `👻 糟了！阿蓝下到 ${coordLabel(mv)}，把你的隐身黑子踩出拿掉了！`;
-      return;
-    }
-
-    if (isStealth) {
-      stealth.set(mv, 2);
-    } else {
-      board[mv] = 2;
-      lastMove = mv;
-      SFX.place(false);
-    }
-  }
-
-  function revealWinningStealth(line, who) {
-    for (const wi of line) {
-      if (stealth.get(wi) === who) { stealth.delete(wi); board[wi] = who; }
-    }
-  }
-
-  function executeBossUlt(ult) {
-    const sk = ult.skill;
-    SFX.bossUlt();
-    shake(true);
-
-    if (sk.id === 'convert') {
-      let t = ult.targetIdx;
-      if (t < 0 || board[t] !== 1 || shieldedStones.has(t)) {
-        t = findBestPlayerTarget({ forbidWhiteInstantWin: true });
-      }
-      if (t >= 0) {
-        board[t] = 2;
-        lastMove = t;
-        setFlash('shuffle', t, 0, 900);
-        showCutIn('BOSS 大招 · 荷官策反', '🔄 黑子被染白了！', `阿蓝把你在 ${coordLabel(t)} 的黑子策反成了白子！`, '#ec4899');
-        $('g4-note').textContent = `🔄 阿蓝发动【荷官策反】，将 ${coordLabel(t)} 的黑子染成了白子！`;
-      } else {
-        showCutIn('BOSS 大招落空', '🔄 荷官策反未命中！', '被锁定的黑子已不在原位，阿蓝策反落空！', '#10b981');
-      }
-      return { triggerDoubleSecond: false };
-    }
-
-    if (sk.id === 'remove') {
-      let t = ult.targetIdx;
-      if (t < 0 || board[t] !== 1 || shieldedStones.has(t)) {
-        t = findBestPlayerTarget({ forbidWhiteInstantWin: false });
-      }
-      if (t >= 0) {
-        board[t] = 0;
-        if (lastMove === t) lastMove = -1;
-        setFlash('boom', t, 0, 800);
-        showCutIn('BOSS 大招 · 微信撤回', '💨 你的进攻黑子被撤回！', `阿蓝撤回了你在 ${coordLabel(t)} 的黑子！`, '#ef4444');
-        $('g4-note').textContent = `💨 阿蓝发动【微信撤回】，移除了你在 ${coordLabel(t)} 的黑子！`;
-        return { triggerDoubleSecond: false, excludedMoveIdx: t };
-      } else {
-        showCutIn('BOSS 大招落空', '💨 微信撤回未命中！', '被锁定的黑子已转移，阿蓝撤回落空！', '#10b981');
-      }
-      return { triggerDoubleSecond: false, excludedMoveIdx: -1 };
-    }
-
-    if (sk.id === 'cat') {
-      catCenter = ult.targetIdx >= 0 ? ult.targetIdx : findBestCatCenter();
-      catTurns = 2;
-      showCutIn('BOSS 大招', '🐾 8.7kg 蓝猫压盘！', '蓝猫压住 3×3 共 9 个交叉点，持续 2 回合，这些点不能落子！', '#ef4444');
-      $('g4-note').textContent = '🐾 蓝猫压盘：压住 3×3 共 9 个交叉点，持续 2 回合，这些点不能落子。';
-      return { triggerDoubleSecond: false };
-    }
-
-    if (sk.id === 'stealth') {
-      const smv = pickStrongAiMove({ forbidInstantWin: true });
-      if (smv >= 0) placeBossStone(smv, true);
-      showCutIn('BOSS 大招', '👻 阿蓝暗影白子！', '阿蓝暗藏了 1 颗隐身白子！快用【📡 扫描 5×5】一扫显形！', '#6366f1');
-      $('g4-note').textContent = '👻 阿蓝落下了 1 颗暗影白子！答对题三选一必刷【📡 扫描 5×5】照出它！';
-      return { triggerDoubleSecond: false };
-    }
-
-    if (sk.id === 'bomb') {
-      const view = buildAiBoardView();
-      const avoid = aiAvoidSet();
-      const cands = getAiCandidates(view, avoid, 2).filter(i => !bombs.has(i) && stealth.get(i) !== 2);
-      if (cands.length) {
-        cands.sort((a, b) => evalMoveDetailed(b, 1, view).score - evalMoveDetailed(a, 1, view).score);
-        const pick = cands[Math.floor(Math.random() * Math.min(4, cands.length))];
-        if (stealth.get(pick) === 1) stealth.delete(pick);
-        bombs.set(pick, { owner: 2, revealed: false });
-      }
-      showCutIn('BOSS 大招', '💣 荷官暗雷！', '阿蓝在关键处偷偷埋下暗雷！快用【📡 扫描 5×5】一扫拆弹！', '#f97316');
-      $('g4-note').textContent = '💣 阿蓝埋下了 1 颗荷官暗雷！三选一必刷【📡 扫描 5×5】可直接显形拆弹！';
-      return { triggerDoubleSecond: false };
-    }
-
-    if (sk.id === 'double') {
-      showCutIn('BOSS 大招', '⚡ 荷官双落！', '阿蓝本回合连续落 2 颗白子反攻（第 2 子不直接连五）！', '#ef4444');
-      $('g4-note').textContent = '⚡ 阿蓝发动【荷官双落】，连续落下 2 颗白子反攻！';
-      return { triggerDoubleSecond: true };
-    }
-
-    return { triggerDoubleSecond: false };
-  }
-
-  function finishBossTurn() {
+  // ===== ALAN BOSS TURN ENGINE (+1 CHARGE EVERY TURN, DRAMATIC CAST AT 3/3!) =====
+  function beginAlanTurn() {
     if (gameOver) return;
 
-    // 1-Turn Open Telegraph: if Alan reached 3/3 energy, lock on NOW so player gets a FULL turn to counter!
-    if (bossEnergy >= BOSS_MAX_ENERGY && !bossPendingUlt) {
-      armBossUlt();
+    // Decay existing seals & stone shields at start of Alan's turn
+    if (catSealTurns > 0) {
+      catSealTurns--;
+      if (catSealTurns === 0) catSealOrigin = -1;
     }
-
-    round++;
-    myTurn = true;
-    quizUsedThisTurn = false;
-    doubleStep = 0;
-    removedThisTurnIdx = -1;
-    if (round % 2 === 1) myEnergy = Math.min(MAX_ENERGY, myEnergy + 1);
-    renderAll();
-
-    // Award free extra 3-pick-1 if player's Counter Shield reflected Alan's ult!
-    if (bonusDrawPending) {
-      bonusDrawPending = false;
-      scheduleBoss(() => {
-        if (!gameOver && myTurn) {
-          openThreePickModal('🛡️ 金身反制生效！阿蓝大招反弹落空，额外送你 1 次免费三选一摸牌！', true);
-        }
-      }, 650);
+    if (protocolLockTurns > 0) {
+      protocolLockTurns--;
+      if (protocolLockTurns === 0) protocolLockIdx = -1;
     }
-  }
-
-  function runBossTurn() {
-    if (gameOver) return;
-    recentlyRevealed.clear();
-    removedThisTurnIdx = -1;
-
-    if (catTurns > 0) {
-      catTurns--;
-      if (catTurns === 0) catCenter = -1;
-    }
-
-    // Decay gold shields on player stones
     for (const [k, t] of [...shieldedStones.entries()]) {
       if (board[k] !== 1 || t <= 1) shieldedStones.delete(k);
       else shieldedStones.set(k, t - 1);
     }
 
-    let triggerDoubleSecond = false;
-    let excludedMoveIdx = -1;
+    // EVERY player turn grants Alan +1 Charge Orb (visible surge right away!)
+    addBossCharge(1);
+    renderAll();
 
-    // Step 1: Resolve previously telegraphed Boss Ult (if any)
-    if (bossPendingUlt) {
-      const ult = bossPendingUlt;
-      bossPendingUlt = null;
-      bossEnergy = 0;
-
-      const stoneShielded = ult.targetIdx >= 0 && shieldedStones.has(ult.targetIdx) &&
-        (ult.skill.id === 'convert' || ult.skill.id === 'remove');
-
-      if (playerCounterArmed || stoneShielded) {
-        playerCounterArmed = false;
-        counterCount++;
-        bonusDrawPending = true;
-        SFX.counter();
-        shake(false);
-        if (ult.targetIdx >= 0) setFlash('counter', ult.targetIdx, ult.skill.id === 'cat' ? 1 : 0, 1000);
-        showCutIn(
-          '🛡️ 金身反制触发！',
-          `反弹了【${ult.skill.icon} ${ult.skill.name}】！`,
-          '阿蓝大招彻底失效，反送你 1 次额外 3 选 1 摸牌！',
-          '#10b981'
-        );
-        $('g4-note').textContent = `🛡️ 金身反制大成功！反弹了阿蓝的【${ult.skill.name}】，即将送你 1 次免费 3 选 1 摸牌！`;
-      } else {
-        const res = executeBossUlt(ult);
-        triggerDoubleSecond = Boolean(res && res.triggerDoubleSecond);
-        if (res && typeof res.excludedMoveIdx === 'number') excludedMoveIdx = res.excludedMoveIdx;
-        const bwUlt = checkWin(2);
-        if (bwUlt) {
-          revealWinningStealth(bwUlt, 2);
-          endMatch(false, bwUlt);
-          return;
-        }
-      }
-    }
-
-    // Step 2: Alan's normal white stone placement (strong 2-ply + VCF AI!)
-    const mv = pickStrongAiMove({ forbidInstantWin: false, excludeIdx: excludedMoveIdx });
-    placeBossStone(mv, false);
-    bossMoveCount++;
-    // Every 3 Alan moves -> +1 energy
-    if (bossMoveCount % 3 === 0) {
-      addBossEnergy(1);
-    }
-
-    const bw = checkWin(2);
-    if (bw) {
-      revealWinningStealth(bw, 2);
-      endMatch(false, bw);
-      return;
-    }
-
-    // Step 3: If Alan triggered ⚡ 荷官双落, visually place 2nd white stone after 340ms (cannot directly make 5!)
-    if (triggerDoubleSecond) {
-      renderAll();
-      scheduleBoss(() => {
+    // Did Alan hit 3/3 FULL CHARGE? -> UNLEASH BOSS SKILL!
+    if (bossCharge >= BOSS_MAX_CHARGE) {
+      // 220ms white-hot overdrive pause before unleashing Boss Skill!
+      schedule(() => {
         if (gameOver) return;
-        const mv2 = pickStrongAiMove({ forbidInstantWin: true });
-        placeBossStone(mv2, false);
-        const bw2 = checkWin(2);
-        if (bw2) {
-          revealWinningStealth(bw2, 2);
-          endMatch(false, bw2);
-          return;
-        }
-        finishBossTurn();
-      }, 360);
+        fireAlanBossSkill();
+      }, 220);
       return;
     }
 
-    finishBossTurn();
+    // Normal strong 2-ply AI move
+    schedule(() => {
+      if (gameOver) return;
+      executeAlanRegularMove(-1);
+    }, 340);
   }
 
-  // ===== QUIZ -> 3-PICK-1 SKILL SELECTION (+ ⚡ 答题破招 COUNTER-INTERRUPT!) =====
-  function pickThreeSkills() {
-    const chosen = [];
-    const chosenIds = new Set();
-    const hasHidden = hasHiddenOrHazardOnBoard();
-    const bossChargingOrLocked = Boolean(bossPendingUlt) || bossEnergy >= 2;
+  function fireAlanBossSkill() {
+    if (gameOver) return;
 
-    // Guarantee 1: When Alan is charging/locking an ult, ALWAYS include 🛡️ 金身反制 in 3-pick-1!
-    if (bossChargingOrLocked && !playerCounterArmed && !hand.some(h => h.id === 'counter')) {
-      chosen.push(SKILLS.counter);
-      chosenIds.add('counter');
+    // Pick eligible skill (respects telegraphed bossNextSkill whenever eligible!)
+    let sk = bossNextSkill;
+    if (!isBossSkillEligible(sk)) {
+      sk = rollNextBossSkill(true);
     }
 
-    // Guarantee 2: When hidden stealth white stone or bomb exists (or Alan locked stealth/bomb), ALWAYS include 📡 扫描 5×5!
-    if (hasHidden) {
-      chosen.push(SKILLS.scan);
-      chosenIds.add('scan');
+    // Check if Player's Golden Barrier intercepts Alan's Boss Skill!
+    if (goldenBarrier) {
+      goldenBarrier = false;
+      bossCharge = 0;
+      lastBossSkillId = sk.id;
+      rollNextBossSkill(false);
+      SFX.shield();
+      shakeBoard(false);
+      showCenterCutIn('🛡️ 完美弹反！', `金身护盾挡下【${sk.name}】！`, '阿蓝蓄力清零，大招被彻底弹飞！', 'shield');
+      setStatus(`🛡️ 金身屏障大成功！完美挡下阿蓝的【${sk.name}】！`);
+      renderAll();
+      schedule(() => {
+        if (gameOver) return;
+        executeAlanRegularMove(-1);
+      }, 720);
+      return;
     }
 
-    const handCounts = new Map();
-    for (const h of hand) handCounts.set(h.id, (handCounts.get(h.id) || 0) + 1);
+    // Unleash Alan's Boss Skill!
+    aiSkills++;
+    bossCharge = 0;
+    lastBossSkillId = sk.id;
+    SFX.bossCast(sk.id);
+    shakeBoard(true);
 
-    const usable = SKILL_LIST.filter(sk => !chosenIds.has(sk.id) && isSkillUsableNow(sk));
-    usable.sort((a, b) => {
-      const ca = handCounts.get(a.id) || 0;
-      const cb = handCounts.get(b.id) || 0;
-      if (ca !== cb) return ca - cb;
-      return Math.random() - 0.5;
-    });
-
-    for (const sk of usable) {
-      if (chosen.length >= 3) break;
-      chosen.push(sk);
-      chosenIds.add(sk.id);
-    }
-
-    for (const sk of SKILL_LIST) {
-      if (chosen.length >= 3) break;
-      if (!chosenIds.has(sk.id)) {
-        chosen.push(sk);
-        chosenIds.add(sk.id);
+    // 1. 🔄 反客为主（黑变白）
+    if (sk.id === 'convert') {
+      const target = findDangerousPlayerBlackStone(true);
+      if (target >= 0) {
+        board[target] = 2;
+        lastMove = target;
+        spawnBoardVfx('boss_convert', target, 1280);
+        spawnCellToast(target, `🔄 ${coordLabel(target)} 黑→白策反！`);
+        showCenterCutIn('🔥 BOSS 绝技发动', `【${sk.icon} ${sk.name}】！`, `阿蓝把你在 ${coordLabel(target)} 的关键黑子直接策反成了白子！`, 'boss');
+        setStatus(`🔄 阿蓝发动【反客为主】，把 ${coordLabel(target)} 黑子策反成白子！`);
+        rollNextBossSkill(false);
+        renderAll();
+        const w = checkWin(2);
+        if (w) { endMatch('lose', w); return; }
+        schedule(() => executeAlanRegularMove(-1), 620);
+        return;
       }
     }
 
-    return chosen.sort(() => Math.random() - 0.5);
+    // 2. ⚡ 双连压境（连落两白）
+    if (sk.id === 'double') {
+      showCenterCutIn('🔥 BOSS 绝技发动', `【${sk.icon} ${sk.name}】！`, '阿蓝本回合连续落下 2 颗强力白子压境！', 'boss');
+      setStatus('⚡ 阿蓝发动【双连压境】，连落 2 颗白子！');
+      rollNextBossSkill(false);
+
+      const mv1 = pickStrongAiMove({ forbidInstantWin: false });
+      if (mv1 >= 0) {
+        board[mv1] = 2;
+        lastMove = mv1;
+        moves++;
+        SFX.place(false);
+        spawnBoardVfx('double_white', mv1, 1250);
+        spawnCellToast(mv1, `⚡ 双连压境 ① · ${coordLabel(mv1)}`);
+      }
+      renderAll();
+      const w1 = checkWin(2);
+      if (w1) { endMatch('lose', w1); return; }
+
+      schedule(() => {
+        if (gameOver) return;
+        const mv2 = pickStrongAiMove({ forbidInstantWin: false });
+        if (mv2 >= 0) {
+          board[mv2] = 2;
+          lastMove = mv2;
+          moves++;
+          SFX.place(false);
+          shakeBoard(false);
+          spawnBoardVfx('double_white', mv2, 1250);
+          spawnCellToast(mv2, `⚡ 双连压境 ② · ${coordLabel(mv2)}`);
+        }
+        renderAll();
+        const w2 = checkWin(2);
+        if (w2) { endMatch('lose', w2); return; }
+        finishAlanTurn();
+      }, 480);
+      return;
+    }
+
+    // 3. 🐱 8.7kg 蓝猫镇盘 (2x2 area, 4 intersections sealed for 3 turns!)
+    if (sk.id === 'cat') {
+      const origin = findBestCat2x2Origin();
+      catSealOrigin = origin;
+      catSealTurns = 3;
+      spawnBoardVfx('boss_cat', origin, 1320);
+      spawnCellToast(origin, '🐾 8.7kg 蓝猫镇盘·封4格！');
+      showCenterCutIn('🔥 BOSS 绝技发动', `【${sk.icon} ${sk.name}】！`, `蓝猫坐镇 ${coordLabel(origin)} 附近 2×2 共 4 格，肉垫封印 3 回合！`, 'boss');
+      setStatus(`🐱 8.7kg 蓝猫镇盘！封印 2×2 共 4 个交叉点，持续 3 回合！`);
+      rollNextBossSkill(false);
+      renderAll();
+      schedule(() => executeAlanRegularMove(-1), 620);
+      return;
+    }
+
+    // 4. ⏪ 裁判吹哨（退回黑子）
+    if (sk.id === 'whistle') {
+      const target = findLastUnshieldedPlayerStone();
+      if (target >= 0) {
+        board[target] = 0;
+        playerMoveOrder = playerMoveOrder.filter(i => i !== target);
+        if (lastMove === target) lastMove = -1;
+        spawnBoardVfx('boss_whistle', target, 1250);
+        spawnCellToast(target, `⏪ 吹哨退回 ${coordLabel(target)}！`);
+        showCenterCutIn('🔥 BOSS 绝技发动', `【${sk.icon} ${sk.name}】！`, `前扑克裁判吹哨！将你在 ${coordLabel(target)} 刚落的黑子退场！`, 'boss');
+        setStatus(`⏪ 阿蓝吹哨退回了你在 ${coordLabel(target)} 的黑子！`);
+        rollNextBossSkill(false);
+        renderAll();
+        schedule(() => executeAlanRegularMove(target), 620);
+        return;
+      }
+    }
+
+    // 5. 🌪️ 飞沙走石（震飞一黑）
+    if (sk.id === 'tornado') {
+      const target = findDangerousPlayerBlackStone(false);
+      if (target >= 0) {
+        board[target] = 0;
+        playerMoveOrder = playerMoveOrder.filter(i => i !== target);
+        if (lastMove === target) lastMove = -1;
+        spawnBoardVfx('boss_tornado', target, 1280);
+        spawnCellToast(target, `🌪️ 震飞关键黑子 ${coordLabel(target)}！`);
+        showCenterCutIn('🔥 BOSS 绝技发动', `【${sk.icon} ${sk.name}】！`, `狂风卷走了你威胁线上的 ${coordLabel(target)} 核心黑子！`, 'boss');
+        setStatus(`🌪️ 阿蓝发动【飞沙走石】，震飞了 ${coordLabel(target)} 的核心黑子！`);
+        rollNextBossSkill(false);
+        renderAll();
+        schedule(() => executeAlanRegularMove(target), 620);
+        return;
+      }
+    }
+
+    // 6. 🔒 3GPP 协议封锁 (locks single highest-value empty intersection for 2 turns!)
+    if (sk.id === 'lock3gpp') {
+      const target = findBest3gppLockCell();
+      if (target >= 0) {
+        protocolLockIdx = target;
+        protocolLockTurns = 2;
+        spawnBoardVfx('boss_lock', target, 1280);
+        spawnCellToast(target, `🔒 3GPP封锁 ${coordLabel(target)}·2回合！`);
+        showCenterCutIn('🔥 BOSS 绝技发动', `【${sk.icon} ${sk.name}】！`, `全盘最关键空位 ${coordLabel(target)} 已被 3GPP 协议锁死 2 回合！`, 'boss');
+        setStatus(`🔒 3GPP 协议封锁：${coordLabel(target)} 已被锁定 2 回合！`);
+        rollNextBossSkill(false);
+        renderAll();
+        schedule(() => executeAlanRegularMove(-1), 620);
+        return;
+      }
+    }
+
+    // Safety fallback if somehow no target matched -> play regular move
+    rollNextBossSkill(false);
+    executeAlanRegularMove(-1);
   }
 
-  function openQuizDraw() {
+  function executeAlanRegularMove(excludeIdx) {
+    if (gameOver) return;
+    const mv = pickStrongAiMove({ forbidInstantWin: false, excludeIdx });
+    if (mv >= 0) {
+      board[mv] = 2;
+      lastMove = mv;
+      moves++;
+      SFX.place(false);
+      const w = checkWin(2);
+      if (w) {
+        endMatch('lose', w);
+        return;
+      }
+    }
+    finishAlanTurn();
+  }
+
+  function finishAlanTurn() {
+    if (gameOver) return;
+    if (countAnyEmptyCells() === 0 || countLegalEmptyCells() === 0) {
+      endMatch('draw', []);
+      return;
+    }
+
+    // Ensure next telegraphed skill is eligible once Alan is at 2/3
+    if (bossCharge >= 2 && !isBossSkillEligible(bossNextSkill)) {
+      rollNextBossSkill(true);
+    }
+
+    round++;
+    myTurn = true;
+    quizUsedThisTurn = false;
+    doubleRemaining = 0;
+
+    if (bossCharge >= 2 && !goldenBarrier) {
+      setStatus(`⚠️ 阿蓝下回合必放【${bossNextSkill.icon} ${bossNextSkill.name}】！立刻答题抽盾/破招！`);
+    }
+    renderAll();
+  }
+
+  // ===== UNIFIED 72-QUESTION BANK QUIZ + DIFFICULTY REWARDS + OPTION D ROULETTE =====
+  function pickSkillCandidates(count = 3) {
+    const pool = [...STANDARD_SKILLS];
+    const picked = [];
+    const ids = new Set();
+
+    // When Alan is at 2/3 or 3/3 and player has no Golden Barrier, guarantee 🛡️ 金身护盾 or 🚫 破招打断!
+    if (bossCharge >= 2 && !goldenBarrier) {
+      const counterChoice = !hand.some(h => h.id === 'shield')
+        ? SKILLS.shield
+        : (!hand.some(h => h.id === 'interrupt') ? SKILLS.interrupt : SKILLS.shield);
+      picked.push(counterChoice);
+      ids.add(counterChoice.id);
+    }
+
+    const rest = pool.filter(s => !ids.has(s.id)).sort(() => Math.random() - 0.5);
+    for (const s of rest) {
+      if (picked.length >= count) break;
+      picked.push(s);
+      ids.add(s.id);
+    }
+    return picked.sort(() => Math.random() - 0.5);
+  }
+
+  function openQuizModal() {
     if (!myTurn || gameOver || quizUsedThisTurn) return;
-    const dlg = $('g4-dlg');
-    const q = QUIZZES[quizCursor % QUIZZES.length];
-    quizCursor++;
-    const opts = [...q.opts].sort(() => Math.random() - 0.5);
-    const isInterrupt = Boolean(bossPendingUlt) && !playerCounterArmed;
-    const lockedName = bossPendingUlt ? `${bossPendingUlt.skill.icon} ${bossPendingUlt.skill.name}` : '';
+    const core = window.LJQuizCore;
+    const session = ensureQuizSession(false);
+    const q = session ? session.next() : FALLBACK_QUIZ;
+    if (!q) return;
+
+    const dlg = $('g5-dlg');
+    const diff = q.difficulty || 'medium';
+    const isHard = diff === 'hard';
+    const diffPillHtml = core && core.renderDiffPill
+      ? core.renderDiffPill(diff)
+      : `<span class="ljq-diff-pill ljq-diff-${diff}">${isHard ? '高难 · 铁粉' : (diff === 'easy' ? '初级 · 破冰' : '中级 · 熟人')}</span>`;
+
+    // Shuffle real options while keeping Option D ("我不知道 / 谁在乎") pinned at the end!
+    const realIdxList = [];
+    for (let i = 0; i < q.options.length; i++) {
+      if (i !== q.idkIndex) realIdxList.push(i);
+    }
+    realIdxList.sort(() => Math.random() - 0.5);
+    const orderedIdxList = realIdxList.concat(typeof q.idkIndex === 'number' ? [q.idkIndex] : []);
+
+    const urgentNotice = bossCharge >= 2 && !goldenBarrier
+      ? `<div class="g5-dlg-urgent">⚠️ 阿蓝下回合必放【${escapeHtml(bossNextSkill.icon)} ${escapeHtml(bossNextSkill.name)}】！答对必刷「金身盾 / 破招」反制！</div>`
+      : '';
 
     dlg.innerHTML = `
-      <div class="ng-dlg-kicker">${isInterrupt ? '⚡ 答题拆招！答对立刻破除阿蓝大招锁定' : '❓ 答题 3 选 1 · 拿技能 +1 能量'}</div>
-      <h3>${isInterrupt ? `答对震碎【${lockedName}】+ 清空阿蓝 2 怒 + 3 选 1！` : '答对后从 3 张技能中任选 1 张！'}</h3>
-      <p class="ng-q-text">${q.q}</p>
-      <div id="g4-q-opts">
-        ${opts.map((o, i) => `<button type="button" class="ng-dlg-opt" data-ok="${o.ok ? '1' : '0'}">${String.fromCharCode(65 + i)}. ${o.t}</button>`).join('')}
+      <div class="g5-dlg-head">
+        ${diffPillHtml}
+        <span class="g5-dlg-reward-tag ${isHard ? 'is-hard' : ''}">
+          ${isHard ? '🔥 高难大奖：抽 2 张技能 或 SSR 终极反制！' : '🎁 答对抽 1 张强力技能卡'}
+        </span>
       </div>
-      <button type="button" class="ng-dlg-opt ghost" id="g4-q-cancel">先看棋盘，稍后再答</button>
+      ${urgentNotice}
+      <h3 class="g5-dlg-q">${escapeHtml(q.q)}</h3>
+      <div class="g5-dlg-opts">
+        ${orderedIdxList.map((origIdx, dispIdx) => {
+          const isIdk = origIdx === q.idkIndex;
+          const letter = String.fromCharCode(65 + dispIdx);
+          return `
+            <button type="button" class="g5-opt-btn ${isIdk ? 'ljq-idk-btn' : ''}" data-oidx="${origIdx}">
+              <span>${letter}. ${escapeHtml(q.options[origIdx])}</span>
+              ${isIdk ? '<span class="ljq-idk-tag">🎲 命运轮盘</span>' : ''}
+            </button>
+          `;
+        }).join('')}
+      </div>
+      <button type="button" id="g5-q-cancel" class="g5-dlg-cancel">先看棋盘，稍后再答</button>
     `;
 
-    $('g4-q-cancel').onclick = () => dlg.close();
-    dlg.querySelectorAll('button[data-ok]').forEach(btn => {
+    $('g5-q-cancel').onclick = () => dlg.close();
+
+    dlg.querySelectorAll('button[data-oidx]').forEach(btn => {
       btn.onclick = () => {
+        const origIdx = Number(btn.dataset.oidx);
         quizUsedThisTurn = true;
-        if (btn.dataset.ok === '1') {
-          myEnergy = Math.min(MAX_ENERGY, myEnergy + 1);
-          let extraMsg = '';
-          if (isInterrupt && bossPendingUlt) {
-            const brokenName = `${bossPendingUlt.skill.icon} ${bossPendingUlt.skill.name}`;
-            bossPendingUlt = null;
-            bossEnergy = Math.max(0, bossEnergy - 2);
-            counterCount++;
-            SFX.counter();
-            shake(false);
-            showCutIn(
-              '⚡ 答题拆招成功！',
-              `震碎【${brokenName}】！`,
-              '阿蓝大招被打断、怒气 -2，且你照常 +1⚡ 并 3 选 1 拿技能！',
-              '#10b981'
-            );
-            extraMsg = `⚡ 拆招成功！已打断【${brokenName}】并清空阿蓝 2 格怒气！ `;
-          } else {
-            SFX.gacha();
-          }
-          renderAll();
-          openThreePickModal(`${extraMsg}${q.fact}`, false);
-        } else {
+
+        // Option D: 我不知道 / 谁在乎 -> LJQuizCore Random Roulette!
+        if (origIdx === q.idkIndex) {
           dlg.close();
-          addBossEnergy(1);
-          SFX.oops();
-          if (bossPendingUlt) {
-            showCutIn('答错未破招', `【${bossPendingUlt.skill.name}】锁定仍在！`, `真相：${q.fact}（还可以出 🛡️ 金身反制挡下！）`, '#f59e0b');
-            $('g4-note').textContent = `答错啦！阿蓝的【${bossPendingUlt.skill.name}】锁定仍在（可用 🛡️ 金身反制挡下）。真相：${q.fact}`;
+          if (core && typeof core.rollRoulette === 'function') {
+            core.rollRoulette({
+              gameEffects: {
+                buff: {
+                  title: '神抽降临 · 获赠 SSR 技能卡！',
+                  desc: '命运站在你这边，直接塞给你一张高阶神技！',
+                },
+                neutral: {
+                  title: '棋盘静默 · 无事发生',
+                  desc: '阿蓝没加怒气，你也没抽卡，稳健继续下棋。',
+                },
+                penalty: {
+                  title: '阿蓝暴怒 · 蓄力 +2 格！',
+                  desc: '敢说谁在乎？阿蓝直接飙升 2 格大招蓄力！',
+                },
+              },
+              onComplete(res) {
+                if (session) session.record(q, origIdx, res);
+                if (res && res.kind === 'buff') {
+                  addCardToHand(SKILLS.ssr_supreme);
+                  SFX.ssr();
+                  showCenterCutIn('🎲 命运神抽！', '获赠 SSR【👑 终极反制】！', '清空阿蓝全部蓄力 + 连落两子，立刻收进右侧卡槽！', 'ssr');
+                  setStatus('🎲 命运轮盘触发神抽！已获得 SSR【👑 终极反制】！');
+                } else if (res && res.kind === 'penalty') {
+                  SFX.oops();
+                  shakeBoard(true);
+                  addBossCharge(2, `💥 命运轮盘惩罚！阿蓝暴怒蓄力 +2（当前 ${Math.min(3, bossCharge + 2)}/3）！`);
+                } else {
+                  setStatus('🌀 棋盘静默，无事发生。继续稳健落子吧！');
+                }
+                renderAll();
+              },
+            });
           } else {
-            showCutIn('答错了', `阿蓝怒气 +1（${bossEnergy}/3）`, `真相：${q.fact}`, '#f59e0b');
-            $('g4-note').textContent = `答错啦（阿蓝怒气 ${bossEnergy}/3）。真相：${q.fact}`;
+            setStatus('🌀 命运轮盘无事发生，继续下棋。');
+            renderAll();
           }
-          renderAll();
+          return;
         }
+
+        // RIGHT ANSWER!
+        if (origIdx === q.answer) {
+          if (session) session.record(q, origIdx);
+          renderAll();
+          if (isHard) {
+            SFX.ssr();
+            openHardRewardModal(q);
+          } else {
+            SFX.playerSkill();
+            openStandardSkillPickModal(q);
+          }
+          return;
+        }
+
+        // WRONG ANSWER -> Reveals roast + true answer + adds +1 Charge Orb to Alan!
+        if (session) session.record(q, origIdx);
+        SFX.oops();
+        shakeBoard(false);
+        addBossCharge(1);
+        renderAll();
+        openWrongAnswerModal(q);
       };
     });
+
     dlg.showModal();
   }
 
-  function openThreePickModal(fact, isBonus = false) {
-    const dlg = $('g4-dlg');
-    const choices = pickThreeSkills();
-    const hasHidden = hasHiddenOrHazardOnBoard();
-    const bossThreat = Boolean(bossPendingUlt) || bossEnergy >= 2;
+  function openStandardSkillPickModal(q) {
+    const dlg = $('g5-dlg');
+    const choices = pickSkillCandidates(3);
+    const bossThreat = bossCharge >= 2 && !goldenBarrier;
 
     dlg.innerHTML = `
-      <div class="ng-dlg-kicker">${isBonus ? '🛡️ 金身反制奖励 · 免费额外摸牌！' : '✨ 答对啦！能量 +1 · 技能三选一'}</div>
-      <h3>选 1 张放进左侧技能栏</h3>
-      <p class="g4-pick-fact">💡 ${fact}</p>
-      <div class="g4-pick-grid">
-        ${choices.map((sk, idx) => `
-          <button type="button" class="g4-pick-card" style="--pk-bg:${sk.bg}" data-pick="${idx}">
-            <div class="g4-pk-head">
-              <span class="g4-pk-ico">${sk.icon}</span>
-              <span class="g4-pk-cost">⚡${sk.cost}</span>
-            </div>
-            <strong>${sk.name}</strong>
-            <p>${sk.desc}</p>
-            ${sk.id === 'counter' && bossThreat ? '<span class="g4-pk-rec is-counter">🛡️ 阿蓝蓄大招·必刷反制推荐</span>' : ''}
-            ${sk.id === 'scan' && hasHidden ? '<span class="g4-pk-rec">🔍 场上有暗影/暗雷·一扫拆弹</span>' : ''}
-          </button>
-        `).join('')}
+      <div class="g5-dlg-kicker">✨ 答对啦 · 任选 1 张技能入槽</div>
+      <h3 class="g5-dlg-title">选择你的战术技能卡</h3>
+      <div class="g5-dlg-roast"><strong>💡 ${escapeHtml(q.roast || q.fact || '答得漂亮！')}</strong></div>
+      <div class="g5-pick-grid">
+        ${choices.map((sk, idx) => {
+          const isCounter = bossThreat && (sk.id === 'shield' || sk.id === 'interrupt');
+          return `
+            <button type="button" class="g5-pick-btn" style="--pk-bg:${sk.bg}" data-pick="${idx}">
+              <span class="g5-pick-ico">${sk.icon}</span>
+              <span class="g5-pick-body">
+                <strong>${escapeHtml(sk.name)}</strong>
+                <small>${escapeHtml(sk.desc)}</small>
+                ${isCounter ? '<span class="g5-pick-rec">⚡ 阿蓝即将放大招 · 推荐反制</span>' : ''}
+              </span>
+            </button>
+          `;
+        }).join('')}
       </div>
     `;
 
     dlg.querySelectorAll('button[data-pick]').forEach(btn => {
       btn.onclick = () => {
-        const picked = choices[Number(btn.dataset.pick)];
-        if (hand.length >= MAX_HAND) hand.shift();
-        hand.push(picked);
+        const chosen = choices[Number(btn.dataset.pick)];
+        addCardToHand(chosen);
         dlg.close();
-        SFX.skill();
-        $('g4-note').textContent = `已把【${picked.icon} ${picked.name}】收进左侧技能栏（能量 ⚡${myEnergy}/${MAX_ENERGY}）！`;
+        SFX.playerSkill();
+        setStatus(`已抽中【${chosen.icon} ${chosen.name}】，点击棋盘旁技能卡即可 1 键发动！`);
         renderAll();
       };
     });
+
     if (!dlg.open) dlg.showModal();
   }
 
-  // ===== EXACT POINTER / TOUCH SNAPPING ON SVG BOARD =====
+  function openHardRewardModal(q) {
+    const dlg = $('g5-dlg');
+    const twoCards = pickSkillCandidates(2);
+
+    dlg.innerHTML = `
+      <div class="g5-dlg-kicker is-hard">🔥 高难题答对 · 铁粉级大奖二选一！</div>
+      <h3 class="g5-dlg-title">任选：SSR 终极反制 OR 连抽 2 张技能！</h3>
+      <div class="g5-dlg-roast"><strong>💡 ${escapeHtml(q.roast || q.fact || '硬核铁粉！')}</strong></div>
+      <div class="g5-pick-grid">
+        <button type="button" class="g5-pick-btn is-ssr" id="g5-pick-ssr">
+          <span class="g5-pick-ico">👑</span>
+          <span class="g5-pick-body">
+            <strong>SSR 终极反制 <span class="g5-card-ssr-tag">SSR</span></strong>
+            <small>立刻清空阿蓝全部蓄力 + 本回合直接获赠连落两子！</small>
+            <span class="g5-pick-rec">👑 至尊反杀神技</span>
+          </span>
+        </button>
+        <button type="button" class="g5-pick-btn" style="--pk-bg:#eef2ff" id="g5-pick-two">
+          <span class="g5-pick-ico">${twoCards[0].icon}</span>
+          <span class="g5-pick-body">
+            <strong>🎁 连拿 2 张强力技能</strong>
+            <small>立刻同时收入：【${escapeHtml(twoCards[0].icon)} ${escapeHtml(twoCards[0].name)}】+【${escapeHtml(twoCards[1].icon)} ${escapeHtml(twoCards[1].name)}】</small>
+          </span>
+        </button>
+      </div>
+    `;
+
+    $('g5-pick-ssr').onclick = () => {
+      addCardToHand(SKILLS.ssr_supreme);
+      dlg.close();
+      SFX.ssr();
+      setStatus('👑 高难大奖！SSR【终极反制】已入槽，随时一键清空阿蓝蓄力+连落两子！');
+      renderAll();
+    };
+    $('g5-pick-two').onclick = () => {
+      addCardToHand(twoCards[0]);
+      addCardToHand(twoCards[1]);
+      dlg.close();
+      SFX.playerSkill();
+      setStatus(`🎁 高难双抽！已将【${twoCards[0].name}】与【${twoCards[1].name}】同时收入卡槽！`);
+      renderAll();
+    };
+
+    if (!dlg.open) dlg.showModal();
+  }
+
+  function openWrongAnswerModal(q) {
+    const dlg = $('g5-dlg');
+    const trueAns = q.options[q.answer] || '';
+    const extraAlert = bossCharge >= 2
+      ? `（⚠️ 阿蓝蓄力已达 ${bossCharge}/3，即将发动【${bossNextSkill.icon} ${bossNextSkill.name}】！）`
+      : `（当前蓄力 ${bossCharge}/3）`;
+
+    dlg.innerHTML = `
+      <div class="g5-dlg-kicker is-wrong">💥 答错了 · 阿蓝趁机蓄力 +1！</div>
+      <h3 class="g5-dlg-title">正确答案：${escapeHtml(trueAns)}</h3>
+      <div class="g5-dlg-roast">${escapeHtml(q.roast || `其实他${q.fact || ''}。`)}</div>
+      <div class="g5-wrong-charge-box">⚡ 阿蓝大招蓄力 +1 格！${escapeHtml(extraAlert)}</div>
+      <button type="button" id="g5-wrong-ok" class="g5-dlg-primary">记住了，继续下棋 →</button>
+    `;
+
+    $('g5-wrong-ok').onclick = () => {
+      dlg.close();
+      setStatus(`答错触发阿蓝蓄力 +1（${bossCharge}/3）！稳住阵脚继续落子！`);
+      renderAll();
+    };
+    if (!dlg.open) dlg.showModal();
+  }
+
+  // ===== END OF GAME: 1.1s WINNING-LINE FREEZE -> TORN-PAPER RESULT CARD =====
+  function showTornResultModal() {
+    const core = window.LJQuizCore;
+    const session = ensureQuizSession(false);
+    const isWin = lastResult === 'win';
+    const isDraw = lastResult === 'draw';
+    const stats = session ? session.getStats() : { right: 0, total: 0 };
+
+    const outcomeLine = isWin
+      ? '你在技能五子棋上击败了梁敬。但他不一定服气。'
+      : (isDraw
+        ? '13×13 满盘激战平局！你与阿蓝棋逢对手，再来一局决胜负！'
+        : '被阿蓝的高频大招连招带走了——下局多答高难题抽 SSR 反制盾！');
+
+    if (core && typeof core.showResultModal === 'function') {
+      core.showResultModal({
+        session,
+        gameId: 'gomoku',
+        gameName: '♟️ 13×13 技能五子棋',
+        outcomeLine,
+        recordBucket: 'gomoku',
+        recordBucketLabel: '13×13 技能五子棋',
+        recordTag: isWin ? '胜' : (isDraw ? '平' : '负'),
+        score: isWin ? Math.max(100, 320 - moves * 2 + mySkills * 15) : moves,
+        extraMetrics: [
+          { label: '总手数', value: `${moves} 手` },
+          { label: '技能交锋', value: `你${mySkills} : 蓝${aiSkills}` },
+          { label: '答题正确', value: `${stats.right}/${stats.total}` },
+        ],
+        onReplay: () => startGame(),
+      });
+      return;
+    }
+
+    // Minimal fallback if LJQuizCore is absent
+    const dlg = $('g5-dlg');
+    dlg.innerHTML = `
+      <div class="g5-dlg-kicker">${isWin ? '🏆 胜 利' : (isDraw ? '🤝 平 局' : '💥 落 败')}</div>
+      <h3 class="g5-dlg-title">${escapeHtml(outcomeLine)}</h3>
+      <p class="g5-dlg-roast">总手数：${moves} 手 · 技能交锋：你 ${mySkills} : 蓝 ${aiSkills}</p>
+      <button type="button" id="g5-fb-replay" class="g5-dlg-primary">🔄 再来一局</button>
+    `;
+    $('g5-fb-replay').onclick = () => { dlg.close(); startGame(); };
+    dlg.showModal();
+  }
+
+  function endMatch(result, line) {
+    clearTimers();
+    gameOver = true;
+    lastResult = result;
+    winLine = line || [];
+    activeCardIdx = -1;
+    previewIdx = -1;
+    doubleRemaining = 0;
+
+    if (result === 'win') {
+      SFX.win();
+      showCenterCutIn('🏆 VICTORY!', '五子连珠 · 击败阿蓝！', `第 ${round} 回合制胜！即将生成撕纸战绩卡…`, 'ssr');
+      setStatus('🏆 五子连珠！你击败了高频大招阿蓝！');
+    } else if (result === 'draw') {
+      SFX.shield();
+      showCenterCutIn('🤝 DRAW', '满盘平局！', '棋逢对手，即将生成撕纸战绩卡…', 'player');
+      setStatus('🤝 满盘激战平局！');
+    } else {
+      SFX.oops();
+      shakeBoard(true);
+      showCenterCutIn('💥 DEFEAT', '阿蓝五连制胜！', '下局多答高难题抽 SSR 反制盾！', 'boss');
+      setStatus('💥 阿蓝五子连珠！点「📋 战报」查看或重开一局！');
+    }
+
+    renderAll();
+
+    // Freeze the highlighted 5-in-a-row line for ~1.1s before opening Torn-Paper Result Card!
+    schedule(() => {
+      if (gameOver) showTornResultModal();
+    }, 1100);
+  }
+
+  // ===== EXACT POINTER / TOUCH COORDINATE SNAPPING ON 13x13 SVG =====
   function shouldUseConfirmMode(ev) {
     if (ev && ev.pointerType === 'touch') return true;
     if (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) return true;
-    return window.innerWidth <= 860;
+    return window.innerWidth <= 859;
   }
 
   function getBoardIndexFromClient(clientX, clientY) {
-    const svg = $('g4-svg');
+    const svg = $('g5-svg');
     const rect = svg.getBoundingClientRect();
     if (!rect.width || !rect.height) return -1;
     const relX = (clientX - rect.left) / rect.width;
@@ -2471,7 +2389,7 @@
   }
 
   function bindBoardEvents() {
-    const svg = $('g4-svg');
+    const svg = $('g5-svg');
 
     svg.addEventListener('pointerdown', ev => {
       if (!myTurn || gameOver) return;
@@ -2521,10 +2439,10 @@
       const idx = getBoardIndexFromClient(ev.clientX, ev.clientY);
       if (idx < 0) return;
 
-      const v = validateTarget(idx);
+      const v = validateCellAction(idx);
       if (!v.ok) {
         previewIdx = -1;
-        if (v.reason) $('g4-note').textContent = v.reason;
+        if (v.reason) setStatus(v.reason);
         renderAll();
         return;
       }
@@ -2551,152 +2469,76 @@
       }
     });
 
-    $('g4-confirm-ok').onclick = () => {
+    $('g5-confirm-ok').onclick = () => {
       if (previewIdx >= 0) executeAt(previewIdx);
     };
-    $('g4-confirm-no').onclick = () => {
+    $('g5-confirm-no').onclick = () => {
       previewIdx = -1;
       renderAll();
     };
   }
 
-  // ===== VICTORY VOUCHER & MODALS =====
-  function buildVoucherPng() {
-    const c = document.createElement('canvas');
-    c.width = 960; c.height = 540;
-    const g = c.getContext('2d');
-    const bg = g.createLinearGradient(0, 0, 960, 540);
-    bg.addColorStop(0, '#1e1309'); bg.addColorStop(0.5, '#3b2410'); bg.addColorStop(1, '#140c05');
-    g.fillStyle = bg; g.fillRect(0, 0, 960, 540);
-    g.strokeStyle = '#ffce19'; g.lineWidth = 6; g.strokeRect(24, 24, 912, 492);
-    g.fillStyle = '#ffce19'; g.font = '800 18px ui-monospace, monospace';
-    g.fillText('ALAN’S ARCADE · OFFICIAL VICTORY VOUCHER', 64, 92);
-    g.fillStyle = '#ffffff'; g.font = '900 44px sans-serif';
-    g.fillText('🏆 击败认真模式阿蓝 · 认证凭证', 64, 162);
-    g.fillStyle = '#fde68a'; g.font = '700 24px sans-serif';
-    g.fillText('凭此卡找梁敬（阿蓝）线下兑换：手冲咖啡免排队一杯 ☕', 64, 224);
-    g.fillStyle = 'rgba(255,255,255,0.08)'; g.fillRect(64, 268, 832, 130);
-    g.fillStyle = '#e5e7eb'; g.font = '600 22px sans-serif';
-    g.fillText('• 棋局规模：13×13 技能五子棋（强力AI + 攻防反制版）', 92, 314);
-    g.fillText(`• 决胜战报：第 ${round} 回合制胜 ｜ 使用 ${cardsPlayed} 技能 ｜ 拆招反制 ${counterCount} 次`, 92, 356);
-    g.fillStyle = '#94a3b8'; g.font = '600 17px ui-monospace, monospace';
-    g.fillText(`ISSUED BY LIANGJING.ME  ·  ${new Date().toISOString().slice(0, 10)}`, 64, 468);
-    return c.toDataURL('image/png');
-  }
-
-  function endMatch(playerWon, line) {
-    clearBossTimers();
-    gameOver = true;
-    winLine = line;
-    previewIdx = -1;
-    activeCardIdx = -1;
-    doubleStep = 0;
-    bonusDrawPending = false;
-    saveWin(playerWon);
-    if (playerWon) SFX.win(); else SFX.oops();
-    renderAll();
-
-    const dlg = $('g4-dlg');
-    const voucherUrl = playerWon ? buildVoucherPng() : '';
-    dlg.innerHTML = `
-      <div class="ng-dlg-kicker">${playerWon ? '🏆 胜 利 · 见招拆招反杀！' : '💥 翻 车 · 阿蓝五连了！'}</div>
-      <h3>${playerWon ? '太强了！你赢下了认真模式阿蓝！' : '阿蓝赢下了这盘！'}</h3>
-      <p>${playerWon
-        ? `第 ${round} 回合制胜，共用 ${cardsPlayed} 个技能、拆招反制 ${counterCount} 次！已生成纪念凭证：`
-        : '阿蓝升级后非常擅长做四三杀与双活三！记得看预警用【⚡ 答题拆招】和【🛡️ 金身反制】打断他节奏！'}</p>
-      ${playerWon ? `<img src="${voucherUrl}" alt="胜利凭证" style="width:100%;border-radius:12px;border:2px solid #ffce19;margin-bottom:12px"/>` : ''}
-      ${playerWon ? `<a class="ng-dlg-opt primary" href="${voucherUrl}" download="alan-gomoku-voucher.png" style="text-decoration:none;display:block;text-align:center">📥 保存纪念凭证 (PNG)</a>` : ''}
-      <button type="button" class="ng-dlg-opt ${playerWon ? 'ghost' : 'primary'}" id="g4-rematch">↻ 再来一局</button>
-    `;
-    dlg.showModal();
-    $('g4-rematch').onclick = () => { dlg.close(); startGame(); };
-  }
-
-  function openRulesAndRecord() {
-    const r = loadRec();
-    const w = r.wins || 0;
-    const tier = TIERS.find(t => w >= t.minWins) || TIERS[TIERS.length - 1];
-    const dlg = $('g4-dlg');
-    const ultStatus = bossPendingUlt
-      ? `${bossPendingUlt.skill.icon} ${bossPendingUlt.skill.name}（${bossPendingUlt.targetIdx >= 0 ? `已锁定 ${coordLabel(bossPendingUlt.targetIdx)}` : '下回合发动'}）`
-      : `当前怒气 ${bossEnergy}/${BOSS_MAX_ENERGY}（满 3 格提前 1 回合明牌预警，零偷袭！）`;
-    dlg.innerHTML = `
-      <div class="ng-dlg-kicker">📖 攻防反制规则与本机战绩</div>
-      <h3>13×13 技能五子棋 · 见招拆招版</h3>
-      <p><strong>本机战绩：</strong>胜 ${w} 局 / 共 ${r.games || 0} 局（段位：<strong>${tier.title}</strong>）</p>
-      <p><strong>公平防秒杀规则：</strong>【⚡ 双机位连拍】第 2 子与【🀄 红中碰·策反】均不可一步直接连五绝杀，用于做双杀/夺中枢，且发动强攻技能（连拍/策反/移除/炸弹）会令阿蓝怒气 +1。</p>
-      <p><strong>阿蓝大招预警：</strong>阿蓝每走 3 步或遭你强攻/答错题 +1 怒气；满 3 格提前 1 回合红圈明牌锁定（荷官策反/荷官双落/微信撤回/蓝猫压盘/暗影白子/荷官暗雷）。当前：<strong>${ultStatus}</strong></p>
-      <p><strong>3 条反制路径：</strong>① <strong>⚡ 答题拆招</strong>：预警时答对立刻震碎大招锁定、清空阿蓝 2 怒 + 3 选 1；② <strong>🛡️ 金身反制</strong>：套金身护盾反弹大招并反送 1 次额外摸牌；③ <strong>📡 扫描 5×5</strong>：一扫照出暗影白子并拆除暗雷！</p>
-      <div class="g4-skill-doc">
-        ${SKILL_LIST.map(s => `<div><span>${s.icon} <b>${s.name}</b> (⚡${s.cost})</span><small>${s.desc}</small></div>`).join('')}
-      </div>
-      <button type="button" class="ng-dlg-opt primary" id="g4-r-ok">回到棋盘</button>
-    `;
-    dlg.showModal();
-    $('g4-r-ok').onclick = () => dlg.close();
-  }
-
+  // ===== START / RESET MATCH =====
   function startGame() {
-    clearBossTimers();
+    clearTimers();
+    ensureQuizSession(true);
     board.fill(0);
-    stealth.clear();
-    bombs.clear();
     shieldedStones.clear();
-    recentlyRevealed.clear();
+    playerMoveOrder = [];
+    catSealOrigin = -1;
+    catSealTurns = 0;
+    protocolLockIdx = -1;
+    protocolLockTurns = 0;
     history = [];
-    catCenter = -1;
-    catTurns = 0;
+    activeVfx = [];
+    $('g5-float-layer').innerHTML = '';
+    $('g5-cutin').classList.remove('show');
+
     round = 1;
+    moves = 0;
+    mySkills = 0;
+    aiSkills = 0;
     myTurn = true;
     gameOver = false;
-    doubleStep = 0;
-    removedThisTurnIdx = -1;
-    myEnergy = 2;
-    bossEnergy = 1;
-    bossMoveCount = 0;
-    bossPendingUlt = null;
-    bossSkillBag = [...BOSS_SKILLS].sort(() => Math.random() - 0.5);
-    lastBossSkillId = '';
-    playerCounterArmed = false;
-    bonusDrawPending = false;
-    counterCount = 0;
+    lastResult = null;
+    doubleRemaining = 0;
+    goldenBarrier = false;
+    quizUsedThisTurn = false;
     activeCardIdx = -1;
     lastMove = -1;
     winLine = [];
     previewIdx = -1;
     hoverIdx = -1;
-    quizUsedThisTurn = false;
-    cardsPlayed = 0;
-    flashEffect = null;
-    hand = [SKILLS.undo, SKILLS.stealth];
-    $('g4-note').textContent = '点交叉点预览落子，再点确认；阿蓝满 3 怒会提前 1 回合明牌预警，可答题拆招或用金身反制！';
+
+    // Alan starts at 1/3 Charge so his first 2/3 Red Alert triggers after Turn 1 and first Boss Ult fires on Turn 2!
+    bossCharge = 1;
+    lastFilledOrb = -1;
+    lastBossSkillId = '';
+    bossSkillBag = [...BOSS_SKILLS].sort(() => Math.random() - 0.5);
+    // Start with a flashy opening telegraphed skill (prefer convert / double / cat / lock3gpp)
+    rollNextBossSkill(false);
+
+    // Give player 1 starter Shield card so the right-side skill dock is immediately tactile & ready for Turn-2 counterplay!
+    hand = [SKILLS.shield];
+
+    setStatus('落黑子开局！阿蓝每回合蓄力 +1，满 3 格必放强力大招！');
     renderAll();
   }
 
-  // Bind controls
-  $('g4-quiz-btn').onclick = openQuizDraw;
-  $('g4-quiz-banner').onclick = openQuizDraw;
-  $('g4-restart-btn').onclick = startGame;
-  $('g4-rule-btn').onclick = openRulesAndRecord;
-  $('g4-cancel-skill').onclick = () => {
+  // ===== BIND CONTROLS =====
+  $('g5-quiz-btn').onclick = openQuizModal;
+  $('g5-restart-btn').onclick = startGame;
+  $('g5-report-btn').onclick = showTornResultModal;
+  $('g5-target-cancel').onclick = () => {
     activeCardIdx = -1;
     previewIdx = -1;
-    $('g4-note').textContent = '已取消技能，点棋盘交叉点正常落子。';
+    setStatus('已取消技能，点棋盘交叉点正常落子。');
     renderAll();
   };
-  $('g4-boss-chip').onclick = () => {
-    if (bossPendingUlt) {
-      const u = bossPendingUlt;
-      const loc = u.targetIdx >= 0 ? `（锁定 ${coordLabel(u.targetIdx)}）` : '';
-      $('g4-note').textContent = `⚠️ 阿蓝已锁定下回合释放【${u.skill.icon} ${u.skill.name}】${loc}：${u.skill.desc} 可点【⚡ 答题拆招】打断或出【🛡️ 金身反制】反弹！`;
-    } else {
-      $('g4-note').textContent = `阿蓝当前怒气 ${bossEnergy}/${BOSS_MAX_ENERGY}（每走 3 步/玩家打连拍·策反·移除·炸弹/答错题各 +1）；满 3 格将提前 1 回合明牌预警！`;
-    }
-  };
-  $('g4-sfx-btn').onclick = () => {
+  $('g5-sfx-btn').onclick = () => {
     sfxOn = !sfxOn;
-    $('g4-sfx-btn').classList.toggle('is-on', sfxOn);
-    $('g4-sfx-btn').textContent = sfxOn ? '🔊' : '🔇';
+    $('g5-sfx-btn').classList.toggle('is-on', sfxOn);
+    $('g5-sfx-btn').textContent = sfxOn ? '🔊' : '🔇';
   };
 
   buildStaticGrid();

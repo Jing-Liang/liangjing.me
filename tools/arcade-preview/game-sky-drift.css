@@ -1,5 +1,5 @@
 /* ==========================================================================
-   《云海漫游 · 极光进化版》 Sky Drift · Evolution & Boss Edition
+   《云海漫游 · 极光进化版》 (V6) Sky Drift · 6-Tier World & 6-Form Evolution
    Strictly scoped under .sd-* (Mobile-First 390px + Desktop 1440px)
    ========================================================================== */
 
@@ -32,15 +32,15 @@
   content: none;
 }
 
-/* ---------- 1. Compact Mobile-First Top Bar (1 clean row on mobile!) ---------- */
+/* ---------- 1. Ultra-Clean Single-Row Top Bar (Decluttered!) ---------- */
 .sd-topbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 8px 12px;
+  padding: 7px 11px;
   border-radius: 14px;
-  background: linear-gradient(135deg, #0f1a30 0%, #182948 52%, #1d2642 100%);
+  background: linear-gradient(135deg, #0d172b 0%, #162544 55%, #1d2240 100%);
   border: 1.5px solid rgba(246, 211, 139, 0.34);
   box-shadow: 0 10px 26px rgba(7, 14, 30, 0.24);
   min-width: 0;
@@ -57,7 +57,7 @@
 .sd-brand {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
   min-width: 0;
 }
 
@@ -66,20 +66,19 @@
   width: 9px;
   height: 9px;
   border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #fffdf2, #f7d47c 68%, #d99b38);
-  box-shadow: 0 0 0 3px rgba(247, 212, 124, 0.22), 0 0 12px rgba(247, 212, 124, 0.72);
+  background: radial-gradient(circle at 35% 30%, #fffdf2, #f7d47c 68%, #38bdf8);
+  box-shadow: 0 0 0 3px rgba(247, 212, 124, 0.2), 0 0 12px rgba(56, 189, 248, 0.72);
 }
 
 .sd-brand-title {
   font-family: "Songti SC", "Noto Serif CJK SC", Georgia, serif;
-  font-size: 15px;
+  font-size: 14.5px;
   font-weight: 700;
   color: #fff8e7;
   letter-spacing: 0.03em;
   white-space: nowrap;
 }
 
-/* Compact City Switcher Pill */
 .sd-city-picker {
   position: relative;
   display: inline-flex;
@@ -92,7 +91,7 @@
   -webkit-appearance: none;
   padding: 5px 24px 5px 10px;
   border-radius: 999px;
-  border: 1.2px solid rgba(246, 211, 139, 0.5);
+  border: 1.2px solid rgba(246, 211, 139, 0.52);
   background: rgba(255, 255, 255, 0.1);
   color: #fff7e2;
   font-size: 12px;
@@ -131,7 +130,7 @@
   background: rgba(255, 255, 255, 0.08);
   border: 1px solid rgba(255, 255, 255, 0.14);
   font-size: 11.5px;
-  color: rgba(235, 240, 252, 0.9);
+  color: rgba(235, 240, 252, 0.92);
   white-space: nowrap;
 }
 
@@ -141,22 +140,20 @@
   color: #fde69c;
 }
 
-.sd-stat-pill.is-evo {
-  background: rgba(247, 212, 124, 0.14);
-  border-color: rgba(247, 212, 124, 0.4);
-  color: #fff4d2;
-}
-
 .sd-stat-pill.is-city {
-  background: rgba(94, 218, 196, 0.14);
-  border-color: rgba(94, 218, 196, 0.4);
-  color: #d6fff6;
+  background: rgba(251, 191, 36, 0.15);
+  border-color: rgba(251, 191, 36, 0.45);
+  color: #fef3c7;
 }
 
-.sd-stat-pill.is-power {
-  background: linear-gradient(135deg, rgba(248, 113, 113, 0.2), rgba(250, 204, 108, 0.18));
-  border-color: rgba(250, 204, 108, 0.48);
-  color: #fff6dc;
+.sd-stat-pill.is-evo {
+  background: rgba(56, 189, 248, 0.15);
+  border-color: rgba(125, 211, 252, 0.48);
+  color: #e0f2fe;
+}
+
+.sd-stat-pill.is-evo strong {
+  color: #67e8f9;
 }
 
 .sd-tool-btn {
@@ -184,27 +181,21 @@
   color: #fff4d2;
 }
 
-.sd-tool-btn[hidden] {
-  display: none;
-}
-
-/* ---------- 2. Main 2.5D Sky Stage Shell ---------- */
+/* ---------- 2. Tall & Gorgeous Sky Stage Shell ---------- */
 .sd-stage-shell {
-  display: grid;
-  gap: 8px;
-  padding: 9px;
+  padding: 7px;
   border-radius: 18px;
-  background: linear-gradient(180deg, #0d1629 0%, #13213c 100%);
+  background: linear-gradient(180deg, #0b1426 0%, #121f3a 100%);
   border: 1.5px solid rgba(246, 211, 139, 0.28);
-  box-shadow: 0 18px 46px rgba(7, 14, 30, 0.34);
+  box-shadow: 0 18px 46px rgba(7, 14, 30, 0.36);
 }
 
 .sd-canvas-wrap {
   position: relative;
   width: 100%;
   aspect-ratio: 16 / 9;
-  min-height: 410px;
-  max-height: 520px;
+  min-height: 455px;
+  max-height: 580px;
   border-radius: 13px;
   overflow: hidden;
   border: 1.5px solid rgba(255, 240, 204, 0.24);
@@ -222,7 +213,7 @@
   cursor: pointer;
 }
 
-/* Floating In-Stage Top HUD: Evolution Energy Bar + Timer + Power */
+/* ---------- 3. Crisp Floating In-Stage HUD ---------- */
 .sd-hud-top {
   position: absolute;
   top: 9px;
@@ -234,55 +225,143 @@
   justify-content: space-between;
   gap: 8px;
   pointer-events: none;
+  transition: opacity 0.22s ease;
 }
 
-.sd-evo-meter {
+.sd-hud-left-group {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+/* Starlight -> Evolution Ring Meter Pill */
+.sd-evo-meter {
+  pointer-events: auto;
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
   padding: 5px 11px;
   border-radius: 999px;
-  background: rgba(10, 18, 36, 0.68);
+  background: rgba(10, 18, 38, 0.72);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
-  border: 1px solid rgba(255, 232, 168, 0.32);
-  min-width: 0;
-  max-width: 66%;
+  border: 1.2px solid rgba(103, 232, 249, 0.42);
+  color: #e0f2fe;
+  cursor: pointer;
+  transition: transform 0.14s ease, border-color 0.2s ease, box-shadow 0.2s ease;
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.24);
+}
+
+.sd-evo-meter:hover {
+  transform: translateY(-1px);
+  border-color: rgba(167, 139, 250, 0.8);
+}
+
+.sd-evo-meter.is-ring-ready {
+  background: linear-gradient(135deg, rgba(14, 116, 144, 0.88), rgba(109, 40, 217, 0.88));
+  border-color: #67e8f9;
+  animation: sd-evo-ring-pulse 1.3s ease-in-out infinite;
+}
+
+@keyframes sd-evo-ring-pulse {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(103, 232, 249, 0.65), 0 6px 20px rgba(109, 40, 217, 0.45);
+  }
+  50% {
+    box-shadow: 0 0 0 8px rgba(103, 232, 249, 0), 0 6px 26px rgba(56, 189, 248, 0.7);
+  }
 }
 
 .sd-evo-label {
   font-size: 11.5px;
-  font-weight: 700;
-  color: #fff6dc;
+  font-weight: 800;
+  color: #e0f2fe;
   white-space: nowrap;
 }
 
 .sd-evo-track {
   position: relative;
-  width: 118px;
-  height: 8px;
+  width: 82px;
+  height: 7px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.16);
   overflow: hidden;
-  flex: 0 1 118px;
+  flex: 0 0 82px;
 }
 
 .sd-evo-fill {
   height: 100%;
   width: 0%;
   border-radius: 999px;
-  background: linear-gradient(90deg, #facc15 0%, #fbbf24 50%, #5eead4 100%);
-  box-shadow: 0 0 10px rgba(250, 204, 21, 0.72);
+  background: linear-gradient(90deg, #38bdf8 0%, #a855f7 55%, #fde047 100%);
+  box-shadow: 0 0 10px rgba(56, 189, 248, 0.72);
   transition: width 0.22s ease;
 }
 
 .sd-evo-num {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 800;
+  color: #67e8f9;
+  white-space: nowrap;
+}
+
+/* City 6-Tier Live Progress Ticks Pill */
+.sd-city-meter {
+  pointer-events: auto;
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: rgba(12, 20, 38, 0.74);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1.2px solid rgba(251, 191, 36, 0.46);
+  color: #fef3c7;
+  cursor: pointer;
+  transition: transform 0.14s ease, border-color 0.2s ease;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.24);
+}
+
+.sd-city-meter:hover {
+  transform: translateY(-1px);
+  border-color: #fde047;
+}
+
+.sd-city-meter-label {
+  font-size: 11.5px;
+  font-weight: 800;
   color: #fde68a;
   white-space: nowrap;
+}
+
+.sd-tier-ticks {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.sd-tier-tick {
+  width: 11px;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.18);
+  transition: background 0.28s ease, box-shadow 0.28s ease, transform 0.28s ease;
+}
+
+.sd-tier-tick.is-lit {
+  background: linear-gradient(90deg, #fbbf24, #fef08a);
+  box-shadow: 0 0 8px rgba(251, 191, 36, 0.85);
+}
+
+.sd-tier-tick.is-lit.is-aurora {
+  background: linear-gradient(90deg, #2dd4bf, #a855f7, #fde047);
+  box-shadow: 0 0 9px rgba(45, 212, 191, 0.9);
 }
 
 .sd-hud-right {
@@ -292,13 +371,31 @@
   pointer-events: auto;
 }
 
+.sd-shield-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: rgba(56, 189, 248, 0.24);
+  border: 1px solid rgba(125, 211, 252, 0.65);
+  color: #e0f2fe;
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.sd-shield-pill[hidden] {
+  display: none;
+}
+
 .sd-timer-pill {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 5px 10px;
+  padding: 5px 9px;
   border-radius: 999px;
-  background: rgba(10, 18, 36, 0.68);
+  background: rgba(10, 18, 36, 0.7);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
   border: 1px solid rgba(255, 232, 173, 0.28);
@@ -311,37 +408,12 @@
 }
 
 .sd-timer-pill.is-urgent {
-  border-color: rgba(248, 113, 113, 0.75);
+  border-color: rgba(248, 113, 113, 0.78);
   color: #fecaca;
-  background: rgba(88, 16, 28, 0.78);
+  background: rgba(88, 16, 28, 0.82);
 }
 
-.sd-hud-mini-btn {
-  appearance: none;
-  padding: 5px 10px;
-  border-radius: 999px;
-  border: 1px solid rgba(255, 236, 189, 0.45);
-  background: rgba(17, 29, 54, 0.8);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  color: #fff6df;
-  font-size: 11.5px;
-  font-weight: 700;
-  cursor: pointer;
-  transition: all 0.16s ease;
-  white-space: nowrap;
-}
-
-.sd-hud-mini-btn:hover {
-  background: rgba(34, 52, 88, 0.94);
-  border-color: #fde08d;
-}
-
-.sd-hud-mini-btn[hidden] {
-  display: none;
-}
-
-/* Floating HUD Bottom: Left Call/Magnet Button + Center Hint + Right Boss Button */
+/* ---------- 4. Bottom HUD: Touch Joystick + Resonance + Boss Showdown ---------- */
 .sd-hud-bottom {
   position: absolute;
   left: 10px;
@@ -353,6 +425,54 @@
   justify-content: space-between;
   gap: 8px;
   pointer-events: none;
+  transition: opacity 0.22s ease;
+}
+
+.sd-bottom-left {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  pointer-events: none;
+}
+
+/* Clean Translucent Touch Joystick (bottom-left corner) */
+.sd-joystick {
+  pointer-events: auto;
+  position: relative;
+  width: 66px;
+  height: 66px;
+  border-radius: 50%;
+  background: rgba(10, 18, 36, 0.44);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1.5px solid rgba(255, 240, 198, 0.34);
+  box-shadow: inset 0 0 14px rgba(56, 189, 248, 0.16), 0 6px 18px rgba(0, 0, 0, 0.26);
+  touch-action: none;
+  flex: 0 0 auto;
+}
+
+.sd-joystick-ring {
+  position: absolute;
+  inset: 9px;
+  border-radius: 50%;
+  border: 1px dashed rgba(255, 240, 198, 0.26);
+  pointer-events: none;
+}
+
+.sd-joystick-knob {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 26px;
+  height: 26px;
+  margin-left: -13px;
+  margin-top: -13px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fffef2 0%, #fde047 65%, #38bdf8 100%);
+  border: 1.5px solid rgba(255, 255, 255, 0.85);
+  box-shadow: 0 2px 10px rgba(253, 224, 71, 0.55);
+  pointer-events: none;
+  transition: transform 0.06s linear;
 }
 
 .sd-call-btn {
@@ -360,18 +480,18 @@
   appearance: none;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 10px 18px;
-  min-height: 42px;
+  gap: 5px;
+  padding: 9px 15px;
+  min-height: 40px;
   border-radius: 999px;
-  border: 1.8px solid rgba(255, 245, 210, 0.92);
-  background: radial-gradient(circle at 30% 25%, #fff5cc 0%, #f5cc6c 48%, #d69431 100%);
+  border: 1.6px solid rgba(255, 245, 210, 0.9);
+  background: radial-gradient(circle at 30% 25%, #fff5cc 0%, #f5cc6c 52%, #d69431 100%);
   color: #2b1903;
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: 800;
   letter-spacing: 0.02em;
   cursor: pointer;
-  box-shadow: 0 6px 20px rgba(245, 204, 108, 0.44);
+  box-shadow: 0 6px 20px rgba(245, 204, 108, 0.42);
   animation: sd-call-breathe 2.6s ease-in-out infinite;
   transition: transform 0.14s ease, box-shadow 0.14s ease;
   white-space: nowrap;
@@ -390,25 +510,25 @@
   appearance: none;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 10px 18px;
-  min-height: 42px;
+  gap: 5px;
+  padding: 9px 16px;
+  min-height: 40px;
   border-radius: 999px;
-  border: 1.8px solid rgba(254, 202, 202, 0.82);
-  background: linear-gradient(135deg, #9f1239 0%, #be123c 48%, #7e22ce 100%);
+  border: 1.6px solid rgba(254, 202, 202, 0.72);
+  background: linear-gradient(135deg, rgba(136, 19, 55, 0.85) 0%, rgba(107, 33, 168, 0.88) 100%);
   color: #fff7ed;
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: 800;
   letter-spacing: 0.02em;
   cursor: pointer;
-  box-shadow: 0 6px 22px rgba(190, 18, 60, 0.45);
+  box-shadow: 0 6px 20px rgba(159, 18, 57, 0.38);
   transition: transform 0.14s ease, box-shadow 0.14s ease;
   white-space: nowrap;
 }
 
 .sd-boss-btn:hover {
   transform: translateY(-2px) scale(1.03);
-  box-shadow: 0 10px 26px rgba(225, 29, 72, 0.62);
+  box-shadow: 0 10px 26px rgba(225, 29, 72, 0.58);
 }
 
 .sd-boss-btn:active {
@@ -417,42 +537,43 @@
 
 .sd-boss-btn.is-ready {
   border-color: #fef08a;
-  background: linear-gradient(135deg, #dc2626 0%, #ea580c 52%, #ca8a04 100%);
-  animation: sd-boss-pulse 1.5s ease-in-out infinite;
+  background: linear-gradient(135deg, #dc2626 0%, #ea580c 50%, #ca8a04 100%);
+  animation: sd-boss-pulse 1.45s ease-in-out infinite;
 }
 
 .sd-control-hint {
   flex: 1 1 auto;
   text-align: center;
-  padding: 6px 12px;
+  padding: 5px 12px;
   border-radius: 999px;
-  background: rgba(10, 18, 34, 0.56);
+  background: rgba(10, 18, 34, 0.58);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
   border: 1px solid rgba(255, 255, 255, 0.13);
-  color: rgba(244, 246, 252, 0.9);
+  color: rgba(244, 246, 252, 0.92);
   font-size: 11.5px;
   line-height: 1.3;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  margin-bottom: 4px;
 }
 
 @keyframes sd-call-breathe {
   0%, 100% {
-    box-shadow: 0 6px 20px rgba(245, 204, 108, 0.42), 0 0 0 0 rgba(255, 232, 160, 0.55);
+    box-shadow: 0 6px 20px rgba(245, 204, 108, 0.4), 0 0 0 0 rgba(255, 232, 160, 0.55);
   }
   50% {
-    box-shadow: 0 8px 24px rgba(245, 204, 108, 0.64), 0 0 0 9px rgba(255, 232, 160, 0);
+    box-shadow: 0 8px 24px rgba(245, 204, 108, 0.62), 0 0 0 8px rgba(255, 232, 160, 0);
   }
 }
 
 @keyframes sd-boss-pulse {
   0%, 100% {
-    box-shadow: 0 6px 22px rgba(234, 88, 12, 0.55), 0 0 0 0 rgba(254, 240, 138, 0.7);
+    box-shadow: 0 6px 22px rgba(234, 88, 12, 0.55), 0 0 0 0 rgba(254, 240, 138, 0.72);
   }
   50% {
-    box-shadow: 0 10px 28px rgba(234, 88, 12, 0.8), 0 0 0 11px rgba(254, 240, 138, 0);
+    box-shadow: 0 10px 28px rgba(234, 88, 12, 0.82), 0 0 0 10px rgba(254, 240, 138, 0);
   }
 }
 
@@ -460,16 +581,16 @@
 .sd-toast {
   position: absolute;
   left: 50%;
-  top: 50px;
+  top: 52px;
   transform: translateX(-50%);
   z-index: 12;
   max-width: min(520px, calc(100% - 24px));
   padding: 7px 15px;
   border-radius: 999px;
-  background: rgba(13, 23, 44, 0.9);
+  background: rgba(13, 23, 44, 0.92);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
-  border: 1.2px solid rgba(250, 214, 128, 0.6);
+  border: 1.2px solid rgba(250, 214, 128, 0.62);
   color: #fff7e2;
   font-size: 12.5px;
   line-height: 1.45;
@@ -490,8 +611,15 @@
 }
 
 .sd-toast.is-evo {
+  border-color: #67e8f9;
+  background: linear-gradient(135deg, rgba(14, 116, 144, 0.92), rgba(88, 28, 135, 0.94));
+  color: #fef9c3;
+  font-weight: 700;
+}
+
+.sd-toast.is-city {
   border-color: #fde047;
-  background: linear-gradient(135deg, rgba(120, 53, 15, 0.92), rgba(30, 58, 138, 0.92));
+  background: linear-gradient(135deg, rgba(120, 53, 15, 0.94), rgba(30, 58, 138, 0.92));
   color: #fef9c3;
   font-weight: 700;
 }
@@ -501,7 +629,7 @@
   to { opacity: 1; transform: translate(-50%, 0); }
 }
 
-/* ---------- Opening Cover with 5-City Selector ---------- */
+/* ---------- 5. Opening Cover (4 Iconic Cities + Clean Orb Legend) ---------- */
 .sd-cover {
   position: absolute;
   inset: 0;
@@ -509,8 +637,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 14px;
-  background: radial-gradient(circle at 50% 42%, rgba(12, 22, 42, 0.45), rgba(7, 13, 26, 0.84));
+  padding: 12px;
+  background: radial-gradient(circle at 50% 42%, rgba(12, 22, 42, 0.42), rgba(7, 13, 26, 0.84));
   backdrop-filter: blur(4px);
   -webkit-backdrop-filter: blur(4px);
   overflow-y: auto;
@@ -523,11 +651,11 @@
 .sd-cover-card {
   max-width: 560px;
   width: 100%;
-  padding: 18px 20px;
+  padding: 16px 18px;
   border-radius: 18px;
   text-align: center;
-  background: linear-gradient(180deg, rgba(16, 28, 52, 0.9), rgba(10, 19, 36, 0.95));
-  border: 1.5px solid rgba(248, 214, 134, 0.5);
+  background: linear-gradient(180deg, rgba(15, 26, 50, 0.92), rgba(9, 17, 34, 0.96));
+  border: 1.5px solid rgba(248, 214, 134, 0.52);
   box-shadow: 0 24px 64px rgba(0, 0, 0, 0.52);
 }
 
@@ -539,30 +667,64 @@
   background: rgba(248, 214, 134, 0.12);
   color: #fde6a4;
   font-size: 10.5px;
-  font-weight: 700;
+  font-weight: 800;
   letter-spacing: 0.08em;
-  margin-bottom: 8px;
+  margin-bottom: 7px;
 }
 
 .sd-cover-card h2 {
   font-family: "Songti SC", "Noto Serif CJK SC", Georgia, serif;
-  font-size: clamp(18px, 2.6vw, 25px);
+  font-size: clamp(17.5px, 2.5vw, 24px);
   line-height: 1.32;
   color: #fff9eb;
-  margin-bottom: 7px;
+  margin-bottom: 8px;
 }
 
-.sd-cover-desc {
-  margin: 0 0 12px;
-  font-size: 12.5px;
-  line-height: 1.62;
-  color: rgba(226, 234, 248, 0.88);
+.sd-orb-legend {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+  margin-bottom: 11px;
+  text-align: left;
+}
+
+.sd-legend-chip {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 9px;
+  border-radius: 11px;
+  font-size: 11.5px;
+  line-height: 1.35;
+}
+
+.sd-legend-chip.is-gold {
+  background: rgba(251, 191, 36, 0.14);
+  border: 1px solid rgba(251, 191, 36, 0.42);
+  color: #fef3c7;
+}
+
+.sd-legend-chip.is-cyan {
+  background: rgba(56, 189, 248, 0.14);
+  border: 1px solid rgba(103, 232, 249, 0.45);
+  color: #e0f2fe;
+}
+
+.sd-legend-chip strong {
+  display: block;
+  font-size: 12px;
+}
+
+.sd-legend-chip span {
+  display: block;
+  font-size: 10.5px;
+  opacity: 0.86;
 }
 
 .sd-cover-cities {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 6px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 7px;
   margin-bottom: 13px;
 }
 
@@ -572,7 +734,7 @@
   flex-direction: column;
   align-items: center;
   gap: 4px;
-  padding: 6px 4px;
+  padding: 6px 5px;
   border-radius: 11px;
   border: 1.5px solid rgba(255, 255, 255, 0.16);
   background: rgba(255, 255, 255, 0.06);
@@ -589,7 +751,7 @@
 
 .sd-cover-city-btn.is-picked {
   border-color: #facc15;
-  background: linear-gradient(180deg, rgba(250, 204, 21, 0.22), rgba(94, 234, 212, 0.14));
+  background: linear-gradient(180deg, rgba(250, 204, 21, 0.24), rgba(56, 189, 248, 0.16));
   box-shadow: 0 0 0 1px rgba(250, 204, 21, 0.4), 0 6px 16px rgba(0, 0, 0, 0.28);
 }
 
@@ -610,14 +772,14 @@
 }
 
 .sd-cover-city-btn strong {
-  font-size: 11.5px;
+  font-size: 12px;
   color: #fff8e6;
   white-space: nowrap;
 }
 
 .sd-cover-city-btn small {
-  font-size: 9.5px;
-  color: rgba(215, 224, 240, 0.78);
+  font-size: 10px;
+  color: rgba(215, 224, 240, 0.8);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -647,114 +809,7 @@
   box-shadow: 0 12px 30px rgba(234, 180, 76, 0.52);
 }
 
-.sd-primary-btn:disabled {
-  opacity: 0.7;
-  cursor: wait;
-}
-
-.sd-ghost-btn {
-  appearance: none;
-  padding: 9px 16px;
-  border-radius: 999px;
-  border: 1.2px solid rgba(255, 240, 204, 0.36);
-  background: rgba(255, 255, 255, 0.08);
-  color: #f3f6fc;
-  font-size: 12.5px;
-  font-weight: 700;
-  cursor: pointer;
-  transition: all 0.16s ease;
-}
-
-.sd-ghost-btn:hover {
-  background: rgba(255, 255, 255, 0.16);
-  border-color: rgba(255, 240, 204, 0.65);
-}
-
-/* ---------- 3. Desktop Bottom 5-City Stage Dock (Hidden on narrow mobile to keep 1-screen!) ---------- */
-.sd-city-strip {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 7px;
-}
-
-.sd-city-cap {
-  appearance: none;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 9px;
-  border-radius: 12px;
-  border: 1.4px solid rgba(255, 255, 255, 0.14);
-  background: rgba(255, 255, 255, 0.06);
-  color: #e2e8f5;
-  text-align: left;
-  cursor: pointer;
-  transition: all 0.16s ease;
-  min-width: 0;
-}
-
-.sd-city-cap:hover {
-  border-color: rgba(248, 214, 134, 0.55);
-  background: rgba(255, 255, 255, 0.11);
-}
-
-.sd-city-cap.is-active {
-  border-color: #f6d57f;
-  background: linear-gradient(135deg, rgba(246, 213, 127, 0.2), rgba(99, 226, 198, 0.12));
-  box-shadow: 0 0 0 1px rgba(246, 213, 127, 0.32), 0 6px 14px rgba(0, 0, 0, 0.22);
-}
-
-.sd-cap-thumb {
-  flex: 0 0 auto;
-  width: 34px;
-  height: 34px;
-  border-radius: 8px;
-  overflow: hidden;
-  display: grid;
-  place-items: center;
-  background: rgba(15, 26, 48, 0.72);
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  font-size: 16px;
-}
-
-.sd-cap-thumb img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-}
-
-.sd-cap-meta {
-  min-width: 0;
-  flex: 1 1 auto;
-}
-
-.sd-cap-meta strong {
-  display: block;
-  font-family: "Songti SC", "Noto Serif CJK SC", Georgia, serif;
-  font-size: 12.5px;
-  color: #fff9eb;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.sd-cap-meta small {
-  display: block;
-  font-size: 10.5px;
-  color: rgba(215, 224, 240, 0.76);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  margin-top: 1px;
-}
-
-.sd-city-cap.is-max .sd-cap-meta small {
-  color: #fde49c;
-  font-weight: 700;
-}
-
-/* ---------- 4. Modals (Evolution Quiz / City Quiz / Postcard / Boss Ending) ---------- */
+/* ---------- 6. Unified Quiz Modals (City Warm Gold vs Evolution Electric Cyan) ---------- */
 .sd-modal {
   position: absolute;
   inset: 12px;
@@ -765,9 +820,9 @@
   height: fit-content;
   max-height: calc(100% - 24px);
   overflow-y: auto;
-  padding: 16px 18px;
+  padding: 15px 17px;
   border-radius: 17px;
-  border: 1.8px solid rgba(248, 214, 134, 0.58);
+  border: 1.8px solid rgba(248, 214, 134, 0.62);
   background: linear-gradient(180deg, rgba(16, 26, 48, 0.97), rgba(10, 18, 34, 0.98));
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
@@ -780,14 +835,14 @@
   display: none;
 }
 
-.sd-modal.is-evo-quiz {
-  border-color: rgba(250, 204, 21, 0.78);
-  background: linear-gradient(180deg, rgba(34, 24, 56, 0.97), rgba(14, 18, 38, 0.98));
+.sd-modal.is-city-quiz {
+  border-color: rgba(251, 191, 36, 0.82);
+  background: linear-gradient(180deg, rgba(36, 26, 16, 0.97), rgba(14, 20, 38, 0.98));
 }
 
-.sd-modal.is-city-quiz {
-  border-color: rgba(94, 234, 212, 0.72);
-  background: linear-gradient(180deg, rgba(12, 34, 50, 0.97), rgba(10, 18, 36, 0.98));
+.sd-modal.is-evo-quiz {
+  border-color: rgba(103, 232, 249, 0.82);
+  background: linear-gradient(180deg, rgba(18, 22, 56, 0.97), rgba(10, 16, 36, 0.98));
 }
 
 @keyframes sd-modal-in {
@@ -800,7 +855,14 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  margin-bottom: 7px;
+  margin-bottom: 8px;
+}
+
+.sd-m-badges {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
 }
 
 .sd-m-kicker {
@@ -811,23 +873,23 @@
   border-radius: 999px;
   font-size: 11px;
   font-weight: 800;
-  letter-spacing: 0.04em;
-  background: rgba(250, 204, 21, 0.16);
-  border: 1px solid rgba(250, 204, 21, 0.45);
+  letter-spacing: 0.03em;
+  background: rgba(251, 191, 36, 0.18);
+  border: 1px solid rgba(251, 191, 36, 0.5);
   color: #fde047;
 }
 
-.sd-modal.is-city-quiz .sd-m-kicker {
-  background: rgba(94, 234, 212, 0.16);
-  border-color: rgba(94, 234, 212, 0.48);
-  color: #7ee8d4;
+.sd-modal.is-evo-quiz .sd-m-kicker {
+  background: rgba(56, 189, 248, 0.2);
+  border-color: rgba(103, 232, 249, 0.55);
+  color: #67e8f9;
 }
 
 .sd-m-close {
   appearance: none;
   border: 0;
-  background: rgba(255, 255, 255, 0.09);
-  color: rgba(245, 240, 230, 0.8);
+  background: rgba(255, 255, 255, 0.1);
+  color: rgba(245, 240, 230, 0.85);
   width: 28px;
   height: 28px;
   border-radius: 50%;
@@ -839,29 +901,57 @@
 }
 
 .sd-m-close:hover {
-  background: rgba(255, 255, 255, 0.2);
+  background: rgba(255, 255, 255, 0.22);
   color: #fff;
 }
 
 .sd-modal h3 {
   font-family: "Songti SC", "Noto Serif CJK SC", Georgia, serif;
-  font-size: 17px;
-  line-height: 1.4;
+  font-size: 16.5px;
+  line-height: 1.38;
   color: #fffaf0;
   margin-bottom: 8px;
 }
 
-.sd-m-sub {
-  font-size: 11.5px;
-  color: #fde68a;
-  margin: -4px 0 8px;
+.sd-upgrade-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 11px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(251, 191, 36, 0.38);
+  margin-bottom: 9px;
+  font-size: 12px;
+  color: #fef3c7;
+  flex-wrap: wrap;
+}
+
+.sd-modal.is-evo-quiz .sd-upgrade-banner {
+  border-color: rgba(103, 232, 249, 0.42);
+  color: #e0f2fe;
+}
+
+.sd-upgrade-banner strong {
+  color: #fde047;
+}
+
+.sd-modal.is-evo-quiz .sd-upgrade-banner strong {
+  color: #67e8f9;
+}
+
+.sd-upgrade-banner.is-hard-bonus {
+  background: linear-gradient(90deg, rgba(239, 68, 68, 0.2), rgba(250, 204, 21, 0.18));
+  border-color: rgba(250, 204, 21, 0.72);
 }
 
 .sd-m-q {
   margin: 0 0 11px;
-  font-size: 13.5px;
-  line-height: 1.62;
-  color: rgba(238, 243, 252, 0.94);
+  font-size: 14px;
+  line-height: 1.58;
+  color: rgba(242, 246, 255, 0.96);
+  font-weight: 600;
 }
 
 .sd-opts {
@@ -875,19 +965,34 @@
   text-align: left;
   padding: 10px 12px;
   border-radius: 11px;
-  border: 1.2px solid rgba(255, 236, 189, 0.24);
+  border: 1.3px solid rgba(255, 236, 189, 0.24);
   background: rgba(255, 255, 255, 0.07);
   color: #f8f5ee;
   font-size: 13px;
-  line-height: 1.48;
+  line-height: 1.45;
   cursor: pointer;
   transition: all 0.15s ease;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
 }
 
 .sd-opt-btn:hover {
-  border-color: rgba(250, 214, 128, 0.8);
+  border-color: rgba(250, 214, 128, 0.85);
   background: rgba(250, 214, 128, 0.16);
   transform: translateY(-1px);
+}
+
+.sd-opt-btn.ljq-idk-btn {
+  border-color: rgba(250, 204, 21, 0.46);
+  background: rgba(250, 204, 21, 0.08);
+  color: #fef08a;
+}
+
+.sd-opt-btn.ljq-idk-btn:hover {
+  background: rgba(250, 204, 21, 0.18);
+  border-color: #fde047;
 }
 
 .sd-roast-box {
@@ -897,7 +1002,7 @@
   border: 1px solid rgba(147, 197, 253, 0.45);
   color: #e0f0ff;
   font-size: 12.5px;
-  line-height: 1.58;
+  line-height: 1.56;
   margin-bottom: 10px;
 }
 
@@ -918,298 +1023,6 @@
   color: #fde047;
 }
 
-.sd-upgrade-banner {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 7px 11px;
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(250, 204, 21, 0.34);
-  margin-bottom: 9px;
-  font-size: 12px;
-  color: #fef3c7;
-  flex-wrap: wrap;
-}
-
-.sd-modal.is-city-quiz .sd-upgrade-banner {
-  border-color: rgba(94, 234, 212, 0.38);
-  color: #ccfbf1;
-}
-
-.sd-upgrade-banner strong {
-  color: #fde047;
-}
-
-.sd-modal.is-city-quiz .sd-upgrade-banner strong {
-  color: #5eead4;
-}
-
-.sd-hide-sm {
-  display: inline;
-}
-
-/* Postcard Preview Modal */
-.sd-postcard-modal {
-  max-width: 520px;
-  background: linear-gradient(180deg, rgba(252, 248, 239, 0.99), rgba(244, 236, 223, 0.99));
-  border: 2px solid #d9b263;
-  color: #2b231b;
-}
-
-.sd-postcard-modal .sd-m-kicker {
-  background: #fff3cf;
-  border-color: #d9b263;
-  color: #8c5a12;
-}
-
-.sd-postcard-modal .sd-m-close {
-  background: rgba(43, 35, 27, 0.08);
-  color: #5c4e3e;
-}
-
-.sd-postcard-modal h3 {
-  color: #241b12;
-}
-
-.sd-pc-frame {
-  padding: 7px 7px 9px;
-  border-radius: 13px;
-  background: #fff;
-  border: 1px solid #dfd2bc;
-  box-shadow: 0 8px 22px rgba(45, 32, 16, 0.14);
-  margin-bottom: 9px;
-}
-
-.sd-pc-frame img {
-  display: block;
-  width: 100%;
-  aspect-ratio: 16 / 9;
-  object-fit: cover;
-  border-radius: 8px;
-}
-
-.sd-pc-meta {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin-top: 6px;
-  font-size: 11.5px;
-  color: #6d5d4b;
-}
-
-.sd-pc-stamp {
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: #fff4d4;
-  border: 1px solid #dfbb68;
-  color: #8c5a12;
-  font-weight: 700;
-  font-size: 10.5px;
-  white-space: nowrap;
-}
-
-.sd-pc-essay {
-  padding: 9px 11px;
-  border-radius: 10px;
-  background: rgba(255, 252, 245, 0.92);
-  border-left: 3px solid #d49b3c;
-  font-size: 12.5px;
-  line-height: 1.62;
-  color: #463a2e;
-  margin-bottom: 11px;
-}
-
-.sd-postcard-modal .sd-ghost-btn {
-  border-color: #cab99e;
-  background: #fff;
-  color: #423528;
-}
-
-/* ---------- Boss Ending & Percentile Leaderboard Modal ---------- */
-.sd-ending-modal {
-  max-width: 560px;
-  text-align: center;
-}
-
-.sd-tier-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 4px 14px;
-  border-radius: 999px;
-  font-size: 12px;
-  font-weight: 800;
-  margin-bottom: 7px;
-}
-
-.sd-tier-badge.t-ur {
-  background: linear-gradient(135deg, #fef08a, #eab308);
-  color: #291602;
-}
-
-.sd-tier-badge.t-ssr {
-  background: linear-gradient(135deg, #67e8f9, #2dd4bf);
-  color: #052622;
-}
-
-.sd-tier-badge.t-sr {
-  background: linear-gradient(135deg, #f9a8d4, #ec4899);
-  color: #fff5f9;
-}
-
-.sd-tier-badge.t-r {
-  background: linear-gradient(135deg, #fdba74, #ea580c);
-  color: #fff8f1;
-}
-
-.sd-tier-badge.t-n {
-  background: linear-gradient(135deg, #93c5fd, #3b82f6);
-  color: #eff6ff;
-}
-
-.sd-tier-badge.t-egg {
-  background: linear-gradient(135deg, #c4b5fd, #7c3aed);
-  color: #faf5ff;
-}
-
-.sd-end-story {
-  margin: 0 0 10px;
-  font-size: 12.8px;
-  line-height: 1.62;
-  color: rgba(235, 241, 252, 0.9);
-}
-
-.sd-power-row {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 6px;
-  margin-bottom: 10px;
-}
-
-.sd-power-card {
-  padding: 7px 5px;
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-}
-
-.sd-power-card.is-total {
-  background: linear-gradient(135deg, rgba(250, 204, 21, 0.2), rgba(94, 234, 212, 0.14));
-  border-color: rgba(250, 204, 21, 0.52);
-}
-
-.sd-power-card b {
-  display: block;
-  font-size: 14.5px;
-  color: #fde49c;
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-}
-
-.sd-power-card span {
-  display: block;
-  font-size: 10px;
-  color: rgba(220, 228, 244, 0.78);
-  margin-top: 1px;
-}
-
-/* Compliance-Safe Pure Numeric Percentile Ladder */
-.sd-rank-board {
-  padding: 10px 12px;
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(248, 214, 134, 0.26);
-  margin-bottom: 11px;
-  text-align: left;
-}
-
-.sd-rank-headline {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-  margin-bottom: 8px;
-  font-size: 12px;
-  color: #fde68a;
-  font-weight: 700;
-  flex-wrap: wrap;
-}
-
-.sd-rank-headline small {
-  font-size: 10.5px;
-  color: rgba(215, 226, 242, 0.72);
-  font-weight: 500;
-}
-
-.sd-ladder {
-  display: grid;
-  gap: 4px;
-}
-
-.sd-ladder-row {
-  display: grid;
-  grid-template-columns: 74px 1fr 48px;
-  align-items: center;
-  gap: 7px;
-  font-size: 10.5px;
-  padding: 2.5px 6px;
-  border-radius: 7px;
-  color: rgba(220, 230, 245, 0.76);
-}
-
-.sd-ladder-row.is-me {
-  background: rgba(250, 204, 21, 0.16);
-  border: 1px solid rgba(250, 204, 21, 0.45);
-  color: #fff9db;
-  font-weight: 700;
-}
-
-.sd-ladder-bar {
-  height: 6px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.1);
-  overflow: hidden;
-}
-
-.sd-ladder-fill {
-  height: 100%;
-  border-radius: 999px;
-  background: linear-gradient(90deg, #60a5fa, #5eead4);
-}
-
-.sd-ladder-row.is-me .sd-ladder-fill {
-  background: linear-gradient(90deg, #facc15, #fb923c);
-}
-
-.sd-ladder-pct {
-  text-align: right;
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-}
-
-.sd-poster-preview {
-  margin: 0 auto 10px;
-  max-width: 240px;
-  border-radius: 12px;
-  overflow: hidden;
-  border: 1.5px solid rgba(248, 214, 134, 0.55);
-  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.42);
-}
-
-.sd-poster-preview img {
-  display: block;
-  width: 100%;
-  height: auto;
-}
-
-.sd-poster-tip {
-  font-size: 10.5px;
-  color: #fde68a;
-  background: rgba(12, 22, 42, 0.9);
-  padding: 4px 6px;
-}
-
 .sd-modal-acts {
   display: flex;
   align-items: center;
@@ -1218,13 +1031,16 @@
   flex-wrap: wrap;
 }
 
-/* ---------- 5. Mobile-First 390px Single-Screen Tuning ---------- */
+.sd-hide-sm {
+  display: inline;
+}
+
+/* ---------- 7. Mobile-First 390px Single-Screen Tuning ---------- */
 @media (max-width: 760px) {
   .sd-root {
     gap: 6px;
   }
 
-  /* Strict 1-row ultra-clean mobile top bar! */
   .sd-topbar {
     padding: 6px 8px;
     gap: 5px;
@@ -1243,7 +1059,7 @@
   .sd-city-select {
     padding: 4px 20px 4px 8px;
     font-size: 11px;
-    max-width: 104px;
+    max-width: 96px;
   }
 
   .sd-city-caret {
@@ -1256,17 +1072,13 @@
   }
 
   .sd-stat-pill {
-    padding: 3.5px 6px;
-    font-size: 10px;
+    padding: 3.5px 7px;
+    font-size: 10.5px;
     gap: 3px;
   }
 
   .sd-stat-pill strong {
-    font-size: 10.5px;
-  }
-
-  .sd-stat-pill.is-power {
-    display: none;
+    font-size: 11px;
   }
 
   .sd-tool-btn {
@@ -1275,17 +1087,16 @@
   }
 
   .sd-stage-shell {
-    padding: 6px;
-    gap: 6px;
+    padding: 5px;
     border-radius: 14px;
   }
 
-  /* Wide comfortable 1-hand touch sky canvas fitting inside 390x844 first screen */
+  /* Tall gorgeous canvas fitting cleanly in 390px mobile viewport */
   .sd-canvas-wrap {
     aspect-ratio: auto;
-    min-height: 365px;
-    height: clamp(370px, 56dvh, 470px);
-    max-height: 480px;
+    min-height: 410px;
+    height: clamp(415px, 63dvh, 520px);
+    max-height: 540px;
     border-radius: 11px;
   }
 
@@ -1293,35 +1104,41 @@
     top: 7px;
     left: 7px;
     right: 7px;
-    gap: 5px;
+    gap: 4px;
+    align-items: flex-start;
   }
 
-  .sd-evo-meter {
+  .sd-hud-left-group {
+    gap: 4px;
+  }
+
+  .sd-evo-meter,
+  .sd-city-meter {
     padding: 4px 8px;
     gap: 5px;
-    max-width: 68%;
   }
 
-  .sd-evo-label {
-    font-size: 10.5px;
+  .sd-evo-label,
+  .sd-city-meter-label {
+    font-size: 10px;
   }
 
   .sd-evo-track {
-    width: 68px;
-    flex: 0 1 68px;
-    height: 7px;
+    width: 48px;
+    flex: 0 0 48px;
+    height: 6px;
   }
 
   .sd-evo-num {
     font-size: 10px;
   }
 
-  .sd-timer-pill {
-    padding: 4px 7px;
-    font-size: 10.5px;
+  .sd-tier-tick {
+    width: 7px;
+    height: 5px;
   }
 
-  .sd-hud-mini-btn {
+  .sd-timer-pill {
     padding: 4px 7px;
     font-size: 10px;
   }
@@ -1337,21 +1154,28 @@
     display: none;
   }
 
-  .sd-call-btn,
-  .sd-boss-btn {
-    padding: 9px 14px;
-    min-height: 42px;
-    font-size: 12.5px;
-    gap: 5px;
+  .sd-joystick {
+    width: 60px;
+    height: 60px;
   }
 
-  /* Hide desktop bottom 5-city dock on small phones (top bar picker handles city switching cleanly in 1 line!) */
-  .sd-city-strip {
-    display: none;
+  .sd-joystick-knob {
+    width: 24px;
+    height: 24px;
+    margin-left: -12px;
+    margin-top: -12px;
+  }
+
+  .sd-call-btn,
+  .sd-boss-btn {
+    padding: 8px 12px;
+    min-height: 38px;
+    font-size: 12px;
+    gap: 4px;
   }
 
   .sd-cover {
-    padding: 9px;
+    padding: 8px;
   }
 
   .sd-cover-card {
@@ -1365,25 +1189,36 @@
   }
 
   .sd-cover-card h2 {
-    font-size: 16.5px;
-    margin-bottom: 5px;
+    font-size: 16px;
+    margin-bottom: 7px;
   }
 
-  .sd-cover-desc {
+  .sd-orb-legend {
+    gap: 5px;
+    margin-bottom: 9px;
+  }
+
+  .sd-legend-chip {
+    padding: 6px 7px;
+    gap: 5px;
+  }
+
+  .sd-legend-chip strong {
     font-size: 11px;
-    line-height: 1.5;
-    margin-bottom: 10px;
+  }
+
+  .sd-legend-chip span {
+    font-size: 9.5px;
   }
 
   .sd-cover-cities {
-    gap: 4px;
-    margin-bottom: 11px;
+    gap: 5px;
+    margin-bottom: 10px;
   }
 
   .sd-cover-city-btn {
-    padding: 4px 2px;
+    padding: 4px 3px;
     border-radius: 9px;
-    gap: 2px;
   }
 
   .sd-cover-city-btn strong {
@@ -1410,31 +1245,21 @@
     max-height: 86dvh;
     margin: 0 auto;
     z-index: 140;
-    padding: 14px 14px;
+    padding: 14px;
     box-shadow: 0 0 0 100vmax rgba(6, 12, 26, 0.72), 0 24px 60px rgba(0, 0, 0, 0.58);
   }
 
   .sd-modal h3 {
-    font-size: 15.5px;
+    font-size: 15px;
   }
 
   .sd-m-q {
-    font-size: 12.8px;
+    font-size: 13px;
   }
 
   .sd-opt-btn {
     font-size: 12px;
     padding: 9px 10px;
-  }
-
-  .sd-power-row {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 5px;
-  }
-
-  .sd-ladder-row {
-    grid-template-columns: 64px 1fr 44px;
-    font-size: 10px;
   }
 
   .sd-hide-sm {

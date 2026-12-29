@@ -1,168 +1,426 @@
+/* ============================================================================
+ * 《阿蓝的秘密花园》 V4
+ * - 4 Full Selectable 1600x900 Surprise Artworks (Blue Cat, Calgary, Kyoto, Panoramic)
+ * - 8 Seamless Organic Landmark Zones per Artwork (100% Canvas Coverage, Zero Dead Gaps)
+ * - Unified 72-Question Bank (window.LJQuizCore) + Option D Roulette
+ * - Fine-Grained Multi-Subregion Morandi Matte Coloring Studio (Tap-Fill & Clipped Brush
+ *   with Razor-Sharp Lineart Multiply Overlay, ZERO Gold Glow) vs 300% Golden Radiance!
+ * ============================================================================ */
 (() => {
   const host = document.getElementById('panel-secret-garden');
   if (!host) return;
 
-  const LS_KEY = 'lj_secret_garden_v2';
-  const INK_SRC = '/arcade/art/secret-garden-ink.webp';
-  const COLOR_SRC = '/arcade/art/secret-garden-color.webp';
+  const MW = 1600;
+  const MH = 900;
+  const ASPECT = MW / MH;
+  const GALLERY_LS_KEY = 'lj_secret_garden_v4_gallery';
 
-  const TIERS = [
+  /* --------------------------------------------------------------------------
+   * Curated 10-Color Morandi / Botanical Matte Gouache Palette
+   * (Medium-high luminance so black ink lineart multiplied on top stays razor-sharp!)
+   * -------------------------------------------------------------------------- */
+  const MORANDI_PALETTE = [
+    { id: 'mist_blue',       name: '雾蓝',     hex: '#8da9bd' },
+    { id: 'sage_green',      name: '鼠尾草绿', hex: '#8fa98d' },
+    { id: 'warm_apricot',    name: '暖杏黄',   hex: '#e5c185' },
+    { id: 'terracotta',      name: '陶土红',   hex: '#cc7e68' },
+    { id: 'dusty_rose',      name: '烟粉',     hex: '#d6a3a6' },
+    { id: 'caramel',         name: '焦糖棕',   hex: '#b88b67' },
+    { id: 'twilight_purple', name: '暮紫',     hex: '#9b8ea9' },
+    { id: 'turquoise',       name: '松石青',   hex: '#78aaa3' },
+    { id: 'cream_white',     name: '奶油白',   hex: '#f0e7d5' },
+    { id: 'warm_charcoal',   name: '暖炭灰',   hex: '#8d867e' },
+  ];
+
+  const BRUSH_SIZES = [
+    { id: 'sm', label: '细', r: 14 },
+    { id: 'md', label: '中', r: 28 },
+    { id: 'lg', label: '粗', r: 48 },
+  ];
+
+  /* --------------------------------------------------------------------------
+   * 4 Full Surprise Artworks with Shared-Vertex 8-Zone Seamless Topologies
+   * Every interior edge is shared by exactly 2 zones => 100.0% coverage, 0 gaps!
+   * -------------------------------------------------------------------------- */
+  const ARTWORKS = [
     {
-      id: 'UR', cls: 't-ur', finCls: 'fin-ur', minPerfect: 7,
-      tag: '👑 UR 灵魂画师', title: '鎏金博物馆典藏框 · 7/7 一次全对',
-      sub: '0 失误解锁鎏金双框 + 隐藏咖啡暗号',
-      frameBg: '#271a0d', matBg: '#fbf4e1', borderOuter: '#d9a438', borderInner: '#8a5d14',
-      stampBg: '#a62c2b', stampText: 'UR · 灵魂画师',
-      endingPoem: '7 处秘境 0 失误一次全亮！整幅原画水彩缀满鎏金星芒、零哑光补丁——已解锁限定【鎏金典藏画框】与隐藏暗号：「来深圳找我喝手冲，报暗号 8.7kg 蓝猫直接免单！」',
+      id: 'bluecat',
+      icon: '🐱',
+      shortTitle: '8.7kg 蓝猫书房',
+      title: '8.7kg 蓝猫的植物书房',
+      ink: '/arcade/art/sg-cat-ink.webp',
+      color: '/arcade/art/sg-cat-color.webp',
+      verts: {
+        TL: [0, 0],     T1: [0.22, 0],    T2: [0.73, 0],    TR: [1, 0],
+        L1: [0, 0.63],  BL: [0, 1],       B1: [0.35, 1],    B2: [0.82, 1], BR: [1, 1],
+        A1: [0.22, 0.25], A2: [0.38, 0.26], A3: [0.64, 0.25], A4: [0.73, 0.24], A5: [0.90, 0.25],
+        A6: [0.89, 0.55],
+        C1: [0.22, 0.62], C2: [0.37, 0.61], C3: [0.37, 0.82], C3M: [0.50, 0.84],
+        C4: [0.64, 0.77], C5: [0.83, 0.76],
+      },
+      zones: [
+        { id: 'window',          icon: '🪟', title: '拱形阳光花窗',   subCount: 6, anchor: [0.11, 0.34], particle: 'petal',   motif: [329.63, 440, 554.37, 659.25], loop: ['TL', 'T1', 'A1', 'C1', 'L1'] },
+        { id: 'skylight',        icon: '🌌', title: '星空穹顶花藤',   subCount: 6, anchor: [0.49, 0.12], particle: 'star',    motif: [392.00, 493.88, 587.33, 783.99], loop: ['T1', 'T2', 'A4', 'A3', 'A2', 'A1'] },
+        { id: 'postcards',       icon: '🖼️', title: '水彩明信片墙',   subCount: 5, anchor: [0.30, 0.43], particle: 'gold',    motif: [293.66, 369.99, 440, 587.33], loop: ['A1', 'A2', 'C2', 'C1'] },
+        { id: 'coffee_cam',      icon: '☕', title: '复古相机与手冲壶', subCount: 6, anchor: [0.20, 0.78], particle: 'gold',    motif: [349.23, 440, 523.25, 698.46], loop: ['L1', 'C1', 'C2', 'C3', 'B1', 'BL'] },
+        { id: 'bluecat_hero',    icon: '🐱', title: '8.7kg 蓝猫本尊', subCount: 7, anchor: [0.50, 0.54], particle: 'gold',    motif: [440, 554.37, 659.25, 880], loop: ['A2', 'A3', 'C4', 'C3M', 'C3', 'C2'] },
+        { id: 'desk_camellia',   icon: '🌺', title: '雕花木书桌与茶花', subCount: 6, anchor: [0.60, 0.90], particle: 'petal',   motif: [329.63, 392, 493.88, 659.25], loop: ['C3', 'C3M', 'C4', 'C5', 'B2', 'B1'] },
+        { id: 'bookshelf_kirby', icon: '⭐', title: '书架与星之卡比', subCount: 6, anchor: [0.77, 0.51], particle: 'star',    motif: [369.99, 440, 587.33, 739.99], loop: ['A3', 'A4', 'A5', 'A6', 'C5', 'C4'] },
+        { id: 'guitar_lights',   icon: '🎸', title: '民谣吉他与暖灯串', subCount: 7, anchor: [0.91, 0.76], particle: 'firefly', motif: [293.66, 440, 587.33, 880], loop: ['T2', 'TR', 'BR', 'B2', 'C5', 'A6', 'A5', 'A4'] },
+      ],
     },
     {
-      id: 'SSR', cls: 't-ssr', finCls: 'fin-ssr', minPerfect: 5,
-      tag: '💠 SSR 水彩同行人', title: '松石青美术馆框 · 5–6 处一次猜中',
-      sub: '解锁松石青典雅框与幕后手记',
-      frameBg: '#1c3b36', matBg: '#f2f7f5', borderOuter: '#4c8c7e', borderInner: '#2a5a50',
-      stampBg: '#2e6b5e', stampText: 'SSR · 同行人',
-      endingPoem: '大半秘密都被你一眼看穿！已解锁【松石青美术馆画框】——距 7/7 无瑕鎏金典藏只差一步，要不要冲一次零失误？',
+      id: 'calgary',
+      icon: '🏔️',
+      shortTitle: '卡尔加里极光',
+      title: '卡尔加里与班夫极光秘境',
+      ink: '/arcade/art/sg-calgary-ink.webp',
+      color: '/arcade/art/sg-calgary-color.webp',
+      verts: {
+        TL: [0, 0],     TR: [1, 0],
+        L1: [0, 0.20],  L2: [0, 0.42],   L3: [0, 0.67],  BL: [0, 1],
+        R1: [1, 0.28],  R2: [1, 0.47],   BR: [1, 1],
+        B1: [0.33, 1],  B2: [0.47, 1],   B3: [0.78, 1],
+        M1: [0.24, 0.27], M2: [0.52, 0.31], M3: [0.74, 0.30],
+        N1: [0.28, 0.44], N2: [0.32, 0.54], N3: [0.72, 0.52], N4: [0.76, 0.50],
+        K1: [0.25, 0.66], K2: [0.47, 0.72], K3: [0.76, 0.71],
+      },
+      zones: [
+        { id: 'aurora',    icon: '🌌', title: '翠金极光夜空',     subCount: 7, anchor: [0.50, 0.14], particle: 'aurora',  motif: [329.63, 440, 587.33, 783.99], loop: ['TL', 'TR', 'R1', 'M3', 'M2', 'M1', 'L1'] },
+        { id: 'rockies',   icon: '🏔️', title: '雪顶落基山脉',     subCount: 6, anchor: [0.44, 0.39], particle: 'star',    motif: [293.66, 369.99, 440, 587.33], loop: ['L1', 'M1', 'M2', 'M3', 'N3', 'N2', 'N1', 'L2'] },
+        { id: 'cabin',     icon: '🏡', title: '林间发光木屋',     subCount: 5, anchor: [0.15, 0.54], particle: 'firefly', motif: [349.23, 440, 523.25, 659.25], loop: ['L2', 'N1', 'N2', 'K1', 'L3'] },
+        { id: 'boardwalk', icon: '🌿', title: '野花木栈道',       subCount: 6, anchor: [0.17, 0.83], particle: 'petal',   motif: [392.00, 493.88, 587.33, 783.99], loop: ['L3', 'K1', 'B1', 'BL'] },
+        { id: 'lake',      icon: '💎', title: '冰川翡翠镜湖',     subCount: 7, anchor: [0.47, 0.63], particle: 'aurora',  motif: [440, 554.37, 659.25, 880], loop: ['N2', 'N3', 'N4', 'K3', 'K2', 'B2', 'B1', 'K1'] },
+        { id: 'canoe',     icon: '🛶', title: '湖心木舟与码头',   subCount: 6, anchor: [0.61, 0.84], particle: 'gold',    motif: [329.63, 392, 493.88, 659.25], loop: ['K2', 'K3', 'B3', 'B2'] },
+        { id: 'skyline',   icon: '🗼', title: '卡尔加里远景天际线', subCount: 5, anchor: [0.85, 0.38], particle: 'star',    motif: [369.99, 440, 587.33, 739.99], loop: ['M3', 'R1', 'R2', 'N4', 'N3'] },
+        { id: 'stage',     icon: '🎸', title: '湖畔吉他灯串舞台', subCount: 6, anchor: [0.89, 0.74], particle: 'firefly', motif: [293.66, 440, 587.33, 880], loop: ['N4', 'R2', 'BR', 'B3', 'K3'] },
+      ],
     },
     {
-      id: 'SR', cls: 't-sr', finCls: 'fin-sr', minPerfect: 3,
-      tag: '🌸 SR 纸间偶遇者', title: '暖麻棉纸画框 · 3–4 处一次猜中',
-      sub: '解锁暖麻手工棉纸框',
-      frameBg: '#4c323c', matBg: '#faf3f5', borderOuter: '#b87d91', borderInner: '#7d4d5e',
-      stampBg: '#8c5368', stampText: 'SR · 拾光旅人',
-      endingPoem: '虽然有几处被冷墨小小绊住，但你依然亲手把整幅花园补完！已解锁【暖麻棉纸画框】。',
+      id: 'kyoto',
+      icon: '🎆',
+      shortTitle: '京都鸟居花火',
+      title: '京都与福冈夏夜鸟居花火',
+      ink: '/arcade/art/sg-kyoto-ink.webp',
+      color: '/arcade/art/sg-kyoto-color.webp',
+      verts: {
+        TL: [0, 0],     T1: [0.29, 0],   T2: [0.69, 0],   TR: [1, 0],
+        L1: [0, 0.26],  L2: [0, 0.65],   BL: [0, 1],
+        R1: [1, 0.46],  BR: [1, 1],
+        B1: [0.43, 1],  B2: [0.75, 1],
+        P1: [0.28, 0.26], P2: [0.38, 0.36], P3: [0.68, 0.33], P4: [0.74, 0.50],
+        Q1: [0.38, 0.64], Q2: [0.44, 0.72], Q3: [0.74, 0.70],
+      },
+      zones: [
+        { id: 'fireworks', icon: '🎆', title: '璀璨菊花烟火夜空', subCount: 7, anchor: [0.48, 0.19], particle: 'star',    motif: [440, 554.37, 659.25, 880], loop: ['T1', 'T2', 'P3', 'P2', 'P1'] },
+        { id: 'lanterns',  icon: '🏮', title: '紫藤与红叶灯笼',   subCount: 5, anchor: [0.14, 0.14], particle: 'maple',   motif: [369.99, 440, 587.33, 739.99], loop: ['TL', 'T1', 'P1', 'L1'] },
+        { id: 'pagoda',    icon: '🏯', title: '京都木屋与五重塔', subCount: 6, anchor: [0.19, 0.46], particle: 'maple',   motif: [293.66, 369.99, 440, 587.33], loop: ['L1', 'P1', 'P2', 'Q1', 'L2'] },
+        { id: 'koipond',   icon: '🎏', title: '锦鲤荷塘石桥',     subCount: 6, anchor: [0.21, 0.81], particle: 'petal',   motif: [329.63, 440, 493.88, 659.25], loop: ['L2', 'Q1', 'Q2', 'B1', 'BL'] },
+        { id: 'torii',     icon: '⛩️', title: '海上朱红鸟居',     subCount: 6, anchor: [0.58, 0.52], particle: 'gold',    motif: [349.23, 440, 523.25, 698.46], loop: ['P2', 'P3', 'P4', 'Q3', 'Q2', 'Q1'] },
+        { id: 'waves',     icon: '🌊', title: '涌动浪花与彼岸花', subCount: 6, anchor: [0.58, 0.86], particle: 'aurora',  motif: [392.00, 493.88, 587.33, 783.99], loop: ['Q2', 'Q3', 'B2', 'B1'] },
+        { id: 'eaves',     icon: '🎐', title: '海景茶室风铃檐',   subCount: 6, anchor: [0.84, 0.25], particle: 'firefly', motif: [329.63, 392, 493.88, 659.25], loop: ['T2', 'TR', 'R1', 'P4', 'P3'] },
+        { id: 'teahouse',  icon: '🍵', title: '紫阳花折扇茶席',   subCount: 6, anchor: [0.88, 0.74], particle: 'petal',   motif: [293.66, 440, 587.33, 880], loop: ['P4', 'R1', 'BR', 'B2', 'Q3'] },
+      ],
     },
     {
-      id: 'R', cls: 't-r', finCls: 'fin-r', minPerfect: 0,
-      tag: '✏️ R 初见执笔客', title: '复古速写手账框 · 刚认识阿蓝',
-      sub: '解锁速写手账框 + 破冰邀请',
-      frameBg: '#3b3732', matBg: '#f5f1ea', borderOuter: '#9a8f80', borderInner: '#6b6257',
-      stampBg: '#645c52', stampText: 'R · 初见执笔',
-      endingPoem: '哈哈哈看来我们刚刚认识！收好这份【复古速写手账框】纪念画，看完这些反差故事，下次再来冲 7/7 鎏金全对吧！',
+      id: 'panoramic',
+      icon: '🌿',
+      shortTitle: '巴黎×冰岛画卷',
+      title: '巴黎×冰岛世界秘境画卷',
+      ink: '/arcade/art/secret-garden-ink.webp',
+      color: '/arcade/art/secret-garden-color.webp',
+      verts: {
+        TL: [0, 0],     T1: [0.34, 0],   T2: [0.66, 0],   TR: [1, 0],
+        L1: [0, 0.50],  BL: [0, 1],
+        R1: [1, 0.50],  BR: [1, 1],
+        B1: [0.33, 1],  B2: [0.52, 1],   B3: [0.67, 1],
+        U1: [0.34, 0.36], U2: [0.66, 0.36],
+        U3: [0.33, 0.50], U4: [0.67, 0.50],
+        U5: [0.33, 0.67], U6: [0.52, 0.65], U7: [0.67, 0.61],
+      },
+      zones: [
+        { id: 'alpine',     icon: '❄️', title: '冰岛雪峰与极光瀑布', subCount: 6, anchor: [0.17, 0.25], particle: 'aurora',  motif: [293.66, 369.99, 440, 587.33], loop: ['TL', 'T1', 'U1', 'U3', 'L1'] },
+        { id: 'paris',      icon: '🗼', title: '云端铁塔与纸飞机',   subCount: 6, anchor: [0.50, 0.19], particle: 'star',    motif: [329.63, 440, 493.88, 659.25], loop: ['T1', 'T2', 'U2', 'U1'] },
+        { id: 'kyoto_arch', icon: '⛩️', title: '京都红枫与鸟居',     subCount: 6, anchor: [0.83, 0.25], particle: 'maple',   motif: [369.99, 440, 587.33, 739.99], loop: ['T2', 'TR', 'R1', 'U4', 'U2'] },
+        { id: 'cat_pillow', icon: '🐱', title: '8.7kg 蓝猫与花枕',   subCount: 7, anchor: [0.50, 0.51], particle: 'gold',    motif: [440, 554.37, 659.25, 880], loop: ['U1', 'U2', 'U4', 'U7', 'U6', 'U5', 'U3'] },
+        { id: 'drone',      icon: '🚁', title: '花树无人机与风车',   subCount: 6, anchor: [0.17, 0.75], particle: 'petal',   motif: [392.00, 493.88, 587.33, 783.99], loop: ['L1', 'U3', 'U5', 'B1', 'BL'] },
+        { id: 'cards',      icon: '🀄', title: '扑克牌与红中麻将',   subCount: 5, anchor: [0.43, 0.84], particle: 'gold',    motif: [329.63, 392, 493.88, 659.25], loop: ['U5', 'U6', 'B2', 'B1'] },
+        { id: 'music_cam',  icon: '🎧', title: '旅途相机与音乐耳机', subCount: 5, anchor: [0.60, 0.82], particle: 'firefly', motif: [349.23, 440, 523.25, 698.46], loop: ['U6', 'U7', 'B3', 'B2'] },
+        { id: 'lighthouse', icon: '🏮', title: '海岸灯塔与折纸船',   subCount: 6, anchor: [0.84, 0.75], particle: 'firefly', motif: [293.66, 440, 587.33, 880], loop: ['U4', 'R1', 'BR', 'B3', 'U7'] },
+      ],
     },
   ];
 
-  // 6 Dry, Dusty, Low-Saturation Matte Chalk / Crayon Penalty Colors
-  const MATTE_PALETTE = [
-    { id: 'mud', name: '土灰褐', hex: '#8f7f70' },
-    { id: 'driedpink', name: '干枯粉', hex: '#b88c8c' },
-    { id: 'cement', name: '水泥雾蓝', hex: '#7d8e99' },
-    { id: 'moss', name: '干苔绿', hex: '#7f8f76' },
-    { id: 'mustard', name: '暗芥黄', hex: '#a89968' },
-    { id: 'taro', name: '哑光藕紫', hex: '#8f7d94' },
-  ];
-
-  const MATTE_SIZES = [
-    { id: 'sm', label: '细', r: 22 },
-    { id: 'md', label: '中', r: 38 },
-    { id: 'lg', label: '粗', r: 58 },
-  ];
-
-  // Per-vignette non-overlapping (rx, ry) bounds in 1280x720 space ensure matte patches stay crisp & faithful
-  const VIGNETTES = [
-    {
-      id: 'alpine', icon: '❄️', title: '落基雪峰与极光瀑布', nx: 0.165, ny: 0.28, rad: 0.26, rx: 210, ry: 158,
-      color: '#52b7a8', motif: [293.66, 369.99, 440, 587.33], particle: 'aurora',
-      q: '在班夫落基山和新疆伊犁的雪峰下，阿蓝心里最真实的一个念头是？',
-      opts: [
-        { t: '「以前从不爱拍照，30 岁后不再相信记忆，只想替自己和爱的人留住此刻光影」', ok: true },
-        { t: '「得赶紧拍完交差，回酒店继续赶工作汇报」', ok: false, roast: '哈哈哈出差赶完会好不容易逃进雪山，谁要回酒店写汇报呀！墨水先冷场一下～' },
-        { t: '「发朋友圈一定要配九宫格长文案求点赞」', ok: false, roast: '70% INFP 哪有这股发朋友圈的社牛劲儿！' },
-      ],
-      secret: '其实 20 多岁时他相册里几乎没有自己；直到 30 岁后突然想明白，才攒下 92 座城市明信片与 56 段原声影像。',
-      penaltyRoast: '雪山极光两次都猜偏了哈哈！这片通透水彩没收啦，自己拿干巴巴的哑光彩笔给雪峰涂上水泥灰吧！',
-    },
-    {
-      id: 'paris', icon: '🗼', title: '云端铁塔与纸飞机', nx: 0.50, ny: 0.22, rad: 0.24, rx: 195, ry: 122,
-      color: '#e6a57e', motif: [329.63, 440, 493.88, 659.25], particle: 'star',
-      q: '一年飞 6 次 3GPP 国际标准会议，大学辩论队出身的阿蓝怎么看这份十年工作？',
-      opts: [
-        { t: '「用英文写提案与反驳就像辩论的延续；总觉得工程师普通，却必须正视交付给它的十年」', ok: true },
-        { t: '「纯为了攒航空里程换头等舱机票」', ok: false, roast: '倒时差开一周标准会差点把灵魂倒丢，可不只是为了里程！' },
-        { t: '「因为从小梦想写满一柜子英文技术说明书」', ok: false, roast: '那也太硬核了点！其实这里藏着大学辩论队留下的影子～' },
-      ],
-      secret: '10 年 vivo 5G/6G 标准化，200+ 篇 3GPP 独立文稿、53 次国际会议、150+ 全球授权专利，都是默默写进通信底层的注脚。',
-      penaltyRoast: '两次都猜偏了哈哈！铁塔云霞的原画水彩没收啦，自己拿干涩的哑光蜡笔手动涂满才能过关！',
-    },
-    {
-      id: 'kyoto', icon: '⛩️', title: '京都红枫与石灯笼', nx: 0.825, ny: 0.28, rad: 0.26, rx: 210, ry: 158,
-      color: '#d96459', motif: [369.99, 440, 587.33, 739.99], particle: 'maple',
-      q: '走过深秋京都红枫，也吹过福冈白鸟居傍晚海风，阿蓝最偏爱哪种旅行节奏？',
-      opts: [
-        { t: '「比起特种兵打卡，更喜欢坐在树影和小木屋前发呆，留住一段带现场原声的视频」', ok: true },
-        { t: '「早 6 晚 11 精确打卡 15 个网红机位」', ok: false, roast: '特种兵一天跑 15 个点？INFP 电量撑不到中午就关机了！' },
-        { t: '「全程只逛免税店和奥特莱斯」', ok: false, roast: '冷墨警告！他连挑旅行视频都坚持把 56 段全换回带现场原声的高清版呢～' },
-      ],
-      secret: '这也是为什么他把小站旅行页的 56 段影像全部重新精剪、恢复现场风声水声——声音比画面更勾起回忆。',
-      penaltyRoast: '京都红枫两次全猜错哈哈！鲜艳水彩没收，只能挑支干枯粉或土灰褐的哑光蜡笔自己涂完啦！',
-    },
-    {
-      id: 'cat', icon: '🐱', title: '8.7kg 蓝猫与手冲咖啡', nx: 0.50, ny: 0.535, rad: 0.27, rx: 215, ry: 126,
-      color: '#88a0b8', motif: [440, 554.37, 659.25, 880], particle: 'gold',
-      q: '画卷中央这只 8.7kg 的蓝猫，和 70% INFP 的阿蓝，平时在家最真实的画面是？',
-      opts: [
-        { t: '「出差飞遍五大洲，回家瘫着撸猫充电——微信常回得慢半拍，但见了老友超级真诚」', ok: true },
-        { t: '「每天早上 5 点起床拉着蓝猫去跑半马」', ok: false, roast: '8.7kg 的蓝猫连跳上桌子都要助跑，凌晨 5 点跑半马它第一个拒绝！' },
-        { t: '「手机 24 小时秒回每一条群消息」', ok: false, roast: '哈哈猜反啦！他在「关于我」里专门写了一张《微信慢回坦白卡》！' },
-      ],
-      secret: '70% INFP + 30% ENFJ：脑子里常常已经写完 500 字暖心回复，结果忘了按发送——下次他慢回，记得戳一下！',
-      penaltyRoast: '连 8.7kg 蓝猫都两次猜偏啦哈哈！C 位水彩没收，罚你拿哑光干粉笔亲手把肥猫涂满！',
-    },
-    {
-      id: 'drone', icon: '🚁', title: '花树上的无人机与风车', nx: 0.165, ny: 0.74, rad: 0.26, rx: 210, ry: 160,
-      color: '#e5989b', motif: [392, 493.88, 587.33, 783.99], particle: 'petal',
-      q: '画里这架小无人机为什么偏偏挂在花树枝头，旁边还画着一座荷兰风车？',
-      opts: [
-        { t: '「真事！无人机挂树进湖 4 次，却在荷兰交给当地小孩拍出了 25.66 万播爆款！」', ok: true },
-        { t: '「只是插画师随手加的赛博装饰元素」', ok: false, roast: '才不是随便画的！雅典的树、老家的树、广州的湖……全是血泪真实战绩！' },
-        { t: '「因为他在荷兰风车下考了民航机长证」', ok: false, roast: '哈哈无人机证确实考了多国，但这里致敬的是《荷兰小镇奇遇记》25.66 万播放！' },
-      ],
-      secret: '4 次挂树进湖丝毫没浇灭他的航拍热情——把无人机遥控器交给荷兰陌生小孩那次，成了他最温暖的一条爆款视频。',
-      penaltyRoast: '两次都猜偏了哈哈！这片花树风车原画水彩没收啦，自己拿干巴巴的哑光彩笔手动涂满才能过关！',
-    },
-    {
-      id: 'cards', icon: '🀄', title: '牌桌、红中与黑胶耳机', nx: 0.50, ny: 0.84, rad: 0.24, rx: 195, ry: 112,
-      color: '#c9963b', motif: [329.63, 392, 493.88, 659.25], particle: 'note',
-      q: '当过传奇扑克荷官与裁判、考到四川麻将 9 级，如今他对「游戏与音乐」的新感悟是？',
-      opts: [
-        { t: '「音乐是灵魂的出口；朋友大过输赢，亲手创造让人微笑的快乐比赢牌更珍贵」', ok: true },
-        { t: '「必须每把牌把胜率精确算到小数点后四位」', ok: false, roast: '年轻时确实爱硬核拆数值，但三十多岁后他最看重的其实是「创造快乐」本身！' },
-        { t: '「已经彻底退坑游戏，只听交响乐」', ok: false, roast: '怎么可能退坑！你看他现在连个人网站都在亲自打磨《终末地》巫术斗牌和秘密花园呢～' },
-      ],
-      secret: '爱五月天（武汉追星笔记 3.17 万阅读）与泽野弘之，还在卡尔加里给一群工程师摇滚乐队做过全场多机位直播！',
-      penaltyRoast: '牌桌黑胶两次都没押中哈哈！水彩金光没收，老老实实用干涩哑光蜡笔手动涂完这局吧！',
-    },
-    {
-      id: 'lighthouse', icon: '🏮', title: '海岸灯塔与折纸船', nx: 0.835, ny: 0.74, rad: 0.26, rx: 210, ry: 160,
-      color: '#5fa8b8', motif: [293.66, 440, 587.33, 880, 1174.66], particle: 'firefly',
-      q: '最后一片珠海海岸亮起灯塔与折纸船：阿蓝建起这座个人小站，最想留给来访者的感受是？',
-      opts: [
-        { t: '「希望我们成为朋友；哪怕只是一期一会，也曾在这束微光里彼此照亮」', ok: true },
-        { t: '「单纯想做一个冷冰冰的电子版简历 PDF」', ok: false, roast: '简历怎么会放 8.7kg 蓝猫、挂树无人机和手绘秘密花园呀！' },
-        { t: '「准备做成一个满屏弹窗广告的流量门户」', ok: false, roast: '绝对不行！零广告、零推销，这就是一间随时欢迎推门喝茶的小客厅。' },
-      ],
-      secret: '《为什么想搭一个小站》里他写道：一期一会，真诚、有趣、乐于助人——欢迎随时写信或来深圳喝杯咖啡。',
-      penaltyRoast: '海岸灯塔两次猜偏啦哈哈！这片海风原画水彩没收，自己拿干巴巴的哑光彩笔把灯塔涂满才能过关！',
-    },
-  ];
-
-  // Deterministic twinkling diamond-glint anchors per vignette for persistent gilded shimmer
-  const GLINT_ANCHORS = new Map(VIGNETTES.map((v, vi) => {
-    const arr = [];
-    for (let i = 0; i < 6; i++) {
-      const a = (i / 6) * Math.PI * 2 + vi * 0.73;
-      const dist = 0.26 + ((i * 37 + vi * 19) % 45) / 100;
-      arr.push({
-        ox: Math.cos(a) * v.rx * dist / 1280,
-        oy: Math.sin(a) * v.ry * dist / 720,
-        size: 5.5 + ((i * 13 + vi * 7) % 6),
-        speed: 1.55 + ((i * 11 + vi * 5) % 10) * 0.14,
-        phase: (vi * 1.3 + i * 1.07),
-      });
+  /* --------------------------------------------------------------------------
+   * Computational Geometry: Shared Organic Edges + Lloyd-Relaxed Voronoi Cells
+   * -------------------------------------------------------------------------- */
+  function hashStr(str) {
+    let h = 2166136261;
+    for (let i = 0; i < str.length; i++) {
+      h ^= str.charCodeAt(i);
+      h = Math.imul(h, 16777619);
     }
-    return [v.id, arr];
-  }));
+    return (h >>> 0) / 4294967295;
+  }
 
-  // ===== Audio Engine: Celestial SSR Golden Shimmer vs. Dry Papery Chalk Scratch =====
+  function isOuterEdge(p1, p2) {
+    const eps = 1e-4;
+    return (
+      (Math.abs(p1[0]) < eps && Math.abs(p2[0]) < eps) ||
+      (Math.abs(p1[0] - 1) < eps && Math.abs(p2[0] - 1) < eps) ||
+      (Math.abs(p1[1]) < eps && Math.abs(p2[1]) < eps) ||
+      (Math.abs(p1[1] - 1) < eps && Math.abs(p2[1] - 1) < eps)
+    );
+  }
+
+  function buildCanonicalEdgePoints(artId, kA, kB, verts) {
+    const forward = kA < kB;
+    const key1 = forward ? kA : kB;
+    const key2 = forward ? kB : kA;
+    const p1 = verts[key1];
+    const p2 = verts[key2];
+    let pts;
+    if (isOuterEdge(p1, p2)) {
+      pts = [p1, p2];
+    } else {
+      const dx = p2[0] - p1[0];
+      const dy = p2[1] - p1[1];
+      const len = Math.hypot(dx, dy) || 1;
+      const nx = -dy / len;
+      const ny = dx / len;
+      const h1 = hashStr(`${artId}:${key1}:${key2}:a`);
+      const h2 = hashStr(`${artId}:${key1}:${key2}:b`);
+      // Gentle organic botanical curve (small enough to never self-intersect!)
+      const amp = Math.min(0.011, len * 0.055) * (h1 < 0.5 ? 1 : -1);
+      const wave = Math.min(0.005, len * 0.024) * (h2 < 0.5 ? 1 : -1);
+      const steps = 6;
+      pts = [];
+      for (let i = 0; i <= steps; i++) {
+        const t = i / steps;
+        const env = Math.sin(t * Math.PI);
+        const off = env * amp + Math.sin(t * Math.PI * 2) * wave;
+        const x = Math.max(0.002, Math.min(0.998, p1[0] + dx * t + nx * off));
+        const y = Math.max(0.002, Math.min(0.998, p1[1] + dy * t + ny * off));
+        pts.push(i === 0 ? p1 : (i === steps ? p2 : [x, y]));
+      }
+    }
+    return forward ? pts : pts.slice().reverse();
+  }
+
+  function pointInPoly(x, y, poly) {
+    let inside = false;
+    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+      const xi = poly[i][0], yi = poly[i][1];
+      const xj = poly[j][0], yj = poly[j][1];
+      const intersect = ((yi > y) !== (yj > y)) && (x < ((xj - xi) * (y - yi)) / (yj - yi + 1e-12) + xi);
+      if (intersect) inside = !inside;
+    }
+    return inside;
+  }
+
+  function clipPolygonHalfPlane(poly, mx, my, nx, ny) {
+    // Keep points where (p - m) . n <= 0
+    if (!poly.length) return [];
+    const out = [];
+    const evalDist = (p) => (p[0] - mx) * nx + (p[1] - my) * ny;
+    for (let i = 0; i < poly.length; i++) {
+      const cur = poly[i];
+      const prev = poly[(i + poly.length - 1) % poly.length];
+      const dCur = evalDist(cur);
+      const dPrev = evalDist(prev);
+      const inCur = dCur <= 1e-9;
+      const inPrev = dPrev <= 1e-9;
+      if (inCur) {
+        if (!inPrev) {
+          const t = dPrev / (dPrev - dCur);
+          out.push([prev[0] + (cur[0] - prev[0]) * t, prev[1] + (cur[1] - prev[1]) * t]);
+        }
+        out.push(cur);
+      } else if (inPrev) {
+        const t = dPrev / (dPrev - dCur);
+        out.push([prev[0] + (cur[0] - prev[0]) * t, prev[1] + (cur[1] - prev[1]) * t]);
+      }
+    }
+    return out;
+  }
+
+  function polyToPath2D(poly, w, h) {
+    const p = new Path2D();
+    if (!poly.length) return p;
+    p.moveTo(poly[0][0] * w, poly[0][1] * h);
+    for (let i = 1; i < poly.length; i++) {
+      p.lineTo(poly[i][0] * w, poly[i][1] * h);
+    }
+    p.closePath();
+    return p;
+  }
+
+  function buildZoneGeometry(art) {
+    art.zones.forEach((z, zi) => {
+      const poly = [];
+      const loop = z.loop;
+      for (let i = 0; i < loop.length; i++) {
+        const kA = loop[i];
+        const kB = loop[(i + 1) % loop.length];
+        const seg = buildCanonicalEdgePoints(art.id, kA, kB, art.verts);
+        for (let s = 0; s < seg.length - 1; s++) poly.push(seg[s]);
+      }
+      z.poly = poly;
+      z.path2d = polyToPath2D(poly, MW, MH);
+
+      // Compute bounding box
+      let minX = 1, maxX = 0, minY = 1, maxY = 0;
+      poly.forEach(([x, y]) => {
+        if (x < minX) minX = x;
+        if (x > maxX) maxX = x;
+        if (y < minY) minY = y;
+        if (y > maxY) maxY = y;
+      });
+      z.bbox = { minX, maxX, minY, maxY };
+
+      // Dense deterministic interior samples for balanced Lloyd-relaxed Voronoi cells
+      const samples = [];
+      const gx = 26, gy = 20;
+      for (let iy = 0; iy < gy; iy++) {
+        const sy = minY + ((iy + 0.5) / gy) * (maxY - minY);
+        for (let ix = 0; ix < gx; ix++) {
+          const sx = minX + ((ix + 0.5) / gx) * (maxX - minX);
+          if (pointInPoly(sx, sy, poly)) samples.push([sx, sy]);
+        }
+      }
+      if (!samples.length) samples.push(z.anchor);
+
+      // True centroid inside polygon
+      let sumX = 0, sumY = 0;
+      samples.forEach(([x, y]) => { sumX += x; sumY += y; });
+      const meanX = sumX / samples.length;
+      const meanY = sumY / samples.length;
+      z.centroid = pointInPoly(meanX, meanY, poly) ? [meanX, meanY] : z.anchor;
+
+      // Farthest-point deterministic seeding for K = 5..7 sub-regions
+      const K = z.subCount || 6;
+      const seeds = [];
+      // Pick deterministic first seed offset slightly from centroid
+      const firstIdx = Math.floor(hashStr(`${art.id}:${z.id}:seed0`) * samples.length);
+      seeds.push(samples[firstIdx].slice());
+
+      while (seeds.length < K) {
+        let bestPt = samples[0];
+        let bestDist = -1;
+        for (let i = 0; i < samples.length; i++) {
+          const pt = samples[i];
+          let minD = Infinity;
+          for (let j = 0; j < seeds.length; j++) {
+            const d = Math.hypot((pt[0] - seeds[j][0]) * ASPECT, pt[1] - seeds[j][1]);
+            if (d < minD) minD = d;
+          }
+          if (minD > bestDist) {
+            bestDist = minD;
+            bestPt = pt;
+          }
+        }
+        seeds.push(bestPt.slice());
+      }
+
+      // 4 iterations of Lloyd relaxation inside the exact zone polygon
+      for (let iter = 0; iter < 4; iter++) {
+        const buckets = seeds.map(() => ({ sx: 0, sy: 0, pts: [] }));
+        for (let i = 0; i < samples.length; i++) {
+          const pt = samples[i];
+          let bestIdx = 0, bestD = Infinity;
+          for (let j = 0; j < seeds.length; j++) {
+            const d = Math.hypot((pt[0] - seeds[j][0]) * ASPECT, pt[1] - seeds[j][1]);
+            if (d < bestD) { bestD = d; bestIdx = j; }
+          }
+          buckets[bestIdx].sx += pt[0];
+          buckets[bestIdx].sy += pt[1];
+          buckets[bestIdx].pts.push(pt);
+        }
+        for (let j = 0; j < seeds.length; j++) {
+          const b = buckets[j];
+          if (!b.pts.length) continue;
+          const nx = b.sx / b.pts.length;
+          const ny = b.sy / b.pts.length;
+          if (pointInPoly(nx, ny, poly)) {
+            seeds[j] = [nx, ny];
+          } else {
+            // Snap to closest interior sample in bucket
+            let closest = b.pts[0], cd = Infinity;
+            for (const p of b.pts) {
+              const d = Math.hypot((p[0] - nx) * ASPECT, p[1] - ny);
+              if (d < cd) { cd = d; closest = p; }
+            }
+            seeds[j] = closest.slice();
+          }
+        }
+      }
+
+      // Compute exact Voronoi polygon cells in aspect-corrected space, then map back to [0,1]
+      const cells = seeds.map((s, si) => {
+        let vPoly = [
+          [-0.08 * ASPECT, -0.08],
+          [1.08 * ASPECT, -0.08],
+          [1.08 * ASPECT, 1.08],
+          [-0.08 * ASPECT, 1.08],
+        ];
+        const sx = s[0] * ASPECT, sy = s[1];
+        for (let j = 0; j < seeds.length; j++) {
+          if (j === si) continue;
+          const ox = seeds[j][0] * ASPECT, oy = seeds[j][1];
+          const mx = (sx + ox) * 0.5;
+          const my = (sy + oy) * 0.5;
+          vPoly = clipPolygonHalfPlane(vPoly, mx, my, ox - sx, oy - sy);
+        }
+        const normPoly = vPoly.map(([ax, ay]) => [ax / ASPECT, ay]);
+        // Find interior samples belonging to this cell (for brush hit-coverage & visual dot placement)
+        const cellSamples = samples.filter((pt) => {
+          let bestIdx = 0, bestD = Infinity;
+          for (let j = 0; j < seeds.length; j++) {
+            const d = Math.hypot((pt[0] - seeds[j][0]) * ASPECT, pt[1] - seeds[j][1]);
+            if (d < bestD) { bestD = d; bestIdx = j; }
+          }
+          return bestIdx === si;
+        });
+        let cx = s[0], cy = s[1];
+        if (cellSamples.length) {
+          let tx = 0, ty = 0;
+          cellSamples.forEach(([x, y]) => { tx += x; ty += y; });
+          tx /= cellSamples.length; ty /= cellSamples.length;
+          if (pointInPoly(tx, ty, poly)) { cx = tx; cy = ty; }
+        }
+        return {
+          idx: si,
+          seed: s,
+          center: [cx, cy],
+          poly: normPoly,
+          path2d: polyToPath2D(normPoly, MW, MH),
+          samples: cellSamples,
+        };
+      });
+
+      z.cells = cells;
+
+      // Deterministic diamond star glint anchors strictly inside the zone polygon
+      const glints = [];
+      for (let g = 0; g < 6; g++) {
+        const pick = samples[Math.floor(hashStr(`${art.id}:${z.id}:glint:${g}`) * samples.length)] || z.centroid;
+        glints.push({
+          nx: pick[0],
+          ny: pick[1],
+          size: 5.5 + ((g * 13 + zi * 7) % 6),
+          speed: 1.5 + ((g * 11 + zi * 5) % 9) * 0.14,
+          phase: zi * 1.3 + g * 1.09,
+        });
+      }
+      z.glints = glints;
+    });
+  }
+
+  ARTWORKS.forEach(buildZoneGeometry);
+
+  /* --------------------------------------------------------------------------
+   * Audio Engine: Celestial Golden Shimmer vs. Crisp Matte Palette Tap / Brush
+   * -------------------------------------------------------------------------- */
   let sfxOn = true, actx = null, echo = null, noiseBuf = null;
   function getAudio() {
     if (!sfxOn) return null;
@@ -170,917 +428,466 @@
       if (!actx) {
         actx = new (window.AudioContext || window.webkitAudioContext)();
         const d = actx.createDelay(1.0), fb = actx.createGain(), wet = actx.createGain();
-        d.delayTime.value = 0.29; fb.gain.value = 0.38; wet.gain.value = 0.38;
+        d.delayTime.value = 0.28; fb.gain.value = 0.36; wet.gain.value = 0.35;
         d.connect(fb); fb.connect(d); d.connect(wet); wet.connect(actx.destination);
         echo = d;
-        // Prebuild short white-noise buffer for dry matte chalk scratching
-        const len = Math.floor(actx.sampleRate * 0.25);
+        const len = Math.floor(actx.sampleRate * 0.22);
         noiseBuf = actx.createBuffer(1, len, actx.sampleRate);
         const ch = noiseBuf.getChannelData(0);
-        for (let i = 0; i < len; i++) ch[i] = (Math.random() * 2 - 1);
+        for (let i = 0; i < len; i++) ch[i] = Math.random() * 2 - 1;
       }
-      if (actx.state === 'suspended') actx.resume();
+      if (actx.state === 'suspended') actx.resume().catch(() => {});
       return { c: actx, e: echo };
-    } catch { return null; }
+    } catch {
+      return null;
+    }
   }
-  function playCelesta(freq, vol = 0.085, dur = 1.9, delay = 0, type = 'sine', useEcho = true) {
+
+  function playTone(freq, vol = 0.08, dur = 1.6, delay = 0, type = 'sine', useEcho = true) {
     const a = getAudio(); if (!a) return;
     const t = a.c.currentTime + delay;
-    const o1 = a.c.createOscillator(), o2 = a.c.createOscillator(), g = a.c.createGain(), g2 = a.c.createGain();
+    const o1 = a.c.createOscillator(), o2 = a.c.createOscillator();
+    const g = a.c.createGain(), g2 = a.c.createGain();
     o1.type = type; o2.type = 'triangle';
-    o1.frequency.setValueAtTime(freq, t); o2.frequency.setValueAtTime(freq * 2, t);
-    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + 0.014);
+    o1.frequency.setValueAtTime(freq, t);
+    o2.frequency.setValueAtTime(freq * 2, t);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(vol, t + 0.014);
     g.gain.exponentialRampToValueAtTime(0.0005, t + dur);
-    g2.gain.value = 0.18;
+    g2.gain.value = 0.16;
     o1.connect(g); o2.connect(g2); g2.connect(g);
     g.connect(a.c.destination);
     if (useEcho && a.e) g.connect(a.e);
-    o1.start(t); o2.start(t); o1.stop(t + dur + 0.05); o2.stop(t + dur + 0.05);
+    o1.start(t); o2.start(t);
+    o1.stop(t + dur + 0.04); o2.stop(t + dur + 0.04);
   }
-  function playGoldBloomChord(notes, isPerfect) {
-    notes.forEach((f, i) => playCelesta(f, isPerfect ? 0.095 : 0.075, isPerfect ? 2.6 : 1.9, i * 0.08));
-    if (isPerfect) {
-      // Shimmering SSR high-octave golden bell sparkle cascade!
-      notes.forEach((f, i) => playCelesta(f * 2, 0.048, 2.2, 0.12 + i * 0.075, 'sine'));
-      playCelesta(notes[notes.length - 1] * 2.5, 0.036, 2.4, 0.42, 'sine');
-    }
+
+  function playGoldBloomChord(notes, isGrand) {
+    notes.forEach((f, i) => playTone(f, isGrand ? 0.095 : 0.078, isGrand ? 2.6 : 1.9, i * 0.075, 'sine', true));
+    notes.forEach((f, i) => playTone(f * 2, isGrand ? 0.05 : 0.036, 2.2, 0.11 + i * 0.07, 'sine', true));
+    if (isGrand) playTone(notes[notes.length - 1] * 2.5, 0.038, 2.5, 0.4, 'sine', true);
   }
-  function playWrongInk() {
-    playCelesta(210, 0.095, 0.42, 0, 'sawtooth', false);
-    playCelesta(164.81, 0.09, 0.58, 0.1, 'triangle', false);
+
+  function playWrongNudge() {
+    playTone(235, 0.075, 0.28, 0, 'triangle', false);
+    playTone(196, 0.07, 0.36, 0.09, 'triangle', false);
   }
-  function playPenaltyLock() {
-    // Comical dry descending 3-note lock sound (zero reverb!)
-    playCelesta(246.94, 0.09, 0.28, 0, 'triangle', false);
-    playCelesta(207.65, 0.09, 0.28, 0.14, 'triangle', false);
-    playCelesta(155.56, 0.10, 0.62, 0.28, 'sawtooth', false);
+
+  function playEnterManualSfx() {
+    playTone(293.66, 0.07, 0.2, 0, 'triangle', false);
+    playTone(246.94, 0.07, 0.22, 0.1, 'triangle', false);
+    playTone(220.0, 0.08, 0.38, 0.2, 'triangle', false);
   }
-  function playChalkScratch() {
+
+  const FILL_NOTES = [329.63, 369.99, 440, 493.88, 554.37, 587.33];
+  function playMatteFillPop(stepIdx) {
+    // Warm, calm, dry ceramic-marimba tap — zero reverb shimmer!
+    const f = FILL_NOTES[stepIdx % FILL_NOTES.length];
+    playTone(f, 0.068, 0.16, 0, 'triangle', false);
+  }
+
+  function playBrushWhisper() {
     const a = getAudio(); if (!a || !noiseBuf) return;
     const t = a.c.currentTime;
     const src = a.c.createBufferSource();
     src.buffer = noiseBuf;
     const bp = a.c.createBiquadFilter();
     bp.type = 'bandpass';
-    bp.frequency.setValueAtTime(1900 + Math.random() * 900, t);
-    bp.Q.value = 2.6;
+    bp.frequency.setValueAtTime(1450 + Math.random() * 650, t);
+    bp.Q.value = 1.9;
     const g = a.c.createGain();
     g.gain.setValueAtTime(0.001, t);
-    g.gain.linearRampToValueAtTime(0.055, t + 0.012);
-    g.gain.exponentialRampToValueAtTime(0.001, t + 0.068);
+    g.gain.linearRampToValueAtTime(0.04, t + 0.015);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.065);
     src.connect(bp); bp.connect(g); g.connect(a.c.destination);
-    src.start(t, Math.random() * 0.12, 0.075);
-  }
-  function playMatteComplete() {
-    // Dry woodblock double-bonk — deliberately matte & funny vs golden celesta!
-    playCelesta(310, 0.08, 0.12, 0, 'triangle', false);
-    playCelesta(375, 0.08, 0.16, 0.11, 'triangle', false);
-  }
-  const BRUSH_SCALE = [440, 493.88, 587.33, 659.25, 739.99, 880, 987.77];
-  function playBrushSparkle() {
-    playCelesta(BRUSH_SCALE[Math.floor(Math.random() * BRUSH_SCALE.length)], 0.032, 0.75, 0);
+    src.start(t, Math.random() * 0.1, 0.07);
   }
 
-  function loadRec() { try { return JSON.parse(localStorage.getItem(LS_KEY) || '{}'); } catch { return {}; } }
-  function saveRec(perfectCnt) {
-    const r = loadRec();
-    r.completed = (r.completed || 0) + 1;
-    r.bestPerfect = Math.max(r.bestPerfect ?? -1, perfectCnt);
-    try { localStorage.setItem(LS_KEY, JSON.stringify(r)); } catch {}
+  function playMatteLockStamp() {
+    playTone(349.23, 0.075, 0.14, 0, 'triangle', false);
+    playTone(440.0, 0.078, 0.22, 0.09, 'triangle', false);
   }
 
-  function hexToRgb(hex) {
-    const h = hex.replace('#', '');
+  /* --------------------------------------------------------------------------
+   * Quiz Engine Helper (Unified window.LJQuizCore 72-Question Bank)
+   * -------------------------------------------------------------------------- */
+  function createQuizSession() {
+    if (window.LJQuizCore && typeof window.LJQuizCore.createSession === 'function') {
+      return window.LJQuizCore.createSession({
+        gameId: 'secret-garden',
+        gameName: '🌿 阿蓝的秘密花园',
+      });
+    }
+    // Defensive fallback if LJQuizCore hasn't been attached
+    const bank = Array.isArray(window.LJ_TRIVIA_BANK) && window.LJ_TRIVIA_BANK.length
+      ? window.LJ_TRIVIA_BANK
+      : [{
+          id: 1, category: '关于阿蓝', q: '我的本科是在哪座城市读的？',
+          options: ['广州', '成都', '伦敦', '我不知道 / 谁在乎'],
+          answer: 1, idkIndex: 3, difficulty: 'easy', audience: 'casual',
+          fact: '本科是在成都读的', roast: '电子科大四年，成都胃就是这么练出来的。',
+        }];
+    let idx = 0;
+    const rightList = [], wrongList = [], idkList = [], history = [];
     return {
-      r: parseInt(h.slice(0, 2), 16),
-      g: parseInt(h.slice(2, 4), 16),
-      b: parseInt(h.slice(4, 6), 16),
+      next() { const q = bank[idx % bank.length]; idx++; return q; },
+      record(q, chosenIndex, roulette) {
+        const isIdk = chosenIndex === q.idkIndex;
+        const isRight = !isIdk && chosenIndex === q.answer;
+        if (isRight) rightList.push(q);
+        else if (isIdk) idkList.push(q);
+        else wrongList.push(q);
+        history.push({ q, chosenIndex, isRight, isIdk, roulette });
+      },
+      getStats() {
+        const total = history.length, right = rightList.length, wrong = wrongList.length, idk = idkList.length;
+        const accuracy = total ? Math.round((right / total) * 100) : 0;
+        return { total, right, wrong, idk, accuracy, allIdk: total > 0 && idk === total, maxStreak: right, rightList, wrongList, idkList };
+      },
+      reset() { idx = 0; rightList.length = 0; wrongList.length = 0; idkList.length = 0; history.length = 0; },
     };
   }
 
+  function escapeHtml(s) {
+    if (window.LJQuizCore && typeof window.LJQuizCore.escapeHtml === 'function') {
+      return window.LJQuizCore.escapeHtml(s);
+    }
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  function renderDiffPill(diff) {
+    if (window.LJQuizCore && typeof window.LJQuizCore.renderDiffPill === 'function') {
+      return window.LJQuizCore.renderDiffPill(diff);
+    }
+    const lbl = diff === 'hard' ? '高难🔥 · 铁粉' : (diff === 'easy' ? '初级 · 破冰' : '中级 · 熟人');
+    return `<span class="ljq-diff-pill ljq-diff-${diff || 'medium'}">${lbl}</span>`;
+  }
+
+  /* --------------------------------------------------------------------------
+   * Gallery Persistent Summary & Per-Artwork Live State
+   * -------------------------------------------------------------------------- */
+  function loadGallerySummary() {
+    try { return JSON.parse(localStorage.getItem(GALLERY_LS_KEY) || '{}'); } catch { return {}; }
+  }
+  function saveGallerySummary(artId, data) {
+    const all = loadGallerySummary();
+    all[artId] = Object.assign({}, all[artId], data);
+    try { localStorage.setItem(GALLERY_LS_KEY, JSON.stringify(all)); } catch {}
+  }
+
+  const imageCache = new Map();
+  function ensureArtImages(art) {
+    if (imageCache.has(art.id)) return imageCache.get(art.id);
+    const entry = { ink: new Image(), color: new Image(), inkReady: false, colorReady: false };
+    imageCache.set(art.id, entry);
+    const check = () => {
+      if (entry.inkReady && entry.colorReady && currentArtId === art.id) {
+        matteCacheDirty = true;
+        if (typeof ctx !== 'undefined' && ctx) renderFrame(0.016);
+      }
+    };
+    entry.ink.onload = () => { entry.inkReady = true; check(); };
+    entry.color.onload = () => { entry.colorReady = true; check(); };
+    entry.ink.src = art.ink;
+    entry.color.src = art.color;
+    return entry;
+  }
+
+  const artStates = new Map();
+  function initArtState(art) {
+    const st = {
+      art,
+      session: createQuizSession(art.title),
+      // Per-zone state: 'locked' | 'retry' | 'manual' | 'gold' | 'matte_done'
+      zoneStates: new Map(art.zones.map(z => [z.id, 'locked'])),
+      // 'normal' | 'hard' | 'buff'
+      zoneGoldTier: new Map(),
+      zoneQ: new Map(),
+      zoneOptOrder: new Map(),
+      wrongCounts: new Map(art.zones.map(z => [z.id, 0])),
+      eliminatedOpts: new Map(art.zones.map(z => [z.id, new Set()])),
+      // Manual matte coloring data per zone
+      subColors: new Map(art.zones.map(z => [z.id, new Array(z.cells.length).fill(null)])),
+      subBrushed: new Map(art.zones.map(z => [z.id, new Array(z.cells.length).fill(false)])),
+      brushStrokes: new Map(art.zones.map(z => [z.id, []])),
+      undoStacks: new Map(art.zones.map(z => [z.id, []])),
+      // Active visual blooms per zone
+      zoneBloom: new Map(), // zoneId -> { progress: 0..1, cx, cy }
+      completed: false,
+      modalShown: false,
+    };
+    artStates.set(art.id, st);
+    return st;
+  }
+  ARTWORKS.forEach(initArtState);
+
+  let currentArtId = ARTWORKS[0].id; // Default: bluecat
+  function getCurState() { return artStates.get(currentArtId); }
+  function getCurArt() { return getCurState().art; }
+
+  // UI Contextual Interaction State
+  let dockMode = 'idle'; // 'idle' | 'quiz' | 'quiz_right' | 'quiz_fail' | 'manual'
+  let activeZoneId = null;
+  let lastQuizResult = null; // { q, viaBuff, isHard }
+  let lastQuizNudge = '';
+  let manualTool = 'fill'; // 'fill' | 'brush'
+  let activeColor = MORANDI_PALETTE[0];
+  let activeBrushSize = BRUSH_SIZES[1];
+  let hoverZoneId = null;
+  let hoverCellIdx = -1;
+  let pinsHidden = false;
+  let autoLockTimer = null;
+
+  // Live animation pools
+  let cellRipples = []; // { zoneId, cellIdx, color, cx, cy, r, maxR }
+  let sunbursts = [];
+  let goldWaves = [];
+  let goldFlash = null;
+  let grandSweepX = -1;
+  let sparkles = [];
+
+  /* --------------------------------------------------------------------------
+   * Build Decluttered DOM Structure
+   * -------------------------------------------------------------------------- */
   host.innerHTML = `
     <div class="sg-root">
-      <div class="sg-ribbon">
-        <div class="sg-ribbon-head">
-          <div class="sg-ribbon-title">
-            <span class="sg-dot"></span>
-            <strong>《阿蓝的秘密花园》· 鎏金水彩 × 哑光蜡笔反差版</strong>
-            <small id="sg-my-stats">猜中 7 处故事一次全对，冲 UR 鎏金博物馆典藏框！</small>
-          </div>
-          <div class="sg-tools">
-            <button type="button" id="sg-sfx-btn" class="sg-btn is-on">🎹 音效开</button>
-            <button type="button" id="sg-pins-btn" class="sg-btn">👁️ 隐藏印记</button>
-            <button type="button" id="sg-save-btn" class="sg-btn">📥 装裱下载</button>
-            <button type="button" id="sg-reset-btn" class="sg-btn">↺ 重开冲 UR</button>
-          </div>
-        </div>
-        <div id="sg-tiers" class="sg-tiers"></div>
-      </div>
+      <!-- 1. 4-Artwork Gallery Selector Strip -->
+      <div id="sg-gallery-strip" class="sg-gallery-strip" role="tablist" aria-label="选择惊喜画卷"></div>
 
+      <!-- 2. Main Interactive Museum Paper Folio -->
       <div class="sg-folio">
         <div class="sg-hud">
-          <div class="sg-progress">
-            <span>已补完</span>
-            <strong id="sg-lit-lbl">0 / 7</strong>
-            <span>一次猜中金冠</span>
-            <span id="sg-crowns" class="sg-crowns" aria-label="7 枚秘境印记状态"></span>
+          <div class="sg-hud-left">
+            <div id="sg-progress-pill" class="sg-progress-pill">已完成 0/8 区 · 鎏金 0 · 哑光 0</div>
+            <div id="sg-zone-dots" class="sg-zone-dots" aria-label="8 区域进度"></div>
           </div>
-          <div class="sg-hud-hint" id="sg-hud-hint">🎯 每区最多答 2 次：<b>一次答对触发 SSR 鎏金全彩</b> · 2 次全错罚涂哑光蜡笔</div>
-        </div>
-
-        <!-- Dry Matte Crayon Penalty Palette Bar (Docked cleanly right above canvas) -->
-        <div id="sg-matte-bar" class="sg-matte-bar" hidden>
-          <div class="sg-matte-head">
-            <span class="sg-matte-badge">🖍️ 哑光惩罚调色盘</span>
-            <span id="sg-matte-target" class="sg-matte-target"></span>
-            <span class="sg-matte-sub">零水彩 · 零金光 · 干涩手涂</span>
-          </div>
-          <div class="sg-matte-controls">
-            <div id="sg-matte-swatches" class="sg-matte-swatches"></div>
-            <span id="sg-swatch-name" class="sg-swatch-name">${MATTE_PALETTE[0].name}</span>
-            <div id="sg-size-group" class="sg-size-group" aria-label="蜡笔粗细"></div>
-            <div class="sg-matte-prog">
-              <span id="sg-matte-pct">0%</span>
-              <span class="sg-matte-track"><i id="sg-matte-fill" class="sg-matte-fill" style="width:0%"></i></span>
-            </div>
-            <button type="button" id="sg-matte-close" class="sg-matte-close" title="暂收调色盘，稍后再涂">暂收</button>
+          <div class="sg-tools">
+            <button type="button" id="sg-sfx-btn" class="sg-btn is-on" title="开关音效">🎹 音效</button>
+            <button type="button" id="sg-pins-btn" class="sg-btn" title="显示或隐藏画卷印记">👁️ 隐藏印记</button>
+            <button type="button" id="sg-dl-btn" class="sg-btn" title="下载 1600×900 高清画作">📸 下载完整画作</button>
+            <button type="button" id="sg-reset-btn" class="sg-btn" title="重新挑战当前画卷">↺ 重画</button>
           </div>
         </div>
 
-        <div class="sg-stage-wrap" id="sg-stage-wrap">
+        <div id="sg-stage-wrap" class="sg-stage-wrap">
           <canvas id="sg-canvas" class="sg-canvas"></canvas>
           <div id="sg-pins" class="sg-pins"></div>
-
-          <!-- Clear 3-Step Opening Veil -->
-          <div id="sg-intro" class="sg-intro">
-            <div class="sg-intro-tag">SECRET GARDEN × GRIS · 鎏金水彩与哑光罚涂互动卷轴</div>
-            <h2>阿蓝的秘密花园</h2>
-            <div class="sg-intro-rules">
-              <div class="sg-rule-box"><strong>① 一次猜中 · 鎏金全彩</strong>点 7 枚金印猜阿蓝故事，一次答对触发<b>鎏金圣光全彩 + 金冠</b>！</div>
-              <div class="sg-rule-box"><strong>② 最多重答 1 次 · 再错罚涂</strong>答错 1 次仅剩最后机会；<b>2 次全错锁题没收水彩</b>，须用<b>哑光蜡笔</b>手涂！</div>
-              <div class="sg-rule-box"><strong>③ 真迹对比 · 装裱收藏</strong>通关导出装裱画会<b>忠实保留你的哑光补丁</b>，7/7 全对冲 <b>UR 鎏金框</b>！</div>
-            </div>
-            <button type="button" id="sg-enter-btn" class="sg-go-btn">🖌️ 展开黑白画卷 · 开始挑战</button>
-          </div>
-
-          <!-- Whisper Story / Feedback Card -->
-          <div id="sg-whisper" class="sg-whisper" hidden>
-            <div class="sg-w-kicker"><span id="sg-w-kicker-txt">✦ 秘境封印</span><button type="button" class="sg-w-close" id="sg-w-close" aria-label="关闭">✕</button></div>
-            <h3 id="sg-w-title"></h3>
-            <div id="sg-w-extra"></div>
-            <p class="sg-w-q" id="sg-w-q"></p>
-            <div class="sg-w-opts" id="sg-w-opts"></div>
-          </div>
-
-          <!-- Poetic Story Footnote -->
           <div id="sg-toast" class="sg-toast" hidden></div>
-
-          <!-- Finale 4-Tier Framed Art Print Card -->
-          <div id="sg-finale" class="sg-whisper sg-finale" hidden>
-            <div id="sg-fin-badge" class="sg-fin-badge">👑 UR 灵魂画师</div>
-            <h3 id="sg-fin-title">整幅《阿蓝的秘密花园》全卷补完！</h3>
-            <p class="sg-w-q" id="sg-fin-poem" style="margin-bottom:8px"></p>
-            <img id="sg-fin-img" class="sg-finale-preview" src="" alt="阿蓝的秘密花园限定装裱画作" />
-            <div class="sg-finale-acts">
-              <a id="sg-fin-dl" class="sg-go-btn" href="#" download="alan-secret-garden.png" style="text-decoration:none">📥 下载限定装裱 PNG</a>
-              <button type="button" id="sg-fin-admire" class="sg-btn" style="padding:9px 16px">👁️ 留在画卷中静赏</button>
-              <button type="button" id="sg-fin-retry" class="sg-btn" style="padding:9px 16px">↺ 再冲 7/7 鎏金框</button>
-            </div>
-          </div>
         </div>
 
-        <div id="sg-legend" class="sg-legend-row" aria-label="7 处秘境目录"></div>
+        <!-- 3. Contextual Dock (Idle 8-Zone Bar / Quiz Card / Fine Matte Coloring Studio / Complete Bar) -->
+        <div id="sg-dock" class="sg-dock"></div>
       </div>
     </div>
   `;
 
   const canvas = document.getElementById('sg-canvas');
   const ctx = canvas.getContext('2d');
-  const wrap = document.getElementById('sg-stage-wrap');
+  const stageWrap = document.getElementById('sg-stage-wrap');
+  const pinsEl = document.getElementById('sg-pins');
+  const dockEl = document.getElementById('sg-dock');
+  const galleryEl = document.getElementById('sg-gallery-strip');
+  const progressPillEl = document.getElementById('sg-progress-pill');
+  const zoneDotsEl = document.getElementById('sg-zone-dots');
+  const dlBtn = document.getElementById('sg-dl-btn');
 
-  const MW = 1280, MH = 720;
+  // Offscreen high-res (1600×900) compositing buffers for razor-sharp matte + lineart multiply
+  const mattePaintCanvas = document.createElement('canvas');
+  mattePaintCanvas.width = MW; mattePaintCanvas.height = MH;
+  const mpCtx = mattePaintCanvas.getContext('2d');
 
-  // Offscreen watercolor reveal mask
-  const maskCanvas = document.createElement('canvas');
-  maskCanvas.width = MW; maskCanvas.height = MH;
-  const mctx = maskCanvas.getContext('2d');
+  const matteCompCanvas = document.createElement('canvas');
+  matteCompCanvas.width = MW; matteCompCanvas.height = MH;
+  const mcCtx = matteCompCanvas.getContext('2d');
 
-  // Offscreen composited watercolor layer (colorImg masked by maskCanvas minus penalized zones)
-  const compCanvas = document.createElement('canvas');
-  compCanvas.width = MW; compCanvas.height = MH;
-  const cctx = compCanvas.getContext('2d');
+  // Subtle tileable cold-press paper grain pattern for refined matte gouache finish
+  const grainCanvas = document.createElement('canvas');
+  grainCanvas.width = 96; grainCanvas.height = 96;
+  const gCtx = grainCanvas.getContext('2d');
+  for (let gy = 0; gy < 96; gy += 2) {
+    for (let gx = 0; gx < 96; gx += 2) {
+      const v = (hashStr(`g:${gx}:${gy}`) - 0.5) * 28;
+      gCtx.fillStyle = v > 0 ? `rgba(255,252,244,${v / 420})` : `rgba(52,44,36,${-v / 420})`;
+      gCtx.fillRect(gx, gy, 2, 2);
+    }
+  }
+  const grainPattern = mpCtx.createPattern(grainCanvas, 'repeat');
 
-  // Independent offscreen dry matte crayon layer (ZERO watercolor, ZERO gold!)
-  const matteCanvas = document.createElement('canvas');
-  matteCanvas.width = MW; matteCanvas.height = MH;
-  const matteCtx = matteCanvas.getContext('2d');
-
-  const inkImg = new Image();
-  const colorImg = new Image();
-  let imgsReady = 0;
-  let compDirty = true;
-  let hasMatteStrokes = false;
-  const onImgLoad = () => { imgsReady++; compDirty = true; if (imgsReady >= 2) renderFrame(0.016); };
-  inkImg.onload = onImgLoad; colorImg.onload = onImgLoad;
-  inkImg.src = INK_SRC; colorImg.src = COLOR_SRC;
-
+  let matteCacheDirty = true;
+  let hasAnyMatteContent = false;
   let W = 960, H = 540, DPR = Math.min(window.devicePixelRatio || 1, 2);
   let rafId = null, lastTs = 0, time = 0;
-  let pinsHidden = false;
-  let pointerDown = false;
-  let lastBrushPt = null; // In MW x MH space
-  let brushNoteCd = 0;
-  let chalkSfxCd = 0;
-  let finaleShown = false;
 
-  // Per-vignette state: 'locked' | 'retry' | 'penalized' | 'perfect' | 'rescued' | 'matte_done'
-  const states = new Map(VIGNETTES.map(v => [v.id, 'locked']));
-  const wrongCounts = new Map(VIGNETTES.map(v => [v.id, 0]));
-  const eliminatedOpts = new Map(VIGNETTES.map(v => [v.id, new Set()]));
-  const shuffledOrders = new Map();
+  /* --------------------------------------------------------------------------
+   * Matte Offscreen Compositor (CRITICAL: Ink Lineart Multiplied ON TOP!)
+   * -------------------------------------------------------------------------- */
+  function drawZoneMattePigment(targetCtx, st, z, imgs) {
+    const colors = st.subColors.get(z.id);
+    const strokes = st.brushStrokes.get(z.id);
+    const hasCells = colors && colors.some(Boolean);
+    const hasStrokes = strokes && strokes.length > 0;
+    if (!hasCells && !hasStrokes) return false;
 
-  function initShuffledOrders() {
-    shuffledOrders.clear();
-    VIGNETTES.forEach(v => {
-      const order = v.opts.map((_, idx) => idx).sort(() => Math.random() - 0.5);
-      shuffledOrders.set(v.id, order);
-    });
-  }
-  initShuffledOrders();
+    targetCtx.save();
+    targetCtx.clip(z.path2d);
 
-  // Matte penalty coloring state & real spatial coverage grid per vignette
-  let activeMatteColor = MATTE_PALETTE[0];
-  let activeMatteSize = MATTE_SIZES[1];
-  let penaltyTargetId = null; // Currently active penalized/matte_done zone being colored
-  const matteCoverageGrids = new Map();
-  const matteProgressMap = new Map(VIGNETTES.map(v => [v.id, 0]));
+    // 1. Crisp Sub-Region Gouache Fills (respecting active smooth flood ripples!)
+    const activeRipplesByCell = new Map();
+    for (let r = 0; r < cellRipples.length; r++) {
+      const rp = cellRipples[r];
+      if (rp.zoneId === z.id) activeRipplesByCell.set(rp.cellIdx, rp);
+    }
 
-  function buildCoverageGrid(v) {
-    const cx = v.nx * MW, cy = v.ny * MH;
-    const rx = v.rx * 0.86, ry = v.ry * 0.86;
-    const cells = [];
-    const step = 36;
-    for (let y = cy - ry; y <= cy + ry; y += step) {
-      for (let x = cx - rx; x <= cx + rx; x += step) {
-        const dx = (x - cx) / rx, dy = (y - cy) / ry;
-        if (dx * dx + dy * dy <= 0.96) {
-          cells.push({ x, y, hit: 0 });
+    if (hasCells) {
+      for (let i = 0; i < z.cells.length; i++) {
+        const rp = activeRipplesByCell.get(i);
+        const fillHex = rp ? rp.prevColor : colors[i];
+        if (!fillHex) continue;
+        const cell = z.cells[i];
+        targetCtx.fillStyle = fillHex;
+        targetCtx.fill(cell.path2d);
+        // Tiny same-color hairline stroke eliminates anti-alias subpixel cracks between cells
+        targetCtx.strokeStyle = fillHex;
+        targetCtx.lineWidth = 1.2;
+        targetCtx.stroke(cell.path2d);
+      }
+    }
+
+    // 2. Active Smooth Flood Ripples (animated tap expansion inside the exact cell)
+    for (let r = 0; r < cellRipples.length; r++) {
+      const rp = cellRipples[r];
+      if (rp.zoneId !== z.id) continue;
+      const cell = z.cells[rp.cellIdx];
+      if (!cell) continue;
+      targetCtx.save();
+      targetCtx.clip(cell.path2d);
+      targetCtx.fillStyle = rp.color;
+      targetCtx.beginPath();
+      targetCtx.arc(rp.cx, rp.cy, rp.r, 0, Math.PI * 2);
+      targetCtx.fill();
+      targetCtx.restore();
+    }
+
+    // 3. Precision Clipped Gouache Brush Strokes (strictly inside zone.path2d!)
+    if (hasStrokes) {
+      for (let s = 0; s < strokes.length; s++) {
+        const stObj = strokes[s];
+        const pts = stObj.pts;
+        if (!pts || !pts.length) continue;
+        targetCtx.save();
+        targetCtx.globalAlpha = 0.86;
+        targetCtx.strokeStyle = stObj.color;
+        targetCtx.fillStyle = stObj.color;
+        targetCtx.lineWidth = stObj.radius * 2;
+        targetCtx.lineCap = 'round';
+        targetCtx.lineJoin = 'round';
+        if (pts.length === 1) {
+          targetCtx.beginPath();
+          targetCtx.arc(pts[0][0], pts[0][1], stObj.radius, 0, Math.PI * 2);
+          targetCtx.fill();
+        } else {
+          targetCtx.beginPath();
+          targetCtx.moveTo(pts[0][0], pts[0][1]);
+          for (let k = 1; k < pts.length; k++) {
+            const prev = pts[k - 1];
+            const cur = pts[k];
+            const mx = (prev[0] + cur[0]) * 0.5;
+            const my = (prev[1] + cur[1]) * 0.5;
+            targetCtx.quadraticCurveTo(prev[0], prev[1], mx, my);
+          }
+          const last = pts[pts.length - 1];
+          targetCtx.lineTo(last[0], last[1]);
+          targetCtx.stroke();
         }
-      }
-    }
-    return cells;
-  }
-  function resetCoverageGrids() {
-    matteCoverageGrids.clear();
-    VIGNETTES.forEach(v => {
-      matteCoverageGrids.set(v.id, buildCoverageGrid(v));
-      matteProgressMap.set(v.id, 0);
-    });
-  }
-  resetCoverageGrids();
-
-  // Active SSR golden radiance effects
-  let activeBlooms = [];
-  let sunbursts = [];   // Rotating golden god-rays!
-  let goldWaves = [];   // Double/Triple high-luminance champagne + pure-white shockwaves!
-  let goldFlash = null; // Screen-wide warm champagne golden flash { x, y, alpha, maxAlpha, decay }
-  let grandSweepX = -1;
-  let sparkles = [];    // 4-point star flares + spinning gold-leaf flakes + themed petals
-
-  function countBy(predicate) {
-    return VIGNETTES.filter(v => predicate(states.get(v.id))).length;
-  }
-  function resolvedCount() {
-    return countBy(s => s === 'perfect' || s === 'rescued' || s === 'matte_done');
-  }
-  function perfectCount() { return countBy(s => s === 'perfect'); }
-  function matteDoneCount() { return countBy(s => s === 'matte_done'); }
-  function isMatteZoneState(st) { return st === 'penalized' || st === 'matte_done'; }
-  function currentTier(perf) { return TIERS.find(t => perf >= t.minPerfect) || TIERS[TIERS.length - 1]; }
-
-  function renderMattePaletteControls() {
-    const swEl = document.getElementById('sg-matte-swatches');
-    swEl.innerHTML = MATTE_PALETTE.map(c => `
-      <button type="button" class="sg-swatch ${activeMatteColor.id === c.id ? 'is-active' : ''}"
-        data-cid="${c.id}" title="${c.name} (${c.hex})" aria-label="${c.name}"
-        style="background-color:${c.hex}"></button>
-    `).join('');
-    swEl.querySelectorAll('button').forEach(b => {
-      b.onclick = () => {
-        activeMatteColor = MATTE_PALETTE.find(c => c.id === b.dataset.cid) || MATTE_PALETTE[0];
-        document.getElementById('sg-swatch-name').textContent = activeMatteColor.name;
-        renderMattePaletteControls();
-      };
-    });
-
-    const szEl = document.getElementById('sg-size-group');
-    szEl.innerHTML = MATTE_SIZES.map(s => `
-      <button type="button" class="sg-size-btn ${activeMatteSize.id === s.id ? 'is-active' : ''}" data-sid="${s.id}">${s.label}</button>
-    `).join('');
-    szEl.querySelectorAll('button').forEach(b => {
-      b.onclick = () => {
-        activeMatteSize = MATTE_SIZES.find(s => s.id === b.dataset.sid) || MATTE_SIZES[1];
-        renderMattePaletteControls();
-      };
-    });
-  }
-  renderMattePaletteControls();
-
-  function updateMatteBarUI() {
-    const bar = document.getElementById('sg-matte-bar');
-    if (!penaltyTargetId) {
-      bar.hidden = true;
-      wrap.classList.remove('is-matte-stage');
-      return;
-    }
-    const v = VIGNETTES.find(x => x.id === penaltyTargetId);
-    if (!v) { bar.hidden = true; return; }
-    const st = states.get(v.id);
-    const pct = Math.min(100, Math.round(matteProgressMap.get(v.id) || 0));
-    bar.hidden = false;
-    wrap.classList.add('is-matte-stage');
-    document.getElementById('sg-matte-target').textContent = st === 'matte_done'
-      ? `补涂「${v.title}」`
-      : `请涂满「${v.title}」`;
-    document.getElementById('sg-matte-pct').textContent = `${pct}%`;
-    document.getElementById('sg-matte-fill').style.width = `${pct}%`;
-  }
-
-  function enterMattePenalty(vid) {
-    penaltyTargetId = vid;
-    document.getElementById('sg-whisper').hidden = true;
-    updateMatteBarUI();
-    renderUI();
-    const v = VIGNETTES.find(x => x.id === vid);
-    if (v && states.get(vid) === 'penalized') {
-      showToast(`🖍️ 哑光惩罚启动：选好 6 色干粉蜡笔，在虚线框内把「${v.title}」涂满 100%！`, true);
-    }
-  }
-
-  function renderTiers() {
-    const rec = loadRec();
-    const best = rec.bestPerfect ?? -1;
-    const bestId = rec.completed ? currentTier(best).id : null;
-    document.getElementById('sg-my-stats').textContent = rec.completed
-      ? `已通关 ${rec.completed} 次 · 最高一次猜中 ${rec.bestPerfect}/7（${currentTier(rec.bestPerfect).tag}）`
-      : '猜中 7 处故事一次全对，解锁 UR 鎏金博物馆典藏框 + 隐藏咖啡暗号！';
-    document.getElementById('sg-tiers').innerHTML = TIERS.map(t => `
-      <div class="sg-tier ${t.cls} ${bestId === t.id ? 'is-me' : ''}">
-        <div class="sg-tier-top"><span class="sg-tier-tag">${t.tag}</span>${bestId === t.id ? '<span class="sg-me-pin">✦ 你的最高档</span>' : ''}</div>
-        <strong>${t.title}</strong>
-        <small>${t.sub}</small>
-      </div>
-    `).join('');
-  }
-
-  function renderUI() {
-    const pinsEl = document.getElementById('sg-pins');
-    pinsEl.classList.toggle('is-matte-painting', Boolean(penaltyTargetId));
-    pinsEl.innerHTML = VIGNETTES.map(v => {
-      const st = states.get(v.id);
-      const cls = [
-        st === 'perfect' ? 'is-perfect' : '',
-        st === 'rescued' ? 'is-rescued' : '',
-        st === 'retry' ? 'is-retry' : '',
-        st === 'penalized' ? 'is-penalized' : '',
-        st === 'matte_done' ? 'is-matte-done' : '',
-        penaltyTargetId === v.id ? 'is-active-target' : '',
-      ].filter(Boolean).join(' ');
-      const orb = st === 'perfect' ? '👑'
-        : st === 'rescued' ? '✨'
-        : st === 'retry' ? '💧'
-        : st === 'penalized' ? '🖍️'
-        : st === 'matte_done' ? '🖍️'
-        : v.icon;
-      const lbl = st === 'perfect' ? `👑 鎏金全彩 · ${v.title}`
-        : st === 'rescued' ? `✨ 柔和水彩 · ${v.title}`
-        : st === 'retry' ? `⚠️ 剩 1 次机会 · ${v.title}`
-        : st === 'penalized' ? `🖍️ 罚涂哑光蜡笔 · ${v.title}`
-        : st === 'matte_done' ? `🖍️ 哑光罚涂补丁 · ${v.title}`
-        : v.title;
-      return `<button type="button" class="sg-pin ${cls}" data-vid="${v.id}" style="left:${v.nx * 100}%;top:${v.ny * 100}%" aria-label="${v.title}">
-        <span class="sg-pin-orb">${orb}</span>
-        <span class="sg-pin-lbl">${lbl}</span>
-      </button>`;
-    }).join('');
-    pinsEl.querySelectorAll('button').forEach(b => {
-      b.onclick = e => { e.stopPropagation(); openVignette(b.dataset.vid); };
-    });
-
-    const legEl = document.getElementById('sg-legend');
-    legEl.innerHTML = VIGNETTES.map(v => {
-      const st = states.get(v.id);
-      const cls = st === 'perfect' ? 'is-perfect'
-        : st === 'rescued' ? 'is-rescued'
-        : st === 'retry' ? 'is-retry'
-        : st === 'penalized' ? 'is-penalized'
-        : st === 'matte_done' ? 'is-matte-done'
-        : '';
-      const mark = st === 'perfect' ? '👑'
-        : st === 'rescued' ? '✨'
-        : st === 'retry' ? '💧'
-        : st === 'penalized' ? '🖍️!'
-        : st === 'matte_done' ? '🖍️'
-        : '';
-      return `<button type="button" class="sg-chip ${cls}" data-vid="${v.id}">
-        <span>${v.icon}</span><span>${v.title}</span>${mark ? `<em>${mark}</em>` : ''}
-      </button>`;
-    }).join('');
-    legEl.querySelectorAll('button').forEach(b => {
-      b.onclick = () => {
-        document.getElementById('sg-intro').hidden = true;
-        openVignette(b.dataset.vid);
-      };
-    });
-
-    const res = resolvedCount();
-    const perf = perfectCount();
-    const mattes = matteDoneCount();
-    document.getElementById('sg-lit-lbl').textContent = `${res} / ${VIGNETTES.length}`;
-    document.getElementById('sg-crowns').innerHTML = VIGNETTES.map(v => {
-      const st = states.get(v.id);
-      if (st === 'perfect') return `<span class="sg-crown-dot is-perfect" title="${v.title}：一次猜中 · SSR 鎏金全彩">👑</span>`;
-      if (st === 'rescued') return `<span class="sg-crown-dot is-rescued" title="${v.title}：重答成功 · 柔和水彩">✨</span>`;
-      if (st === 'retry') return `<span class="sg-crown-dot is-retry" title="${v.title}：猜错 1 次 · 剩最后 1 次机会">💧</span>`;
-      if (st === 'penalized') return `<span class="sg-crown-dot is-penalized" title="${v.title}：2 次全错 · 等待哑光手涂">🖍️</span>`;
-      if (st === 'matte_done') return `<span class="sg-crown-dot is-matte-done" title="${v.title}：哑光蜡笔罚涂补丁">🖍️</span>`;
-      return `<span class="sg-crown-dot is-empty" title="${v.title}：未开启">👑</span>`;
-    }).join('');
-
-    const hintEl = document.getElementById('sg-hud-hint');
-    hintEl.classList.toggle('is-matte-mode', Boolean(penaltyTargetId));
-    if (penaltyTargetId) {
-      const rv = VIGNETTES.find(x => x.id === penaltyTargetId);
-      hintEl.innerHTML = `🖍️ 哑光罚涂中：在虚线区拖动涂抹<b>「${rv.title}」</b>（零水彩、零金光）`;
-    } else if (res >= VIGNETTES.length) {
-      hintEl.innerHTML = mattes > 0
-        ? `✨ 全卷补完（金冠 <b>${perf}/7</b> · 含 <b>${mattes}</b> 处哑光罚涂补丁 · ${currentTier(perf).tag}）`
-        : `👑 完美全卷苏醒（金冠 <b>${perf}/7</b> · ${currentTier(perf).tag}），全图鎏金赏画中！`;
-    } else {
-      hintEl.innerHTML = `🎯 金冠 <b>${perf}/7</b>：每区仅 2 次机会，<b>答对鎏金全彩</b> · 2 次全错罚涂哑光蜡笔`;
-    }
-
-    canvas.classList.toggle('is-painting', Boolean(penaltyTargetId || res >= VIGNETTES.length));
-  }
-
-  // ===== Watercolor Mask & Organic Matte Cutout Compositor =====
-  function stampWatercolorMask(mx, my, r, alpha = 0.85, lobes = 7) {
-    mctx.save();
-    for (let i = 0; i < lobes; i++) {
-      const ang = (i / lobes) * Math.PI * 2 + Math.random() * 0.5;
-      const dist = i === 0 ? 0 : r * (0.22 + Math.random() * 0.34);
-      const cx = mx + Math.cos(ang) * dist;
-      const cy = my + Math.sin(ang) * dist;
-      const lr = r * (i === 0 ? 0.92 : (0.58 + Math.random() * 0.38));
-      const grad = mctx.createRadialGradient(cx, cy, lr * 0.12, cx, cy, lr);
-      grad.addColorStop(0, `rgba(255,255,255,${alpha})`);
-      grad.addColorStop(0.68, `rgba(255,255,255,${alpha * 0.82})`);
-      grad.addColorStop(1, 'rgba(255,255,255,0)');
-      mctx.fillStyle = grad;
-      mctx.beginPath();
-      mctx.arc(cx, cy, lr, 0, Math.PI * 2);
-      mctx.fill();
-    }
-    mctx.restore();
-    compDirty = true;
-  }
-
-  // Guarantees ZERO original watercolor ever leaks into penalized or matte_done zones!
-  function rebuildWatercolorComp() {
-    if (imgsReady < 2) return;
-    cctx.clearRect(0, 0, MW, MH);
-    cctx.globalCompositeOperation = 'source-over';
-    cctx.drawImage(maskCanvas, 0, 0);
-
-    // Punch soft organic cutouts wherever a zone is penalized or matte_done
-    VIGNETTES.forEach(v => {
-      if (isMatteZoneState(states.get(v.id))) {
-        const cx = v.nx * MW, cy = v.ny * MH;
-        cctx.save();
-        cctx.globalCompositeOperation = 'destination-out';
-        cctx.translate(cx, cy);
-        cctx.scale(v.rx * 1.08, v.ry * 1.08);
-        const g = cctx.createRadialGradient(0, 0, 0.72, 0, 0, 1.04);
-        g.addColorStop(0, 'rgba(0,0,0,1)');
-        g.addColorStop(0.76, 'rgba(0,0,0,0.96)');
-        g.addColorStop(1, 'rgba(0,0,0,0)');
-        cctx.fillStyle = g;
-        cctx.beginPath();
-        cctx.arc(0, 0, 1.04, 0, Math.PI * 2);
-        cctx.fill();
-        cctx.restore();
-      }
-    });
-
-    cctx.globalCompositeOperation = 'source-in';
-    cctx.drawImage(colorImg, 0, 0, MW, MH);
-    cctx.globalCompositeOperation = 'source-over';
-    compDirty = false;
-  }
-
-  // ===== Dry, Powdery, Fibrous Matte Crayon / Chalk Renderer (ZERO Sheen, ZERO Watercolor) =====
-  function stampMatteCrayonSegment(x0, y0, x1, y1, hexColor, radius, v) {
-    const cx = v.nx * MW, cy = v.ny * MH;
-    const dx = x1 - x0, dy = y1 - y0;
-    const dist = Math.hypot(dx, dy);
-    const step = Math.max(4, radius * 0.24);
-    const steps = Math.max(1, Math.ceil(dist / step));
-    const ang = dist > 1 ? Math.atan2(dy, dx) : Math.random() * Math.PI * 2;
-    const cosA = Math.cos(ang), sinA = Math.sin(ang);
-    const perpX = -sinA, perpY = cosA;
-    const base = hexToRgb(hexColor);
-
-    matteCtx.save();
-    // Clip strokes organically to the penalized zone ellipse so adjacent golden watercolors remain pristine
-    matteCtx.beginPath();
-    matteCtx.ellipse(cx, cy, v.rx * 1.01, v.ry * 1.01, 0, 0, Math.PI * 2);
-    matteCtx.clip();
-
-    for (let s = 0; s <= steps; s++) {
-      const t = steps === 0 ? 0 : s / steps;
-      const px = x0 + dx * t;
-      const py = y0 + dy * t;
-
-      // 1. Irregular flat chalk under-smudge (deliberately uneven polygon, never smooth airbrush)
-      const jitterR = radius * (0.72 + Math.random() * 0.22);
-      const dv0 = Math.round((Math.random() - 0.5) * 14);
-      matteCtx.fillStyle = `rgba(${Math.max(0, Math.min(255, base.r + dv0))},${Math.max(0, Math.min(255, base.g + dv0))},${Math.max(0, Math.min(255, base.b + dv0))},0.13)`;
-      matteCtx.beginPath();
-      for (let k = 0; k < 7; k++) {
-        const ka = (k / 7) * Math.PI * 2 + Math.random() * 0.4;
-        const kr = jitterR * (0.65 + Math.random() * 0.42);
-        const kx = px + Math.cos(ka) * kr;
-        const ky = py + Math.sin(ka) * kr;
-        if (k === 0) matteCtx.moveTo(kx, ky);
-        else matteCtx.lineTo(kx, ky);
-      }
-      matteCtx.closePath();
-      matteCtx.fill();
-
-      // 2. Dry fibrous crayon bristles parallel to drag direction (visible paper-tooth skipping!)
-      const fibers = Math.round(7 + radius * 0.14);
-      for (let f = 0; f < fibers; f++) {
-        const offset = (Math.random() * 2 - 1) * radius * 0.92;
-        const along = (Math.random() - 0.5) * radius * 0.55;
-        const flen = radius * (0.38 + Math.random() * 0.62);
-        const fx = px + perpX * offset + cosA * along;
-        const fy = py + perpY * offset + sinA * along;
-        const dv = Math.round((Math.random() - 0.5) * 26);
-        const rr = Math.max(0, Math.min(255, base.r + dv));
-        const gg = Math.max(0, Math.min(255, base.g + dv));
-        const bb = Math.max(0, Math.min(255, base.b + dv));
-        matteCtx.strokeStyle = `rgba(${rr},${gg},${bb},${0.16 + Math.random() * 0.24})`;
-        matteCtx.lineWidth = 1.2 + Math.random() * 2.4;
-        matteCtx.lineCap = 'butt';
-        matteCtx.beginPath();
-        matteCtx.moveTo(fx - cosA * flen * 0.5, fy - sinA * flen * 0.5);
-        matteCtx.lineTo(fx + cosA * flen * 0.5, fy + sinA * flen * 0.5);
-        matteCtx.stroke();
-      }
-
-      // 3. Powdery dry chalk stipple grain & paper-tooth micro-crumbs
-      const grains = Math.round(18 + radius * 0.45);
-      for (let i = 0; i < grains; i++) {
-        const gr = Math.sqrt(Math.random()) * radius * 1.12;
-        const ga = Math.random() * Math.PI * 2;
-        // Skip outer edge grains probabilistically for authentic rough dry-crayon border
-        if (gr > radius * 0.78 && Math.random() < 0.48) continue;
-        const gx = px + Math.cos(ga) * gr;
-        const gy = py + Math.sin(ga) * gr;
-        const dv = Math.round((Math.random() - 0.5) * 34);
-        const rr = Math.max(0, Math.min(255, base.r + dv));
-        const gg = Math.max(0, Math.min(255, base.g + dv));
-        const bb = Math.max(0, Math.min(255, base.b + dv));
-        const gs = 1.1 + Math.random() * 2.8;
-        matteCtx.fillStyle = `rgba(${rr},${gg},${bb},${0.22 + Math.random() * 0.34})`;
-        matteCtx.fillRect(gx, gy, gs, gs * (0.7 + Math.random() * 0.7));
+        targetCtx.restore();
       }
     }
 
-    matteCtx.restore();
-    hasMatteStrokes = true;
+    // 4. Subtle cold-press watercolor paper grain (100% matte, ZERO sheen/gold!)
+    if (grainPattern) {
+      targetCtx.save();
+      targetCtx.globalCompositeOperation = 'source-atop';
+      targetCtx.fillStyle = grainPattern;
+      targetCtx.fillRect(0, 0, MW, MH);
+      targetCtx.restore();
+    }
+
+    targetCtx.restore();
+    return true;
   }
 
-  function recordMatteCoverageSegment(x0, y0, x1, y1, radius, v) {
-    const cells = matteCoverageGrids.get(v.id);
-    if (!cells || !cells.length) return 100;
-    const dx = x1 - x0, dy = y1 - y0;
-    const dist = Math.hypot(dx, dy);
-    const steps = Math.max(1, Math.ceil(dist / Math.max(10, radius * 0.55)));
-    const hitR = radius * 1.3;
-    for (let s = 0; s <= steps; s++) {
-      const t = steps === 0 ? 0 : s / steps;
-      const sx = x0 + dx * t;
-      const sy = y0 + dy * t;
-      for (let i = 0; i < cells.length; i++) {
-        const c = cells[i];
-        if (c.hit >= 1) continue;
-        const d = Math.hypot(sx - c.x, sy - c.y);
-        if (d <= hitR) {
-          c.hit = Math.min(1, c.hit + (d <= radius * 0.78 ? 0.65 : 0.4));
-        }
+  function rebuildMatteComposite(st, imgs) {
+    mpCtx.clearRect(0, 0, MW, MH);
+    let any = false;
+    for (let i = 0; i < st.art.zones.length; i++) {
+      const z = st.art.zones[i];
+      const zst = st.zoneStates.get(z.id);
+      if (zst === 'manual' || zst === 'matte_done') {
+        if (drawZoneMattePigment(mpCtx, st, z, imgs)) any = true;
       }
     }
-    let paintedWeight = 0;
-    for (let i = 0; i < cells.length; i++) paintedWeight += cells[i].hit;
-    const pct = Math.min(100, (paintedWeight / (cells.length * 0.66)) * 100);
-    const prev = matteProgressMap.get(v.id) || 0;
-    const next = Math.max(prev, pct);
-    matteProgressMap.set(v.id, next);
-    return next;
+    hasAnyMatteContent = any;
+    mcCtx.clearRect(0, 0, MW, MH);
+    if (any && imgs.inkReady) {
+      // Step A: Place pure matte gouache pigments
+      mcCtx.globalCompositeOperation = 'source-over';
+      mcCtx.drawImage(mattePaintCanvas, 0, 0);
+      // Step B: MULTIPLY crisp original black ink lineart directly ON TOP of matte pigments!
+      mcCtx.globalCompositeOperation = 'multiply';
+      mcCtx.drawImage(imgs.ink, 0, 0, MW, MH);
+      // Step C: Clip back strictly to painted pigment alpha silhouette
+      mcCtx.globalCompositeOperation = 'destination-in';
+      mcCtx.drawImage(mattePaintCanvas, 0, 0);
+      mcCtx.globalCompositeOperation = 'source-over';
+    }
+    matteCacheDirty = false;
   }
 
-  // ===== 300% SSR Golden Radiance Burst System =====
-  function triggerGoldenBloom(v, isPerfect = true, isFull = false) {
-    const cx = v.nx * MW, cy = v.ny * MH;
-    const maxR = (isFull ? 1.15 : v.rad) * MW;
-    activeBlooms.push({ cx, cy, r: 16, maxR, phase: Math.random() * Math.PI * 2, done: false });
-
-    const sx = v.nx * W, sy = v.ny * H;
-
-    // 1. Radiant Warm Champagne-Gold Screen Flash
-    goldFlash = {
-      x: sx, y: sy,
-      alpha: isFull ? 0.58 : (isPerfect ? 0.50 : 0.24),
-      maxAlpha: isFull ? 0.58 : (isPerfect ? 0.50 : 0.24),
-      decay: isPerfect ? 0.68 : 0.85,
-    };
-
-    // 2. Rotating Golden Sunburst God-Rays
-    sunbursts.push({
-      x: sx, y: sy,
-      maxLen: isFull ? Math.max(W, H) * 0.88 : Math.max(W, H) * (isPerfect ? 0.56 : 0.34),
-      rays: isFull ? 24 : (isPerfect ? 20 : 12),
-      rot: Math.random() * Math.PI,
-      rotSpeed: isPerfect ? 0.26 : 0.16,
-      life: isFull ? 2.5 : (isPerfect ? 2.15 : 1.35),
-      maxLife: isFull ? 2.5 : (isPerfect ? 2.15 : 1.35),
-      isPerfect: isPerfect || isFull,
+  /* --------------------------------------------------------------------------
+   * Stats & Counting Helpers
+   * -------------------------------------------------------------------------- */
+  function countZoneStats(st) {
+    let gold = 0, matte = 0, done = 0;
+    st.art.zones.forEach(z => {
+      const s = st.zoneStates.get(z.id);
+      if (s === 'gold') { gold++; done++; }
+      else if (s === 'matte_done') { matte++; done++; }
     });
-
-    // 3. Double/Triple High-Luminance Champagne-Gold + Pure-White Shockwave Rings
-    const baseMaxR = isFull ? W * 0.92 : Math.max(W, H) * (isPerfect ? 0.44 : 0.28);
-    goldWaves.push({
-      x: sx, y: sy, r: 8, maxR: baseMaxR,
-      color: '#fffef2', halo: '#ffd452', width: isPerfect ? 7.5 : 4.5,
-      delay: 0, life: 1.15, maxLife: 1.15, speed: 4.4,
-    });
-    goldWaves.push({
-      x: sx, y: sy, r: 6, maxR: baseMaxR * 0.86,
-      color: '#f8cc4e', halo: '#e89b1c', width: isPerfect ? 5.5 : 3.2,
-      delay: 0.11, life: 1.25, maxLife: 1.25, speed: 3.4,
-    });
-    if (isPerfect || isFull) {
-      goldWaves.push({
-        x: sx, y: sy, r: 10, maxR: baseMaxR * 1.14,
-        color: '#ffe89c', halo: '#f5bc38', width: 3.2,
-        delay: 0.24, life: 1.35, maxLife: 1.35, speed: 2.8, dashed: true,
-      });
-    }
-
-    // 4. 70+ Sparkling 4-Point Star Flares + Spinning Metallic Gold-Leaf Flakes!
-    const count = isFull ? 120 : (isPerfect ? 86 : 46);
-    const goldPalette = ['#fffbe0', '#ffe47a', '#f7c542', '#eab026', '#fff2b2'];
-    for (let i = 0; i < count; i++) {
-      const a = Math.random() * Math.PI * 2;
-      const tierSp = i % 3 === 0 ? (95 + Math.random() * 145) : (26 + Math.random() * (isPerfect ? 96 : 56));
-      const roll = Math.random();
-      let kind = 'star4';
-      if (roll < 0.46) kind = 'star4';
-      else if (roll < 0.82) kind = 'goldleaf';
-      else kind = v.particle;
-
-      sparkles.push({
-        x: sx + (Math.random() - 0.5) * 14,
-        y: sy + (Math.random() - 0.5) * 14,
-        vx: Math.cos(a) * tierSp,
-        vy: Math.sin(a) * tierSp - (kind === 'goldleaf' ? 32 : 20),
-        drag: kind === 'goldleaf' ? 0.94 : 0.96,
-        gravity: kind === 'goldleaf' ? 36 : (kind === 'maple' || kind === 'petal' ? 18 : -4),
-        r: kind === 'star4'
-          ? (3.8 + Math.random() * (isPerfect ? 7.8 : 4.8))
-          : (2.6 + Math.random() * (isPerfect ? 4.8 : 3.0)),
-        color: kind === 'star4' || kind === 'goldleaf'
-          ? goldPalette[i % goldPalette.length]
-          : v.color,
-        kind,
-        life: 1.7 + Math.random() * (isPerfect ? 2.4 : 1.5),
-        maxLife: 4.1,
-        rot: Math.random() * Math.PI * 2,
-        rotSpeed: (Math.random() - 0.5) * 4.2,
-        flip: Math.random() * Math.PI * 2,
-        flipSpeed: 3.5 + Math.random() * 5.0,
-      });
-    }
+    return { gold, matte, done, total: st.art.zones.length };
   }
 
-  function showToast(text, isMatte = false) {
+  function getZoneColoredSubCount(st, zoneId) {
+    const colors = st.subColors.get(zoneId) || [];
+    const brushed = st.subBrushed.get(zoneId) || [];
+    let count = 0;
+    for (let i = 0; i < colors.length; i++) {
+      if (colors[i] || brushed[i]) count++;
+    }
+    return { colored: count, total: colors.length, ratio: colors.length ? count / colors.length : 0 };
+  }
+
+  function showToast(text, isMatte = false, ms = 4200) {
     const el = document.getElementById('sg-toast');
     el.textContent = text;
     el.classList.toggle('is-matte-toast', isMatte);
     el.hidden = false;
     clearTimeout(el._t);
-    el._t = setTimeout(() => { el.hidden = true; }, 5200);
+    el._t = setTimeout(() => { el.hidden = true; }, ms);
   }
 
-  function checkAndTriggerFinale() {
-    if (resolvedCount() >= VIGNETTES.length && !finaleShown) {
-      finaleShown = true;
-      const perf = perfectCount();
-      saveRec(perf);
-      renderTiers();
-      setTimeout(triggerGrandFinale, 1300);
-    }
-  }
-
-  function finishRightVignette(v, isFirstTry) {
-    states.set(v.id, isFirstTry ? 'perfect' : 'rescued');
-    compDirty = true;
-    playGoldBloomChord(v.motif, isFirstTry);
-    triggerGoldenBloom(v, isFirstTry, false);
-    wrap.classList.remove('is-gold-glow', 'is-soft-glow');
-    void wrap.offsetWidth;
-    wrap.classList.add(isFirstTry ? 'is-gold-glow' : 'is-soft-glow');
-    setTimeout(() => wrap.classList.remove('is-gold-glow', 'is-soft-glow'), isFirstTry ? 1350 : 850);
-    renderUI();
-    showToast(isFirstTry
-      ? `👑 一次猜中！SSR 鎏金圣光全彩绽放 · 摘得「${v.title}」金冠与私藏批注！`
-      : `✨ 最后一次机会重答成功！「${v.title}」柔和水彩已唤醒！`);
-    checkAndTriggerFinale();
-  }
-
-  function finishMattePenaltyVignette(v) {
-    states.set(v.id, 'matte_done');
-    compDirty = true;
-    penaltyTargetId = null;
-    playMatteComplete();
-    updateMatteBarUI();
-    renderUI();
-    showToast(`🖍️ 「${v.title}」干涩哑光罚涂勉强过关！零水彩零金光，已永久留在你的画里哈哈～`, true);
-    checkAndTriggerFinale();
-  }
-
-  function openVignette(vid) {
-    const v = VIGNETTES.find(x => x.id === vid);
-    if (!v) return;
-    const card = document.getElementById('sg-whisper');
-    const extraEl = document.getElementById('sg-w-extra');
-    const qEl = document.getElementById('sg-w-q');
-    const box = document.getElementById('sg-w-opts');
-    const st = states.get(v.id);
-
-    // Pause active matte palette if switching to inspect another zone
-    if (penaltyTargetId && penaltyTargetId !== v.id) {
-      penaltyTargetId = null;
-      updateMatteBarUI();
-      renderUI();
-    }
-
-    card.classList.remove('is-right', 'is-wrong', 'is-penalized');
-    extraEl.innerHTML = '';
-    document.getElementById('sg-w-title').textContent = `${v.icon} ${v.title}`;
-
-    // 1. Already answered RIGHT ('perfect' or 'rescued')
-    if (st === 'perfect' || st === 'rescued') {
-      card.classList.add('is-right');
-      document.getElementById('sg-w-kicker-txt').textContent = st === 'perfect'
-        ? '👑 一次猜中 · SSR 鎏金全彩与私藏幕后批注'
-        : '✨ 重答成功 · 柔和水彩与秘境手记';
-      extraEl.innerHTML = `<div class="sg-secret-note"><strong>${st === 'perfect' ? '✦ 阿蓝私藏幕后批注' : '✧ 记忆手记'}</strong>${v.secret}</div>`;
-      qEl.textContent = st === 'perfect'
-        ? '你一次就猜中了这段故事！这一角已被永久点亮为通透原画水彩，并常驻鎏金星芒。'
-        : '你在最后一次机会中救回了柔和水彩；若想冲 7/7 UR 鎏金典藏框，可随时重开挑战零失误。';
-      box.innerHTML = `<button type="button" class="sg-opt ${st === 'perfect' ? 'is-gold-btn' : 'is-primary'}" id="sg-rebloom">✨ 再放一次鎏金圣光，继续赏画</button>`;
-      card.hidden = false;
-      document.getElementById('sg-rebloom').onclick = () => {
-        card.hidden = true;
-        playGoldBloomChord(v.motif, st === 'perfect');
-        triggerGoldenBloom(v, st === 'perfect', false);
-      };
-      return;
-    }
-
-      // 2. Permanently locked after 2 wrong tries ('penalized') -> NO RE-ANSWER! Jump straight into matte penalty!
-    if (st === 'penalized') {
-      enterMattePenalty(v.id);
-      return;
-    }
-
-    // 3. Completed matte crayon penalty ('matte_done') -> Permanent matte patch, zero watercolor/gold!
-    if (st === 'matte_done') {
-      card.classList.add('is-penalized');
-      document.getElementById('sg-w-kicker-txt').textContent = '🖍️ 哑光蜡笔罚涂补丁 · 原画水彩已永久没收';
-      extraEl.innerHTML = `<div class="sg-matte-roast"><strong>阿蓝补刀：</strong>哈哈这片是你亲手拿干粉蜡笔涂完的「限定哑光补丁」，和旁边答对区的鎏金水彩是不是反差拉满？<br><span style="opacity:.82">（小剧透：${v.secret}）</span></div>`;
-      qEl.textContent = '本题已永久锁死，无法再刷出原画水彩或金光；不过你还可以换不同哑光颜色再给这块补丁添几笔！';
-      box.innerHTML = `
-        <button type="button" class="sg-opt is-matte-btn" id="sg-touchup-matte">🖍️ 换支哑光蜡笔再给这块补涂几笔</button>
-        <button type="button" class="sg-opt" id="sg-close-matte-card">收起卡片，继续探索花园</button>
-      `;
-      card.hidden = false;
-      document.getElementById('sg-touchup-matte').onclick = () => enterMattePenalty(v.id);
-      document.getElementById('sg-close-matte-card').onclick = () => { card.hidden = true; };
-      return;
-    }
-
-    // 4. Active Question Mode: 'locked' (Try #1 of 2) OR 'retry' (Final Try #2 of 2)
-    const isRetry = st === 'retry';
-    const elimSet = eliminatedOpts.get(v.id);
-    const order = shuffledOrders.get(v.id) || [0, 1, 2];
-
-    document.getElementById('sg-w-kicker-txt').textContent = isRetry
-      ? '⚠️ 最后 1 次重答机会 · 再错将永久锁题罚涂！'
-      : '✦ 秘境封印（最多答 2 次）· 一次答对触发 SSR 鎏金全彩';
-    if (isRetry) {
-      extraEl.innerHTML = `<div class="sg-retry-banner">⚠️ 只剩最后 1 次重答机会！刚才选错的项已置灰划掉——答对可唤醒柔和水彩，再答错将彻底没收水彩并强制进入「哑光蜡笔手涂惩罚」！</div>`;
-    }
-    qEl.textContent = v.q;
-
-    box.innerHTML = order.map(origIdx => {
-      const o = v.opts[origIdx];
-      const isElim = elimSet.has(origIdx);
-      return `<button type="button" class="sg-opt ${isElim ? 'is-eliminated' : ''}" data-oidx="${origIdx}" ${isElim ? 'disabled' : ''}>${o.t}${isElim ? '<span class="sg-opt-elim-tag">❌ 上次已排错</span>' : ''}</button>`;
-    }).join('');
-    card.hidden = false;
-
-    box.querySelectorAll('button:not(:disabled)').forEach(btn => {
-      const origIdx = Number(btn.dataset.oidx);
-      const picked = v.opts[origIdx];
-      btn.onclick = () => {
-        if (picked.ok) {
-          const isFirstTry = wrongCounts.get(v.id) === 0;
-          card.classList.add('is-right');
-          document.getElementById('sg-w-kicker-txt').textContent = isFirstTry
-            ? '👑 一次猜中！SSR 鎏金全彩绽放 · 摘得本格金冠'
-            : '✨ 最后一次机会答对了！冷墨退散 · 柔和水彩唤醒';
-          extraEl.innerHTML = `<div class="sg-secret-note"><strong>${isFirstTry ? '✦ 解锁阿蓝私藏幕后批注' : '✧ 记忆还原'}</strong>${v.secret}</div>`;
-          qEl.textContent = '';
-          box.innerHTML = `<button type="button" class="sg-opt ${isFirstTry ? 'is-gold-btn' : 'is-primary'}" id="sg-bloom-now">${isFirstTry ? '✨ 收下金冠批注 · 欣赏鎏金圣光！' : '🎨 收下手记 · 继续探索花园'}</button>`;
-          finishRightVignette(v, isFirstTry);
-          document.getElementById('sg-bloom-now').onclick = () => { card.hidden = true; };
-          return;
-        }
-
-        // WRONG ANSWER HANDLING (Strictly 2-Chance System!)
-        const nextWrong = (wrongCounts.get(v.id) || 0) + 1;
-        wrongCounts.set(v.id, nextWrong);
-        elimSet.add(origIdx);
-
-        if (nextWrong === 1) {
-          // 1st Wrong -> Cold ink + screen shake + ONLY 1 final retry chance allowed!
-          states.set(v.id, 'retry');
-          playWrongInk();
-          wrap.classList.remove('is-shake', 'is-shake-hard');
-          void wrap.offsetWidth;
-          wrap.classList.add('is-shake');
-          renderUI();
-
-          card.classList.add('is-wrong');
-          document.getElementById('sg-w-kicker-txt').textContent = '❌ 猜错了！仅剩最后 1 次重答机会';
-          extraEl.innerHTML = `
-            <div class="sg-wrong-warn">❌ 猜错了！只剩最后 1 次重答机会（已失去本区完美金冠，但重答成功仍可唤醒柔和水彩）</div>
-            <div class="sg-wrong-roast"><strong>阿蓝吐槽：</strong>${picked.roast}</div>
-          `;
-          qEl.textContent = '如果最后 1 次机会依然答错，本区原画水彩将被永久没收，必须拿干涩哑光蜡笔亲手涂满才能过关！';
-          box.innerHTML = `<button type="button" class="sg-opt is-primary" id="sg-retry-last">🔄 使用最后 1 次机会重答</button>`;
-          document.getElementById('sg-retry-last').onclick = () => openVignette(v.id);
-        } else {
-          // 2nd Wrong -> PERMANENT LOCK! NO MORE RETRIES! FORCED MATTE CRAYON PENALTY!
-          states.set(v.id, 'penalized');
-          compDirty = true;
-          penaltyTargetId = v.id;
-          playPenaltyLock();
-          wrap.classList.remove('is-shake', 'is-shake-hard');
-          void wrap.offsetWidth;
-          wrap.classList.add('is-shake-hard');
-          updateMatteBarUI();
-          renderUI();
-
-          card.classList.remove('is-wrong');
-          card.classList.add('is-penalized');
-          document.getElementById('sg-w-kicker-txt').textContent = '🖍️ 2 次全错 · 永久锁题！进入哑光蜡笔惩罚模式';
-          extraEl.innerHTML = `
-            <div class="sg-matte-roast"><strong>阿蓝笑喷吐槽：</strong>${v.penaltyRoast}<br><span style="font-size:12px;opacity:.82">（${picked.roast}）</span></div>
-          `;
-          qEl.textContent = '题目已彻底关闭，不能再重答啦！画布上方已自动亮出「6 色干涩哑光蜡笔调色盘」——请把虚线区涂满 100%（零水彩、零金光，而且会原样保留进最终通关装裱画里）！';
-          box.innerHTML = `<button type="button" class="sg-opt is-matte-btn" id="sg-start-matte">🖍️ 认罚！拿起干涩哑光蜡笔手动涂色</button>`;
-          document.getElementById('sg-start-matte').onclick = () => enterMattePenalty(v.id);
-        }
-      };
-    });
-  }
-
-  // ===== Helper: High-Contrast Razor-Sharp 4-Point SSR Star Flare (Pops vividly on bright watercolor paper!) =====
-  function drawFourPointStar(c, x, y, r, rot, color, alpha, glowBlur = 12) {
+  /* --------------------------------------------------------------------------
+   * High-Contrast 4-Point Diamond Star Flare & 300% Golden Radiance Bursts
+   * -------------------------------------------------------------------------- */
+  function drawFourPointStar(c, x, y, r, rot, color, alpha, glowBlur = 11) {
     if (alpha <= 0.01 || r <= 0.5) return;
     c.save();
     c.translate(x, y);
     c.rotate(rot);
     c.globalAlpha = Math.max(0, Math.min(1, alpha));
 
-    const traceStar = (rad) => {
-      const ry = rad * 1.32;
-      const rx = rad * 0.96;
-      const inner = rad * 0.22;
+    const trace = (rad) => {
+      const ry = rad * 1.32, rx = rad * 0.95, inner = rad * 0.22;
       c.beginPath();
       c.moveTo(0, -ry);
       c.quadraticCurveTo(inner * 0.5, -inner * 0.5, rx, 0);
@@ -1090,182 +897,1158 @@
       c.closePath();
     };
 
-    // Rich amber-gold gilded backing so stars pop cleanly even over white snow/clouds
-    if (glowBlur > 0) {
-      c.shadowColor = '#d98a0c';
-      c.shadowBlur = glowBlur;
-    }
+    if (glowBlur > 0) { c.shadowColor = '#d98a0c'; c.shadowBlur = glowBlur; }
     c.fillStyle = '#e8a216';
-    traceStar(r * 1.12);
+    trace(r * 1.12);
     c.fill();
 
-    // Luminous champagne-gold star body
     c.shadowColor = '#ffd859';
-    c.shadowBlur = glowBlur * 0.7;
+    c.shadowBlur = glowBlur * 0.65;
     c.fillStyle = color;
-    traceStar(r * 0.96);
+    trace(r * 0.96);
     c.fill();
 
-    // Incandescent pure white specular heart
     c.shadowBlur = 0;
     c.fillStyle = '#ffffff';
-    traceStar(r * 0.46);
+    trace(r * 0.45);
     c.fill();
     c.restore();
   }
 
-  // ===== High-Res 4-Tier Framed Art Print PNG (Faithfully Preserves Matte Crayon Patches vs Golden Watercolor!) =====
-  function buildMuseumPrintPng() {
-    const perf = perfectCount();
-    const mattes = matteDoneCount();
-    const tier = currentTier(perf);
-    const pc = document.createElement('canvas');
-    pc.width = 1800; pc.height = 1160;
-    const g = pc.getContext('2d');
+  function triggerGoldenBloomFX(zone, isExtraRadiant = false, isFullSweep = false) {
+    const sx = zone.centroid[0] * W;
+    const sy = zone.centroid[1] * H;
 
-    // Outer gallery frame distinct per tier
-    g.fillStyle = tier.frameBg;
-    g.fillRect(0, 0, 1800, 1160);
-    g.fillStyle = tier.matBg;
-    g.fillRect(36, 36, 1728, 1088);
-    g.strokeStyle = tier.borderOuter; g.lineWidth = perf >= 7 ? 5 : 3;
-    g.strokeRect(52, 52, 1696, 1056);
-    g.strokeStyle = tier.borderInner; g.lineWidth = 1.5;
-    g.strokeRect(64, 64, 1672, 1032);
+    goldFlash = {
+      x: sx, y: sy,
+      alpha: isFullSweep ? 0.56 : (isExtraRadiant ? 0.52 : 0.42),
+      decay: isExtraRadiant ? 0.62 : 0.72,
+    };
 
-    const ax = 100, ay = 86, aw = 1600, ah = 900;
-    g.fillStyle = '#f7f3e9';
-    g.fillRect(ax, ay, aw, ah);
+    sunbursts.push({
+      x: sx, y: sy,
+      maxLen: Math.max(W, H) * (isFullSweep ? 0.9 : (isExtraRadiant ? 0.64 : 0.48)),
+      rays: isFullSweep ? 24 : (isExtraRadiant ? 22 : 16),
+      rot: Math.random() * Math.PI,
+      rotSpeed: isExtraRadiant ? 0.28 : 0.21,
+      life: isFullSweep ? 2.5 : (isExtraRadiant ? 2.35 : 1.9),
+      maxLife: isFullSweep ? 2.5 : (isExtraRadiant ? 2.35 : 1.9),
+      isExtra: isExtraRadiant || isFullSweep,
+    });
 
-    if (imgsReady >= 2) {
-      // 1. Base monochrome pen lineart
-      g.drawImage(inkImg, ax, ay, aw, ah);
+    const baseMaxR = Math.max(W, H) * (isFullSweep ? 0.88 : (isExtraRadiant ? 0.48 : 0.36));
+    goldWaves.push({
+      x: sx, y: sy, r: 8, maxR: baseMaxR,
+      color: '#fffef2', halo: '#ffd452', width: isExtraRadiant ? 7.5 : 5.5,
+      delay: 0, life: 1.15, maxLife: 1.15, speed: 4.3,
+    });
+    goldWaves.push({
+      x: sx, y: sy, r: 6, maxR: baseMaxR * 0.85,
+      color: '#f8cc4e', halo: '#e89b1c', width: isExtraRadiant ? 5.5 : 4.0,
+      delay: 0.11, life: 1.25, maxLife: 1.25, speed: 3.3,
+    });
+    if (isExtraRadiant || isFullSweep) {
+      goldWaves.push({
+        x: sx, y: sy, r: 10, maxR: baseMaxR * 1.16,
+        color: '#ffe99e', halo: '#f5bc38', width: 3.5,
+        delay: 0.23, life: 1.4, maxLife: 1.4, speed: 2.7, dashed: true,
+      });
+    }
 
-      // 2. Faithfully render user's dry matte crayon penalty patches (dusty multiply + flat chalk veil!)
-      if (hasMatteStrokes) {
+    const count = isFullSweep ? 110 : (isExtraRadiant ? 92 : 64);
+    const goldPalette = ['#fffbe0', '#ffe47a', '#f7c542', '#eab026', '#fff2b2'];
+    for (let i = 0; i < count; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const tierSp = i % 3 === 0 ? (90 + Math.random() * 140) : (26 + Math.random() * (isExtraRadiant ? 100 : 72));
+      const kind = Math.random() < 0.56 ? 'star4' : 'goldleaf';
+      sparkles.push({
+        x: sx + (Math.random() - 0.5) * 16,
+        y: sy + (Math.random() - 0.5) * 16,
+        vx: Math.cos(a) * tierSp,
+        vy: Math.sin(a) * tierSp - (kind === 'goldleaf' ? 30 : 18),
+        drag: kind === 'goldleaf' ? 0.94 : 0.96,
+        gravity: kind === 'goldleaf' ? 34 : -4,
+        r: kind === 'star4' ? (3.6 + Math.random() * (isExtraRadiant ? 7.6 : 5.6)) : (2.6 + Math.random() * 4.4),
+        color: goldPalette[i % goldPalette.length],
+        kind,
+        life: 1.7 + Math.random() * (isExtraRadiant ? 2.3 : 1.7),
+        maxLife: 4.0,
+        rot: Math.random() * Math.PI * 2,
+        rotSpeed: (Math.random() - 0.5) * 4.0,
+        flip: Math.random() * Math.PI * 2,
+        flipSpeed: 3.4 + Math.random() * 4.8,
+      });
+    }
+  }
+
+  /* --------------------------------------------------------------------------
+   * Pure 1600×900 Composite Artwork Export (Golden + Matte Combined!)
+   * -------------------------------------------------------------------------- */
+  function buildCompositeArtworkCanvas(st) {
+    const imgs = ensureArtImages(st.art);
+    const out = document.createElement('canvas');
+    out.width = MW;
+    out.height = MH;
+    const g = out.getContext('2d');
+
+    g.fillStyle = '#f8f4eb';
+    g.fillRect(0, 0, MW, MH);
+
+    if (imgs.inkReady) {
+      g.drawImage(imgs.ink, 0, 0, MW, MH);
+    }
+
+    // 1. Matte zones (exact user colors + ink multiplied razor-sharp on top — ZERO gold!)
+    rebuildMatteComposite(st, imgs);
+    if (hasAnyMatteContent) {
+      g.drawImage(matteCompCanvas, 0, 0, MW, MH);
+    }
+
+    // 2. Gold zones (original vibrant watercolor + luminous golden rim-glow + star glints!)
+    if (imgs.colorReady) {
+      st.art.zones.forEach((z) => {
+        if (st.zoneStates.get(z.id) !== 'gold') return;
+        const tier = st.zoneGoldTier.get(z.id) || 'normal';
+        const isExtra = tier === 'hard' || tier === 'buff';
+
         g.save();
-        g.globalCompositeOperation = 'multiply';
-        g.globalAlpha = 0.88;
-        g.drawImage(matteCanvas, ax, ay, aw, ah);
-        g.globalCompositeOperation = 'source-over';
-        g.globalAlpha = 0.38;
-        g.drawImage(matteCanvas, ax, ay, aw, ah);
-        g.restore();
-      }
+        g.clip(z.path2d);
+        g.drawImage(imgs.color, 0, 0, MW, MH);
 
-      // 3. Translucent original watercolor ONLY on answered-right zones (penalized/matte zones strictly punched out!)
-      rebuildWatercolorComp();
-      g.drawImage(compCanvas, ax, ay, aw, ah);
-
-      // 4. Permanent gilded gold-foil radiance & 4-point star sparkles ONLY on answered-right zones!
-      VIGNETTES.forEach(v => {
-        const st = states.get(v.id);
-        if (st !== 'perfect' && st !== 'rescued') return;
-        const isPerf = st === 'perfect';
-        const gx = ax + v.nx * aw, gy = ay + v.ny * ah;
-        const gr = (isPerf ? 245 : 165);
-
-        g.save();
-        const rad = g.createRadialGradient(gx, gy, 8, gx, gy, gr);
-        rad.addColorStop(0, isPerf ? 'rgba(255, 214, 82, 0.24)' : 'rgba(248, 206, 94, 0.12)');
-        rad.addColorStop(0.55, isPerf ? 'rgba(240, 178, 36, 0.11)' : 'rgba(235, 180, 56, 0.04)');
+        // Luminous warm golden rim-glow strictly on gold zones
+        const gx = z.centroid[0] * MW, gy = z.centroid[1] * MH;
+        const gr = isExtra ? 310 : 230;
+        const rad = g.createRadialGradient(gx, gy, 10, gx, gy, gr);
+        rad.addColorStop(0, isExtra ? 'rgba(255, 224, 96, 0.24)' : 'rgba(255, 214, 82, 0.16)');
+        rad.addColorStop(0.55, isExtra ? 'rgba(242, 182, 36, 0.11)' : 'rgba(240, 178, 36, 0.06)');
         rad.addColorStop(1, 'rgba(240, 178, 36, 0)');
         g.fillStyle = rad;
-        g.beginPath();
-        g.arc(gx, gy, gr, 0, Math.PI * 2);
-        g.fill();
+        g.fillRect(0, 0, MW, MH);
+
+        g.strokeStyle = isExtra ? 'rgba(255, 216, 86, 0.56)' : 'rgba(248, 200, 68, 0.34)';
+        g.lineWidth = isExtra ? 6.5 : 4.5;
+        g.shadowColor = '#f2b824';
+        g.shadowBlur = isExtra ? 22 : 14;
+        g.stroke(z.path2d);
         g.restore();
 
-        const anchors = GLINT_ANCHORS.get(v.id) || [];
-        const starCnt = isPerf ? anchors.length : 2;
+        // Crisp 4-point gold stars inlaid on gold zones
+        const starCnt = isExtra ? z.glints.length : 4;
         for (let i = 0; i < starCnt; i++) {
-          const an = anchors[i];
-          const sx = ax + (v.nx + an.ox) * aw;
-          const sy = ay + (v.ny + an.oy) * ah;
-          drawFourPointStar(g, sx, sy, an.size * (isPerf ? 1.85 : 1.1), an.phase * 0.2, '#ffe37a', isPerf ? 0.94 : 0.62, isPerf ? 14 : 6);
+          const gl = z.glints[i];
+          drawFourPointStar(g, gl.nx * MW, gl.ny * MH, gl.size * (isExtra ? 1.85 : 1.4), gl.phase * 0.2, '#ffe47a', isExtra ? 0.94 : 0.78, isExtra ? 14 : 9);
+        }
+        // Extra sparkle crest for 'hard' / 'buff' golden zones
+        if (isExtra) {
+          drawFourPointStar(g, gx, gy, 18, 0, '#fff5b8', 0.95, 18);
+          drawFourPointStar(g, gx - 22, gy - 14, 9, 0.4, '#ffe070', 0.88, 10);
+          drawFourPointStar(g, gx + 20, gy + 12, 10, -0.3, '#ffe070', 0.88, 10);
         }
       });
     }
 
-    g.strokeStyle = tier.borderOuter; g.lineWidth = 2.5; g.strokeRect(ax, ay, aw, ah);
-
-    // Tier Wax Seal Badge on Plaque
-    g.fillStyle = tier.stampBg;
-    g.beginPath();
-    g.roundRect(ax, 1008, 224, 46, 23);
-    g.fill();
-    g.fillStyle = '#fff9eb';
-    g.font = '700 20px "PingFang SC", sans-serif';
-    g.textAlign = 'center';
-    g.fillText(tier.stampText, ax + 112, 1038);
-
-    g.textAlign = 'left';
-    g.fillStyle = '#2b2218'; g.font = '600 28px Georgia, "Songti SC", serif';
-    g.fillText("Alan's Secret Garden · 阿蓝的秘密花园", ax + 244, 1041);
-
-    g.textAlign = 'right';
-    g.fillStyle = '#6f614d'; g.font = '600 18px ui-monospace, monospace';
-    const subRight = perf >= 7
-      ? '7/7 零失误鎏金无瑕版 · 咖啡暗号：8.7kg 蓝猫'
-      : mattes > 0
-        ? `一次猜中 ${perf}/7 · 含 ${mattes} 处手涂哑光蜡笔补丁 · LIANGJING.ME`
-        : `一次猜中 ${perf}/7  ·  LIANGJING.ME  ·  ${new Date().toISOString().slice(0, 10)}`;
-    g.fillText(subRight, ax + aw, 1040);
-    return pc.toDataURL('image/png');
+    return out;
   }
 
-  function triggerGrandFinale() {
-    pinsHidden = true;
-    penaltyTargetId = null;
-    updateMatteBarUI();
-    document.getElementById('sg-pins').classList.add('is-hidden');
-    document.getElementById('sg-whisper').hidden = true;
-    renderUI();
+  function downloadFullArtworkPng() {
+    const st = getCurState();
+    const out = buildCompositeArtworkCanvas(st);
+    const a = document.createElement('a');
+    a.download = `liangjing-secret-garden-${st.art.id}.png`;
+    a.href = out.toDataURL('image/png');
+    a.click();
+    showToast(`📸 已导出 1600×900 高清画作《${st.art.title}》PNG！`);
+  }
 
-    const mattes = matteDoneCount();
-    // Fill background watercolor margins for answered-right areas; matte_done zones stay strictly protected by cutout!
-    mctx.save();
-    mctx.fillStyle = '#ffffff';
-    mctx.fillRect(0, 0, MW, MH);
-    mctx.restore();
-    compDirty = true;
+  /* --------------------------------------------------------------------------
+   * Completion & Torn-Paper Gallery Result Modal
+   * -------------------------------------------------------------------------- */
+  function openCompletionModal(st) {
+    const stats = st.session.getStats();
+    const counts = countZoneStats(st);
+    const snapCanvas = buildCompositeArtworkCanvas(st);
+    const outcomeLine = counts.gold === counts.total
+      ? `👑 8/8 区域全部鎏金全彩绽放！整幅《${st.art.title}》沐浴星光，零手动哑光补丁！`
+      : counts.matte === counts.total
+        ? `🎨 8/8 区域全由你亲手精选莫兰迪哑光配色完稿！独一无二的专属手作画卷！`
+        : `🌿 《${st.art.title}》全卷完工：${counts.gold} 区鎏金全彩 + ${counts.matte} 区精细哑光手涂！`;
 
-    grandSweepX = 0;
-    // Launch golden celebration ONLY if at least 1 vignette was answered right
-    if (mattes < VIGNETTES.length) {
-      triggerGoldenBloom({ nx: 0.5, ny: 0.5, rad: 0.6, color: '#f5c84c', particle: 'gold' }, true, true);
-      [293.66, 369.99, 440, 587.33, 739.99, 880, 1174.66].forEach((f, i) => playCelesta(f, 0.09, 3.2, i * 0.1));
+    if (window.LJQuizCore && typeof window.LJQuizCore.showResultModal === 'function') {
+      window.LJQuizCore.showResultModal({
+        session: st.session,
+        gameId: 'secret-garden',
+        gameName: '🌿 秘密花园 · ' + st.art.title,
+        outcomeLine,
+        customSnapshotCanvas: snapCanvas,
+        recordBucket: 'secret-garden-' + st.art.id,
+        recordBucketLabel: '秘密花园 · ' + st.art.shortTitle,
+        extraMetrics: [
+          { label: '鎏金绽放', value: `${counts.gold}/8区` },
+          { label: '精细手涂', value: `${counts.matte}/8区` },
+          { label: '答对率', value: `${stats.accuracy}%` },
+        ],
+        onReplay: () => resetArtwork(st.art.id),
+        extraAction: {
+          label: '🖼️ 画下一张惊喜画卷',
+          onClick: () => switchToNextArtwork(),
+        },
+      });
     } else {
-      playMatteComplete();
+      showToast(outcomeLine, false, 6000);
+    }
+  }
+
+  function checkArtworkCompletion(st) {
+    const counts = countZoneStats(st);
+    saveGallerySummary(st.art.id, {
+      done: counts.done,
+      gold: counts.gold,
+      matte: counts.matte,
+      completed: counts.done >= counts.total,
+    });
+    renderGalleryStrip();
+    renderHud();
+
+    if (counts.done >= counts.total && !st.completed) {
+      st.completed = true;
+      dockMode = 'idle';
+      activeZoneId = null;
+      renderPins();
+      renderDock();
+      dlBtn.classList.add('is-gold-cta');
+
+      if (counts.gold > 0) {
+        grandSweepX = 0;
+        triggerGoldenBloomFX({ centroid: [0.5, 0.5] }, true, true);
+        playGoldBloomChord([293.66, 369.99, 440, 587.33, 739.99, 880], true);
+      } else {
+        playMatteLockStamp();
+      }
+
+      if (!st.modalShown) {
+        st.modalShown = true;
+        setTimeout(() => {
+          if (currentArtId === st.art.id) openCompletionModal(st);
+        }, 1250);
+      }
+    }
+  }
+
+  /* --------------------------------------------------------------------------
+   * Zone Unlock Flows: Gold Bloom vs. Fine Matte Manual Coloring
+   * -------------------------------------------------------------------------- */
+  function unlockZoneGold(st, zone, q, opts = {}) {
+    const isHard = q && q.difficulty === 'hard';
+    const viaBuff = !!opts.viaBuff;
+    const isExtra = isHard || viaBuff;
+    st.zoneStates.set(zone.id, 'gold');
+    st.zoneGoldTier.set(zone.id, viaBuff ? 'buff' : (isHard ? 'hard' : 'normal'));
+    st.zoneBloom.set(zone.id, { progress: 0, cx: zone.centroid[0] * MW, cy: zone.centroid[1] * MH });
+    matteCacheDirty = true;
+
+    playGoldBloomChord(zone.motif, isExtra);
+    triggerGoldenBloomFX(zone, isExtra, false);
+
+    stageWrap.classList.remove('is-gold-glow');
+    void stageWrap.offsetWidth;
+    stageWrap.classList.add('is-gold-glow');
+    setTimeout(() => stageWrap.classList.remove('is-gold-glow'), isExtra ? 1500 : 1100);
+
+    lastQuizResult = { q, viaBuff, isHard };
+    dockMode = 'quiz_right';
+    activeZoneId = zone.id;
+
+    renderAllUI();
+    showToast(
+      viaBuff
+        ? `✨ 灵感神笔显灵！「${zone.title}」直接 300% 鎏金全彩绽放！`
+        : isHard
+          ? `🔥 高难铁粉题一击命中！「${zone.title}」解锁星芒徽章与加倍鎏金圣光！`
+          : `✨ 答对了！「${zone.title}」300% 鎏金水彩绚丽绽放！`,
+      false,
+      4600
+    );
+    checkArtworkCompletion(st);
+  }
+
+  function enterZoneManual(st, zone, q, opts = {}) {
+    st.zoneStates.set(zone.id, 'manual');
+    matteCacheDirty = true;
+    playEnterManualSfx();
+    activeZoneId = zone.id;
+
+    if (opts.viaRoulettePenalty) {
+      dockMode = 'manual';
+      manualTool = 'fill';
+      renderAllUI();
+      showToast(`🎨 蓝猫藏起了金粉！请用下方 10 色莫兰迪调色盘精细填充「${zone.title}」（零金光，配好色一样惊艳）！`, true, 5200);
+      return;
     }
 
-    setTimeout(() => {
-      const perf = perfectCount();
-      const tier = currentTier(perf);
-      const url = buildMuseumPrintPng();
-      const fin = document.getElementById('sg-finale');
-      fin.classList.remove('fin-ur', 'fin-ssr', 'fin-sr', 'fin-r');
-      fin.classList.add(tier.finCls);
-      document.getElementById('sg-fin-badge').textContent = mattes > 0
-        ? `${tier.tag} · 金冠 ${perf}/7 · 哑光补丁 ${mattes} 处`
-        : `${tier.tag} · 一次猜中 ${perf} / 7`;
-      document.getElementById('sg-fin-title').textContent = `已解锁「${tier.title.split('·')[0].trim()}」！`;
-      const patchNote = mattes > 0
-        ? `（画里忠实保留了你亲手涂的 ${mattes} 块干涩哑光蜡笔补丁，与旁边的鎏金原画水彩同框反差拉满哈哈！）`
-        : '';
-      document.getElementById('sg-fin-poem').textContent = tier.endingPoem + patchNote;
-      document.getElementById('sg-fin-img').src = url;
-      document.getElementById('sg-fin-dl').href = url;
-      document.getElementById('sg-fin-dl').download = `alan-secret-garden-${tier.id}.png`;
-      fin.hidden = false;
-    }, 1750);
+    lastQuizResult = { q, viaRoulettePenalty: false };
+    dockMode = 'quiz_fail';
+    renderAllUI();
   }
 
+  function startManualPainting(zoneId) {
+    const st = getCurState();
+    const z = st.art.zones.find(x => x.id === zoneId);
+    if (!z) return;
+    activeZoneId = z.id;
+    dockMode = 'manual';
+    if (st.zoneStates.get(z.id) !== 'matte_done') {
+      st.zoneStates.set(z.id, 'manual');
+    }
+    matteCacheDirty = true;
+    renderAllUI();
+    showToast(`🎨 点击虚线内的 ${z.cells.length} 个精细色块即可自由填色（或切画笔描绘）· 线稿清晰保留，零金光！`, true, 4800);
+  }
+
+  function lockZoneMatteDone(st, zone) {
+    clearTimeout(autoLockTimer);
+    autoLockTimer = null;
+    st.zoneStates.set(zone.id, 'matte_done');
+    matteCacheDirty = true;
+    dockMode = 'idle';
+    activeZoneId = null;
+    hoverCellIdx = -1;
+    playMatteLockStamp();
+    renderAllUI();
+    showToast(`✓ 「${zone.title}」精细哑光上色已永久定格进画卷！（干净纯哑光 · 零金光）`, true, 4200);
+    checkArtworkCompletion(st);
+  }
+
+  /* --------------------------------------------------------------------------
+   * Open Zone Handler (From Canvas Click, Pin Click, or Legend Chip)
+   * -------------------------------------------------------------------------- */
+  function openZone(zoneId) {
+    const st = getCurState();
+    const z = st.art.zones.find(x => x.id === zoneId);
+    if (!z) return;
+    const zst = st.zoneStates.get(z.id);
+
+    if (zst === 'gold') {
+      const q = st.zoneQ.get(z.id);
+      const tier = st.zoneGoldTier.get(z.id) || 'normal';
+      playGoldBloomChord(z.motif, tier !== 'normal');
+      triggerGoldenBloomFX(z, tier !== 'normal', false);
+      showToast(
+        q
+          ? `✨ 「${z.title}」已鎏金绽放 · 冷知识：原来他${q.fact}！`
+          : `✨ 「${z.title}」已沐浴鎏金圣光！`,
+        false,
+        4200
+      );
+      return;
+    }
+
+    if (zst === 'manual') {
+      startManualPainting(z.id);
+      return;
+    }
+
+    if (zst === 'matte_done') {
+      // Allow optional matte color refinement (still strictly matte, never becomes gold!)
+      startManualPainting(z.id);
+      showToast(`🎨 正在精修「${z.title}」的莫兰迪哑光配色（完成后点「✓ 保存哑光配色」即可）`, true, 3800);
+      return;
+    }
+
+    // 'locked' or 'retry' -> Open Unified 72-Question Quiz in Contextual Dock
+    let q = st.zoneQ.get(z.id);
+    if (!q) {
+      q = st.session.next();
+      st.zoneQ.set(z.id, q);
+      // Shuffle real options, keep idkIndex strictly last!
+      const realIdxs = [];
+      for (let i = 0; i < q.options.length; i++) {
+        if (i !== q.idkIndex) realIdxs.push(i);
+      }
+      const shuffled = (window.LJQuizCore && window.LJQuizCore.shuffle)
+        ? window.LJQuizCore.shuffle(realIdxs)
+        : realIdxs.sort(() => Math.random() - 0.5);
+      shuffled.push(q.idkIndex);
+      st.zoneOptOrder.set(z.id, shuffled);
+    }
+
+    activeZoneId = z.id;
+    dockMode = 'quiz';
+    lastQuizNudge = '';
+    renderAllUI();
+  }
+
+  /* --------------------------------------------------------------------------
+   * UI Renderers (Gallery Strip, HUD, Pins, Contextual Dock)
+   * -------------------------------------------------------------------------- */
+  function renderGalleryStrip() {
+    const saved = loadGallerySummary();
+    galleryEl.innerHTML = ARTWORKS.map((art) => {
+      const st = artStates.get(art.id);
+      const liveCounts = countZoneStats(st);
+      const mem = saved[art.id] || {};
+      const done = Math.max(liveCounts.done, mem.done || 0);
+      const completed = st.completed || Boolean(mem.completed);
+      const active = art.id === currentArtId;
+      const thumbSrc = completed ? art.color : art.ink;
+      const badgeTxt = completed ? '✓ 8/8' : `${done}/8`;
+      const subTxt = completed
+        ? `已完稿 · 鎏金${liveCounts.done ? liveCounts.gold : (mem.gold || 0)}`
+        : (done > 0 ? `进行中 ${done}/8 区` : '8 处惊喜待绘');
+
+      return `
+        <button type="button" class="sg-art-card ${active ? 'is-active' : ''} ${completed ? 'is-completed' : ''}"
+          role="tab" aria-selected="${active}" data-art-id="${art.id}">
+          <span class="sg-art-thumb-wrap">
+            <img class="sg-art-thumb" src="${thumbSrc}" alt="${escapeHtml(art.title)}" loading="lazy" />
+            <span class="sg-art-thumb-badge">${badgeTxt}</span>
+          </span>
+          <span class="sg-art-meta">
+            <span class="sg-art-name">${art.icon} ${escapeHtml(art.shortTitle)}</span>
+            <span class="sg-art-sub">${escapeHtml(subTxt)}</span>
+          </span>
+        </button>
+      `;
+    }).join('');
+
+    galleryEl.querySelectorAll('[data-art-id]').forEach((btn) => {
+      btn.onclick = () => switchArtwork(btn.dataset.artId);
+    });
+  }
+
+  function renderHud() {
+    const st = getCurState();
+    const counts = countZoneStats(st);
+    progressPillEl.innerHTML = `已完成 <strong>${counts.done}/${counts.total}</strong> 区 · <span class="sg-stat-gold">鎏金 ${counts.gold}</span> · <span class="sg-stat-matte">哑光 ${counts.matte}</span>`;
+
+    zoneDotsEl.innerHTML = st.art.zones.map((z) => {
+      const s = st.zoneStates.get(z.id);
+      const tier = st.zoneGoldTier.get(z.id);
+      const cls = s === 'gold'
+        ? (tier === 'hard' || tier === 'buff' ? 'is-gold-hard' : 'is-gold')
+        : s === 'matte_done' ? 'is-matte'
+        : s === 'manual' ? 'is-manual'
+        : s === 'retry' ? 'is-retry'
+        : '';
+      return `<span class="sg-zdot ${cls}" title="${escapeHtml(z.title)}"></span>`;
+    }).join('');
+
+    dlBtn.classList.toggle('is-gold-cta', counts.done >= counts.total);
+    stageWrap.classList.toggle('is-manual-stage', dockMode === 'manual');
+    canvas.classList.toggle('is-fill-mode', dockMode === 'manual' && manualTool === 'fill');
+    canvas.classList.toggle('is-brush-mode', dockMode === 'manual' && manualTool === 'brush');
+  }
+
+  function renderPins() {
+    const st = getCurState();
+    pinsEl.classList.toggle('is-hidden', pinsHidden);
+    pinsEl.classList.toggle('is-manual-painting', dockMode === 'manual');
+
+    pinsEl.innerHTML = st.art.zones.map((z) => {
+      const s = st.zoneStates.get(z.id);
+      const tier = st.zoneGoldTier.get(z.id);
+      const isSel = activeZoneId === z.id && dockMode !== 'idle';
+      const cls = [
+        s === 'gold' ? 'is-gold' : '',
+        s === 'retry' ? 'is-retry' : '',
+        s === 'manual' ? 'is-manual' : '',
+        s === 'matte_done' ? 'is-matte-done' : '',
+        isSel ? 'is-selected' : '',
+      ].filter(Boolean).join(' ');
+
+      const orb = s === 'gold'
+        ? (tier === 'hard' ? '🔥' : '✨')
+        : s === 'matte_done' ? '🎨'
+        : s === 'manual' ? '🎨'
+        : s === 'retry' ? '💧'
+        : z.icon;
+
+      const lbl = s === 'gold'
+        ? `${tier === 'hard' ? '🔥 铁粉鎏金' : '✨ 鎏金全彩'} · ${z.title}`
+        : s === 'matte_done' ? `🎨 哑光手涂 · ${z.title}`
+        : s === 'manual' ? `🎨 待精细填色 · ${z.title}`
+        : s === 'retry' ? `⚠️ 剩 1 次机会 · ${z.title}`
+        : z.title;
+
+      return `
+        <button type="button" class="sg-pin ${cls}" data-zid="${z.id}"
+          style="left:${z.anchor[0] * 100}%;top:${z.anchor[1] * 100}%" aria-label="${escapeHtml(z.title)}">
+          <span class="sg-pin-orb">${orb}</span>
+          <span class="sg-pin-lbl">${escapeHtml(lbl)}</span>
+        </button>
+      `;
+    }).join('');
+
+    pinsEl.querySelectorAll('[data-zid]').forEach((btn) => {
+      btn.onclick = (e) => {
+        e.stopPropagation();
+        openZone(btn.dataset.zid);
+      };
+    });
+  }
+
+  function renderDock() {
+    const st = getCurState();
+    const counts = countZoneStats(st);
+    dockEl.className = 'sg-dock';
+
+    // 1. Manual Fine-Grained Matte Coloring Studio Dock
+    if (dockMode === 'manual' && activeZoneId) {
+      const z = st.art.zones.find(x => x.id === activeZoneId);
+      if (!z) { dockMode = 'idle'; renderDock(); return; }
+      dockEl.classList.add('is-manual');
+      const isRefining = st.zoneStates.get(z.id) === 'matte_done';
+      const subProg = getZoneColoredSubCount(st, z.id);
+      const canFinish = isRefining || subProg.colored >= 3;
+      const undoLen = (st.undoStacks.get(z.id) || []).length;
+
+      dockEl.innerHTML = `
+        <div class="sg-matte-top">
+          <div class="sg-matte-title-group">
+            <span class="sg-matte-zone-tag">🎨 ${escapeHtml(z.title)}</span>
+            <span id="sg-matte-counter" class="sg-matte-counter">已填 ${subProg.colored}/${subProg.total} 块</span>
+            <span class="sg-matte-nogold-pill">纯哑光莫兰迪 · 零金光</span>
+          </div>
+          <div class="sg-matte-mode-bar">
+            <div class="sg-mode-tabs" role="tablist" aria-label="上色模式">
+              <button type="button" class="sg-mode-tab ${manualTool === 'fill' ? 'is-active' : ''}" data-tool="fill">🎨 精细分区填色</button>
+              <button type="button" class="sg-mode-tab ${manualTool === 'brush' ? 'is-active' : ''}" data-tool="brush">🖌️ 精细画笔描绘</button>
+            </div>
+            ${manualTool === 'brush' ? `
+              <div class="sg-brush-sizes" aria-label="画笔粗细">
+                ${BRUSH_SIZES.map(b => `<button type="button" class="sg-bsz-btn ${activeBrushSize.id === b.id ? 'is-active' : ''}" data-bsz="${b.id}">${b.label}</button>`).join('')}
+              </div>
+            ` : ''}
+          </div>
+        </div>
+
+        <div class="sg-palette-row" role="radiogroup" aria-label="莫兰迪植物哑光色盘">
+          ${MORANDI_PALETTE.map(c => `
+            <button type="button" class="sg-swatch-btn ${activeColor.id === c.id ? 'is-active' : ''}" data-cid="${c.id}" aria-label="${c.name}">
+              <span class="sg-swatch-chip" style="background:${c.hex}"></span>
+              <span class="sg-swatch-label">${c.name}</span>
+            </button>
+          `).join('')}
+        </div>
+
+        <div class="sg-matte-footer">
+          <span class="sg-matte-tip">${
+            manualTool === 'fill'
+              ? '💡 点画布虚线内任意块精准填色，可随时换色；满 85% 自动定格，或填满 3 块后手动完成'
+              : '💡 在虚线区内自由涂绘叠色，笔触严格裁切绝不越界，黑墨线稿清晰保留'
+          }</span>
+          <div class="sg-matte-actions">
+            <button type="button" class="sg-btn" id="sg-matte-undo" ${undoLen ? '' : 'disabled'}>↩ 撤销</button>
+            <button type="button" class="sg-matte-done-btn ${canFinish ? 'is-ready' : ''}" id="sg-matte-finish" ${canFinish ? '' : 'disabled'}>
+              ${isRefining ? '✓ 保存哑光配色' : (canFinish ? '✓ 完成本区哑光上色' : `再填 ${Math.max(0, 3 - subProg.colored)} 块可完成`)}
+            </button>
+            <button type="button" class="sg-dock-close" id="sg-matte-pause">暂收</button>
+          </div>
+        </div>
+      `;
+
+      dockEl.querySelectorAll('[data-tool]').forEach(b => {
+        b.onclick = () => {
+          manualTool = b.dataset.tool;
+          renderHud();
+          renderDock();
+        };
+      });
+      dockEl.querySelectorAll('[data-bsz]').forEach(b => {
+        b.onclick = () => {
+          activeBrushSize = BRUSH_SIZES.find(x => x.id === b.dataset.bsz) || BRUSH_SIZES[1];
+          renderDock();
+        };
+      });
+      dockEl.querySelectorAll('[data-cid]').forEach(b => {
+        b.onclick = () => {
+          activeColor = MORANDI_PALETTE.find(x => x.id === b.dataset.cid) || MORANDI_PALETTE[0];
+          renderDock();
+        };
+      });
+      document.getElementById('sg-matte-undo').onclick = () => undoManualStep(st, z);
+      document.getElementById('sg-matte-finish').onclick = () => lockZoneMatteDone(st, z);
+      document.getElementById('sg-matte-pause').onclick = () => {
+        dockMode = 'idle';
+        activeZoneId = null;
+        renderAllUI();
+      };
+      return;
+    }
+
+    // 2. Quiz Mode (Active Question / Right Confirmation / 2nd-Wrong Transition)
+    if ((dockMode === 'quiz' || dockMode === 'quiz_right' || dockMode === 'quiz_fail') && activeZoneId) {
+      const z = st.art.zones.find(x => x.id === activeZoneId);
+      const q = st.zoneQ.get(activeZoneId);
+      if (!z || !q) { dockMode = 'idle'; renderDock(); return; }
+      dockEl.classList.add('is-quiz');
+
+      if (dockMode === 'quiz_right') {
+        const res = lastQuizResult || { q };
+        dockEl.innerHTML = `
+          <div class="sg-quiz-head">
+            <div class="sg-quiz-badges">
+              <span class="sg-quiz-zone-pill">${z.icon} ${escapeHtml(z.title)}</span>
+              ${renderDiffPill(q.difficulty)}
+            </div>
+            <button type="button" class="sg-dock-close" id="sg-q-close">收起</button>
+          </div>
+          <div class="sg-quiz-banner is-right">
+            <strong>${res.viaBuff ? '✨ 命运轮盘·灵感神笔直通鎏金！' : (res.isHard ? '🔥 高难题答对 · 解锁星芒徽章与加倍鎏金圣光！' : '✨ 答对了！300% 鎏金全彩绽放！')}</strong>
+            <span>${escapeHtml(q.roast || `原来他${q.fact}！`)}</span>
+          </div>
+          <div class="sg-quiz-cta-row">
+            <button type="button" class="sg-act-btn is-gold" id="sg-q-next">✨ 欣赏鎏金画卷 · 继续探索 →</button>
+          </div>
+        `;
+        const closeQuiz = () => { dockMode = 'idle'; activeZoneId = null; renderAllUI(); };
+        document.getElementById('sg-q-close').onclick = closeQuiz;
+        document.getElementById('sg-q-next').onclick = closeQuiz;
+        return;
+      }
+
+      if (dockMode === 'quiz_fail') {
+        const trueAns = q.options[q.answer];
+        dockEl.innerHTML = `
+          <div class="sg-quiz-head">
+            <div class="sg-quiz-badges">
+              <span class="sg-quiz-zone-pill">${z.icon} ${escapeHtml(z.title)}</span>
+              ${renderDiffPill(q.difficulty)}
+            </div>
+            <button type="button" class="sg-dock-close" id="sg-q-close">稍后再涂</button>
+          </div>
+          <div class="sg-quiz-banner is-fail">
+            <strong>🎨 2 次机会用完 · 正确答案：${escapeHtml(trueAns)}</strong>
+            <span>${escapeHtml(q.roast || `原来他${q.fact}。`)} — 本区金粉已收起，现在换你亲手挑选 10 色莫兰迪颜料精细分区填色（配好色一样惊艳，只是没有金光哦）！</span>
+          </div>
+          <div class="sg-quiz-cta-row">
+            <button type="button" class="sg-act-btn" id="sg-go-manual">🎨 打开精细哑光调色盘 · 开始上色</button>
+          </div>
+        `;
+        document.getElementById('sg-q-close').onclick = () => { dockMode = 'idle'; activeZoneId = null; renderAllUI(); };
+        document.getElementById('sg-go-manual').onclick = () => startManualPainting(z.id);
+        return;
+      }
+
+      // Active Quiz Question
+      const wrongCnt = st.wrongCounts.get(z.id) || 0;
+      const elimSet = st.eliminatedOpts.get(z.id) || new Set();
+      const order = st.zoneOptOrder.get(z.id) || q.options.map((_, i) => i);
+      const isLastChance = wrongCnt >= 1;
+
+      dockEl.innerHTML = `
+        <div class="sg-quiz-head">
+          <div class="sg-quiz-badges">
+            <span class="sg-quiz-zone-pill">${z.icon} ${escapeHtml(z.title)}</span>
+            ${renderDiffPill(q.difficulty)}
+            <span class="sg-quiz-chance ${isLastChance ? 'is-last' : ''}">${isLastChance ? '⚠️ 最后 1 次重答机会' : '最多答 2 次'}</span>
+          </div>
+          <button type="button" class="sg-dock-close" id="sg-q-close">✕ 换个区域</button>
+        </div>
+        ${q.difficulty === 'hard' && !isLastChance ? '<div class="sg-quiz-hard-hint">🔥 高难铁粉题奖励：答对额外解锁星芒徽章与加倍鎏金光晕！</div>' : ''}
+        ${lastQuizNudge ? `<div class="sg-quiz-banner is-nudge">${escapeHtml(lastQuizNudge)}</div>` : ''}
+        <p class="sg-quiz-q">${escapeHtml(q.q)}</p>
+        <div class="sg-quiz-opts">
+          ${order.map((origIdx) => {
+            const isIdk = origIdx === q.idkIndex;
+            const isElim = !isIdk && elimSet.has(origIdx);
+            const txt = q.options[origIdx];
+            return `
+              <button type="button" class="sg-qopt ${isIdk ? 'ljq-idk-btn' : ''} ${isElim ? 'is-eliminated' : ''}"
+                data-oidx="${origIdx}" ${isElim ? 'disabled' : ''}>
+                <span>${escapeHtml(txt)}</span>
+                ${isIdk ? '<span class="ljq-idk-tag">🎲 命运轮盘</span>' : (isElim ? '<span style="font-size:10px;opacity:.8">已排错</span>' : '')}
+              </button>
+            `;
+          }).join('')}
+        </div>
+      `;
+
+      document.getElementById('sg-q-close').onclick = () => {
+        dockMode = 'idle';
+        activeZoneId = null;
+        lastQuizNudge = '';
+        renderAllUI();
+      };
+
+      dockEl.querySelectorAll('.sg-qopt:not(:disabled)').forEach((btn) => {
+        btn.onclick = () => handleQuizAnswer(st, z, q, Number(btn.dataset.oidx));
+      });
+      return;
+    }
+
+    // 3. Completed Artwork Celebration Dock
+    if (counts.done >= counts.total) {
+      dockEl.classList.add('is-complete');
+      dockEl.innerHTML = `
+        <div class="sg-complete-bar">
+          <div class="sg-complete-copy">
+            <strong>🎉 《${escapeHtml(st.art.title)}》全 8 区完稿！（鎏金 ${counts.gold} · 精细哑光 ${counts.matte}）</strong>
+            <span>点任意哑光区可继续微调配色，点鎏金区可重放圣光——快保存你的专属作品吧！</span>
+          </div>
+          <div class="sg-complete-actions">
+            <button type="button" class="sg-act-btn is-gold" id="sg-comp-dl">📸 下载完整画作</button>
+            <button type="button" class="sg-act-btn" id="sg-comp-card">🏆 撕纸成绩卡</button>
+            <button type="button" class="sg-act-btn is-ghost" id="sg-comp-next">🖼️ 下一张画卷</button>
+          </div>
+        </div>
+      `;
+      document.getElementById('sg-comp-dl').onclick = downloadFullArtworkPng;
+      document.getElementById('sg-comp-card').onclick = () => openCompletionModal(st);
+      document.getElementById('sg-comp-next').onclick = switchToNextArtwork;
+      return;
+    }
+
+    // 4. Default Idle Dock: Clean 8-Zone Interactive Index
+    dockEl.innerHTML = `
+      <div class="sg-idle-head">
+        <strong>🎨 《${escapeHtml(st.art.title)}》· 点画卷或下方任意区域开启上色</strong>
+        <span>答对 = 300% 鎏金全彩 · 2次错 = 精细哑光手涂</span>
+      </div>
+      <div class="sg-zone-chips">
+        ${st.art.zones.map((z) => {
+          const s = st.zoneStates.get(z.id);
+          const tier = st.zoneGoldTier.get(z.id);
+          const cls = s === 'gold' ? 'is-gold'
+            : s === 'matte_done' ? 'is-matte-done'
+            : s === 'manual' ? 'is-manual'
+            : s === 'retry' ? 'is-retry'
+            : '';
+          const tag = s === 'gold' ? (tier === 'hard' ? '🔥' : '✨')
+            : s === 'matte_done' ? '🎨'
+            : s === 'manual' ? '填色!'
+            : s === 'retry' ? '1/2'
+            : '';
+          return `
+            <button type="button" class="sg-zchip ${cls}" data-zid="${z.id}">
+              <span class="sg-zchip-main"><span>${z.icon}</span><span class="sg-zchip-name">${escapeHtml(z.title)}</span></span>
+              ${tag ? `<span class="sg-zchip-tag">${tag}</span>` : ''}
+            </button>
+          `;
+        }).join('')}
+      </div>
+    `;
+
+    dockEl.querySelectorAll('[data-zid]').forEach((btn) => {
+      btn.onclick = () => openZone(btn.dataset.zid);
+    });
+  }
+
+  function renderAllUI() {
+    renderGalleryStrip();
+    renderHud();
+    renderPins();
+    renderDock();
+  }
+
+  /* --------------------------------------------------------------------------
+   * Quiz Answer & Option D Roulette Handler
+   * -------------------------------------------------------------------------- */
+  function handleQuizAnswer(st, zone, q, chosenIdx) {
+    // Option D ("我不知道 / 谁在乎") -> Visible Random Roulette!
+    if (chosenIdx === q.idkIndex) {
+      const rouletteEffects = {
+        buff: {
+          title: '灵感神笔 · 鎏金直通！',
+          desc: '阿蓝帮你落下一笔圣光，该区域直接 300% 金光全彩绽放！',
+        },
+        neutral: {
+          title: '换一幅草图 · 免费换题',
+          desc: '跳过这道题，马上为你换一道新题继续挑战！',
+        },
+        penalty: {
+          title: '蓝猫打翻调色盘 · 手动哑光填色！',
+          desc: '8.7kg 蓝猫把金粉藏起来了，请亲手挑选哑光色彩精细填满此区！',
+        },
+      };
+
+      const finishRoulette = (res) => {
+        st.session.record(q, q.idkIndex, res);
+        if (res.kind === 'buff') {
+          unlockZoneGold(st, zone, q, { viaBuff: true });
+        } else if (res.kind === 'neutral') {
+          const freshQ = st.session.next();
+          st.zoneQ.set(zone.id, freshQ);
+          st.wrongCounts.set(zone.id, 0);
+          st.eliminatedOpts.set(zone.id, new Set());
+          st.zoneStates.set(zone.id, 'locked');
+          const realIdxs = [];
+          for (let i = 0; i < freshQ.options.length; i++) {
+            if (i !== freshQ.idkIndex) realIdxs.push(i);
+          }
+          const sh = (window.LJQuizCore && window.LJQuizCore.shuffle)
+            ? window.LJQuizCore.shuffle(realIdxs)
+            : realIdxs.sort(() => Math.random() - 0.5);
+          sh.push(freshQ.idkIndex);
+          st.zoneOptOrder.set(zone.id, sh);
+          lastQuizNudge = '🌀 免费换题生效！已为你换了一张新草图题目，继续挑战吧～';
+          dockMode = 'quiz';
+          activeZoneId = zone.id;
+          renderAllUI();
+        } else {
+          enterZoneManual(st, zone, q, { viaRoulettePenalty: true });
+        }
+      };
+
+      if (window.LJQuizCore && typeof window.LJQuizCore.rollRoulette === 'function') {
+        window.LJQuizCore.rollRoulette({
+          gameEffects: rouletteEffects,
+          onComplete: finishRoulette,
+        });
+      } else {
+        const r = Math.random();
+        const kind = r < 0.38 ? 'buff' : (r < 0.68 ? 'neutral' : 'penalty');
+        finishRoulette({ kind, ...rouletteEffects[kind] });
+      }
+      return;
+    }
+
+    // Correct Real Option!
+    if (chosenIdx === q.answer) {
+      st.session.record(q, chosenIdx);
+      lastQuizNudge = '';
+      unlockZoneGold(st, zone, q, { viaBuff: false });
+      return;
+    }
+
+    // Wrong Real Option (Strict Max 1 Retry!)
+    const nextWrong = (st.wrongCounts.get(zone.id) || 0) + 1;
+    st.wrongCounts.set(zone.id, nextWrong);
+    st.eliminatedOpts.get(zone.id).add(chosenIdx);
+
+    stageWrap.classList.remove('is-shake');
+    void stageWrap.offsetWidth;
+    stageWrap.classList.add('is-shake');
+
+    if (nextWrong === 1) {
+      st.zoneStates.set(zone.id, 'retry');
+      playWrongNudge();
+      lastQuizNudge = `❌ 差一点点！已划掉这个错误选项，还剩最后 1 次机会（线索分类：${q.category || '关于阿蓝'}；再错将进入精细哑光手动填色！）`;
+      renderAllUI();
+    } else {
+      st.session.record(q, chosenIdx);
+      lastQuizNudge = '';
+      enterZoneManual(st, zone, q, { viaRoulettePenalty: false });
+    }
+  }
+
+  /* --------------------------------------------------------------------------
+   * Manual Fine-Grained Coloring Interactions (Tap-Fill Sub-Regions + Clipped Brush)
+   * -------------------------------------------------------------------------- */
+  function undoManualStep(st, zone) {
+    const stack = st.undoStacks.get(zone.id);
+    if (!stack || !stack.length) return;
+    const act = stack.pop();
+    if (act.type === 'cell') {
+      st.subColors.get(zone.id)[act.idx] = act.prevColor;
+    } else if (act.type === 'brush') {
+      const strokes = st.brushStrokes.get(zone.id);
+      strokes.pop();
+      recomputeBrushedCells(st, zone);
+    }
+    matteCacheDirty = true;
+    renderDock();
+  }
+
+  function recomputeBrushedCells(st, zone) {
+    const strokes = st.brushStrokes.get(zone.id) || [];
+    const flags = new Array(zone.cells.length).fill(false);
+    for (let ci = 0; ci < zone.cells.length; ci++) {
+      const samples = zone.cells[ci].samples;
+      if (!samples || !samples.length) continue;
+      let hit = 0;
+      for (let si = 0; si < samples.length; si++) {
+        const sx = samples[si][0] * MW;
+        const sy = samples[si][1] * MH;
+        let touched = false;
+        for (let k = 0; k < strokes.length && !touched; k++) {
+          const stObj = strokes[k];
+          const r2 = (stObj.radius * 1.15) ** 2;
+          const pts = stObj.pts;
+          for (let p = 0; p < pts.length; p++) {
+            const dx = sx - pts[p][0], dy = sy - pts[p][1];
+            if (dx * dx + dy * dy <= r2) { touched = true; break; }
+          }
+        }
+        if (touched) hit++;
+      }
+      if (hit / samples.length >= 0.32) flags[ci] = true;
+    }
+    st.subBrushed.set(zone.id, flags);
+  }
+
+  function findZoneAtNorm(st, nx, ny) {
+    for (let i = 0; i < st.art.zones.length; i++) {
+      const z = st.art.zones[i];
+      if (pointInPoly(nx, ny, z.poly)) return z;
+    }
+    return null;
+  }
+
+  function findCellAtNorm(zone, nx, ny) {
+    let bestIdx = 0, bestD = Infinity;
+    for (let i = 0; i < zone.cells.length; i++) {
+      const s = zone.cells[i].seed;
+      const d = Math.hypot((nx - s[0]) * ASPECT, ny - s[1]);
+      if (d < bestD) { bestD = d; bestIdx = i; }
+    }
+    return bestIdx;
+  }
+
+  function checkManualAutoLock(st, zone) {
+    if (st.zoneStates.get(zone.id) !== 'manual') return;
+    const prog = getZoneColoredSubCount(st, zone.id);
+    if (prog.ratio >= 0.85) {
+      clearTimeout(autoLockTimer);
+      autoLockTimer = setTimeout(() => {
+        if (currentArtId === st.art.id && dockMode === 'manual' && activeZoneId === zone.id && st.zoneStates.get(zone.id) === 'manual') {
+          lockZoneMatteDone(st, zone);
+        }
+      }, 420);
+    }
+  }
+
+  function fillSubRegion(st, zone, cellIdx, tapMx, tapMy) {
+    const colors = st.subColors.get(zone.id);
+    const prev = colors[cellIdx];
+    st.undoStacks.get(zone.id).push({ type: 'cell', idx: cellIdx, prevColor: prev });
+    colors[cellIdx] = activeColor.hex;
+
+    const maxR = Math.hypot((zone.bbox.maxX - zone.bbox.minX) * MW, (zone.bbox.maxY - zone.bbox.minY) * MH) * 0.58;
+    // Remove any existing ripple for this cell before pushing the fresh one
+    cellRipples = cellRipples.filter(r => !(r.zoneId === zone.id && r.cellIdx === cellIdx));
+    cellRipples.push({
+      zoneId: zone.id,
+      cellIdx,
+      prevColor: prev || null,
+      color: activeColor.hex,
+      cx: tapMx,
+      cy: tapMy,
+      r: 8,
+      maxR: Math.max(96, maxR),
+    });
+
+    const prog = getZoneColoredSubCount(st, zone.id);
+    playMatteFillPop(prog.colored);
+    matteCacheDirty = true;
+    renderDock();
+    checkManualAutoLock(st, zone);
+  }
+
+  /* --------------------------------------------------------------------------
+   * Pointer Events on Canvas (Mobile Tap + Desktop Hover + Clipped Brush)
+   * -------------------------------------------------------------------------- */
+  let pointerDown = false;
+  let downClient = null;
+  let activeStroke = null;
+  let brushSfxCd = 0;
+  let brushRecalcCd = 0;
+
+  function clientToCanvasCoords(clientX, clientY) {
+    const rect = canvas.getBoundingClientRect();
+    const nx = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+    const ny = Math.max(0, Math.min(1, (clientY - rect.top) / rect.height));
+    return { nx, ny, mx: nx * MW, my: ny * MH };
+  }
+
+  canvas.addEventListener('pointerdown', (e) => {
+    const st = getCurState();
+    const pt = clientToCanvasCoords(e.clientX, e.clientY);
+    downClient = { x: e.clientX, y: e.clientY };
+
+    if (dockMode === 'manual' && manualTool === 'brush' && activeZoneId) {
+      const z = st.art.zones.find(x => x.id === activeZoneId);
+      if (z && pointInPoly(pt.nx, pt.ny, z.poly)) {
+        try { canvas.setPointerCapture(e.pointerId); } catch {}
+        pointerDown = true;
+        activeStroke = { color: activeColor.hex, radius: activeBrushSize.r, pts: [[pt.mx, pt.my]] };
+        st.brushStrokes.get(z.id).push(activeStroke);
+        st.undoStacks.get(z.id).push({ type: 'brush' });
+        matteCacheDirty = true;
+        if (brushSfxCd <= 0) { brushSfxCd = 0.08; playBrushWhisper(); }
+      }
+      return;
+    }
+
+    pointerDown = true;
+  });
+
+  canvas.addEventListener('pointermove', (e) => {
+    const st = getCurState();
+    const pt = clientToCanvasCoords(e.clientX, e.clientY);
+
+    // Brush dragging
+    if (pointerDown && dockMode === 'manual' && manualTool === 'brush' && activeStroke && activeZoneId) {
+      const pts = activeStroke.pts;
+      const last = pts[pts.length - 1];
+      if (Math.hypot(pt.mx - last[0], pt.my - last[1]) >= 6) {
+        pts.push([pt.mx, pt.my]);
+        matteCacheDirty = true;
+        if (brushSfxCd <= 0) { brushSfxCd = 0.085; playBrushWhisper(); }
+        if (brushRecalcCd <= 0) {
+          brushRecalcCd = 0.2;
+          const z = st.art.zones.find(x => x.id === activeZoneId);
+          if (z) {
+            recomputeBrushedCells(st, z);
+            const cEl = document.getElementById('sg-matte-counter');
+            if (cEl) {
+              const p = getZoneColoredSubCount(st, z.id);
+              cEl.textContent = `已填 ${p.colored}/${p.total} 块`;
+            }
+          }
+        }
+      }
+      return;
+    }
+
+    // Hover feedback on desktop pointers
+    if (e.pointerType !== 'touch') {
+      if (dockMode === 'manual' && activeZoneId) {
+        const z = st.art.zones.find(x => x.id === activeZoneId);
+        if (z && pointInPoly(pt.nx, pt.ny, z.poly)) {
+          hoverZoneId = z.id;
+          hoverCellIdx = manualTool === 'fill' ? findCellAtNorm(z, pt.nx, pt.ny) : -1;
+        } else {
+          hoverZoneId = null;
+          hoverCellIdx = -1;
+        }
+      } else {
+        const z = findZoneAtNorm(st, pt.nx, pt.ny);
+        hoverZoneId = z ? z.id : null;
+        hoverCellIdx = -1;
+      }
+    }
+  });
+
+  function finishPointer(e) {
+    const st = getCurState();
+    const wasDown = pointerDown;
+    pointerDown = false;
+
+    if (activeStroke && activeZoneId) {
+      const z = st.art.zones.find(x => x.id === activeZoneId);
+      activeStroke = null;
+      if (z) {
+        recomputeBrushedCells(st, z);
+        renderDock();
+        checkManualAutoLock(st, z);
+      }
+      downClient = null;
+      return;
+    }
+
+    if (!wasDown || !downClient || !e) {
+      downClient = null;
+      return;
+    }
+
+    const moveDist = Math.hypot(e.clientX - downClient.x, e.clientY - downClient.y);
+    downClient = null;
+    if (moveDist > 14) return; // Ignore page scroll drags!
+
+    const pt = clientToCanvasCoords(e.clientX, e.clientY);
+
+    // Tap inside Manual Fill Mode
+    if (dockMode === 'manual' && manualTool === 'fill' && activeZoneId) {
+      const z = st.art.zones.find(x => x.id === activeZoneId);
+      if (z && pointInPoly(pt.nx, pt.ny, z.poly)) {
+        const ci = findCellAtNorm(z, pt.nx, pt.ny);
+        fillSubRegion(st, z, ci, pt.mx, pt.my);
+      } else {
+        showToast('💡 请点击高亮虚线区域内的色块进行填充，或点击「暂收」切换其他区域', true, 2600);
+      }
+      return;
+    }
+
+    // Tap directly on ANY of the 8 zones on canvas!
+    const hitZone = findZoneAtNorm(st, pt.nx, pt.ny);
+    if (hitZone) openZone(hitZone.id);
+  }
+
+  canvas.addEventListener('pointerup', finishPointer);
+  canvas.addEventListener('pointercancel', () => {
+    pointerDown = false;
+    activeStroke = null;
+    downClient = null;
+  });
+  canvas.addEventListener('pointerleave', () => {
+    hoverZoneId = null;
+    hoverCellIdx = -1;
+  });
+
+  /* --------------------------------------------------------------------------
+   * Switch & Reset Artworks
+   * -------------------------------------------------------------------------- */
+  function switchArtwork(artId) {
+    if (!artStates.has(artId)) return;
+    clearTimeout(autoLockTimer);
+    autoLockTimer = null;
+    currentArtId = artId;
+    dockMode = 'idle';
+    activeZoneId = null;
+    lastQuizNudge = '';
+    hoverZoneId = null;
+    hoverCellIdx = -1;
+    cellRipples = [];
+    sunbursts = [];
+    goldWaves = [];
+    goldFlash = null;
+    sparkles = [];
+    grandSweepX = -1;
+
+    ensureArtImages(getCurArt());
+    matteCacheDirty = true;
+    renderAllUI();
+    renderFrame(0.016);
+  }
+
+  function switchToNextArtwork() {
+    const idx = ARTWORKS.findIndex(a => a.id === currentArtId);
+    // Prefer an unfinished artwork if one exists; otherwise cycle to next
+    for (let step = 1; step <= ARTWORKS.length; step++) {
+      const cand = ARTWORKS[(idx + step) % ARTWORKS.length];
+      if (!artStates.get(cand.id).completed) {
+        switchArtwork(cand.id);
+        return;
+      }
+    }
+    switchArtwork(ARTWORKS[(idx + 1) % ARTWORKS.length].id);
+  }
+
+  function resetArtwork(artId) {
+    const art = ARTWORKS.find(a => a.id === artId) || getCurArt();
+    clearTimeout(autoLockTimer);
+    autoLockTimer = null;
+    initArtState(art);
+    saveGallerySummary(art.id, { done: 0, gold: 0, matte: 0, completed: false });
+    if (currentArtId === art.id) {
+      dockMode = 'idle';
+      activeZoneId = null;
+      lastQuizNudge = '';
+      hoverZoneId = null;
+      hoverCellIdx = -1;
+      cellRipples = [];
+      sunbursts = [];
+      goldWaves = [];
+      goldFlash = null;
+      sparkles = [];
+      grandSweepX = -1;
+      matteCacheDirty = true;
+      renderAllUI();
+      showToast(`↺ 已铺好全新黑白线稿《${art.title}》，重新开始挑战吧！`);
+    } else {
+      renderGalleryStrip();
+    }
+  }
+
+  /* --------------------------------------------------------------------------
+   * Main Real-Time Easel Canvas Renderer (60fps)
+   * -------------------------------------------------------------------------- */
   function resize() {
-    const rect = wrap.getBoundingClientRect();
+    const rect = stageWrap.getBoundingClientRect();
     if (!rect.width) return;
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
     W = Math.max(260, Math.round(rect.width));
-    H = Math.max(180, Math.round(rect.height));
+    H = Math.max(146, Math.round(rect.height));
     canvas.width = Math.round(W * DPR);
     canvas.height = Math.round(H * DPR);
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
@@ -1273,185 +2056,241 @@
 
   function renderFrame(dt) {
     time += dt;
-    if (brushNoteCd > 0) brushNoteCd -= dt;
-    if (chalkSfxCd > 0) chalkSfxCd -= dt;
+    if (brushSfxCd > 0) brushSfxCd -= dt;
+    if (brushRecalcCd > 0) brushRecalcCd -= dt;
 
-    // Advance active watercolor blooms
-    activeBlooms.forEach(bl => {
-      if (bl.done) return;
-      bl.r += (bl.maxR - bl.r) * Math.min(1, dt * 2.6) + 60 * dt;
-      stampWatercolorMask(bl.cx, bl.cy, bl.r, 0.44, 6);
-      for (let k = 0; k < 3; k++) {
-        const a = bl.phase + time * 2.2 + (k * Math.PI * 2) / 3;
-        stampWatercolorMask(bl.cx + Math.cos(a) * bl.r * 0.68, bl.cy + Math.sin(a) * bl.r * 0.68, bl.r * 0.34, 0.36, 4);
+    const st = getCurState();
+    const imgs = ensureArtImages(st.art);
+
+    // Advance smooth sub-region fill ripples
+    if (cellRipples.length) {
+      for (let i = cellRipples.length - 1; i >= 0; i--) {
+        const rp = cellRipples[i];
+        rp.r += Math.max(220, rp.maxR * 4.2) * dt;
+        if (rp.r >= rp.maxR) cellRipples.splice(i, 1);
       }
-      if (bl.r >= bl.maxR) {
-        stampWatercolorMask(bl.cx, bl.cy, bl.maxR * 1.05, 1.0, 8);
-        bl.done = true;
-      }
-    });
-    activeBlooms = activeBlooms.filter(b => !b.done);
-
-    // 1. Base Paper & Monochrome Pen Lineart
-    ctx.fillStyle = '#f7f3e9';
-    ctx.fillRect(0, 0, W, H);
-    if (imgsReady >= 2) {
-      ctx.drawImage(inkImg, 0, 0, W, H);
-
-      // 2. Dry Matte Crayon Penalty Layer (Powdery multiply + chalky surface dust veil — ZERO sheen!)
-      if (hasMatteStrokes) {
-        ctx.save();
-        ctx.globalCompositeOperation = 'multiply';
-        ctx.globalAlpha = 0.88;
-        ctx.drawImage(matteCanvas, 0, 0, W, H);
-        ctx.globalCompositeOperation = 'source-over';
-        ctx.globalAlpha = 0.38;
-        ctx.drawImage(matteCanvas, 0, 0, W, H);
-        ctx.restore();
-      }
-
-      // 3. Translucent Original Watercolor Layer (Strictly excludes penalized & matte_done zones!)
-      if (compDirty) rebuildWatercolorComp();
-      ctx.drawImage(compCanvas, 0, 0, W, H);
+      matteCacheDirty = true;
     }
 
-    // 4. Cold Indigo Ink Smudge on 1st-Wrong ('retry') Zones & Dashed Chalk Guide on Penalized Zones
-    const sxScale = W / MW, syScale = H / MH;
-    VIGNETTES.forEach(v => {
-      const st = states.get(v.id);
-      const vx = v.nx * W, vy = v.ny * H;
-      if (st === 'retry') {
-        const sr = W * 0.135;
-        const g = ctx.createRadialGradient(vx, vy, sr * 0.12, vx, vy, sr);
-        g.addColorStop(0, 'rgba(54, 78, 108, 0.36)');
-        g.addColorStop(0.62, 'rgba(72, 98, 128, 0.18)');
-        g.addColorStop(1, 'rgba(72, 98, 128, 0)');
-        ctx.fillStyle = g;
-        ctx.beginPath();
-        ctx.arc(vx, vy, sr, 0, Math.PI * 2);
-        ctx.fill();
-      } else if (st === 'penalized' || penaltyTargetId === v.id) {
-        // Subtle flat chalk-dust wash if not yet painted much + dashed dry chalk boundary
-        const erx = v.rx * sxScale, ery = v.ry * syScale;
-        if (st === 'penalized') {
-          ctx.save();
-          ctx.fillStyle = 'rgba(130, 120, 110, 0.12)';
-          ctx.beginPath();
-          ctx.ellipse(vx, vy, erx, ery, 0, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.restore();
-        }
-        ctx.save();
-        ctx.strokeStyle = penaltyTargetId === v.id ? 'rgba(84, 74, 65, 0.88)' : 'rgba(115, 104, 94, 0.65)';
-        ctx.lineWidth = penaltyTargetId === v.id ? 2.4 : 1.6;
-        ctx.setLineDash([7, 6]);
-        ctx.beginPath();
-        ctx.ellipse(vx, vy, erx, ery, 0, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.restore();
-
-        // Compact matte progress tag floating near edge of active penalty target
-        if (penaltyTargetId === v.id && st === 'penalized') {
-          const pct = Math.round(matteProgressMap.get(v.id) || 0);
-          const tagY = vy - ery > 26 ? vy - ery - 10 : Math.min(H - 16, vy + ery + 16);
-          const txt = `🖍️ 哑光手涂 ${pct}%`;
-          ctx.save();
-          ctx.font = '700 11.5px "PingFang SC", sans-serif';
-          const tw = ctx.measureText(txt).width + 16;
-          ctx.fillStyle = 'rgba(58, 53, 49, 0.9)';
-          ctx.beginPath();
-          ctx.roundRect(vx - tw / 2, tagY - 12, tw, 22, 6);
-          ctx.fill();
-          ctx.fillStyle = '#ebe4db';
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
-          ctx.fillText(txt, vx, tagY - 1);
-          ctx.restore();
-        }
+    // Advance gold zone watercolor bloom reveals
+    st.zoneBloom.forEach((bl, zid) => {
+      if (bl.progress < 1) {
+        bl.progress = Math.min(1, bl.progress + dt * 1.45);
       }
     });
 
-    // 5. Persistent "Gilded Shimmering Aura" on ALL Answered-Right Zones (ZERO on matte/penalized!)
-    VIGNETTES.forEach((v, vi) => {
-      const st = states.get(v.id);
-      if (st !== 'perfect' && st !== 'rescued') return;
-      const isPerf = st === 'perfect';
-      const vx = v.nx * W, vy = v.ny * H;
-      const pulse = 0.5 + 0.5 * Math.sin(time * 2.1 + vi * 1.15);
+    // 1. Warm Paper Backdrop & Base Ink Lineart
+    ctx.fillStyle = '#f8f4eb';
+    ctx.fillRect(0, 0, W, H);
 
-      // Warm breathing golden halo (rich source-over gold sheen + subtle specular center so it glows vividly on light paper!)
+    if (!imgs.inkReady || !imgs.colorReady) {
+      // Soft loading shimmer while artwork WebP loads
+      ctx.fillStyle = '#6c5f4e';
+      ctx.font = '700 14px "PingFang SC", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(`正在铺开画卷《${st.art.title}》…`, W * 0.5, H * 0.5);
+      return;
+    }
+
+    ctx.drawImage(imgs.ink, 0, 0, W, H);
+
+    // 2. Manual Matte Layer (Razor-sharp black ink multiplied ON TOP — ZERO golden glow!)
+    if (matteCacheDirty) rebuildMatteComposite(st, imgs);
+    if (hasAnyMatteContent) {
+      ctx.drawImage(matteCompCanvas, 0, 0, W, H);
+    }
+
+    const sx = W / MW, sy = H / MH;
+
+    // 3. Gold Zones: Luminous Original Storybook Watercolor + Warm Golden Rim-Glow + Diamond Glints
+    st.art.zones.forEach((z, zi) => {
+      if (st.zoneStates.get(z.id) !== 'gold') return;
+      const tier = st.zoneGoldTier.get(z.id) || 'normal';
+      const isExtra = tier === 'hard' || tier === 'buff';
+      const bl = st.zoneBloom.get(z.id);
+      const prog = bl ? bl.progress : 1;
+
       ctx.save();
-      const haloR = Math.max(v.rx * sxScale, v.ry * syScale) * (isPerf ? (1.08 + pulse * 0.12) : 0.85);
-      const hg = ctx.createRadialGradient(vx, vy, haloR * 0.04, vx, vy, haloR);
-      if (isPerf) {
-        hg.addColorStop(0, `rgba(255, 218, 92, ${0.20 + pulse * 0.10})`);
-        hg.addColorStop(0.48, `rgba(242, 182, 36, ${0.11 + pulse * 0.05})`);
-        hg.addColorStop(1, 'rgba(242, 182, 36, 0)');
-      } else {
-        hg.addColorStop(0, `rgba(252, 214, 102, ${0.09 + pulse * 0.04})`);
-        hg.addColorStop(0.55, `rgba(232, 180, 62, ${0.04 + pulse * 0.02})`);
-        hg.addColorStop(1, 'rgba(232, 180, 62, 0)');
+      ctx.scale(sx, sy);
+      ctx.clip(z.path2d);
+
+      if (prog < 1) {
+        const ease = 1 - Math.pow(1 - prog, 3);
+        const maxR = Math.hypot((z.bbox.maxX - z.bbox.minX) * MW, (z.bbox.maxY - z.bbox.minY) * MH) * 1.05;
+        ctx.beginPath();
+        ctx.arc(bl.cx, bl.cy, Math.max(12, ease * maxR), 0, Math.PI * 2);
+        ctx.clip();
       }
+
+      ctx.drawImage(imgs.color, 0, 0, MW, MH);
+
+      // Warm breathing golden inner luminescence (STRICTLY on gold zones!)
+      const pulse = 0.5 + 0.5 * Math.sin(time * 2.1 + zi * 1.15);
+      const gx = z.centroid[0] * MW, gy = z.centroid[1] * MH;
+      const haloR = Math.max((z.bbox.maxX - z.bbox.minX) * MW, (z.bbox.maxY - z.bbox.minY) * MH) * (isExtra ? 0.72 : 0.58);
+      const hg = ctx.createRadialGradient(gx, gy, haloR * 0.04, gx, gy, haloR);
+      hg.addColorStop(0, `rgba(255, 224, 96, ${(isExtra ? 0.22 : 0.14) + pulse * 0.08})`);
+      hg.addColorStop(0.55, `rgba(242, 182, 36, ${(isExtra ? 0.10 : 0.05) + pulse * 0.04})`);
+      hg.addColorStop(1, 'rgba(242, 182, 36, 0)');
       ctx.fillStyle = hg;
-      ctx.beginPath();
-      ctx.arc(vx, vy, haloR, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.fillRect(0, 0, MW, MH);
+
+      // Warm luminous golden rim-glow hugging the organic zone contour
+      ctx.strokeStyle = `rgba(255, 212, 74, ${(isExtra ? 0.54 : 0.32) + pulse * 0.16})`;
+      ctx.lineWidth = isExtra ? 6.5 : 4.5;
+      ctx.shadowColor = '#f2b824';
+      ctx.shadowBlur = isExtra ? 24 : 15;
+      ctx.stroke(z.path2d);
       ctx.restore();
 
-      // Continuous twinkling 4-point diamond star glints inlaid on answered-right artwork
-      const anchors = GLINT_ANCHORS.get(v.id) || [];
-      const count = isPerf ? anchors.length : 2;
-      for (let i = 0; i < count; i++) {
-        const an = anchors[i];
-        const tw = Math.pow(Math.max(0, Math.sin(time * an.speed + an.phase)), 4);
+      // Continuous twinkling 4-point diamond stars inlaid on gold zones
+      const starCnt = isExtra ? z.glints.length : 4;
+      for (let i = 0; i < starCnt; i++) {
+        const gl = z.glints[i];
+        const tw = Math.pow(Math.max(0, Math.sin(time * gl.speed + gl.phase)), 4);
         if (tw > 0.08) {
-          const gx = (v.nx + an.ox) * W;
-          const gy = (v.ny + an.oy) * H;
-          const sr = an.size * (isPerf ? 1.15 : 0.72) * (0.45 + tw * 0.85) * (W / 960);
-          drawFourPointStar(ctx, gx, gy, sr, time * 0.25 + i, '#ffe680', tw * (isPerf ? 0.95 : 0.65), isPerf ? 14 : 6);
+          const sr = gl.size * (isExtra ? 1.15 : 0.85) * (0.45 + tw * 0.85) * (W / 960);
+          drawFourPointStar(ctx, gl.nx * W, gl.ny * H, sr, time * 0.25 + i, '#ffe680', tw * (isExtra ? 0.96 : 0.78), isExtra ? 14 : 9);
         }
+      }
+
+      // Bonus golden sparkle crest on 'hard' questions & 'buff' roulette!
+      if (isExtra) {
+        const cx = z.centroid[0] * W, cy = z.centroid[1] * H;
+        const crestTw = 0.72 + 0.28 * Math.sin(time * 2.8 + zi);
+        drawFourPointStar(ctx, cx, cy, (9.5 * (W / 960)) * crestTw, time * 0.18, '#fff4b0', 0.9, 15);
       }
     });
 
-    // 6. SSR Golden Sunburst God-Rays (Rich Amber-Gold Body + Incandescent White-Gold Cores for maximum impact on bright paper!)
-    sunbursts.forEach(sb => {
+    // 4. Subtle Hover / Selected Zone Highlight (when NOT in manual mode)
+    if (dockMode !== 'manual') {
+      const targetId = (dockMode === 'quiz' && activeZoneId) ? activeZoneId : hoverZoneId;
+      if (targetId) {
+        const z = st.art.zones.find(x => x.id === targetId);
+        if (z) {
+          const zst = st.zoneStates.get(z.id);
+          ctx.save();
+          ctx.scale(sx, sy);
+          if (zst !== 'gold' && zst !== 'matte_done') {
+            ctx.fillStyle = dockMode === 'quiz' ? 'rgba(246, 200, 74, 0.13)' : 'rgba(218, 174, 72, 0.10)';
+            ctx.fill(z.path2d);
+          }
+          ctx.strokeStyle = zst === 'manual' ? 'rgba(196, 116, 93, 0.9)' : 'rgba(216, 156, 36, 0.88)';
+          ctx.lineWidth = 4;
+          ctx.setLineDash(zst === 'manual' ? [12, 8] : []);
+          ctx.stroke(z.path2d);
+          ctx.restore();
+        }
+      }
+    }
+
+    // 5. Fine-Grained Manual Coloring Sub-Region Guides (ONLY while painting active manual zone!)
+    if (dockMode === 'manual' && activeZoneId) {
+      const z = st.art.zones.find(x => x.id === activeZoneId);
+      if (z) {
+        ctx.save();
+        ctx.scale(sx, sy);
+
+        // Gently dim everything OUTSIDE the active zone so eyes lock onto the active zone
+        ctx.save();
+        const dimPath = new Path2D();
+        dimPath.rect(0, 0, MW, MH);
+        dimPath.addPath(z.path2d);
+        ctx.fillStyle = 'rgba(32, 28, 24, 0.24)';
+        ctx.fill(dimPath, 'evenodd');
+        ctx.restore();
+
+        // Inside the active zone: render crisp dotted sub-region outlines + hover preview tint
+        ctx.save();
+        ctx.clip(z.path2d);
+
+        if (manualTool === 'fill' && hoverCellIdx >= 0 && z.cells[hoverCellIdx]) {
+          ctx.save();
+          ctx.globalAlpha = 0.28;
+          ctx.fillStyle = activeColor.hex;
+          ctx.fill(z.cells[hoverCellIdx].path2d);
+          ctx.restore();
+        }
+
+        // Crisp subtle dotted outlines for the 5–7 Voronoi sub-regions
+        ctx.strokeStyle = 'rgba(54, 46, 38, 0.56)';
+        ctx.lineWidth = 2.2;
+        ctx.setLineDash([7, 7]);
+        for (let i = 0; i < z.cells.length; i++) {
+          ctx.stroke(z.cells[i].path2d);
+        }
+        ctx.setLineDash([]);
+
+        // Delicate unpainted indicator dot on uncolored sub-regions in Fill mode
+        if (manualTool === 'fill') {
+          const colors = st.subColors.get(z.id) || [];
+          const brushed = st.subBrushed.get(z.id) || [];
+          const dotPulse = 0.85 + 0.15 * Math.sin(time * 3.4);
+          for (let i = 0; i < z.cells.length; i++) {
+            if (colors[i] || brushed[i]) continue;
+            const c = z.cells[i].center;
+            const px = c[0] * MW, py = c[1] * MH;
+            ctx.beginPath();
+            ctx.arc(px, py, 9 * dotPulse, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(255, 253, 248, 0.84)';
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(68, 58, 48, 0.65)';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.arc(px, py, 3.2, 0, Math.PI * 2);
+            ctx.fillStyle = activeColor.hex;
+            ctx.fill();
+          }
+        }
+        ctx.restore();
+
+        // Crisp outer boundary around active manual zone
+        ctx.strokeStyle = '#3b4a54';
+        ctx.lineWidth = 4.2;
+        ctx.setLineDash([12, 8]);
+        ctx.stroke(z.path2d);
+        ctx.restore();
+      }
+    }
+
+    // 6. 300% Animated Golden Sunburst God-Rays
+    sunbursts.forEach((sb) => {
       sb.life -= dt;
       sb.rot += sb.rotSpeed * dt;
       if (sb.life <= 0) return;
       const p = 1 - sb.life / sb.maxLife;
       const exp = Math.min(1, p * 4.2);
-      const fadeIn = Math.min(1, p * 9.0);
-      const fadeOut = Math.pow(Math.max(0, sb.life / sb.maxLife), 1.25);
-      const alpha = fadeIn * fadeOut;
+      const alpha = Math.min(1, p * 9.0) * Math.pow(Math.max(0, sb.life / sb.maxLife), 1.25);
 
       ctx.save();
       ctx.translate(sb.x, sb.y);
 
-      // Blazing rich champagne-gold central flare
-      const coreR = sb.maxLen * (0.28 + exp * 0.24);
+      const coreR = sb.maxLen * (0.26 + exp * 0.24);
       const cg = ctx.createRadialGradient(0, 0, 2, 0, 0, coreR);
-      cg.addColorStop(0, `rgba(255, 254, 240, ${0.95 * alpha})`);
-      cg.addColorStop(0.24, `rgba(255, 214, 74, ${0.72 * alpha})`);
-      cg.addColorStop(0.58, `rgba(235, 166, 24, ${0.34 * alpha})`);
+      cg.addColorStop(0, `rgba(255, 254, 240, ${0.94 * alpha})`);
+      cg.addColorStop(0.25, `rgba(255, 214, 74, ${0.70 * alpha})`);
+      cg.addColorStop(0.58, `rgba(235, 166, 24, ${0.32 * alpha})`);
       cg.addColorStop(1, 'rgba(235, 166, 24, 0)');
       ctx.fillStyle = cg;
       ctx.beginPath();
       ctx.arc(0, 0, coreR, 0, Math.PI * 2);
       ctx.fill();
 
-      // Primary rotating golden rays (vivid liquid gold outer wedge + luminous cream-gold core)
       ctx.rotate(sb.rot);
       for (let i = 0; i < sb.rays; i++) {
         const a = (i / sb.rays) * Math.PI * 2;
         const isLong = i % 2 === 0;
         const len = sb.maxLen * exp * (isLong ? 1.0 : 0.7);
-        const halfW = (isLong ? 0.072 : 0.045);
+        const halfW = isLong ? 0.072 : 0.045;
         ctx.save();
         ctx.rotate(a);
         const rg = ctx.createLinearGradient(0, 0, len, 0);
-        rg.addColorStop(0, `rgba(255, 248, 206, ${(isLong ? 0.85 : 0.58) * alpha})`);
-        rg.addColorStop(0.32, `rgba(246, 190, 42, ${(isLong ? 0.56 : 0.36) * alpha})`);
-        rg.addColorStop(0.75, `rgba(230, 158, 22, ${(isLong ? 0.22 : 0.12) * alpha})`);
+        rg.addColorStop(0, `rgba(255, 248, 206, ${(isLong ? 0.85 : 0.56) * alpha})`);
+        rg.addColorStop(0.32, `rgba(246, 190, 42, ${(isLong ? 0.54 : 0.34) * alpha})`);
+        rg.addColorStop(0.76, `rgba(230, 158, 22, ${(isLong ? 0.20 : 0.11) * alpha})`);
         rg.addColorStop(1, 'rgba(230, 158, 22, 0)');
         ctx.fillStyle = rg;
         ctx.beginPath();
@@ -1462,53 +2301,28 @@
         ctx.fill();
         ctx.restore();
       }
-
-      // Counter-rotating fine filigree prism rays for 1st-try SSR perfection
-      if (sb.isPerfect) {
-        ctx.rotate(-sb.rot * 1.9);
-        for (let i = 0; i < 12; i++) {
-          const a = (i / 12) * Math.PI * 2;
-          const len = sb.maxLen * exp * 0.88;
-          ctx.save();
-          ctx.rotate(a);
-          const rg = ctx.createLinearGradient(0, 0, len, 0);
-          rg.addColorStop(0, `rgba(255, 255, 244, ${0.72 * alpha})`);
-          rg.addColorStop(0.42, `rgba(255, 214, 82, ${0.38 * alpha})`);
-          rg.addColorStop(1, 'rgba(242, 178, 32, 0)');
-          ctx.fillStyle = rg;
-          ctx.beginPath();
-          ctx.moveTo(0, 0);
-          ctx.lineTo(len, -len * 0.024);
-          ctx.lineTo(len, len * 0.024);
-          ctx.closePath();
-          ctx.fill();
-          ctx.restore();
-        }
-      }
       ctx.restore();
     });
     sunbursts = sunbursts.filter(sb => sb.life > 0);
 
-    // 7. Double/Triple Champagne-Gold + Pure-White Shockwave Rings (Molten gold outer ring + blinding white-gold core!)
-    goldWaves.forEach(gw => {
+    // 7. Shockwave Rings
+    goldWaves.forEach((gw) => {
       if (gw.delay > 0) { gw.delay -= dt; return; }
       gw.life -= dt;
       gw.r += (gw.maxR - gw.r) * Math.min(1, dt * gw.speed);
       if (gw.life <= 0) return;
       const ratio = Math.max(0, gw.life / gw.maxLife);
       ctx.save();
-      ctx.globalAlpha = Math.pow(ratio, 0.8) * 0.96;
+      ctx.globalAlpha = Math.pow(ratio, 0.8) * 0.94;
       if (gw.dashed) ctx.setLineDash([10, 8]);
-      // Rich gilded amber outer halo so ring cuts clearly across light paper
       ctx.strokeStyle = gw.halo;
       ctx.shadowColor = '#e69b0e';
-      ctx.shadowBlur = 24 * ratio;
-      ctx.lineWidth = Math.max(1.5, gw.width * 1.75 * ratio);
+      ctx.shadowBlur = 22 * ratio;
+      ctx.lineWidth = Math.max(1.5, gw.width * 1.7 * ratio);
       ctx.beginPath();
       ctx.arc(gw.x, gw.y, Math.max(1, gw.r), 0, Math.PI * 2);
       ctx.stroke();
 
-      // Pure incandescent white-gold inner core ring
       ctx.strokeStyle = gw.color;
       ctx.shadowColor = '#ffe484';
       ctx.shadowBlur = 10 * ratio;
@@ -1520,68 +2334,67 @@
     });
     goldWaves = goldWaves.filter(gw => gw.life > 0);
 
-    // 8. Warm Champagne-Gold Screen Flash Wash
+    // 8. Champagne Flash Wash
     if (goldFlash) {
       goldFlash.alpha -= dt * goldFlash.decay;
       if (goldFlash.alpha <= 0.005) {
         goldFlash = null;
       } else {
         ctx.save();
-        const fg = ctx.createRadialGradient(goldFlash.x, goldFlash.y, 10, goldFlash.x, goldFlash.y, Math.max(W, H) * 0.98);
-        fg.addColorStop(0, `rgba(255, 252, 232, ${Math.min(0.85, goldFlash.alpha * 1.45)})`);
-        fg.addColorStop(0.28, `rgba(255, 214, 78, ${goldFlash.alpha * 0.82})`);
-        fg.addColorStop(0.68, `rgba(240, 178, 34, ${goldFlash.alpha * 0.34})`);
-        fg.addColorStop(1, `rgba(235, 168, 24, ${goldFlash.alpha * 0.08})`);
+        const fg = ctx.createRadialGradient(goldFlash.x, goldFlash.y, 10, goldFlash.x, goldFlash.y, Math.max(W, H) * 0.95);
+        fg.addColorStop(0, `rgba(255, 252, 232, ${Math.min(0.82, goldFlash.alpha * 1.4)})`);
+        fg.addColorStop(0.28, `rgba(255, 214, 78, ${goldFlash.alpha * 0.8})`);
+        fg.addColorStop(0.68, `rgba(240, 178, 34, ${goldFlash.alpha * 0.32})`);
+        fg.addColorStop(1, `rgba(235, 168, 24, ${goldFlash.alpha * 0.06})`);
         ctx.fillStyle = fg;
         ctx.fillRect(0, 0, W, H);
         ctx.restore();
       }
     }
 
-    // 9. Grand Finale Full-Painting Golden Awakening Sweep
+    // 9. Grand Completion Golden Sweep
     if (grandSweepX >= 0) {
       grandSweepX += W * dt * 0.78;
-      const gx = grandSweepX;
       ctx.save();
-      const sg = ctx.createLinearGradient(gx - 165, 0, gx + 55, 0);
+      const sg = ctx.createLinearGradient(grandSweepX - 160, 0, grandSweepX + 55, 0);
       sg.addColorStop(0, 'rgba(248, 198, 62, 0)');
-      sg.addColorStop(0.62, 'rgba(248, 198, 62, 0.52)');
-      sg.addColorStop(0.84, 'rgba(255, 250, 224, 0.72)');
+      sg.addColorStop(0.62, 'rgba(248, 198, 62, 0.50)');
+      sg.addColorStop(0.84, 'rgba(255, 250, 224, 0.70)');
       sg.addColorStop(1, 'rgba(255, 250, 224, 0)');
       ctx.fillStyle = sg;
       ctx.fillRect(0, 0, W, H);
       ctx.restore();
-      if (grandSweepX > W + 190) grandSweepX = -1;
+      if (grandSweepX > W + 180) grandSweepX = -1;
     }
 
-    // 10. Continuous Ambient Gold Dust & 4-Point Micro-Stars ONLY on Answered-Right Zones
-    const rightArr = VIGNETTES.filter(v => states.get(v.id) === 'perfect' || states.get(v.id) === 'rescued');
-    if (rightArr.length > 0 && Math.random() < 0.13 * rightArr.length) {
-      const v = rightArr[Math.floor(Math.random() * rightArr.length)];
-      const isPerf = states.get(v.id) === 'perfect';
-      if (isPerf || Math.random() < 0.45) {
-        const isLeaf = isPerf && Math.random() < 0.42;
-        sparkles.push({
-          x: (v.nx + (Math.random() - 0.5) * (v.rx * 1.4 / MW)) * W,
-          y: (v.ny + (Math.random() - 0.5) * (v.ry * 1.4 / MH)) * H,
-          vx: (Math.random() - 0.5) * 16,
-          vy: isLeaf ? (8 + Math.random() * 14) : (-10 - Math.random() * 14),
-          drag: 0.99,
-          gravity: isLeaf ? 6 : -2,
-          r: isPerf ? (2.6 + Math.random() * 3.8) : (1.8 + Math.random() * 2.2),
-          color: isPerf ? (Math.random() < 0.78 ? '#ffe278' : '#fff8d4') : '#f2d88f',
-          kind: isLeaf ? 'goldleaf' : 'star4',
-          life: 1.8 + Math.random() * 1.7, maxLife: 3.5,
-          rot: Math.random() * Math.PI * 2,
-          rotSpeed: (Math.random() - 0.5) * 2.4,
-          flip: Math.random() * Math.PI * 2,
-          flipSpeed: 2.8 + Math.random() * 3.6,
-        });
-      }
+    // 10. Ambient Shimmering Drifting Gold Dust STRICTLY on Gold Zones (ZERO on Matte Zones!)
+    const goldZones = st.art.zones.filter(z => st.zoneStates.get(z.id) === 'gold');
+    if (goldZones.length > 0 && Math.random() < 0.14 * goldZones.length) {
+      const z = goldZones[Math.floor(Math.random() * goldZones.length)];
+      const isExtra = st.zoneGoldTier.get(z.id) !== 'normal';
+      const pick = z.glints[Math.floor(Math.random() * z.glints.length)];
+      const isLeaf = Math.random() < (isExtra ? 0.45 : 0.30);
+      sparkles.push({
+        x: (pick.nx + (Math.random() - 0.5) * 0.06) * W,
+        y: (pick.ny + (Math.random() - 0.5) * 0.06) * H,
+        vx: (Math.random() - 0.5) * 16,
+        vy: isLeaf ? (8 + Math.random() * 14) : (-10 - Math.random() * 14),
+        drag: 0.99,
+        gravity: isLeaf ? 6 : -2,
+        r: isExtra ? (2.6 + Math.random() * 3.8) : (2.0 + Math.random() * 2.8),
+        color: Math.random() < 0.78 ? '#ffe278' : '#fff8d4',
+        kind: isLeaf ? 'goldleaf' : 'star4',
+        life: 1.7 + Math.random() * 1.6,
+        maxLife: 3.3,
+        rot: Math.random() * Math.PI * 2,
+        rotSpeed: (Math.random() - 0.5) * 2.4,
+        flip: Math.random() * Math.PI * 2,
+        flipSpeed: 2.8 + Math.random() * 3.5,
+      });
     }
 
-    // 11. Render All Sparkles (4-Point Stars, Spinning Gold Leaf Flakes, Themed Petals)
-    sparkles.forEach(sp => {
+    // 11. Render Sparkle Particles
+    sparkles.forEach((sp) => {
       sp.life -= dt;
       if (sp.life <= 0) return;
       const dragPow = Math.pow(sp.drag ?? 0.98, dt * 60);
@@ -1594,22 +2407,22 @@
       const al = Math.sin(Math.max(0, Math.min(1, sp.life / sp.maxLife)) * Math.PI);
 
       if (sp.kind === 'star4') {
-        const twinkle = 0.72 + 0.28 * Math.sin(time * 9 + sp.flip);
-        drawFourPointStar(ctx, sp.x, sp.y, sp.r * twinkle, sp.rot * 0.3, sp.color, al * 0.96, 12);
-      } else if (sp.kind === 'goldleaf') {
+        const tw = 0.72 + 0.28 * Math.sin(time * 9 + sp.flip);
+        drawFourPointStar(ctx, sp.x, sp.y, sp.r * tw, sp.rot * 0.3, sp.color, al * 0.96, 11);
+      } else {
         const fl = Math.cos(sp.flip);
         const glint = Math.abs(fl) > 0.84;
         ctx.save();
-        ctx.globalAlpha = Math.max(0, al * 0.94);
+        ctx.globalAlpha = Math.max(0, al * 0.92);
         ctx.translate(sp.x, sp.y);
         ctx.rotate(sp.rot);
         ctx.scale(Math.max(0.18, Math.abs(fl)), 1);
         ctx.shadowColor = '#d98a0c';
         ctx.shadowBlur = glint ? 14 : 6;
         ctx.fillStyle = glint ? '#fffef0' : sp.color;
-        ctx.strokeStyle = 'rgba(168, 108, 14, 0.58)';
+        ctx.strokeStyle = 'rgba(168, 108, 14, 0.56)';
         ctx.lineWidth = 0.9;
-        const w = sp.r * 1.55, h = sp.r * 1.0;
+        const w = sp.r * 1.5, h = sp.r * 1.0;
         ctx.beginPath();
         ctx.moveTo(-w * 0.5, -h * 0.4);
         ctx.lineTo(w * 0.6, -h * 0.55);
@@ -1619,22 +2432,9 @@
         ctx.fill();
         ctx.stroke();
         ctx.restore();
-      } else {
-        ctx.save();
-        ctx.globalAlpha = Math.max(0, al * 0.86);
-        ctx.translate(sp.x, sp.y);
-        ctx.rotate(sp.rot);
-        ctx.fillStyle = sp.color;
-        if (sp.kind === 'maple' || sp.kind === 'petal') {
-          ctx.beginPath(); ctx.ellipse(0, 0, sp.r * 1.5, sp.r * 0.75, 0, 0, Math.PI * 2); ctx.fill();
-        } else {
-          ctx.shadowColor = '#f5d782'; ctx.shadowBlur = 8;
-          ctx.beginPath(); ctx.arc(0, 0, Math.max(0.8, sp.r), 0, Math.PI * 2); ctx.fill();
-        }
-        ctx.restore();
       }
     });
-    sparkles = sparkles.filter(s => s.life > 0);
+    sparkles = sparkles.filter(sp => sp.life > 0);
   }
 
   function loop(ts) {
@@ -1645,165 +2445,45 @@
     rafId = requestAnimationFrame(loop);
   }
 
-  // ===== Pointer Interaction: Dry Matte Crayon Penalty Painting OR Post-Clear Golden Trail =====
-  function clientToMaskPt(clientX, clientY) {
-    const rect = canvas.getBoundingClientRect();
-    return {
-      nx: (clientX - rect.left) / rect.width,
-      ny: (clientY - rect.top) / rect.height,
-      mx: ((clientX - rect.left) / rect.width) * MW,
-      my: ((clientY - rect.top) / rect.height) * MH,
-    };
-  }
-
-  function paintAt(clientX, clientY, prevPt) {
-    const pt = clientToMaskPt(clientX, clientY);
-
-    // Mode A: Dry Matte Crayon Penalty Coloring!
-    if (penaltyTargetId) {
-      const rv = VIGNETTES.find(x => x.id === penaltyTargetId);
-      if (!rv) return pt;
-      const cx = rv.nx * MW, cy = rv.ny * MH;
-      const normDist = Math.hypot((pt.mx - cx) / (rv.rx * 1.05), (pt.my - cy) / (rv.ry * 1.05));
-      if (normDist <= 1.08) {
-        const fromX = prevPt ? prevPt.mx : pt.mx;
-        const fromY = prevPt ? prevPt.my : pt.my;
-        stampMatteCrayonSegment(fromX, fromY, pt.mx, pt.my, activeMatteColor.hex, activeMatteSize.r, rv);
-        if (chalkSfxCd <= 0) { chalkSfxCd = 0.075; playChalkScratch(); }
-
-        if (states.get(rv.id) === 'penalized') {
-          const pct = recordMatteCoverageSegment(fromX, fromY, pt.mx, pt.my, activeMatteSize.r, rv);
-          document.getElementById('sg-matte-pct').textContent = `${Math.round(pct)}%`;
-          document.getElementById('sg-matte-fill').style.width = `${pct}%`;
-          if (pct >= 100) finishMattePenaltyVignette(rv);
-        }
-      }
-      return pt;
-    }
-
-    // Mode B: After all 7 zones are resolved, gentle golden star trails on answered-right areas only!
-    if (resolvedCount() >= VIGNETTES.length) {
-      const insideMatte = VIGNETTES.some(v => {
-        if (!isMatteZoneState(states.get(v.id))) return false;
-        const d = Math.hypot((pt.mx - v.nx * MW) / v.rx, (pt.my - v.ny * MH) / v.ry);
-        return d <= 1.0;
-      });
-      if (!insideMatte) {
-        sparkles.push({
-          x: pt.nx * W, y: pt.ny * H,
-          vx: (Math.random() - 0.5) * 24, vy: -14 - Math.random() * 18,
-          drag: 0.96, gravity: -4,
-          r: 2.8 + Math.random() * 3.4, color: '#ffe278', kind: 'star4',
-          life: 1.0, maxLife: 1.0, rot: Math.random() * Math.PI, rotSpeed: 1.5, flip: 0, flipSpeed: 3,
-        });
-        if (brushNoteCd <= 0) { brushNoteCd = 0.14; playBrushSparkle(); }
-      }
-      return pt;
-    }
-
-    // Mode C: Gentle guidance if user drags on locked canvas
-    if (brushNoteCd <= 0) {
-      brushNoteCd = 1.8;
-      showToast('💡 先点金色印记答题解锁鎏金水彩；每区最多答 2 次，2 次全错才会触发干涩哑光蜡笔罚涂！');
-    }
-    return pt;
-  }
-
-  canvas.addEventListener('pointerdown', e => {
-    if (!document.getElementById('sg-intro').hidden) return;
-    try { canvas.setPointerCapture(e.pointerId); } catch {}
-    pointerDown = true;
-    lastBrushPt = paintAt(e.clientX, e.clientY, null);
-  });
-  canvas.addEventListener('pointermove', e => {
-    if (!pointerDown) return;
-    const pt = clientToMaskPt(e.clientX, e.clientY);
-    if (!lastBrushPt || Math.hypot(pt.mx - lastBrushPt.mx, pt.my - lastBrushPt.my) >= 8) {
-      lastBrushPt = paintAt(e.clientX, e.clientY, lastBrushPt);
-    }
-  });
-  const endBrush = () => { pointerDown = false; lastBrushPt = null; };
-  canvas.addEventListener('pointerup', endBrush);
-  canvas.addEventListener('pointercancel', endBrush);
-
-  function resetGarden() {
-    mctx.clearRect(0, 0, MW, MH);
-    matteCtx.clearRect(0, 0, MW, MH);
-    hasMatteStrokes = false;
-    compDirty = true;
-    VIGNETTES.forEach(v => {
-      states.set(v.id, 'locked');
-      wrongCounts.set(v.id, 0);
-      eliminatedOpts.set(v.id, new Set());
-    });
-    initShuffledOrders();
-    resetCoverageGrids();
-    penaltyTargetId = null;
-    activeBlooms = []; sunbursts = []; goldWaves = []; goldFlash = null; sparkles = []; grandSweepX = -1; finaleShown = false;
-    pinsHidden = false;
-    document.getElementById('sg-pins').classList.remove('is-hidden');
-    document.getElementById('sg-pins-btn').classList.remove('is-on');
-    document.getElementById('sg-pins-btn').textContent = '👁️ 隐藏印记';
-    document.getElementById('sg-whisper').hidden = true;
-    document.getElementById('sg-finale').hidden = true;
-    updateMatteBarUI();
-    renderUI();
-    showToast('↺ 已铺好全新黑白钢笔线稿，每区仅 2 次机会，冲 7/7 无瑕 UR 鎏金典藏框！');
-  }
-
-  document.getElementById('sg-enter-btn').onclick = () => {
-    document.getElementById('sg-intro').hidden = true;
-    playGoldBloomChord([293.66, 440, 587.33, 739.99], false);
-  };
-  document.getElementById('sg-w-close').onclick = () => {
-    document.getElementById('sg-whisper').hidden = true;
-  };
-  document.getElementById('sg-matte-close').onclick = () => {
-    penaltyTargetId = null;
-    updateMatteBarUI();
-    renderUI();
-  };
-  document.getElementById('sg-fin-admire').onclick = () => {
-    document.getElementById('sg-finale').hidden = true;
-    pinsHidden = true;
-    document.getElementById('sg-pins').classList.add('is-hidden');
-    document.getElementById('sg-pins-btn').classList.add('is-on');
-    document.getElementById('sg-pins-btn').textContent = '👁️ 显示印记';
-  };
-  document.getElementById('sg-fin-retry').onclick = resetGarden;
-  document.getElementById('sg-pins-btn').onclick = () => {
-    pinsHidden = !pinsHidden;
-    document.getElementById('sg-pins').classList.toggle('is-hidden', pinsHidden);
-    const b = document.getElementById('sg-pins-btn');
-    b.classList.toggle('is-on', pinsHidden);
-    b.textContent = pinsHidden ? '👁️ 显示印记' : '👁️ 隐藏印记';
-  };
-  document.getElementById('sg-save-btn').onclick = () => {
-    const a = document.createElement('a');
-    a.href = buildMuseumPrintPng();
-    a.download = `alan-secret-garden-${currentTier(perfectCount()).id}.png`;
-    a.click();
-    showToast('📥 已按当前状态（含鎏金水彩与哑光罚涂补丁）装裱导出高清 PNG！');
-  };
-  document.getElementById('sg-reset-btn').onclick = resetGarden;
+  /* --------------------------------------------------------------------------
+   * Top Utility Controls & Lifecycle Wiring
+   * -------------------------------------------------------------------------- */
   document.getElementById('sg-sfx-btn').onclick = () => {
     sfxOn = !sfxOn;
     const b = document.getElementById('sg-sfx-btn');
     b.classList.toggle('is-on', sfxOn);
-    b.textContent = sfxOn ? '🎹 音效开' : '🔇 静音';
+    b.textContent = sfxOn ? '🎹 音效' : '🔇 静音';
   };
 
+  document.getElementById('sg-pins-btn').onclick = () => {
+    pinsHidden = !pinsHidden;
+    const b = document.getElementById('sg-pins-btn');
+    b.classList.toggle('is-on', pinsHidden);
+    b.textContent = pinsHidden ? '👁️ 显示印记' : '👁️ 隐藏印记';
+    renderPins();
+  };
+
+  dlBtn.onclick = downloadFullArtworkPng;
+  document.getElementById('sg-reset-btn').onclick = () => resetArtwork(currentArtId);
+
+  if (typeof ResizeObserver !== 'undefined') {
+    const ro = new ResizeObserver(() => { if (!host.hidden) resize(); });
+    ro.observe(stageWrap);
+  }
   window.addEventListener('resize', () => { if (!host.hidden) resize(); });
-  window.addEventListener('arcade-tab-change', e => {
+  window.addEventListener('arcade-tab-change', (e) => {
     if (e.detail === 'secret-garden') {
-      resize(); renderTiers(); renderUI(); updateMatteBarUI();
+      ensureArtImages(getCurArt());
+      resize();
+      renderAllUI();
       lastTs = performance.now();
       if (!rafId) rafId = requestAnimationFrame(loop);
     }
   });
 
-  renderTiers();
-  renderUI();
+  // Initial Boot
+  ensureArtImages(getCurArt());
+  renderAllUI();
   resize();
   lastTs = performance.now();
   if (!host.hidden) rafId = requestAnimationFrame(loop);

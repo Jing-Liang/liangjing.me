@@ -111,6 +111,7 @@ body.theme-monument .table-surface{background:linear-gradient(180deg,#fdf5ec,#ef
 body.theme-bridge .table-surface{background:linear-gradient(180deg,#231715,#150d0c);border-color:#f97316;box-shadow:0 16px 0 #6c1f10,0 36px 80px rgba(0,0,0,.74)}
 body.theme-gomoku .table-surface{background:linear-gradient(180deg,#f5e6cc,#ebd5b3);border-color:#8b5a2b;box-shadow:0 16px 0 #4a2e14,0 36px 80px rgba(0,0,0,.65)}
 body.theme-sky .table-surface{background:linear-gradient(180deg,#101936,#0c1328);border-color:rgba(253,230,138,.35);box-shadow:0 14px 0 #050a18,0 36px 80px rgba(0,0,0,.65)}
+body.theme-quiz .table-surface{background:linear-gradient(180deg,#fffdf7,#f9f4e4);border-color:#092541;box-shadow:0 16px 0 #092541,0 36px 80px rgba(0,0,0,.58)}
 body.theme-neon .table-surface{background:#0b0f19;border-color:#00f5d4;box-shadow:0 14px 0 #042f2e,0 36px 80px rgba(0,0,0,.7)}
 body.theme-splat .table-surface{background:#faf8f2;border-color:#ff2a85;box-shadow:0 14px 0 #831843,0 36px 80px rgba(0,0,0,.6)}
 

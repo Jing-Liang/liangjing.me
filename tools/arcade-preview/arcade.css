@@ -58,6 +58,7 @@
 
 /* ===== ALAN'S ARCADE & HIGH-IMPACT NORMAL GOMOKU V1.0 ===== */
 #profile .arcade-header,#profile .arcade-panel{display:block;border-top:0;padding:0}
+#panel-bridge-rush h2:after,#panel-blackjack21 h2:after,#panel-secret-garden h2:after,#panel-monument h2:after,#panel-sky-drift h2:after,#panel-gomoku h2:after{display:none!important}
 .arcade-header{padding-bottom:26px!important}
 .arcade-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:4px}
 .arcade-tab{display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:14px 16px;border:2px solid #d5cfc2;border-radius:14px;background:#faf8f3;text-align:left;transition:all .16s ease}
@@ -622,10 +623,10 @@
 .arcade-header.is-compact{padding-bottom:12px!important}
 .arcade-header.is-compact .playroom-title-row{margin:4px 0 8px}
 .arcade-header.is-compact .playroom-title-row h1{font-size:clamp(22px,3.2vw,32px)}
-.arcade-tabs-compact{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:6px}
-.arcade-tabs-compact .arcade-tab{padding:8px 10px;gap:2px;border-radius:12px}
-.arcade-tabs-compact .arcade-tab strong{font-size:13.5px}
-.arcade-tabs-compact .arcade-tab small{font-size:11px;line-height:1.3}
+.arcade-tabs-compact{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin-top:6px}
+.arcade-tabs-compact .arcade-tab{padding:7px 9px;gap:2px;border-radius:11px}
+.arcade-tabs-compact .arcade-tab strong{font-size:13px}
+.arcade-tabs-compact .arcade-tab small{font-size:10.5px;line-height:1.25}
 
 .g4-root{display:grid;gap:8px;max-width:780px;margin:0 auto}
 
@@ -753,10 +754,11 @@
   .ng-cutin.show .ng-cutin-inner{transform:translateY(0) scale(1)}
   .arcade-header.is-compact{padding-bottom:6px!important}
   .arcade-header.is-compact .playroom-kicker,.arcade-header.is-compact .playroom-title-row{display:none}
-  .arcade-tabs-compact{gap:6px;margin-top:0}
-  .arcade-tabs-compact .arcade-tab{padding:6px 5px;align-items:center;text-align:center}
+  .arcade-tabs-compact{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:5px;margin-top:0;padding-bottom:3px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+  .arcade-tabs-compact::-webkit-scrollbar{display:none}
+  .arcade-tabs-compact .arcade-tab{flex:0 0 auto;padding:6px 10px;align-items:center;text-align:center;white-space:nowrap}
   .arcade-tabs-compact .arcade-tab .at-badge,.arcade-tabs-compact .arcade-tab small{display:none}
-  .arcade-tabs-compact .arcade-tab strong{font-size:12.5px}
+  .arcade-tabs-compact .arcade-tab strong{font-size:12px}
 
   .g4-root{gap:6px}
   .g4-topbar{padding:6px 8px;gap:5px}

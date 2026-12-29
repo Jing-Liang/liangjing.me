@@ -17,7 +17,7 @@ let aboutMain = mainMatch[0];
 aboutMain = aboutMain.replace(
   '<div class="about-links">',
   `<div class="about-links">
-          <button type="button" class="about-game-nudge" data-open-picker><span class="nudge-dot"></span>🎮 觉得了解我了？玩局游戏试试 →</button>`
+          <button type="button" class="about-game-nudge" data-open-picker><span class="nudge-dot"></span>🎮 觉得了解我了？答题或玩局游戏试试 →</button>`
 );
 
 // 2. Insert Mid-Page Editorial Challenge Portal Card right after #bside (and before #culture)!
@@ -27,21 +27,22 @@ const portalSection = `
         <div class="portal-glow" aria-hidden="true"></div>
         <div class="portal-inner">
           <div>
-            <div class="portal-kicker">✦ HIDDEN FLIP-SIDE · 隐藏翻面游戏室（6 款精品库）</div>
-            <h2>觉得已经很了解我了？在游戏中打败我试试</h2>
-            <p class="portal-desc">挑一款你喜欢的风格，整页立刻像立体卡牌一样 <strong>3D 翻转上色</strong>，变身专属画桌、丝绒牌桌、极光云海或大桥战场——轻松玩、慢慢了解我。</p>
+            <div class="portal-kicker">✦ HIDDEN FLIP-SIDE · 72 题真题 × 7 种玩法（纯答题 + 6 款精品游戏）</div>
+            <h2>觉得已经很了解我了？来答题或在游戏里打败我</h2>
+            <p class="portal-desc">可以直接开启 <strong>纯答题模式（10 / 20 / 30 / 全部 72 题）</strong>，或挑一款喜欢的游戏触发整页 <strong>3D 翻转上色</strong>——每局结束都会生成一张专属你的 <strong>白底黄手写撕纸纪念卡</strong>。</p>
             <div class="portal-chips">
-              <button type="button" class="portal-chip" data-quick-game="bridge-rush">🔫 向「周一」开炮（答题换神枪）</button>
-              <button type="button" class="portal-chip" data-quick-game="blackjack21">🃏 巫术 21 点（1v1 构筑）</button>
-              <button type="button" class="portal-chip" data-quick-game="secret-garden">🌿 阿蓝的秘密花园</button>
-              <button type="button" class="portal-chip" data-quick-game="monument">🏛️ 纪念碑谷 · 记忆之塔</button>
-              <button type="button" class="portal-chip" data-quick-game="sky-drift">🕊️ 云海漫游（仿光遇极光）</button>
-              <button type="button" class="portal-chip" data-quick-game="gomoku">♟️ 13×13 技能五子棋</button>
+              <button type="button" class="portal-chip" data-quick-game="pure-quiz">📝 纯答题挑战（10/20/30/全72题）</button>
+              <button type="button" class="portal-chip" data-quick-game="bridge-rush">🔫 向「周一」开炮（飞机大炮 Boss）</button>
+              <button type="button" class="portal-chip" data-quick-game="blackjack21">🃏 巫术 21 点（明牌博弈）</button>
+              <button type="button" class="portal-chip" data-quick-game="secret-garden">🌿 阿蓝的秘密花园（4 幅惊喜大图）</button>
+              <button type="button" class="portal-chip" data-quick-game="monument">🏛️ 光影记忆塔（悬崖生存造桥）</button>
+              <button type="button" class="portal-chip" data-quick-game="sky-drift">🕊️ 云海漫游（6 阶进化 × 6 档城）</button>
+              <button type="button" class="portal-chip" data-quick-game="gomoku">♟️ 13×13 技能五子棋（Boss 高频放大）</button>
             </div>
           </div>
           <div class="portal-cta-col">
-            <button type="button" class="portal-cta-btn" data-open-picker>🃏 选一款游戏 · 3D 翻转进入 →</button>
-            <span class="portal-cta-sub">6 款风格任选 · 随时一键翻回「关于我」</span>
+            <button type="button" class="portal-cta-btn" data-open-picker>🃏 选一种玩法 · 3D 翻转进入 →</button>
+            <span class="portal-cta-sub">纯答题 + 6 款游戏任选 · 随时一键翻回「关于我」</span>
           </div>
         </div>
       </div>
@@ -54,27 +55,30 @@ if (!aboutMain.includes('<section id="culture">')) {
 }
 aboutMain = aboutMain.replace('<section id="culture">', portalSection);
 
-const V = '20261229v8';
+const V = '20261229v9';
 const out = `<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>关于梁敬 · 3D 翻牌彩蛋完整体验（6 款精品本地库）</title>
+  <title>关于梁敬 · 3D 翻牌彩蛋完整体验（纯答题 + 6 款精品库）</title>
   <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+PHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTMiIGZpbGw9IiMwOTI1NDEiLz48cGF0aCBkPSJNMTIgMThIMjZWMzZDMjYgNDYgMTkgNTAgMTIgNDhWNDJDMTEgNDMgMTggNDMgMTggMzZWMThIMTJaIiBmaWxsPSIjZmZjZTE5Ii8+PHBhdGggZD0iTTMyIDE4SDM5VjQxSDUyVjQ3SDMyVjE4WiIgZmlsbD0iI2ZmZmZmZiIvPjwvc3ZnPg==" />
   <link rel="stylesheet" href="/assets/site.css?v=20261229g3" />
   <link rel="stylesheet" href="/arcade/arcade.css?v=${V}" />
+  <link rel="stylesheet" href="/arcade/arcade-quiz-core.css?v=${V}" />
+  <link rel="stylesheet" href="/arcade/game-pure-quiz.css?v=${V}" />
   <link rel="stylesheet" href="/arcade/game-secret-garden.css?v=${V}" />
   <link rel="stylesheet" href="/arcade/game-blackjack21.css?v=${V}" />
   <link rel="stylesheet" href="/arcade/game-monument.css?v=${V}" />
   <link rel="stylesheet" href="/arcade/game-bridge-rush.css?v=${V}" />
   <link rel="stylesheet" href="/arcade/game-sky-drift.css?v=${V}" />
+  <link rel="stylesheet" href="/arcade/game-gomoku-v2.css?v=${V}" />
   <link rel="stylesheet" href="/arcade/about-flip.css?v=${V}" />
 </head>
 <body id="top" data-home="0">
   <div class="local-arcade-banner">
-    <span>🔒 <strong>纯本地「关于我 + 3D 翻牌」6 款精品游戏库预览</strong> — 仅在本机运行，线上 <code>liangjing.me</code> 仍保持纯净版待双备案</span>
-    <span><a href="/arcade/">直达六合一试玩台</a> · <a href="/">内容编辑器</a></span>
+    <span>🔒 <strong>纯本地「关于我 + 3D 翻牌」7 合一互动库预览</strong> — 仅在本机运行，线上 <code>liangjing.me</code> 仍保持纯净版待双备案</span>
+    <span><a href="/arcade/">直达七合一试玩台</a> · <a href="/">内容编辑器</a></span>
   </div>
 
   <header class="outer">
@@ -84,8 +88,8 @@ const out = `<!DOCTYPE html>
       <span class="home-cue" lang="zh-CN">← 首页</span>
     </a>
     <nav aria-label="主导航">
-      <a href="/about-preview/" class="nav-about-pill-link" aria-current="page"><span>关于我</span><em class="nav-egg-pill">游戏</em></a>
-      <button type="button" class="copy-email" data-open-picker style="background:#fff9db;border-color:#0a2138;color:#0a2138;font-weight:700">🎮 进游戏 (6款)</button>
+      <a href="/about-preview/" class="nav-about-pill-link" aria-current="page"><span>关于我</span><em class="nav-egg-pill">互动</em></a>
+      <button type="button" class="copy-email" data-open-picker style="background:#fff9db;border-color:#0a2138;color:#0a2138;font-weight:700">🎮 进互动 (7种)</button>
     </nav>
   </header>
 
@@ -107,10 +111,11 @@ const out = `<!DOCTYPE html>
   <div id="game-table-view" hidden>
     <div class="table-topbar">
       <button type="button" id="flip-back-about" class="table-back-btn">↩ 3D 翻转回「关于我」</button>
-      <button type="button" id="table-switch-game" class="table-switch-btn">🎮 换一款游戏（再翻一次！）</button>
+      <button type="button" id="table-switch-game" class="table-switch-btn">🎮 换一种玩法（再翻一次！）</button>
     </div>
     <div class="table-deck-3d">
       <div class="table-surface">
+        <section id="panel-pure-quiz" class="arcade-panel" hidden></section>
         <section id="panel-bridge-rush" class="arcade-panel" hidden></section>
         <section id="panel-blackjack21" class="arcade-panel" hidden></section>
         <section id="panel-secret-garden" class="arcade-panel" hidden></section>
@@ -125,59 +130,67 @@ const out = `<!DOCTYPE html>
   <dialog id="flip-picker" class="picker-modal">
     <div class="picker-head">
       <div>
-        <div class="picker-head-kicker">STEP 1 / CHOOSE YOUR WORLD · 6 款精品卡匣任选</div>
-        <h3>先挑一款游戏，整页立刻 3D 翻牌变身！</h3>
+        <div class="picker-head-kicker">STEP 1 / CHOOSE YOUR WORLD · 72 题真题 × 7 种玩法任选</div>
+        <h3>先挑一种玩法，整页立刻 3D 翻牌变身！</h3>
       </div>
       <button type="button" class="picker-close" id="picker-close" aria-label="关闭">✕</button>
     </div>
     <div class="picker-body">
-      <p class="picker-lead">动作爽游 × 策略卡牌 × 艺术绘本 × 建筑解谜 × 极光漫游，点击任意卡匣立刻触发专属 <strong>3D 翻牌上色</strong>：</p>
+      <p class="picker-lead">不想玩操作也能直接纯答题；想边玩边了解阿蓝，6 大风格任你挑，每题都带<strong>「我不知道 / 谁在乎」命运轮盘</strong>与<strong>白底黄手写撕纸纪念卡</strong>：</p>
       <div class="picker-grid">
+        <button type="button" class="cartridge" data-launch-game="pure-quiz"
+          style="--c-bg:linear-gradient(135deg,#fffdf7,#fff7cc,#fef3c7);--c-fg:#092541;--c-shadow:#092541;--c-pill-bg:#092541;--c-pill-fg:#ffce19">
+          <div class="cart-top"><span class="cart-tag">NEW · 纯答题不玩游戏</span><span class="cart-flip-hint">点击 3D 翻牌 →</span></div>
+          <strong>📝 纯答题挑战 · 梁敬认知测验</strong>
+          <p>支持 10 题速测 / 20 题进阶 / 30 题硬核 / 全部 72 题大通关，可按「初识同事 / 熟人铁粉」筛选，完赛立出个性化撕纸分享卡！</p>
+          <span class="cart-vibe">翻面质感：白底撕纸手写档案桌</span>
+        </button>
+
         <button type="button" class="cartridge" data-launch-game="bridge-rush"
           style="--c-bg:linear-gradient(135deg,#2a1614,#5c2216,#1b1318);--c-fg:#fff7ed;--c-shadow:#c2410c;--c-pill-bg:#fb923c;--c-pill-fg:#1c0c04">
-          <div class="cart-top"><span class="cart-tag">NEW · 爽感射击</span><span class="cart-flip-hint">点击 3D 翻牌 →</span></div>
+          <div class="cart-top"><span class="cart-tag">V3 · 飞机大炮 × Boss 答题</span><span class="cart-flip-hint">点击 3D 翻牌 →</span></div>
           <strong>🔫 向「周一」开炮 · 答案突围桥</strong>
-          <p>3 车道单手爽射！冲过 3 选 1 阿蓝水晶门进化 6G 轨道激光炮、轰爆红桶空投，手机底部超大拇指切道键一屏直玩！</p>
+          <p>10 阶火力一路飙升至重装坦克、武装直升机、隐身战机空袭与 6G 轨道炮！迎战 6 种敌兵与周一航母 Boss，Boss 战也能继续答题升级轰炸！</p>
           <span class="cart-vibe">翻面质感：余烬钢铁大桥竖版战场</span>
         </button>
 
         <button type="button" class="cartridge" data-launch-game="blackjack21"
           style="--c-bg:linear-gradient(135deg,#134337,#0b2921,#1d362c);--c-fg:#f8f3e6;--c-shadow:#7e5c26;--c-pill-bg:#f7df9c;--c-pill-fg:#1f1404">
-          <div class="cart-top"><span class="cart-tag">方案 A · 明牌巫术 21 点</span><span class="cart-flip-hint">点击 3D 翻牌 →</span></div>
+          <div class="cart-top"><span class="cart-tag">V3 · 亮牌定格 + 显眼巫术</span><span class="cart-flip-hint">点击 3D 翻牌 →</span></div>
           <strong>🃏 阿蓝的 21 点牌局</strong>
-          <p>极简奢华丝绒牌桌 + 全员明牌透明博弈！每轮随机 1 条终末地巫术法则，答题抽 7 大王牌卡反杀前荷官阿蓝，赢取 VIP 咖啡凭证！</p>
+          <p>全员明牌 + 逐张亮牌清晰对决绝不黑屏暴毙！发光巫术法则与技能触发特效全开，答高难题抽 SSR 王牌反杀前扑克裁判阿蓝！</p>
           <span class="cart-vibe">翻面质感：深墨绿丝绒牌桌与香槟金嵌线</span>
         </button>
 
         <button type="button" class="cartridge" data-launch-game="secret-garden"
           style="--c-bg:linear-gradient(135deg,#fdfaf0,#f3e8d2,#e8f0eb);--c-fg:#2c2319;--c-shadow:#98723a;--c-pill-bg:#382c21;--c-pill-fg:#f7e2b3">
-          <div class="cart-top"><span class="cart-tag">方案 B · 鎏金水彩 vs 哑光罚涂</span><span class="cart-flip-hint">点击 3D 翻牌 →</span></div>
+          <div class="cart-top"><span class="cart-tag">V4 · 4 幅大图 + 精细填色</span><span class="cart-flip-hint">点击 3D 翻牌 →</span></div>
           <strong>🌿 阿蓝的秘密花园</strong>
-          <p>答对绽放 300% 璀璨鎏金圣光与原画水彩；最多重答 1 次，再错罚你亲手挑干涩哑光蜡笔涂满并永远留在成品画里！</p>
+          <p>蓝猫书房、卡尔加里极光、京都鸟居花火、世界秘境 4 幅完整大图任选！答对绽放 300% 鎏金光辉，再错可挑色精细分区哑光填色（好看但无金光）！</p>
           <span class="cart-vibe">翻面质感：温润棉质画纸与胡桃木画架</span>
         </button>
 
         <button type="button" class="cartridge" data-launch-game="monument"
           style="--c-bg:linear-gradient(135deg,#fdf1e7,#ece3f2,#dcebf2);--c-fg:#2d263d;--c-shadow:#6a5d85;--c-pill-bg:#43385c;--c-pill-fg:#fde7c9">
-          <div class="cart-top"><span class="cart-tag">方案 C · 原创答题造桥</span><span class="cart-flip-hint">点击 3D 翻牌 →</span></div>
+          <div class="cart-top"><span class="cart-tag">V3 · 扣血长绕路 + 掉崖失败</span><span class="cart-flip-hint">点击 3D 翻牌 →</span></div>
           <strong>🏛️ 光影建筑师 · 记忆之塔</strong>
-          <p>原创背相机阿蓝 + 悬浮蓝猫！沿途 3 处记忆蓝图答题直接凝结鎏金光桥/5G 错觉桥，答错切入机械绕行道，登顶合片出实拍明信片。</p>
+          <p>沿途 4 处蓝图答对建鎏金捷径，答错立即扣心并踏上漫长碎裂危岩绕行道，3 颗心耗尽将跌落云海悬崖！真风险真成就！</p>
           <span class="cart-vibe">翻面质感：柔彩莫兰迪暮色云端神殿</span>
         </button>
 
         <button type="button" class="cartridge" data-launch-game="sky-drift"
           style="--c-bg:linear-gradient(135deg,#172554,#2a3b75,#134e4a);--c-fg:#f8fafc;--c-shadow:#1e1b4b;--c-pill-bg:#fde68a;--c-pill-fg:#0f172a">
-          <div class="cart-top"><span class="cart-tag">文艺回归 · 仿光遇极光</span><span class="cart-flip-hint">点击 3D 翻牌 →</span></div>
+          <div class="cart-top"><span class="cart-tag">V6 · 6 阶进化 × 6 档蜕变</span><span class="cart-flip-hint">点击 3D 翻牌 →</span></div>
           <strong>🕊️ 云海漫游 · 极光进化版</strong>
-          <p>选单城 4 档蜕变 + 吸小星光触发数码宝贝 5 阶进化（萤火虫→六翼究极体+蓝猫），3.5s 预设 Boss 对波解锁 6 种结局与分享海报！</p>
+          <p>全屏数码宝贝级进化光柱（萤火虫→星鱼→星蝶→天马→星龙→六翼蓝猫御光使）+ 城市 6 档视觉巨变，终战云海 Boss 出真实纪念卡！</p>
           <span class="cart-vibe">翻面质感：深邃极光云海立体视窗</span>
         </button>
 
         <button type="button" class="cartridge" data-launch-game="gomoku"
           style="--c-bg:linear-gradient(135deg,#fff8e6,#f4dec0);--c-fg:#2b190a;--c-shadow:#7c4d25;--c-pill-bg:#4a2e14;--c-pill-fg:#ffce19">
-          <div class="cart-top"><span class="cart-tag">高智商 AI · 攻防反制</span><span class="cart-flip-hint">点击 3D 翻牌 →</span></div>
+          <div class="cart-top"><span class="cart-tag">V5 · 高频 Boss 技能对轰</span><span class="cart-flip-hint">点击 3D 翻牌 →</span></div>
           <strong>♟️ 13×13 技能五子棋</strong>
-          <p>白棋 2 步前瞻强 AI + 阿蓝对称 Boss 大招明牌预告（反策反/双落/撤回/暗雷/蓝猫压盘），支持「答题破招 + 金身反制盾」见招拆招！</p>
+          <p>阿蓝 3 格超快发光蓄力、高频释放 6 大强力绝技配全屏切入特效！我方技能紧贴棋盘旁一键反制，画面干净极简！</p>
           <span class="cart-vibe">翻面质感：温润雕花立体木纹棋桌</span>
         </button>
       </div>
@@ -192,13 +205,13 @@ const out = `<!DOCTYPE html>
         <div class="ff-kicker">ABOUT JING LIANG · 关于梁敬</div>
         <h2 class="ff-title">梁敬 Jing Liang</h2>
         <div class="ff-lines"><i></i><i></i><i></i></div>
-        <div class="ff-stamp" id="ff-stamp">🃏 正在 3D 翻转进入立体游戏桌…</div>
+        <div class="ff-stamp" id="ff-stamp">🃏 正在 3D 翻转进入立体互动桌…</div>
       </div>
       <div class="flip-face flip-face-back" id="flip-face-back">
         <div class="fb-sheen"></div>
-        <div class="fb-icon" id="fb-icon">🌿</div>
+        <div class="fb-icon" id="fb-icon">📝</div>
         <div class="fb-badge" id="fb-badge">3D TABLETOP READY</div>
-        <h2 class="fb-title" id="fb-title">立体画桌展开中！</h2>
+        <h2 class="fb-title" id="fb-title">立体互动桌展开中！</h2>
         <p class="fb-sub" id="fb-sub">准备进入阿蓝的翻面世界</p>
       </div>
     </div>
@@ -215,6 +228,9 @@ const out = `<!DOCTYPE html>
     </div>
   </footer>
 
+  <script src="/arcade/arcade-questions.js?v=${V}"></script>
+  <script src="/arcade/arcade-quiz-core.js?v=${V}"></script>
+  <script src="/arcade/game-pure-quiz.js?v=${V}"></script>
   <script src="/arcade/game-bridge-rush.js?v=${V}"></script>
   <script src="/arcade/game-blackjack21.js?v=${V}"></script>
   <script src="/arcade/game-secret-garden.js?v=${V}"></script>
@@ -224,39 +240,45 @@ const out = `<!DOCTYPE html>
   <script>
     (() => {
       const THEMES = {
+        'pure-quiz': {
+          cls: 'theme-quiz', icon: '📝', badge: 'PURE TRIVIA ARCHIVE',
+          title: '梁敬 72 题真题档案展开！', sub: '10/20/30/全题库任选 · 完赛即得个性化撕纸纪念卡',
+          wash: 'radial-gradient(circle at 50% 40%, #1e3a5f, #09192b)',
+          grad: 'linear-gradient(135deg, #092541, #1e3a5f, #92400e)',
+        },
         'bridge-rush': {
-          cls: 'theme-bridge', icon: '🔫', badge: 'BRIDGE RUSH SHOOTER',
-          title: '答案突围大桥展开！', sub: '左右滑自动扫射 · 冲过阿蓝真相大门换 6G 激光炮',
+          cls: 'theme-bridge', icon: '🔫', badge: 'BRIDGE RUSH V3',
+          title: '答案突围大桥展开！', sub: '10 阶飞机大炮一路狂飙 · Boss 战也能答题呼叫空袭',
           wash: 'radial-gradient(circle at 50% 40%, #7c2d12, #1c0b09)',
           grad: 'linear-gradient(135deg, #7c2d12, #ea580c, #1f1419)',
         },
         blackjack21: {
-          cls: 'theme-blackjack', icon: '🃏', badge: 'ENDFIELD WUSHU 21',
-          title: '巫术 21 点丝绒桌展开！', sub: '逛地下巫术商店组流派 · 暴击传奇前荷官阿蓝',
+          cls: 'theme-blackjack', icon: '🃏', badge: 'WUSHU 21 V3',
+          title: '巫术 21 点丝绒桌展开！', sub: '全员明牌亮底对决 · 发光巫术法则与 SSR 技能反杀',
           wash: 'radial-gradient(circle at 50% 40%, #165141, #061813)',
           grad: 'linear-gradient(135deg, #0d3a2e, #1a5847, #61441b)',
         },
         'secret-garden': {
-          cls: 'theme-garden', icon: '🌿', badge: 'SECRET GARDEN × GRIS',
-          title: '秘密花园画纸展开！', sub: '答对金光全彩 · 答错渗冷墨 · 冲 7/7 UR 鎏金画框',
+          cls: 'theme-garden', icon: '🌿', badge: 'SECRET GARDEN V4',
+          title: '秘密花园画纸展开！', sub: '蓝猫 / 卡尔加里 / 京都花火 4 幅大图 · 鎏金 vs 精细哑光',
           wash: 'radial-gradient(circle at 50% 40%, #6b543a, #211810)',
           grad: 'linear-gradient(135deg, #56422d, #987341, #385852)',
         },
         monument: {
-          cls: 'theme-monument', icon: '🏛️', badge: 'MONUMENT OF MEMORIES',
-          title: '记忆之塔神殿展开！', sub: '旋转黄铜桥对齐视觉错觉 · 登顶唤醒实拍明信片',
+          cls: 'theme-monument', icon: '🏛️', badge: 'MEMORY TOWER V3',
+          title: '记忆之塔神殿展开！', sub: '答对架光桥 · 答错扣心绕悬崖危岩 · 3 心挑战登顶',
           wash: 'radial-gradient(circle at 50% 40%, #565d8a, #1d2236)',
           grad: 'linear-gradient(135deg, #4a456e, #8d6e84, #c59684)',
         },
         'sky-drift': {
-          cls: 'theme-sky', icon: '🕊️', badge: 'SKY AURORA GLIDE',
-          title: '极光云海展开！', sub: '披上金色光翼滑翔 · 鸣叫共鸣唤醒 5 座实景秘境',
+          cls: 'theme-sky', icon: '🕊️', badge: 'SKY EVOLUTION V6',
+          title: '极光云海展开！', sub: '6 阶数码宝贝蜕变 × 6 档城市觉醒 · 迎战暗影巨鲸',
           wash: 'radial-gradient(circle at 50% 40%, #1d356b, #080f24)',
           grad: 'linear-gradient(135deg, #172554, #2b4c7e, #115e59)',
         },
         gomoku: {
-          cls: 'theme-gomoku', icon: '♟️', badge: 'WOODEN 3D TABLETOP',
-          title: '13×13 立体棋桌展开！', sub: '温润木纹棋盘就位 · 精准吸附落子 + 8 大技能反杀',
+          cls: 'theme-gomoku', icon: '♟️', badge: 'SKILL GOMOKU V5',
+          title: '13×13 立体棋桌展开！', sub: '阿蓝高频强技能预警 · 贴边技能栏一键见招拆招',
           wash: 'radial-gradient(circle at 50% 40%, #5c3a1d, #1f1208)',
           grad: 'linear-gradient(135deg, #4b2d14, #875529, #2c190a)',
         },
@@ -267,6 +289,7 @@ const out = `<!DOCTYPE html>
       const frontView = document.getElementById('about-front-view');
       const gameView = document.getElementById('game-table-view');
       const panels = {
+        'pure-quiz': document.getElementById('panel-pure-quiz'),
         'bridge-rush': document.getElementById('panel-bridge-rush'),
         blackjack21: document.getElementById('panel-blackjack21'),
         'secret-garden': document.getElementById('panel-secret-garden'),
@@ -310,7 +333,7 @@ const out = `<!DOCTYPE html>
       }
 
       function applyThemeBody(gameId) {
-        document.body.classList.remove('theme-bridge', 'theme-garden', 'theme-blackjack', 'theme-monument', 'theme-sky', 'theme-gomoku');
+        document.body.classList.remove('theme-quiz', 'theme-bridge', 'theme-garden', 'theme-blackjack', 'theme-monument', 'theme-sky', 'theme-gomoku');
         if (gameId && THEMES[gameId]) {
           document.body.classList.add('in-game-mode', THEMES[gameId].cls);
         } else {
@@ -413,4 +436,4 @@ const out = `<!DOCTYPE html>
 `;
 
 fs.writeFileSync(OUT_HTML, out, 'utf8');
-console.log('Generated 6-game 3D Flip About Preview:', OUT_HTML, '(' + out.length + ' bytes)');
+console.log('Generated 7-mode 3D Flip About Preview:', OUT_HTML, '(' + out.length + ' bytes)');

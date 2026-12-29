@@ -4,551 +4,256 @@
   const host = document.getElementById('panel-bridge-rush');
   if (!host) return;
 
-  const LS_KEY = 'lj_bridge_rush_v1';
-
-  // ===== 3-Lane World Coordinates =====
+  // ==========================================================================
+  // 1. Constants & 10-Tier Escalating Firepower Arsenal (Infantry -> Jets & 6G)
+  // ==========================================================================
   const LANE_CENTERS = [-0.66, 0, 0.66];
   const LANE_BOUNDS = [-1.0, -1 / 3, 1 / 3, 1.0];
-  const LANE_NAMES = ['左道', '中道', '右道'];
   const SQUAD_Z = 0.84;
-  const MAX_TROOPS = 28;
+  const MAX_HP = 5;
+
+  const WEAPONS = [
+    null, // 1-indexed (Lv.1 .. Lv.10)
+    {
+      lv: 1,
+      icon: '☕',
+      name: '键盘点射手',
+      tierCls: 'is-tier-low',
+      dmg: 14,
+      barrelDmg: 5.5,
+      rate: 2.35,
+      shots: 1,
+      spread: 0.02,
+      speed: 1.95,
+      color: '#38bdf8',
+      glow: '#fde047',
+      style: 'pulse',
+    },
+    {
+      lv: 2,
+      icon: '🔫',
+      name: '双持机械步枪',
+      tierCls: 'is-tier-low',
+      dmg: 11.5,
+      barrelDmg: 4.5,
+      rate: 2.65,
+      shots: 2,
+      spread: 0.035,
+      speed: 2.15,
+      color: '#fbbf24',
+      glow: '#fef9c3',
+      style: 'dual',
+    },
+    {
+      lv: 3,
+      icon: '🔥',
+      name: '散弹冲锋霰弹枪',
+      tierCls: 'is-tier-low',
+      dmg: 11.2,
+      barrelDmg: 4.2,
+      rate: 2.35,
+      shots: 3,
+      spread: 0.13,
+      speed: 2.05,
+      color: '#fb923c',
+      glow: '#fef08a',
+      style: 'shotgun',
+    },
+    {
+      lv: 4,
+      icon: '💥',
+      name: '重型肩扛火箭筒',
+      tierCls: 'is-tier-mid',
+      dmg: 48,
+      barrelDmg: 15,
+      rate: 2.1,
+      shots: 1,
+      spread: 0.025,
+      speed: 1.75,
+      splash: 0.27,
+      color: '#f97316',
+      glow: '#fed7aa',
+      style: 'rocket',
+    },
+    {
+      lv: 5,
+      icon: '⚙️',
+      name: '双联装重机枪炮塔',
+      tierCls: 'is-tier-mid',
+      dmg: 15.5,
+      barrelDmg: 5.2,
+      rate: 4.5,
+      shots: 2,
+      spread: 0.055,
+      speed: 2.35,
+      color: '#fde047',
+      glow: '#fffbeb',
+      style: 'gatling',
+    },
+    {
+      lv: 6,
+      icon: '🛡️',
+      name: '120mm 重装主战坦克',
+      tierCls: 'is-tier-heavy',
+      dmg: 96,
+      barrelDmg: 24,
+      rate: 1.85,
+      shots: 1,
+      spread: 0.015,
+      speed: 2.15,
+      splash: 0.34,
+      coax: true,
+      color: '#f59e0b',
+      glow: '#fef08a',
+      style: 'tank_shell',
+    },
+    {
+      lv: 7,
+      icon: '🚁',
+      name: '阿帕奇武装直升机伴飞',
+      tierCls: 'is-tier-heavy',
+      dmg: 108,
+      barrelDmg: 26,
+      rate: 1.95,
+      shots: 1,
+      spread: 0.015,
+      speed: 2.2,
+      splash: 0.35,
+      coax: true,
+      hasApache: true,
+      color: '#f59e0b',
+      glow: '#fef08a',
+      style: 'tank_shell',
+    },
+    {
+      lv: 8,
+      icon: '✈️',
+      name: '隐身战机编队空袭',
+      tierCls: 'is-tier-heavy',
+      dmg: 118,
+      barrelDmg: 28,
+      rate: 2.05,
+      shots: 1,
+      spread: 0.02,
+      speed: 2.28,
+      splash: 0.36,
+      coax: true,
+      hasApache: true,
+      hasJets: 2,
+      color: '#38bdf8',
+      glow: '#e0f2fe',
+      style: 'tank_shell',
+    },
+    {
+      lv: 9,
+      icon: '🚀',
+      name: '自行多管火箭炮阵地',
+      tierCls: 'is-tier-apex',
+      dmg: 44,
+      barrelDmg: 12,
+      rate: 2.25,
+      shots: 5,
+      spread: 0.24,
+      speed: 1.95,
+      splash: 0.28,
+      homing: true,
+      hasApache: true,
+      hasJets: 2,
+      hasPlasmaShield: true,
+      color: '#fb7185',
+      glow: '#ffe4e6',
+      style: 'mlrs',
+    },
+    {
+      lv: 10,
+      icon: '🛰️',
+      name: '6G 轨道天基激光炮 × 战机总攻',
+      tierCls: 'is-tier-apex',
+      dmg: 54,
+      barrelDmg: 16,
+      rate: 2.45,
+      shots: 5,
+      spread: 0.22,
+      speed: 2.3,
+      splash: 0.32,
+      pierce: 4,
+      homing: true,
+      hasApache: true,
+      hasJets: 3,
+      hasPlasmaShield: true,
+      hasOrbital: true,
+      color: '#38bdf8',
+      glow: '#fef08a',
+      style: 'orbital_shell',
+    },
+  ];
+
+  // 6 Distinct Enemy Troop Archetypes
+  const ENEMY_TYPES = {
+    zombie: {
+      name: '早会僵尸',
+      hp: 24,
+      speed: 0.125,
+      radius: 0.095,
+      dmg: 1,
+      score: 10,
+    },
+    runner: {
+      name: '加急 DDL 冲刺狗',
+      hp: 17,
+      speed: 0.195,
+      radius: 0.088,
+      dmg: 1,
+      score: 12,
+    },
+    shield: {
+      name: 'PPT 铁盾兵',
+      hp: 96,
+      speed: 0.095,
+      radius: 0.118,
+      dmg: 1,
+      score: 22,
+    },
+    drone: {
+      name: '需求变更无人机',
+      hp: 40,
+      speed: 0.135,
+      radius: 0.105,
+      dmg: 1,
+      score: 18,
+      aerial: true,
+    },
+    brute: {
+      name: '跨部门巨像',
+      hp: 220,
+      speed: 0.084,
+      radius: 0.135,
+      dmg: 2,
+      score: 35,
+    },
+    apc: {
+      name: '周报重装战车',
+      hp: 310,
+      speed: 0.072,
+      radius: 0.148,
+      dmg: 2,
+      score: 50,
+      firesBolts: true,
+    },
+  };
+
+  const BOSS_QUIPS = [
+    '跨季度需求先排进今晚！',
+    '99+ 未读全体拉齐一下！',
+    '这个改动很简单顺手做了吧！',
+    '周日晚上先开个预对齐会！',
+    'PPT 风格再换回第一版！',
+  ];
 
   function getLaneIndex(wx) {
     if (wx < -1 / 3) return 0;
     if (wx > 1 / 3) return 2;
     return 1;
-  }
-
-  // ===== 10 Authentic Alan (Jing Liang) 3-Choice Quick-Quiz Questions (<=12 chars Q, 2~5 chars A) =====
-  const QUESTION_BANK = [
-    {
-      q: '阿蓝的蓝猫多重？',
-      right: '8.7kg',
-      wrongs: ['3.5kg', '15kg'],
-      hitToast: '8.7kg 巨猫认证！火力进化！',
-      missRoast: '8.7kg 肥美蓝猫都忘？扣兵降枪！',
-      fact: '阿蓝家有一只 8.7 kg 沉甸甸的肥美蓝猫',
-    },
-    {
-      q: '无人机挂树进湖几次？',
-      right: '4 次',
-      wrongs: ['0 次', '12 次'],
-      hitToast: '4次炸机老飞手！蜂群就位！',
-      missRoast: '无人机早挂树进湖 4 次啦！',
-      fact: '大疆无人机战绩辉煌：挂树进湖共 4 次',
-    },
-    {
-      q: '阿蓝哪种麻将9级？',
-      right: '四川麻将',
-      wrongs: ['广东麻将', '东北麻将'],
-      hitToast: '川麻9级牌神！红中开火！',
-      missRoast: '血战到底四川麻将 9 级！扣兵！',
-      fact: '阿蓝是四川麻将业余 9 级（立直麻将 8 级）',
-    },
-    {
-      q: '阿蓝十年工作做啥？',
-      right: '5G/6G',
-      wrongs: ['手机调色', '游戏策划'],
-      hitToast: '5G/6G 标准老炮！全频扫射！',
-      missRoast: '十年 3GPP 5G/6G 标准人！降级！',
-      fact: '在 3GPP 做了十年 5G/6G 通信国际标准',
-    },
-    {
-      q: 'INFP阿蓝回微信？',
-      right: '慢半拍',
-      wrongs: ['1秒秒回', '从不回'],
-      hitToast: '懂行！脑内秒回现实慢半拍！',
-      missRoast: '脑内已回但忘了发，慢半拍才对！',
-      fact: 'INFP 日常：脑海里秒回完，现实慢半拍',
-    },
-    {
-      q: '荷兰爆款把啥给小孩？',
-      right: '无人机',
-      wrongs: ['小跑车', '游戏机'],
-      hitToast: '荷兰名场面！空投增援！',
-      missRoast: '是把无人机手柄交给了小朋友！',
-      fact: '荷兰爆款视频里把无人机遥控交给了小朋友',
-    },
-    {
-      q: '武汉追星看哪支乐队？',
-      right: '五月天',
-      wrongs: ['披头士', '新裤子'],
-      hitToast: '倔强开火！五月天战歌起！',
-      missRoast: '青春 DNA 呢？当然是五月天！',
-      fact: '武汉追星看的是青春回忆五月天演唱会',
-    },
-    {
-      q: '旅行页整理了多少城？',
-      right: '92座城',
-      wrongs: ['18座城', '300城'],
-      hitToast: '92城全球行者！兵力暴涨！',
-      missRoast: '足足整理了 92 座城市！',
-      fact: '阿蓝旅行足迹页一共整理了 92 座城市',
-    },
-    {
-      q: '阿蓝受过哪种培训？',
-      right: '扑克荷官',
-      wrongs: ['法餐主厨', '跳伞教练'],
-      hitToast: '发牌手精准点射！暴击拉满！',
-      missRoast: '是传奇扑克荷官/裁判培训！',
-      fact: '毕业后参加过传奇扑克裁判/荷官培训',
-    },
-    {
-      q: '卡尔加里给谁做直播？',
-      right: '工程师乐队',
-      wrongs: ['冰球决赛', '牛仔大赛'],
-      hitToast: '工程师乐队全场热燃！',
-      missRoast: '是给通信工程师摇滚乐队做直播！',
-      fact: '在卡尔加里为通信工程师摇滚乐队做多机位直播',
-    },
-  ];
-
-  // ===== 6 Weapon Tiers (Lv0 Water Gun Penalty + Lv1..Lv5 Evolution) =====
-  const WEAPONS = [
-    {
-      lv: 0,
-      badge: 'Lv0',
-      icon: '💦',
-      name: '滋水手枪',
-      short: '连错惩罚 · 勉强湿身',
-      dmg: 2.6,
-      barrelDmg: 0.55,
-      rate: 3.0,
-      shots: 1,
-      spread: 0.03,
-      speed: 1.5,
-      color: '#60a5fa',
-      glow: '#93c5fd',
-      style: 'water',
-    },
-    {
-      lv: 1,
-      badge: 'Lv1',
-      icon: '🔫',
-      name: '战术步枪',
-      short: '开局标配 · 稳健点射',
-      dmg: 6.8,
-      barrelDmg: 1.5,
-      rate: 4.8,
-      shots: 1,
-      spread: 0.035,
-      speed: 1.85,
-      color: '#fbbf24',
-      glow: '#fef08a',
-      style: 'pistol',
-    },
-    {
-      lv: 2,
-      badge: 'Lv2',
-      icon: '📷',
-      name: '4K 双发步枪',
-      short: '双发连射 · 高清弹幕',
-      dmg: 6.0,
-      barrelDmg: 2.2,
-      rate: 5.2,
-      shots: 2,
-      spread: 0.065,
-      speed: 2.0,
-      color: '#fde047',
-      glow: '#fffbeb',
-      style: 'rifle',
-    },
-    {
-      lv: 3,
-      badge: 'Lv3',
-      icon: '🚁',
-      name: '无人机火箭',
-      short: '蜂群轰炸 · 范围炸飞',
-      dmg: 20.5,
-      barrelDmg: 3.1,
-      rate: 4.9,
-      shots: 1,
-      spread: 0.055,
-      speed: 1.72,
-      splash: 0.24,
-      color: '#fb923c',
-      glow: '#fed7aa',
-      style: 'drone',
-    },
-    {
-      lv: 4,
-      badge: 'Lv4',
-      icon: '🀄',
-      name: '红中跟踪麻将',
-      short: '川麻9级 · 三联微跟踪',
-      dmg: 8.2,
-      barrelDmg: 3.65,
-      rate: 5.3,
-      shots: 3,
-      spread: 0.11,
-      speed: 1.92,
-      homing: true,
-      color: '#fb7185',
-      glow: '#ffe4e6',
-      style: 'mahjong',
-    },
-    {
-      lv: 5,
-      badge: 'Lv5',
-      icon: '⚡',
-      name: '6G 轨道三联激光炮',
-      short: '三联穿透 · 满配清屏',
-      dmg: 10.8,
-      barrelDmg: 4.5,
-      rate: 5.8,
-      shots: 3,
-      spread: 0.095,
-      speed: 2.35,
-      pierce: 5,
-      color: '#38bdf8',
-      glow: '#e0f2fe',
-      style: 'laser',
-    },
-  ];
-
-  const RANK_ORDER = { R: 1, SR: 2, SSR: 3, UR: 4 };
-  const RANKS = {
-    UR: { code: 'UR', cls: 'br-rank-ur', title: 'UR · 6/6 全对秒杀战神', sub: '6G 轨道炮直接蒸发周一早会，全宇宙最懂阿蓝！' },
-    SSR: { code: 'SSR', cls: 'br-rank-ssr', title: 'SSR · 5/6 满配火力王', sub: '红中麻将+激光齐发，周一巨尸王灰飞烟灭！' },
-    SR: { code: 'SR', cls: 'br-rank-sr', title: 'SR · 险胜破局者', sub: '顶住 99+ 未读高压，在撞线前极限翻盘！' },
-    R: { code: 'R', cls: 'br-rank-r', title: 'R · 被周一淹没', sub: '快记住阿蓝真相，换神枪三车道杀回来！' },
-  };
-
-  const BOSS_QUIPS = [
-    '周一早会 9:00 准时开始！',
-    '99+ 未读先同步下进度！',
-    '这个需求今晚能上线吧？',
-    '临时加个 2 小时复盘会！',
-    'PPT 再改第 18 版！',
-  ];
-
-  // ===== Persistence =====
-  function loadRecord() {
-    try {
-      const raw = localStorage.getItem(LS_KEY);
-      if (!raw) return { bestRank: 'R', wins: 0, bestKills: 0, bestCorrect: 0 };
-      const p = JSON.parse(raw);
-      return {
-        bestRank: RANKS[p.bestRank] ? p.bestRank : 'R',
-        wins: Number(p.wins) || 0,
-        bestKills: Number(p.bestKills) || 0,
-        bestCorrect: Number(p.bestCorrect) || 0,
-      };
-    } catch {
-      return { bestRank: 'R', wins: 0, bestKills: 0, bestCorrect: 0 };
-    }
-  }
-
-  function saveRecord(rec) {
-    try {
-      localStorage.setItem(LS_KEY, JSON.stringify(rec));
-    } catch {}
-  }
-
-  let record = loadRecord();
-
-  // ===== Procedural Web Audio SFX Engine (Zero External Audio) =====
-  let audioCtx = null;
-  let sfxOn = true;
-  let lastShootSfx = 0;
-  let lastPopSfx = 0;
-  let lastBarrelSfx = 0;
-
-  function ensureAudio() {
-    if (!sfxOn) return null;
-    if (!audioCtx) {
-      const Ctx = window.AudioContext || window.webkitAudioContext;
-      if (!Ctx) return null;
-      try {
-        audioCtx = new Ctx();
-      } catch {
-        return null;
-      }
-    }
-    if (audioCtx.state === 'suspended') {
-      audioCtx.resume().catch(() => {});
-    }
-    return audioCtx;
-  }
-
-  function tone(freqStart, freqEnd, dur, type, vol, delay = 0) {
-    const ctx = ensureAudio();
-    if (!ctx) return;
-    const now = ctx.currentTime + delay;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = type || 'triangle';
-    osc.frequency.setValueAtTime(Math.max(40, freqStart), now);
-    if (freqEnd !== freqStart) {
-      osc.frequency.exponentialRampToValueAtTime(Math.max(40, freqEnd), now + dur);
-    }
-    gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.linearRampToValueAtTime(vol, now + Math.min(0.008, dur * 0.2));
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start(now);
-    osc.stop(now + dur + 0.015);
-  }
-
-  function noiseBurst(dur, vol, hpFreq = 900, delay = 0) {
-    const ctx = ensureAudio();
-    if (!ctx) return;
-    const now = ctx.currentTime + delay;
-    const len = Math.max(256, Math.floor(ctx.sampleRate * dur));
-    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
-    const data = buf.getChannelData(0);
-    for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / len);
-    const src = ctx.createBufferSource();
-    src.buffer = buf;
-    const filter = ctx.createBiquadFilter();
-    filter.type = 'highpass';
-    filter.frequency.setValueAtTime(hpFreq, now);
-    const gain = ctx.createGain();
-    gain.gain.setValueAtTime(vol, now);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
-    src.connect(filter);
-    filter.connect(gain);
-    gain.connect(ctx.destination);
-    src.start(now);
-    src.stop(now + dur + 0.01);
-  }
-
-  function sfxLaneClick() {
-    tone(520, 740, 0.038, 'triangle', 0.032);
-  }
-
-  function sfxShoot(lv) {
-    const t = performance.now();
-    if (t - lastShootSfx < 68) return;
-    lastShootSfx = t;
-    if (lv === 0) {
-      tone(270, 440, 0.05, 'sine', 0.042);
-    } else if (lv === 1) {
-      tone(350, 120, 0.048, 'triangle', 0.046);
-      noiseBurst(0.03, 0.032, 1300);
-    } else if (lv === 2) {
-      tone(490, 155, 0.042, 'sawtooth', 0.036);
-      noiseBurst(0.028, 0.036, 1750);
-    } else if (lv === 3) {
-      tone(195, 72, 0.09, 'sawtooth', 0.048);
-      noiseBurst(0.058, 0.034, 720);
-    } else if (lv === 4) {
-      tone(1320, 680, 0.036, 'square', 0.032);
-      noiseBurst(0.024, 0.036, 2400);
-    } else {
-      tone(1180, 320, 0.062, 'sawtooth', 0.04);
-      tone(740, 1480, 0.044, 'sine', 0.028);
-    }
-  }
-
-  function sfxZombiePop() {
-    const t = performance.now();
-    if (t - lastPopSfx < 55) return;
-    lastPopSfx = t;
-    tone(280, 600, 0.052, 'sine', 0.044);
-    tone(900, 1320, 0.042, 'triangle', 0.024, 0.016);
-  }
-
-  function sfxBarrelHit() {
-    const t = performance.now();
-    if (t - lastBarrelSfx < 52) return;
-    lastBarrelSfx = t;
-    tone(520, 320, 0.036, 'square', 0.032);
-  }
-
-  function sfxBarrelBreak() {
-    tone(160, 48, 0.24, 'sawtooth', 0.1);
-    noiseBurst(0.18, 0.09, 420);
-    tone(523.25, 783.99, 0.14, 'triangle', 0.075, 0.06);
-    tone(783.99, 1046.5, 0.18, 'sine', 0.075, 0.13);
-  }
-
-  function sfxBlueBoost() {
-    tone(587.33, 880, 0.12, 'triangle', 0.07, 0);
-    tone(880, 1174.66, 0.16, 'sine', 0.075, 0.06);
-  }
-
-  function sfxGateRight() {
-    const notes = [523.25, 659.25, 783.99, 1046.5, 1318.5];
-    notes.forEach((f, idx) => tone(f, f * 1.02, 0.19, 'triangle', 0.08, idx * 0.052));
-    noiseBurst(0.11, 0.042, 2200, 0.04);
-  }
-
-  function sfxGateWrong() {
-    tone(215, 145, 0.24, 'sawtooth', 0.1, 0);
-    tone(175, 110, 0.28, 'sawtooth', 0.1, 0.12);
-    noiseBurst(0.22, 0.1, 1800, 0.02);
-  }
-
-  function sfxTroopHit() {
-    tone(180, 88, 0.11, 'sawtooth', 0.072);
-  }
-
-  function sfxBossWarn() {
-    tone(145, 110, 0.34, 'sawtooth', 0.095, 0);
-    tone(145, 110, 0.34, 'sawtooth', 0.095, 0.38);
-    tone(220, 165, 0.42, 'square', 0.058, 0.76);
-  }
-
-  function sfxVictory() {
-    const fanfare = [523.25, 659.25, 783.99, 1046.5, 987.77, 1046.5, 1318.5];
-    fanfare.forEach((f, i) => tone(f, f, i === fanfare.length - 1 ? 0.42 : 0.15, 'triangle', 0.085, i * 0.09));
-    noiseBurst(0.22, 0.068, 1400, 0.1);
-    noiseBurst(0.25, 0.058, 1800, 0.42);
-  }
-
-  function sfxDefeat() {
-    const sad = [392, 369.99, 349.23, 311.13, 261.63];
-    sad.forEach((f, i) => tone(f, f * 0.94, i === sad.length - 1 ? 0.5 : 0.19, 'sawtooth', 0.072, i * 0.17));
-  }
-
-  // ===== Build Scoped DOM inside #panel-bridge-rush =====
-  host.innerHTML = `
-    <div class="br-root">
-      <div class="br-ribbon">
-        <div class="br-brand">
-          <span class="br-rank-badge ${RANKS[record.bestRank].cls}" id="br-rank-badge">${record.bestRank}</span>
-          <div class="br-title-txt">
-            <strong>🔫 向「周一」开炮 · 答案突围桥</strong>
-            <small>3 车道单手爽游 · 滑屏或按切道键选对阿蓝真相换神枪</small>
-          </div>
-        </div>
-        <div class="br-hud-pills">
-          <span class="br-stat-pill is-weapon" id="br-wep-pill">🔫 Lv1 战术步枪</span>
-          <span class="br-stat-pill is-squad" id="br-squad-pill">🪖 <em>×6</em></span>
-          <span class="br-stat-pill is-wave" id="br-wave-pill">🌊 <em>1/6</em></span>
-          <button type="button" class="br-ctrl-btn" id="br-sfx-btn" aria-label="切换音效">🔊<span class="br-ctrl-lbl"> 音效</span></button>
-          <button type="button" class="br-ctrl-btn" id="br-restart-btn" aria-label="重新开始">↺<span class="br-ctrl-lbl"> 重开</span></button>
-        </div>
-      </div>
-
-      <div class="br-arena">
-        <div class="br-stage-col">
-          <div class="br-cabinet" id="br-cabinet">
-            <canvas class="br-canvas" id="br-canvas"></canvas>
-
-            <div class="br-overlay" id="br-start-overlay">
-              <div class="br-card">
-                <span class="br-kicker">3-LANE BRIDGE RUSH · 6波3选1 + BOSS</span>
-                <h2>向「周一」开炮！</h2>
-                <p class="br-sub">3 车道公平爽游！答对阿蓝真相满编神装，答错扣兵降枪迎战周一潮！</p>
-                <div class="br-rules">
-                  <div class="br-rule-row">
-                    <span class="br-rule-ico">👆</span>
-                    <div><strong>滑屏拖动</strong>或点下方<strong>左/中/右道大键</strong>，小队全自动扫射</div>
-                  </div>
-                  <div class="br-rule-row">
-                    <span class="br-rule-ico">💎</span>
-                    <div>大门前清场护航 <strong>4.8秒从容读题</strong>：选对 +5 兵升神枪，选错降枪刷惩罚潮！</div>
-                  </div>
-                  <div class="br-rule-row">
-                    <span class="br-rule-ico">🛢️</span>
-                    <div>轰碎<strong>红色空投桶</strong>抢增援、穿<strong>蓝光门</strong>加速，关底轰爆周一巨尸王！</div>
-                  </div>
-                </div>
-                <button type="button" class="br-fire-btn" id="br-start-btn">🔫 立刻开火（6兵起飞）</button>
-                <div class="br-key-hint">单手拇指点键 / 滑屏拖动 · 键盘 ←/→、A/D 或 1/2/3</div>
-              </div>
-            </div>
-
-            <div class="br-overlay" id="br-end-overlay" hidden>
-              <div class="br-card" id="br-end-card"></div>
-            </div>
-          </div>
-
-          <div class="br-lane-pad" id="br-lane-pad" role="group" aria-label="3车道单手快捷切道">
-            <button type="button" class="br-lane-btn" data-lane="0" id="br-lane-0">
-              <span class="br-lane-dir">◀ 左道</span>
-              <small class="br-lane-ans" id="br-lane-ans-0"></small>
-            </button>
-            <button type="button" class="br-lane-btn is-active" data-lane="1" id="br-lane-1">
-              <span class="br-lane-dir">● 中道</span>
-              <small class="br-lane-ans" id="br-lane-ans-1"></small>
-            </button>
-            <button type="button" class="br-lane-btn" data-lane="2" id="br-lane-2">
-              <span class="br-lane-dir">右道 ▶</span>
-              <small class="br-lane-ans" id="br-lane-ans-2"></small>
-            </button>
-          </div>
-
-          <div class="br-mobile-strip" id="br-mobile-strip">
-            <div class="br-mob-pips" id="br-mob-pips"></div>
-            <div class="br-mob-log" id="br-mob-log">3 车道单手开火 · 选对阿蓝真相换神枪！</div>
-          </div>
-        </div>
-
-        <aside class="br-side">
-          <div class="br-panel">
-            <div class="br-panel-head">
-              <span>⚡ 武器进化树</span>
-              <small>选对大门 +1 级</small>
-            </div>
-            <div class="br-weapons-list" id="br-weapons-list"></div>
-          </div>
-
-          <div class="br-panel">
-            <div class="br-panel-head">
-              <span>📡 桥面实时战报</span>
-              <small id="br-acc-txt">答对 0/0</small>
-            </div>
-            <div class="br-log-list" id="br-log-list">
-              <div class="br-log-item">6 名特战小兵已就位！轰碎红桶抢增援，迎战 3 选 1 真相大门！</div>
-            </div>
-          </div>
-
-          <div class="br-best-strip" id="br-best-strip">
-            <span>🏆 历史最佳段位</span>
-            <strong>${record.bestRank} · 击杀 ${record.bestKills} · 通关 ${record.wins} 次</strong>
-          </div>
-        </aside>
-      </div>
-    </div>
-  `;
-
-  // DOM references
-  const cabinetEl = host.querySelector('#br-cabinet');
-  const canvas = host.querySelector('#br-canvas');
-  const ctx = canvas.getContext('2d');
-  if (ctx && typeof ctx.roundRect !== 'function') {
-    ctx.roundRect = function (x, y, w, h, r) {
-      safeRoundRect(this, x, y, w, h, Array.isArray(r) ? r[0] : r);
-    };
-  }
-  const startOverlay = host.querySelector('#br-start-overlay');
-  const endOverlay = host.querySelector('#br-end-overlay');
-  const endCard = host.querySelector('#br-end-card');
-  const startBtn = host.querySelector('#br-start-btn');
-  const sfxBtn = host.querySelector('#br-sfx-btn');
-  const restartBtn = host.querySelector('#br-restart-btn');
-  const rankBadgeEl = host.querySelector('#br-rank-badge');
-  const wepPillEl = host.querySelector('#br-wep-pill');
-  const squadPillEl = host.querySelector('#br-squad-pill');
-  const wavePillEl = host.querySelector('#br-wave-pill');
-  const weaponsListEl = host.querySelector('#br-weapons-list');
-  const logListEl = host.querySelector('#br-log-list');
-  const accTxtEl = host.querySelector('#br-acc-txt');
-  const bestStripEl = host.querySelector('#br-best-strip');
-  const laneBtns = [
-    host.querySelector('#br-lane-0'),
-    host.querySelector('#br-lane-1'),
-    host.querySelector('#br-lane-2'),
-  ];
-  const laneAnsEls = [
-    host.querySelector('#br-lane-ans-0'),
-    host.querySelector('#br-lane-ans-1'),
-    host.querySelector('#br-lane-ans-2'),
-  ];
-  const mobPipsEl = host.querySelector('#br-mob-pips');
-  const mobLogEl = host.querySelector('#br-mob-log');
-
-  // ===== Canvas Sizing & Safe Math Helpers =====
-  let W = 374;
-  let H = 480;
-  let DPR = 1;
-
-  function safeR(r) {
-    return Math.max(0.5, Number.isFinite(r) ? r : 0.5);
   }
 
   function clamp(v, lo, hi) {
@@ -559,10 +264,332 @@
     return lo + Math.random() * (hi - lo);
   }
 
+  function safeR(r) {
+    return Math.max(0.5, Number.isFinite(r) ? r : 0.5);
+  }
+
+  function escapeHtml(s) {
+    if (window.LJQuizCore && typeof window.LJQuizCore.escapeHtml === 'function') {
+      return window.LJQuizCore.escapeHtml(s);
+    }
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  // ==========================================================================
+  // 2. Procedural WebAudio SFX Engine (Toggleable · 10 Distinct Weapon Profiles)
+  // ==========================================================================
+  let audioCtx = null;
+  let sfxOn = true;
+  let lastShootSfx = 0;
+  let lastPopSfx = 0;
+  let lastHitSfx = 0;
+
+  function ensureAudio() {
+    if (!sfxOn) return null;
+    if (!audioCtx) {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return null;
+      try { audioCtx = new Ctx(); } catch { return null; }
+    }
+    if (audioCtx.state === 'suspended') {
+      audioCtx.resume().catch(() => {});
+    }
+    return audioCtx;
+  }
+
+  function tone(fStart, fEnd, dur, type, vol, delay = 0) {
+    const c = ensureAudio();
+    if (!c) return;
+    const now = c.currentTime + delay;
+    const osc = c.createOscillator();
+    const g = c.createGain();
+    osc.type = type || 'triangle';
+    osc.frequency.setValueAtTime(Math.max(35, fStart), now);
+    if (fEnd !== fStart) {
+      osc.frequency.exponentialRampToValueAtTime(Math.max(35, fEnd), now + dur);
+    }
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.linearRampToValueAtTime(vol, now + Math.min(0.008, dur * 0.25));
+    g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+    osc.connect(g);
+    g.connect(c.destination);
+    osc.start(now);
+    osc.stop(now + dur + 0.02);
+  }
+
+  function noiseBurst(dur, vol, freq = 800, filterType = 'highpass', delay = 0) {
+    const c = ensureAudio();
+    if (!c) return;
+    const now = c.currentTime + delay;
+    const len = Math.max(256, Math.floor(c.sampleRate * dur));
+    const buf = c.createBuffer(1, len, c.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / len);
+    const src = c.createBufferSource();
+    src.buffer = buf;
+    const flt = c.createBiquadFilter();
+    flt.type = filterType;
+    flt.frequency.setValueAtTime(freq, now);
+    const g = c.createGain();
+    g.gain.setValueAtTime(vol, now);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+    src.connect(flt);
+    flt.connect(g);
+    g.connect(c.destination);
+    src.start(now);
+    src.stop(now + dur + 0.015);
+  }
+
+  function sfxLaneClick() {
+    tone(520, 760, 0.036, 'triangle', 0.032);
+  }
+
+  function sfxShoot(lv) {
+    const now = performance.now();
+    if (now - lastShootSfx < 66) return;
+    lastShootSfx = now;
+    if (lv <= 1) {
+      tone(580, 320, 0.045, 'triangle', 0.038);
+    } else if (lv === 2) {
+      tone(460, 160, 0.042, 'sawtooth', 0.034);
+      noiseBurst(0.026, 0.026, 1600);
+    } else if (lv === 3) {
+      tone(220, 75, 0.075, 'sawtooth', 0.048);
+      noiseBurst(0.06, 0.045, 700);
+    } else if (lv === 4) {
+      tone(190, 62, 0.11, 'sawtooth', 0.055);
+      noiseBurst(0.085, 0.042, 500, 'lowpass');
+    } else if (lv === 5) {
+      tone(540, 190, 0.035, 'square', 0.032);
+      noiseBurst(0.024, 0.035, 1900);
+    } else if (lv <= 8) {
+      // 120mm heavy tank cannon thump
+      tone(140, 42, 0.14, 'sawtooth', 0.065);
+      noiseBurst(0.11, 0.055, 620, 'lowpass');
+    } else if (lv === 9) {
+      // MLRS rocket salvo
+      tone(260, 88, 0.09, 'sawtooth', 0.046);
+      noiseBurst(0.08, 0.042, 950, 'bandpass');
+    } else {
+      // 6G orbital cannon + pulse
+      tone(980, 290, 0.085, 'sawtooth', 0.044);
+      tone(660, 1320, 0.06, 'sine', 0.03);
+    }
+  }
+
+  function sfxShieldPing() {
+    const now = performance.now();
+    if (now - lastHitSfx < 65) return;
+    lastHitSfx = now;
+    tone(1120, 1640, 0.042, 'triangle', 0.028);
+  }
+
+  function sfxEnemyPop(isHeavy) {
+    const now = performance.now();
+    if (now - lastPopSfx < 52) return;
+    lastPopSfx = now;
+    if (isHeavy) {
+      tone(150, 45, 0.2, 'sawtooth', 0.075);
+      noiseBurst(0.16, 0.07, 520, 'lowpass');
+    } else {
+      tone(300, 640, 0.05, 'sine', 0.04);
+      tone(860, 1280, 0.04, 'triangle', 0.024, 0.015);
+    }
+  }
+
+  function sfxJetFlyby() {
+    noiseBurst(0.42, 0.065, 1100, 'bandpass');
+    tone(420, 140, 0.36, 'sawtooth', 0.042);
+  }
+
+  function sfxOrbitalBeam() {
+    tone(180, 880, 0.14, 'sine', 0.07);
+    tone(720, 160, 0.42, 'sawtooth', 0.06, 0.08);
+    noiseBurst(0.32, 0.06, 1500, 'bandpass', 0.06);
+  }
+
+  function sfxUpgrade(isDouble) {
+    const notes = isDouble
+      ? [523.25, 659.25, 783.99, 1046.5, 1318.5, 1567.98]
+      : [523.25, 659.25, 783.99, 1046.5];
+    notes.forEach((f, idx) => tone(f, f * 1.015, 0.17, 'triangle', 0.075, idx * 0.048));
+    noiseBurst(0.09, 0.036, 2200, 'highpass', 0.04);
+  }
+
+  function sfxGateWrong() {
+    tone(220, 145, 0.22, 'sawtooth', 0.085, 0);
+    tone(175, 105, 0.26, 'sawtooth', 0.085, 0.11);
+    noiseBurst(0.18, 0.07, 1600, 'highpass', 0.02);
+  }
+
+  function sfxPlayerHurt() {
+    tone(175, 72, 0.16, 'sawtooth', 0.085);
+    noiseBurst(0.12, 0.07, 460, 'lowpass');
+  }
+
+  function sfxBarrelBreak() {
+    tone(160, 48, 0.22, 'sawtooth', 0.085);
+    noiseBurst(0.16, 0.075, 450, 'lowpass');
+    tone(587.33, 880, 0.14, 'triangle', 0.065, 0.06);
+    tone(880, 1174.66, 0.16, 'sine', 0.065, 0.12);
+  }
+
+  function sfxBossSiren() {
+    tone(150, 220, 0.28, 'sawtooth', 0.085, 0);
+    tone(220, 145, 0.28, 'sawtooth', 0.085, 0.28);
+    tone(150, 220, 0.28, 'sawtooth', 0.085, 0.56);
+    tone(220, 145, 0.34, 'sawtooth', 0.085, 0.84);
+  }
+
+  function sfxBossLaserCharge() {
+    tone(240, 740, 0.35, 'sine', 0.045);
+  }
+
+  function sfxBossLaserFire() {
+    tone(560, 95, 0.34, 'sawtooth', 0.08);
+    noiseBurst(0.28, 0.07, 900, 'bandpass');
+  }
+
+  function sfxVictory() {
+    const fanfare = [523.25, 659.25, 783.99, 1046.5, 987.77, 1046.5, 1318.5];
+    fanfare.forEach((f, i) => tone(f, f, i === fanfare.length - 1 ? 0.42 : 0.14, 'triangle', 0.08, i * 0.085));
+    noiseBurst(0.2, 0.055, 1400, 'highpass', 0.1);
+  }
+
+  function sfxDefeat() {
+    const notes = [392, 369.99, 349.23, 311.13, 261.63];
+    notes.forEach((f, i) => tone(f, f * 0.94, i === notes.length - 1 ? 0.46 : 0.18, 'sawtooth', 0.068, i * 0.16));
+  }
+
+  // ==========================================================================
+  // 3. Decluttered Mobile-First DOM inside #panel-bridge-rush
+  // ==========================================================================
+  host.innerHTML = `
+    <div class="br-root ljq-dark">
+      <div class="br-hud">
+        <div class="br-hud-left">
+          <div class="br-hearts" id="br-hearts" aria-label="生命值"></div>
+          <div class="br-wep-pill is-tier-low" id="br-wep-pill">
+            <span class="br-wep-lv" id="br-wep-lv">Lv.1</span>
+            <span class="br-wep-name" id="br-wep-name">☕ 键盘点射手</span>
+          </div>
+        </div>
+        <div class="br-hud-right">
+          <span class="br-wave-tag" id="br-wave-tag">W1</span>
+          <button type="button" class="br-icon-btn" id="br-pause-btn" aria-label="暂停或继续" title="暂停 / 继续">⏸</button>
+          <button type="button" class="br-icon-btn" id="br-sfx-btn" aria-label="开关音效" title="音效开关">🔊</button>
+          <button type="button" class="br-icon-btn" id="br-restart-btn" aria-label="重新开始" title="重新开始">↺</button>
+        </div>
+      </div>
+
+      <div class="br-top-banner" id="br-top-banner" aria-live="polite"></div>
+
+      <div class="br-cabinet" id="br-cabinet">
+        <canvas class="br-canvas" id="br-canvas"></canvas>
+
+        <div class="br-overlay" id="br-start-overlay">
+          <div class="br-card">
+            <span class="br-kicker">BRIDGE RUSH V3 · 10阶火力进化</span>
+            <h2>🔫 向「周一」开炮！</h2>
+            <p class="br-sub">答对阿蓝真相一路升级到坦克、阿帕奇、隐身战机与 6G 轨道炮，轰碎周一终极航母！</p>
+            <div class="br-tier-preview">
+              <span>☕ 键盘点射</span>
+              <span>🛡️ 120mm 坦克</span>
+              <span>✈️ 隐身战机</span>
+              <span>🛰️ 6G 轨道炮</span>
+            </div>
+            <button type="button" class="br-fire-btn" id="br-start-btn">🔫 立刻开火</button>
+            <div class="br-key-hint">滑屏拖动 / 点下方切道键 · 键盘 ←/→、1/2/3、4 触发命运轮盘</div>
+          </div>
+        </div>
+
+        <div class="br-overlay" id="br-pause-overlay" hidden>
+          <div class="br-card">
+            <span class="br-kicker">TACTICAL PAUSE</span>
+            <h2>⏸ 战斗已暂停</h2>
+            <p class="br-sub">喘口气，马上重回大桥继续轰炸周一！</p>
+            <button type="button" class="br-fire-btn" id="br-resume-btn">▶ 继续战斗</button>
+            <button type="button" class="br-ghost-btn" id="br-pause-restart-btn">↺ 重新开一局</button>
+          </div>
+        </div>
+
+        <div class="br-overlay" id="br-post-overlay" hidden>
+          <div class="br-card" id="br-post-card"></div>
+        </div>
+      </div>
+
+      <div class="br-controls">
+        <button type="button" class="br-idk-btn" id="br-idk-btn" disabled>
+          <span>🎲 我不知道 / 谁在乎</span>
+          <span class="br-idk-chip" id="br-idk-chip">答题门出现时可用</span>
+        </button>
+
+        <div class="br-lane-pad" role="group" aria-label="3车道单手切道">
+          <button type="button" class="br-lane-btn" data-lane="0" id="br-lane-0">
+            <span class="br-lane-dir">◀ 左道</span>
+            <small class="br-lane-ans" id="br-lane-ans-0"></small>
+          </button>
+          <button type="button" class="br-lane-btn is-active" data-lane="1" id="br-lane-1">
+            <span class="br-lane-dir">● 中道</span>
+            <small class="br-lane-ans" id="br-lane-ans-1"></small>
+          </button>
+          <button type="button" class="br-lane-btn" data-lane="2" id="br-lane-2">
+            <span class="br-lane-dir">右道 ▶</span>
+            <small class="br-lane-ans" id="br-lane-ans-2"></small>
+          </button>
+        </div>
+      </div>
+    </div>
+  `;
+
+  // DOM References
+  const heartsEl = host.querySelector('#br-hearts');
+  const wepPillEl = host.querySelector('#br-wep-pill');
+  const wepLvEl = host.querySelector('#br-wep-lv');
+  const wepNameEl = host.querySelector('#br-wep-name');
+  const waveTagEl = host.querySelector('#br-wave-tag');
+  const pauseBtn = host.querySelector('#br-pause-btn');
+  const sfxBtn = host.querySelector('#br-sfx-btn');
+  const restartBtn = host.querySelector('#br-restart-btn');
+  const topBannerEl = host.querySelector('#br-top-banner');
+  const cabinetEl = host.querySelector('#br-cabinet');
+  const canvas = host.querySelector('#br-canvas');
+  const ctx = canvas.getContext('2d');
+  const startOverlay = host.querySelector('#br-start-overlay');
+  const pauseOverlay = host.querySelector('#br-pause-overlay');
+  const postOverlay = host.querySelector('#br-post-overlay');
+  const postCard = host.querySelector('#br-post-card');
+  const startBtn = host.querySelector('#br-start-btn');
+  const resumeBtn = host.querySelector('#br-resume-btn');
+  const pauseRestartBtn = host.querySelector('#br-pause-restart-btn');
+  const idkBtn = host.querySelector('#br-idk-btn');
+  const idkChipEl = host.querySelector('#br-idk-chip');
+  const laneBtns = [
+    host.querySelector('#br-lane-0'),
+    host.querySelector('#br-lane-1'),
+    host.querySelector('#br-lane-2'),
+  ];
+  const laneAnsEls = [
+    host.querySelector('#br-lane-ans-0'),
+    host.querySelector('#br-lane-ans-1'),
+    host.querySelector('#br-lane-ans-2'),
+  ];
+
+  // ==========================================================================
+  // 4. Canvas Projection & Helpers
+  // ==========================================================================
+  let W = 374;
+  let H = 460;
+  let DPR = 1;
+
   function safeRoundRect(c, x, y, w, h, r) {
     const sw = Math.max(0, w);
     const sh = Math.max(0, h);
-    const sr = Math.max(0, Math.min(r || 0, sw * 0.5, sh * 0.5));
+    const sr = Math.max(0, Math.min(Array.isArray(r) ? r[0] : (r || 0), sw * 0.5, sh * 0.5));
     if (typeof c.roundRect === 'function') {
       c.roundRect(x, y, sw, sh, sr);
       return;
@@ -586,20 +613,19 @@
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   }
 
-  // ===== 2.5D 3-Lane Bridge Projection (Wide & Mobile-Readable) =====
   function roadHalfW(z) {
     const cz = clamp(z, -0.1, 1.15);
-    return W * (0.36 + 0.115 * cz);
+    return W * (0.34 + 0.125 * cz);
   }
 
   function screenY(z) {
     const cz = clamp(z, -0.1, 1.18);
-    return H * (0.055 + 0.945 * (0.74 * cz + 0.26 * cz * cz));
+    return H * (0.05 + 0.95 * (0.72 * cz + 0.28 * cz * cz));
   }
 
   function perspScale(z) {
     const cz = clamp(z, 0, 1.15);
-    return 0.62 + 0.44 * cz;
+    return 0.58 + 0.48 * cz;
   }
 
   function worldToScreen(wx, wz) {
@@ -612,40 +638,37 @@
     };
   }
 
-  // ===== Tight Single-Lane Squad Formation Offsets (Up to 28 Troopers) =====
-  const TROOP_SLOTS = (() => {
-    const slots = [{ ox: 0, oz: 0, captain: true }];
-    const rows = [
-      [[-0.068, 0.015], [0.068, 0.015]],
-      [[-0.125, 0.031], [0, 0.033], [0.125, 0.031]],
-      [[-0.165, 0.048], [-0.055, 0.05], [0.055, 0.05], [0.165, 0.048]],
-      [[-0.19, 0.065], [-0.095, 0.067], [0, 0.068], [0.095, 0.067], [0.19, 0.065]],
-      [[-0.15, -0.018], [-0.075, -0.016], [0.075, -0.016], [0.15, -0.018]],
-      [[-0.20, 0.016], [0.20, 0.016], [-0.205, 0.038], [0.205, 0.038]],
-      [[-0.13, 0.08], [-0.045, 0.082], [0.045, 0.082], [0.13, 0.08], [0, -0.024]],
-    ];
-    rows.forEach(row => {
-      row.forEach(([ox, oz]) => slots.push({ ox, oz, captain: false }));
-    });
-    return slots.slice(0, MAX_TROOPS);
-  })();
-
-  // ===== Ambient Floating Fire Embers along Guardrails =====
+  // Ambient sparks rising near bridge rails
   const embers = [];
-  for (let i = 0; i < 24; i++) {
+  for (let i = 0; i < 28; i++) {
     embers.push({
       side: i % 2 === 0 ? -1 : 1,
-      edgeJitter: rand(0.015, 0.095),
+      edgeJitter: rand(0.015, 0.11),
       y: rand(0, 1),
-      vy: rand(0.08, 0.22),
-      size: rand(2.0, 5.8),
+      vy: rand(0.07, 0.2),
+      size: rand(1.6, 4.4),
       phase: rand(0, Math.PI * 2),
-      alpha: rand(0.45, 0.9),
+      alpha: rand(0.35, 0.85),
     });
   }
 
-  // ===== Core Game State =====
+  // ==========================================================================
+  // 5. Quiz Session & Game State
+  // ==========================================================================
+  let quizSession = null;
+  function ensureSession() {
+    if (!quizSession && window.LJQuizCore && typeof window.LJQuizCore.createSession === 'function') {
+      quizSession = window.LJQuizCore.createSession({
+        gameId: 'bridge-rush',
+        gameName: '🔫 向周一开炮',
+      });
+    }
+    return quizSession;
+  }
+
   let state = 'idle'; // 'idle' | 'playing' | 'victory' | 'defeat'
+  let userPaused = false;
+  let roulettePaused = false;
   let time = 0;
   let scrollOffset = 0;
   let rafId = null;
@@ -656,195 +679,192 @@
   let playerVelX = 0;
   let lastHighlightedLane = 1;
   let movedOnce = false;
-  let troops = 6;
-  let maxTroopsReached = 6;
+
+  let hp = MAX_HP;
+  let invulnTimer = 0;
+  let shieldTimer = 0;
   let weaponLv = 1;
   let maxWeaponReached = 1;
   let overdriveTimer = 0;
+  let overheatTimer = 0;
+  let enemyFrenzyTimer = 0;
+  let recoilAmt = 0;
   let fireCooldown = 0;
-  let muzzleCycle = 0;
-  let troopRecoils = new Float32Array(MAX_TROOPS);
-  let troopLagX = new Float32Array(MAX_TROOPS);
+  let apacheCooldown = 0;
+  let jetAutoCooldown = 0;
+  let orbitalCooldown = 0;
 
-  let runQuestions = [];
-  let wave = 1; // 1..6 quiz waves, 7 = boss
-  let wavePhase = 'skirmish'; // 'skirmish' | 'gate' | 'postgate' | 'boss_fight'
-  let waveTimer = 0;
-  let waveSubSpawns = 0;
-  let postGateDuration = 1.15;
+  // Progression & Boss Approach
+  let bossProgress = 0; // 0 .. 100
+  let wave = 1; // 1..4 then 5 = BOSS
+  let inBoss = false;
   let dividerFade = 1;
-
+  let nextEnemySpawn = 0.8;
+  let nextBarrelSpawn = 4.0;
+  let nextGateTimer = 6.2;
+  let gatesSpawned = 0;
+  let lastRightLane = -1;
+  let sameRightLaneStreak = 0;
+  let wrongStreak = 0;
   let kills = 0;
-  let coins = 0;
-  let correctCount = 0;
-  let wrongCount = 0;
-  let answeredCount = 0;
-  let history = [];
-  let battleLog = [];
+  let lastEndOutcome = null;
 
-  // Entities
+  // Active World Entities
   let bullets = [];
-  let zombies = [];
+  let enemyBolts = [];
+  let enemies = [];
   let barrels = [];
-  let bonusGates = []; // single-lane cyan boost archways (+2 兵 / 射速+)
-  let gates = null; // { z, vz, qObj, options: [str,str,str], rightLane: 0|1|2, resolved, waveNum }
+  let activeGate = null; // { z, vz, q, lanes: [{label, origIdx, isIdk}], rightLane, resolved, bossGate }
   let boss = null;
-  let bossOrbs = [];
+  let bossBeams = []; // { lane, state: 'telegraph'|'fire', timer, maxTimer, hitDone }
+  let airstrikes = []; // { jets: [{wx, wz, vz, targetBoss}], bombTimer, dmg, isMega }
+  let orbitalBeams = []; // { wx, life, maxLife, dmgTick, isMega }
+  let shockwaves = []; // { x, y, r, maxR, color, life, maxLife, lw }
   let particles = [];
-  let skulls = [];
   let floatTexts = [];
   let fireworks = [];
-  let defeatCrowd = [];
 
-  // Juice / Camera Feedback
+  // Visual Juice
   let shakeMag = 0;
   let flashColor = null;
   let flashAlpha = 0;
-  let bannerToast = null;
+  let upgradeBadge = null; // { title, sub, tone, life, maxLife }
   let victoryDelay = 0;
+  let bannerMode = ''; // track last rendered top banner mode to avoid DOM thrash
 
   // Input State
   const keys = { left: false, right: false };
   let pointerActive = false;
   let activePointerId = null;
 
-  // ===== Build 6-Question 3-Choice Run Deck =====
-  function buildRunQuestions() {
-    const pool = QUESTION_BANK.slice();
-    for (let i = pool.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [pool[i], pool[j]] = [pool[j], pool[i]];
+  // ==========================================================================
+  // 6. HUD, Top Banner & Control Deck Sync
+  // ==========================================================================
+  function syncHearts(pulseHit = false) {
+    let html = '';
+    for (let i = 0; i < MAX_HP; i++) {
+      const lost = i >= hp;
+      const cls = `br-heart${lost ? ' is-lost' : ''}${pulseHit && i === hp ? ' is-hit' : ''}`;
+      html += `<span class="${cls}">❤️</span>`;
     }
-    const chosen = pool.slice(0, 6);
-    let lastLane = -1;
-    let sameCount = 0;
-    return chosen.map(item => {
-      let rightLane = Math.floor(Math.random() * 3);
-      if (rightLane === lastLane && sameCount >= 1) {
-        rightLane = (rightLane + 1 + Math.floor(Math.random() * 2)) % 3;
-      }
-      if (rightLane === lastLane) sameCount++;
-      else {
-        lastLane = rightLane;
-        sameCount = 1;
-      }
-      const wrongs = item.wrongs.slice();
-      if (Math.random() < 0.5) [wrongs[0], wrongs[1]] = [wrongs[1], wrongs[0]];
-      const options = ['', '', ''];
-      options[rightLane] = item.right;
-      let wi = 0;
-      for (let l = 0; l < 3; l++) {
-        if (l !== rightLane) options[l] = wrongs[wi++];
-      }
-      return { ...item, rightLane, options };
-    });
+    heartsEl.innerHTML = html;
   }
 
-  // ===== HUD, Mobile Strip & Lane Button Sync =====
+  function syncHud() {
+    const w = WEAPONS[weaponLv] || WEAPONS[1];
+    wepLvEl.textContent = `Lv.${w.lv}`;
+    wepNameEl.textContent = `${w.icon} ${w.name}${overdriveTimer > 0 ? ' ⚡' : ''}`;
+    wepPillEl.className = `br-wep-pill ${w.tierCls}${overheatTimer > 0 ? ' is-overheat' : ''}`;
+
+    waveTagEl.textContent = inBoss ? 'BOSS' : `W${wave}/4`;
+    waveTagEl.classList.toggle('is-boss', inBoss);
+
+    pauseBtn.textContent = userPaused ? '▶' : '⏸';
+    pauseBtn.classList.toggle('is-paused', userPaused);
+    syncHearts();
+  }
+
   function syncLaneButtons(force = false) {
     const curLane = getLaneIndex(playerX);
     if (!force && curLane === lastHighlightedLane) return;
     lastHighlightedLane = curLane;
     for (let i = 0; i < 3; i++) {
-      if (laneBtns[i]) laneBtns[i].classList.toggle('is-active', i === curLane);
+      laneBtns[i].classList.toggle('is-active', i === curLane);
     }
   }
 
-  function syncGateButtonHints(activeGate) {
-    const show = !!(activeGate && !activeGate.resolved && state === 'playing');
+  function syncGateControls(g) {
+    const live = !!(g && !g.resolved && state === 'playing');
     for (let i = 0; i < 3; i++) {
-      if (laneBtns[i]) laneBtns[i].classList.toggle('has-ans', show);
-      if (laneAnsEls[i]) laneAnsEls[i].textContent = show ? activeGate.options[i] : '';
+      const laneOpt = live ? g.lanes[i] : null;
+      laneBtns[i].classList.toggle('has-ans', live);
+      laneBtns[i].classList.toggle('is-idk-lane', !!(laneOpt && laneOpt.isIdk));
+      laneAnsEls[i].textContent = laneOpt ? laneOpt.label : '';
     }
+    idkBtn.disabled = !live;
+    idkBtn.classList.toggle('is-ready', live);
+    idkChipEl.textContent = live ? '命运轮盘 · 按 4' : '答题门出现时可用';
   }
 
-  function pushLog(text, tone = '') {
-    battleLog.unshift({ text, tone });
-    if (battleLog.length > 6) battleLog.pop();
-    renderBattleLog();
-  }
+  function renderTopBanner(force = false) {
+    // Mode 1: Active Quiz Gate Question Banner (ABOVE bridge, never covers Canvas!)
+    if (state === 'playing' && activeGate && !activeGate.resolved) {
+      const q = activeGate.q;
+      const key = `q_${q.id}_${activeGate.bossGate ? 1 : 0}`;
+      const prog = clamp((SQUAD_Z - 0.03 - activeGate.z) / (SQUAD_Z - 0.07), 0, 1);
 
-  function renderBattleLog() {
-    if (logListEl) {
-      logListEl.innerHTML = battleLog
-        .map(item => `<div class="br-log-item ${item.tone ? 'is-' + item.tone : ''}">${item.text}</div>`)
-        .join('');
-    }
-    if (accTxtEl) accTxtEl.textContent = `答对 ${correctCount}/${answeredCount}`;
-    if (mobLogEl && battleLog.length > 0) {
-      const top = battleLog[0];
-      mobLogEl.textContent = top.text;
-      mobLogEl.className = `br-mob-log${top.tone ? ' is-' + top.tone : ''}`;
-    }
-  }
-
-  function renderWeaponList() {
-    if (weaponsListEl) {
-      weaponsListEl.innerHTML = WEAPONS.map(w => {
-        const active = w.lv === weaponLv;
-        const unlocked = w.lv <= maxWeaponReached && w.lv > 0;
-        const cls = [
-          'br-wep-row',
-          active ? 'is-active' : '',
-          active && w.lv === 0 ? 'is-water' : '',
-          unlocked ? 'is-unlocked' : '',
-        ].filter(Boolean).join(' ');
-        return `
-          <div class="${cls}">
-            <span class="br-wep-lv">${w.badge}</span>
-            <div class="br-wep-meta">
-              <strong>${w.icon} ${w.name}</strong>
-              <small>${w.short}</small>
-            </div>
+      if (bannerMode !== key || force) {
+        bannerMode = key;
+        topBannerEl.className = `br-top-banner is-question${q.difficulty === 'hard' ? ' is-hard' : ''}`;
+        const diffPill = window.LJQuizCore
+          ? window.LJQuizCore.renderDiffPill(q.difficulty)
+          : `<span class="ljq-diff-pill ljq-diff-medium">${escapeHtml(q.difficulty || '中级')}</span>`;
+        const bonusChip = q.difficulty === 'hard'
+          ? `<span class="br-q-bonus">${activeGate.bossGate ? '🔥 2×重炮轰炸' : '🔥 答对+2阶'}</span>`
+          : (activeGate.bossGate ? `<span class="br-q-bonus">✈️ 战机空袭补给</span>` : '');
+        topBannerEl.innerHTML = `
+          <div class="br-q-top">
+            <div class="br-q-pills">${diffPill}${bonusChip}</div>
+            <div class="br-q-text">${escapeHtml(q.shortQ || q.q)}</div>
           </div>
+          <div class="br-q-timer-bar"><div class="br-q-timer-fill" id="br-q-timer-fill"></div></div>
         `;
-      }).join('');
-    }
-
-    if (mobPipsEl) {
-      if (weaponLv === 0) {
-        mobPipsEl.innerHTML =
-          `<span class="br-mob-pip is-water" title="滋水手枪">💦</span>` +
-          WEAPONS.slice(1)
-            .map(w => `<span class="br-mob-pip" title="${w.name}">${w.icon}</span>`)
-            .join('');
-      } else {
-        mobPipsEl.innerHTML = WEAPONS.slice(1)
-          .map(w => {
-            const cls = w.lv === weaponLv ? 'is-now' : w.lv < weaponLv ? 'is-done' : '';
-            return `<span class="br-mob-pip ${cls}" title="${w.name}">${w.icon}</span>`;
-          })
-          .join('');
       }
+      const fill = topBannerEl.querySelector('#br-q-timer-fill');
+      if (fill) {
+        fill.style.width = `${Math.round(prog * 100)}%`;
+        fill.classList.toggle('is-urgent', prog < 0.25);
+      }
+      return;
+    }
+
+    // Mode 2: Boss Active Compact Status (Boss segmented HP bar is also on Canvas!)
+    if (state === 'playing' && inBoss && boss && !boss.dead) {
+      const pct = Math.max(0, Math.ceil((boss.hp / boss.maxHp) * 100));
+      if (bannerMode !== 'boss_live' || force) {
+        bannerMode = 'boss_live';
+        topBannerEl.className = 'br-top-banner is-boss-live';
+        topBannerEl.innerHTML = `
+          <div class="br-banner-row">
+            <span class="br-boss-meta">🛸 周一终极航母 · 跨季度超巨型需求母舰</span>
+            <span class="br-boss-pct" id="br-boss-pct-txt">${pct}%</span>
+          </div>
+          <div class="br-prog-track"><div class="br-prog-fill is-boss-hp" id="br-boss-prog-fill" style="width:${pct}%"></div></div>
+        `;
+      } else {
+        const pctEl = topBannerEl.querySelector('#br-boss-pct-txt');
+        const barEl = topBannerEl.querySelector('#br-boss-prog-fill');
+        if (pctEl) pctEl.textContent = `${pct}%`;
+        if (barEl) barEl.style.width = `${pct}%`;
+      }
+      return;
+    }
+
+    // Mode 3: Boss Approach Progress Bar
+    const pct = Math.min(100, Math.floor(bossProgress));
+    if (bannerMode !== 'approach' || force) {
+      bannerMode = 'approach';
+      topBannerEl.className = 'br-top-banner';
+      topBannerEl.innerHTML = `
+        <div class="br-banner-row">
+          <span class="br-boss-meta" id="br-approach-lbl">🛸 距离周一航母 Boss：${pct}%</span>
+          <span class="br-boss-pct" id="br-approach-kills">💥 击溃 ${kills}</span>
+        </div>
+        <div class="br-prog-track"><div class="br-prog-fill" id="br-approach-fill" style="width:${pct}%"></div></div>
+      `;
+    } else {
+      const lbl = topBannerEl.querySelector('#br-approach-lbl');
+      const kEl = topBannerEl.querySelector('#br-approach-kills');
+      const bar = topBannerEl.querySelector('#br-approach-fill');
+      if (lbl) lbl.textContent = `🛸 距离周一航母 Boss：${pct}%${weaponLv >= 6 ? ' ⚡加速接近' : ''}`;
+      if (kEl) kEl.textContent = `💥 击溃 ${kills}`;
+      if (bar) bar.style.width = `${pct}%`;
     }
   }
 
-  function syncHud() {
-    const w = WEAPONS[weaponLv] || WEAPONS[1];
-    if (wepPillEl) {
-      wepPillEl.textContent = `${w.icon} ${w.badge} ${w.name}${overdriveTimer > 0 ? ' 🔥' : ''}`;
-      wepPillEl.classList.toggle('is-water', weaponLv === 0);
-    }
-    if (squadPillEl) {
-      squadPillEl.innerHTML = `🪖 <em>×${troops}</em>`;
-    }
-    if (wavePillEl) {
-      wavePillEl.innerHTML = wave <= 6 ? `🌊 <em>${wave}/6</em>` : `👹 <em>BOSS</em>`;
-    }
-    if (rankBadgeEl) {
-      rankBadgeEl.className = `br-rank-badge ${RANKS[record.bestRank].cls}`;
-      rankBadgeEl.textContent = record.bestRank;
-    }
-    if (bestStripEl) {
-      bestStripEl.innerHTML = `<span>🏆 历史最佳段位</span><strong>${record.bestRank} · 击杀 ${record.bestKills} · 通关 ${record.wins} 次</strong>`;
-    }
-    renderWeaponList();
-  }
-
-  function showToast(text, sub, tone = 'good', duration = 2.0) {
-    bannerToast = { text, sub, tone, life: duration, maxLife: duration };
-  }
-
+  // ==========================================================================
+  // 7. Visual Effects & Spawners
+  // ==========================================================================
   function triggerFlash(color, alpha) {
     flashColor = color;
     flashAlpha = Math.max(flashAlpha, alpha);
@@ -854,623 +874,984 @@
     shakeMag = Math.min(18, Math.max(shakeMag, mag));
   }
 
-  // ===== VFX & Spawners =====
-  function spawnParticles(wx, wz, color, count, speedScale = 1) {
+  function showUpgradeBadge(title, sub, tone = 'good', duration = 2.15) {
+    upgradeBadge = { title, sub, tone, life: duration, maxLife: duration };
+  }
+
+  function spawnShockwave(wx, wz, maxR, color, lw = 3.2) {
+    const p = worldToScreen(wx, wz);
+    shockwaves.push({
+      x: p.x,
+      y: p.y,
+      r: 4,
+      maxR: Math.max(18, maxR * p.s),
+      color,
+      lw,
+      life: 0.36,
+      maxLife: 0.36,
+    });
+  }
+
+  function spawnParticles(wx, wz, color, count, speedScale = 1, shape = null) {
     const p = worldToScreen(wx, wz);
     for (let i = 0; i < count; i++) {
       const ang = Math.random() * Math.PI * 2;
-      const spd = rand(32, 160) * speedScale;
+      const spd = rand(36, 175) * speedScale;
       particles.push({
         x: p.x + rand(-8, 8),
         y: p.y + rand(-8, 8),
         vx: Math.cos(ang) * spd,
-        vy: Math.sin(ang) * spd - rand(15, 62),
-        r: rand(2.2, 5.8),
+        vy: Math.sin(ang) * spd - rand(18, 66),
+        r: rand(2.2, 6.2),
         color,
-        life: rand(0.28, 0.65),
-        maxLife: 0.65,
-        gravity: rand(160, 310),
-        shape: Math.random() < 0.35 ? 'square' : 'circle',
-      });
-    }
-  }
-
-  function spawnCrystalShards(wx, wz, isGood) {
-    const p = worldToScreen(wx, wz);
-    const palette = isGood
-      ? ['#fde047', '#4ade80', '#38bdf8', '#ffffff']
-      : ['#f87171', '#ef4444', '#fca5a5', '#ffedd5'];
-    for (let i = 0; i < 28; i++) {
-      const ang = rand(-Math.PI, Math.PI);
-      const spd = rand(60, 250);
-      particles.push({
-        x: p.x + rand(-36, 36),
-        y: p.y + rand(-22, 22),
-        vx: Math.cos(ang) * spd,
-        vy: Math.sin(ang) * spd - rand(30, 105),
-        r: rand(3.5, 8.2),
-        color: palette[i % palette.length],
-        life: rand(0.45, 0.9),
-        maxLife: 0.9,
-        gravity: 330,
-        shape: 'shard',
+        life: rand(0.26, 0.62),
+        maxLife: 0.62,
+        gravity: rand(150, 300),
+        shape: shape || (Math.random() < 0.32 ? 'square' : 'circle'),
         rot: rand(0, Math.PI * 2),
-        vrot: rand(-9, 9),
+        vrot: rand(-8, 8),
       });
     }
   }
 
-  function spawnDeathSkull(wx, wz, isCoin = true) {
+  function spawnSmokePuff(wx, wz, count = 2) {
     const p = worldToScreen(wx, wz);
-    skulls.push({
-      x: p.x,
-      y: p.y - 6,
-      vx: rand(-52, 52),
-      vy: rand(-130, -72),
-      rot: rand(-0.4, 0.4),
-      vrot: rand(-4.5, 4.5),
-      life: 0.82,
-      maxLife: 0.82,
-      kind: 'skull',
-      scale: clamp(p.s, 0.72, 1.08),
-    });
-    if (isCoin) {
-      skulls.push({
-        x: p.x + rand(-10, 10),
-        y: p.y - 4,
-        vx: rand(-68, 68),
-        vy: rand(-145, -82),
-        rot: 0,
-        vrot: rand(-7, 7),
-        life: 0.74,
-        maxLife: 0.74,
-        kind: 'coin',
-        scale: clamp(p.s, 0.72, 1.02),
+    for (let i = 0; i < count; i++) {
+      particles.push({
+        x: p.x + rand(-5, 5),
+        y: p.y + rand(-4, 4),
+        vx: rand(-18, 18),
+        vy: rand(-26, -6),
+        r: rand(4.5, 9.5) * p.s,
+        color: 'rgba(203, 213, 225, 0.55)',
+        life: rand(0.22, 0.42),
+        maxLife: 0.42,
+        gravity: -20,
+        shape: 'smoke',
       });
     }
   }
 
-  function spawnFloatText(wx, wz, text, color = '#fde047', size = 15) {
+  function spawnFloatText(wx, wz, text, color = '#fde047', size = 14) {
     const p = worldToScreen(wx, wz);
     floatTexts.push({
-      x: p.x + rand(-8, 8),
+      x: clamp(p.x + rand(-8, 8), 36, W - 36),
       y: p.y - 14,
-      vy: -56,
+      vy: -58,
       text,
       color,
       size,
-      life: 0.9,
-      maxLife: 0.9,
+      life: 0.95,
+      maxLife: 0.95,
     });
   }
 
-  function spawnLaneZombies(laneIdx, count, wNum, opts = {}) {
-    // Strictly stays inside laneIdx (0 = left, 1 = mid, 2 = right)
+  function spawnEnemy(typeKey, laneIdx, opts = {}) {
+    const def = ENEMY_TYPES[typeKey] || ENEMY_TYPES.zombie;
+    const wScale = 1 + (wave - 1) * 0.24 + (inBoss ? 0.45 : 0);
+    const hpVal = (opts.hpOverride || def.hp * wScale) * rand(0.92, 1.08);
     const center = LANE_CENTERS[laneIdx];
-    const baseHp = opts.hpOverride || (14 + wNum * 8);
-    const startZ = opts.startZ !== undefined ? opts.startZ : 0.03;
-    const spreadZ = opts.spreadZ !== undefined ? opts.spreadZ : 0.14;
-    const speedMult = opts.speedMult || 1;
-    const allowSpecial = opts.allowSpecial !== false;
+    const wx = clamp(
+      center + (opts.offsetX != null ? opts.offsetX : rand(-0.14, 0.14)),
+      LANE_BOUNDS[laneIdx] + 0.08,
+      LANE_BOUNDS[laneIdx + 1] - 0.08
+    );
 
-    for (let i = 0; i < count; i++) {
-      const wx = clamp(center + rand(-0.17, 0.17), LANE_BOUNDS[laneIdx] + 0.08, LANE_BOUNDS[laneIdx + 1] - 0.08);
-      const wz = startZ + (count > 1 ? (i / (count - 1)) * spreadZ : 0) + rand(-0.015, 0.015);
-      const roll = Math.random();
-      let kind = 'monday';
-      let hp = baseHp * rand(0.9, 1.12);
-      let speed = (0.128 + wNum * 0.007) * speedMult;
-      let radius = 0.095;
+    enemies.push({
+      type: typeKey,
+      lane: laneIdx,
+      wx,
+      baseWx: center,
+      wz: opts.startZ != null ? opts.startZ : 0.02,
+      hp: hpVal,
+      maxHp: hpVal,
+      speed: def.speed * (opts.speedMult || 1),
+      radius: def.radius,
+      dmg: def.dmg,
+      score: def.score,
+      aerial: !!def.aerial,
+      firesBolts: !!def.firesBolts,
+      boltTimer: rand(1.6, 2.7),
+      phase: rand(0, Math.PI * 2),
+      hitFlash: 0,
+      shieldFlash: 0,
+    });
+  }
 
-      if (opts.forceUnreadCount && i < opts.forceUnreadCount) {
-        kind = 'unread';
-        hp = baseHp * 1.9;
-        speed = (0.12 + wNum * 0.006) * speedMult;
-        radius = 0.115;
-      } else if (allowSpecial && wNum >= 3 && roll < 0.2) {
-        kind = 'unread';
-        hp = baseHp * 1.85;
-        speed = (0.115 + wNum * 0.006) * speedMult;
-        radius = 0.115;
-      } else if (allowSpecial && wNum >= 3 && roll > 0.8) {
-        kind = 'ddl';
-        hp = baseHp * 0.78;
-        speed = (0.165 + wNum * 0.008) * speedMult;
-        radius = 0.088;
+  function spawnWaveGroup() {
+    // Escalating fair composition across Wave 1..4
+    const lanes = [0, 1, 2];
+    const l1 = lanes[Math.floor(Math.random() * 3)];
+    const l2 = (l1 + 1 + Math.floor(Math.random() * 2)) % 3;
+
+    if (wave === 1) {
+      // Approachable & fun opener!
+      spawnEnemy('zombie', l1, { startZ: 0.02, speedMult: 0.92 });
+      spawnEnemy('zombie', l1, { startZ: 0.08, speedMult: 0.92 });
+      if (Math.random() < 0.55) {
+        spawnEnemy('runner', l2, { startZ: 0.03, speedMult: 0.88 });
       }
-
-      zombies.push({
-        wx,
-        wz,
-        hp,
-        maxHp: hp,
-        speed,
-        radius,
-        kind,
-        phase: rand(0, Math.PI * 2),
-        hitFlash: 0,
-        lane: laneIdx,
-        isPunish: !!opts.isPunish,
-      });
+    } else if (wave === 2) {
+      // Introduces PPT Shield & Quadcopter Drone!
+      spawnEnemy('shield', l1, { startZ: 0.03 });
+      spawnEnemy('zombie', l1, { startZ: 0.10 });
+      spawnEnemy(Math.random() < 0.6 ? 'drone' : 'runner', l2, { startZ: 0.04 });
+      if (Math.random() < 0.5) spawnEnemy('zombie', l2, { startZ: 0.11 });
+    } else if (wave === 3) {
+      // Introduces Cross-Dept Brute!
+      const roll = Math.random();
+      if (roll < 0.55) {
+        spawnEnemy('brute', l1, { startZ: 0.02 });
+        spawnEnemy('drone', l2, { startZ: 0.05 });
+        spawnEnemy('runner', (3 - l1 - l2), { startZ: 0.07 });
+      } else {
+        spawnEnemy('shield', l1, { startZ: 0.02 });
+        spawnEnemy('shield', l2, { startZ: 0.05 });
+        spawnEnemy('drone', l1, { startZ: 0.10 });
+        spawnEnemy('runner', l2, { startZ: 0.12 });
+      }
+    } else {
+      // Wave 4: Full combined arms including Weekly Report APC!
+      const roll = Math.random();
+      if (roll < 0.48) {
+        spawnEnemy('apc', l1, { startZ: 0.02 });
+        spawnEnemy('drone', l2, { startZ: 0.05 });
+        spawnEnemy('runner', (3 - l1 - l2), { startZ: 0.06 });
+      } else {
+        spawnEnemy('brute', l1, { startZ: 0.02 });
+        spawnEnemy('shield', l2, { startZ: 0.04 });
+        spawnEnemy('drone', (3 - l1 - l2), { startZ: 0.05 });
+        spawnEnemy('runner', l1, { startZ: 0.11 });
+      }
     }
   }
 
-  function spawnPunishmentHorde(wNum, wrongIdx) {
-    // High-pressure Monday horde spanning ALL 3 lanes!
-    // 1st-2nd mistake: high sweat (2-troop comeback floor); 3rd+ mistake: massive overwhelm tide!
-    const perLane = wrongIdx === 1 ? 3 : wrongIdx === 2 ? 4 : 5;
-    const hp = wrongIdx === 1 ? 16 + wNum * 5 : wrongIdx === 2 ? 24 + wNum * 7 : 38 + wNum * 11;
-    const spd = wrongIdx === 1 ? 1.18 : wrongIdx === 2 ? 1.3 : 1.5;
-    const unreads = wrongIdx >= 3 ? 2 : wrongIdx === 2 ? 1 : 0;
-
+  function spawnPunishmentSquad(extraHeavy = false) {
     for (let l = 0; l < 3; l++) {
-      spawnLaneZombies(l, perLane, wNum, {
-        startZ: 0.05,
-        spreadZ: 0.22,
-        hpOverride: hp,
-        speedMult: spd,
-        allowSpecial: false,
-        forceUnreadCount: unreads,
-        isPunish: true,
+      spawnEnemy(l === 1 && (wave >= 3 || extraHeavy) ? 'brute' : 'runner', l, {
+        startZ: 0.03 + l * 0.02,
+        speedMult: 1.24,
       });
+      if (extraHeavy || wrongStreak >= 2) {
+        spawnEnemy(l === 0 ? 'shield' : 'drone', l, {
+          startZ: 0.11,
+          speedMult: 1.18,
+        });
+      }
     }
   }
 
-  function spawnSupplyBarrel(laneIdx, wNum, forceReward = null) {
-    const lane = laneIdx !== undefined ? laneIdx : Math.floor(Math.random() * 3);
+  function spawnSupplyBarrel(laneIdx, forceReward = null) {
+    const lane = laneIdx != null ? laneIdx : Math.floor(Math.random() * 3);
     let reward = forceReward;
     if (!reward) {
-      const pool = [
-        { type: 'troops', amount: 3, label: '+3 兵', icon: '🪖' },
-        { type: 'overdrive', dur: 4.5, label: '狂暴', icon: '🔥' },
-      ];
-      if (wNum >= 3 && weaponLv < 5 && Math.random() < 0.35) {
-        pool.push({ type: 'weapon', label: '武器+1', icon: '🔫' });
+      const pool = [];
+      if (hp < MAX_HP) {
+        pool.push({ type: 'heal', label: '❤️ 维修+1', icon: '❤️' });
+      }
+      pool.push({ type: 'overdrive', dur: 4.5, label: '🔥 狂暴', icon: '🔥' });
+      pool.push({ type: 'airstrike', label: '✈️ 空袭', icon: '✈️' });
+      if (weaponLv < 8 && Math.random() < 0.5) {
+        pool.push({ type: 'weapon', label: '⬆️ 火力+1', icon: '⬆️' });
       }
       reward = pool[Math.floor(Math.random() * pool.length)];
     }
-
-    // Calibrated so Wave 1 Lv1+6 troops cracks HP=14 in ~1.5s including bullet flight!
-    const hpTable = [14, 14, 22, 30, 40, 50, 58, 24];
-    const hpCounter = hpTable[clamp(wNum, 1, 7)] || 32;
+    const barrelHp = Math.round(15 + wave * 11 + weaponLv * 4);
     barrels.push({
       lane,
       wx: LANE_CENTERS[lane],
-      wz: 0.04,
-      hp: hpCounter,
-      maxHp: hpCounter,
+      wz: 0.03,
+      hp: barrelHp,
+      maxHp: barrelHp,
       vz: 0.125,
       reward,
       hitFlash: 0,
       jiggle: 0,
-      warmupSafe: wNum === 1,
     });
   }
 
-  function spawnBonusGate(laneIdx, kind = null) {
-    const lane = laneIdx !== undefined ? laneIdx : Math.floor(Math.random() * 3);
-    const chosenKind = kind || (Math.random() < 0.58 ? 'troops' : 'rapid');
-    bonusGates.push({
-      lane,
-      wx: LANE_CENTERS[lane],
-      wz: 0.03,
-      vz: 0.155,
-      kind: chosenKind,
-      label: chosenKind === 'troops' ? '+2 兵' : '⚡ 射速+',
-      triggered: false,
+  // ==========================================================================
+  // 8. Allied Air Support & 6G Orbital Strikes
+  // ==========================================================================
+  function triggerJetAirstrike(jetCount = 2, dmgPerBomb = 135, isMega = false) {
+    sfxJetFlyby();
+    const jets = [];
+    const xs = jetCount === 3 ? [-0.62, 0, 0.62] : jetCount === 2 ? [-0.46, 0.46] : [0];
+    xs.forEach((wx, idx) => {
+      jets.push({
+        wx,
+        wz: 1.14 + idx * 0.08,
+        vz: -1.42,
+        bombCooldown: 0.08 + idx * 0.06,
+      });
+    });
+    airstrikes.push({ jets, dmg: dmgPerBomb, isMega, bossHitDone: false });
+  }
+
+  function triggerOrbitalLaser(wx, isMega = false) {
+    sfxOrbitalBeam();
+    addShake(isMega ? 11 : 6);
+    orbitalBeams.push({
+      wx: clamp(wx, -0.75, 0.75),
+      life: isMega ? 1.05 : 0.72,
+      maxLife: isMega ? 1.05 : 0.72,
+      tickTimer: 0,
+      isMega,
     });
   }
 
-  function escortClearForGate() {
-    // Clear close / lingering threats cleanly right before the 3 Truth Gates arrive!
-    zombies.forEach(z => spawnParticles(z.wx, z.wz, '#38bdf8', 5, 0.7));
-    zombies = [];
-    barrels = [];
-    bonusGates = [];
+  function applyAirstrikeBlast(wx, wz, radius, dmg, isMega) {
+    spawnShockwave(wx, wz, isMega ? 95 : 64, isMega ? '#fde047' : '#fb923c', isMega ? 4.2 : 3);
+    spawnParticles(wx, wz, '#fb923c', isMega ? 18 : 11, 1.3);
+    spawnParticles(wx, wz, '#fde047', isMega ? 12 : 7, 1.0);
+    addShake(isMega ? 8 : 4.5);
+
+    for (let i = enemies.length - 1; i >= 0; i--) {
+      const e = enemies[i];
+      if (Math.hypot(e.wx - wx, (e.wz - wz) * 1.35) < radius) {
+        damageEnemy(e, i, dmg, '#fde047');
+      }
+    }
+    if (boss && !boss.dead && Math.abs(boss.wz - wz) < 0.28) {
+      damageBoss(dmg * 1.15, wx, wz);
+    }
   }
 
-  function spawnTruthGates(wNum) {
-    const qObj = runQuestions[wNum - 1];
-    if (!qObj) return;
-    escortClearForGate();
+  // ==========================================================================
+  // 9. Unified 72-Question Quiz Gate Builder + Option D Roulette Pause/Resume
+  // ==========================================================================
+  function pickDifficultyForMoment() {
+    if (inBoss) {
+      return Math.random() < 0.58 ? 'hard' : 'medium';
+    }
+    if (gatesSpawned === 0) return 'easy';
+    if (gatesSpawned === 1) return Math.random() < 0.5 ? 'easy' : 'medium';
+    if (gatesSpawned === 2) return Math.random() < 0.6 ? 'medium' : 'hard';
+    return Math.random() < 0.55 ? 'hard' : 'medium';
+  }
 
-    // Travel from z=0.05 to SQUAD_Z - 0.03 (=0.81), dz = 0.76 -> vz = 0.158 => ~4.81 seconds!
-    gates = {
-      z: 0.05,
-      vz: 0.158,
-      qObj,
-      rightLane: qObj.rightLane,
-      options: qObj.options,
+  function spawnQuizGate(isBossGate = false) {
+    const sess = ensureSession();
+    if (!sess) return;
+    const pref = pickDifficultyForMoment();
+    const q = sess.next({ preferDifficulty: pref });
+    if (!q) return;
+
+    gatesSpawned++;
+
+    // Build 3-lane mapping cleanly!
+    const rawShort = Array.isArray(q.shortOpts) && q.shortOpts.length
+      ? q.shortOpts
+      : q.options.slice(0, q.idkIndex);
+
+    const lanes = [null, null, null];
+    let rightLane = 1;
+
+    if (rawShort.length <= 2) {
+      // 2-option questions (e.g., id=63, id=76): put 🎲 谁在乎 directly on Lane 3 (index 2)!
+      const order = Math.random() < 0.5 ? [0, 1] : [1, 0];
+      lanes[0] = { label: rawShort[order[0]], origIdx: order[0], isIdk: false };
+      lanes[1] = { label: rawShort[order[1]], origIdx: order[1], isIdk: false };
+      lanes[2] = { label: '🎲 谁在乎', origIdx: q.idkIndex, isIdk: true };
+      rightLane = lanes[0].origIdx === q.answer ? 0 : 1;
+    } else {
+      // 3-option questions: shuffle across 3 lanes without repeating rightLane 3x
+      let candidateRight = Math.floor(Math.random() * 3);
+      if (candidateRight === lastRightLane && sameRightLaneStreak >= 1) {
+        candidateRight = (candidateRight + 1 + Math.floor(Math.random() * 2)) % 3;
+      }
+      if (candidateRight === lastRightLane) sameRightLaneStreak++;
+      else {
+        lastRightLane = candidateRight;
+        sameRightLaneStreak = 1;
+      }
+      rightLane = candidateRight;
+
+      const wrongIndices = [];
+      for (let i = 0; i < 3; i++) {
+        if (i !== q.answer) wrongIndices.push(i);
+      }
+      if (Math.random() < 0.5) [wrongIndices[0], wrongIndices[1]] = [wrongIndices[1], wrongIndices[0]];
+
+      let wi = 0;
+      for (let l = 0; l < 3; l++) {
+        const oi = l === rightLane ? q.answer : wrongIndices[wi++];
+        lanes[l] = { label: rawShort[oi] || q.options[oi], origIdx: oi, isIdk: false };
+      }
+    }
+
+    // Escort clear close threats so player can read & decide cleanly!
+    for (let i = enemies.length - 1; i >= 0; i--) {
+      if (enemies[i].wz > 0.54) {
+        spawnParticles(enemies[i].wx, enemies[i].wz, '#38bdf8', 5, 0.7);
+        enemies.splice(i, 1);
+      }
+    }
+    enemyBolts = [];
+
+    activeGate = {
+      z: 0.04,
+      vz: isBossGate ? 0.145 : 0.142, // ~5.3s smooth approach!
+      q,
+      lanes,
+      rightLane,
       resolved: false,
-      waveNum: wNum,
+      bossGate: isBossGate,
     };
-    syncGateButtonHints(gates);
-    tone(587.33, 880, 0.13, 'sine', 0.055);
+    syncGateControls(activeGate);
+    renderTopBanner(true);
+    tone(587.33, 880, 0.12, 'sine', 0.055);
   }
 
+  function upgradeWeaponBy(steps, reasonLabel) {
+    const prevLv = weaponLv;
+    const targetLv = Math.min(10, weaponLv + steps);
+    const overflow = (weaponLv + steps) - 10;
+    weaponLv = targetLv;
+    maxWeaponReached = Math.max(maxWeaponReached, weaponLv);
+    const w = WEAPONS[weaponLv];
+
+    triggerFlash(steps >= 2 ? 'rgba(250, 204, 21, 1)' : 'rgba(56, 189, 248, 1)', 0.42);
+    addShake(steps >= 2 ? 10 : 7);
+    spawnShockwave(playerX, SQUAD_Z, 110, '#fde047', 4.5);
+    spawnParticles(playerX, SQUAD_Z, '#fde047', 22, 1.35);
+    sfxUpgrade(steps >= 2);
+
+    if (overflow > 0 || prevLv === 10) {
+      // Maxed out reward: Massive Airstrike + HP heal + Overdrive!
+      if (hp < MAX_HP) {
+        hp = Math.min(MAX_HP, hp + 1);
+      }
+      overdriveTimer = Math.max(overdriveTimer, 6.0);
+      triggerJetAirstrike(3, 210, true);
+      triggerOrbitalLaser(playerX, true);
+      showUpgradeBadge(
+        `🛰️ 满阶超载 · 战机轨道总攻！`,
+        `${reasonLabel || '火力溢出'} · 生命修复 + 全屏总攻轰炸！`,
+        'good',
+        2.35
+      );
+    } else {
+      const jumpTxt = steps >= 2 ? `🔥 高难跳升 +${targetLv - prevLv} 阶` : `⬆️ 进化 Lv.${w.lv}`;
+      showUpgradeBadge(
+        `${jumpTxt}：${w.icon} ${w.name}！`,
+        reasonLabel || '火力全面升级！',
+        'good',
+        2.25
+      );
+      if (weaponLv >= 8 && prevLv < 8) {
+        triggerJetAirstrike(2, 160, false);
+      } else if (weaponLv === 10 && prevLv < 10) {
+        triggerOrbitalLaser(playerX, true);
+      }
+    }
+    syncHud();
+  }
+
+  function triggerOptionDRoulette(g) {
+    if (!g || g.resolved) return;
+    g.resolved = true;
+    syncGateControls(null);
+
+    // Pause Canvas loop cleanly & release controls
+    roulettePaused = true;
+    pointerActive = false;
+    activePointerId = null;
+    keys.left = false;
+    keys.right = false;
+
+    const sess = ensureSession();
+    const finishRoulette = (res) => {
+      if (sess) sess.record(g.q, g.q.idkIndex, res);
+
+      const kind = res && res.kind ? res.kind : 'neutral';
+      if (kind === 'buff') {
+        upgradeWeaponBy(1, '🎲 欧皇命运轮盘：空投战机清屏轰炸！');
+        triggerJetAirstrike(3, 200, true);
+        if (inBoss && boss && !boss.dead) {
+          const chunk = Math.round(boss.maxHp * 0.12);
+          damageBoss(chunk, boss.wx, boss.wz);
+          spawnFloatText(boss.wx, boss.wz - 0.05, `✈️ 空袭重创 -${chunk}!`, '#fde047', 16);
+        }
+      } else if (kind === 'neutral') {
+        shieldTimer = Math.max(shieldTimer, 3.8);
+        enemyBolts = [];
+        triggerFlash('rgba(56, 189, 248, 1)', 0.25);
+        spawnShockwave(playerX, SQUAD_Z, 92, '#38bdf8', 3.5);
+        showUpgradeBadge('🛡️ 烟雾护盾安全穿门！', '光学迷彩护盾 3.8s · 风平浪静继续前进', 'neutral', 2.0);
+        tone(520, 740, 0.18, 'sine', 0.06);
+      } else {
+        // Penalty: weapon overheat -1 tier + enemy rush frenzy!
+        weaponLv = Math.max(1, weaponLv - 1);
+        overheatTimer = 3.6;
+        enemyFrenzyTimer = 5.8;
+        wrongStreak++;
+        sfxGateWrong();
+        triggerFlash('rgba(239, 68, 68, 1)', 0.5);
+        addShake(11);
+        spawnPunishmentSquad(true);
+        showUpgradeBadge(
+          `💥 武器过热降级 Lv.${weaponLv}！`,
+          '蓝猫拍桌 · 周一敌军全线开启冲锋加速！',
+          'bad',
+          2.3
+        );
+      }
+
+      activeGate = null;
+      nextGateTimer = inBoss ? 6.2 : 5.2;
+      roulettePaused = false;
+      lastTs = performance.now();
+      syncHud();
+      renderTopBanner(true);
+    };
+
+    if (window.LJQuizCore && typeof window.LJQuizCore.rollRoulette === 'function') {
+      window.LJQuizCore.rollRoulette({
+        gameEffects: {
+          buff: {
+            title: '空投满配 · 战机清屏轰炸！',
+            desc: '武器跳升 +1 阶 + 紧急召唤隐身战机编队清屏轰炸！',
+          },
+          neutral: {
+            title: '烟雾护盾 · 安全穿门！',
+            desc: '释放光学烟雾护盾安全穿门，并获得 3.8 秒防伤护盾！',
+          },
+          penalty: {
+            title: '武器过热 · 敌军冲锋加速！',
+            desc: '主炮过热降 1 阶，周一需求大军开启红温冲锋加速！',
+          },
+        },
+        onComplete: finishRoulette,
+      });
+    } else {
+      finishRoulette({ kind: 'neutral', title: '风平浪静', desc: '安全穿门！' });
+    }
+  }
+
+  function resolveQuizGate(g) {
+    if (!g || g.resolved) return;
+    const pickedLane = getLaneIndex(playerX);
+    const laneOpt = g.lanes[pickedLane];
+
+    // Driving directly into Lane 3's "🎲 谁在乎" on 2-option questions triggers Roulette!
+    if (laneOpt && laneOpt.isIdk) {
+      triggerOptionDRoulette(g);
+      return;
+    }
+
+    g.resolved = true;
+    syncGateControls(null);
+
+    const chosenWx = LANE_CENTERS[pickedLane];
+    const isCorrect = laneOpt && laneOpt.origIdx === g.q.answer;
+    const sess = ensureSession();
+    if (sess) sess.record(g.q, laneOpt ? laneOpt.origIdx : -1);
+
+    spawnParticles(chosenWx, g.z, isCorrect ? '#4ade80' : '#f87171', 24, 1.35, 'shard');
+
+    if (isCorrect) {
+      wrongStreak = 0;
+      const isHard = g.q.difficulty === 'hard';
+      const isMed = g.q.difficulty === 'medium';
+      const lvGain = isHard ? 2 : 1;
+
+      if (isHard && weaponLv >= 9 && hp < MAX_HP) {
+        hp = Math.min(MAX_HP, hp + 1);
+      }
+      upgradeWeaponBy(
+        lvGain,
+        g.q.roast || `答对「${g.q.shortQ}」！`
+      );
+
+      // Mid-Boss special tactical strike!
+      if (g.bossGate && boss && !boss.dead) {
+        const pctDmg = isHard ? 0.18 : isMed ? 0.12 : 0.08;
+        const strikeDmg = Math.round(boss.maxHp * pctDmg);
+        damageBoss(strikeDmg, boss.wx, boss.wz);
+        if (isHard) {
+          triggerJetAirstrike(3, 180, true);
+          triggerOrbitalLaser(boss.wx, true);
+          spawnFloatText(boss.wx, boss.wz - 0.06, `🛰️ 轨道重炮齐射 -${strikeDmg}!`, '#fde047', 17);
+        } else {
+          triggerJetAirstrike(2, 150, isMed);
+          spawnFloatText(boss.wx, boss.wz - 0.06, `✈️ 战机俯冲轰炸 -${strikeDmg}!`, '#38bdf8', 16);
+        }
+      } else if (isHard) {
+        // Hard non-boss bonus airstrike flare!
+        triggerJetAirstrike(2, 140, false);
+      }
+    } else {
+      wrongStreak++;
+      weaponLv = Math.max(1, weaponLv - 1);
+      overheatTimer = 2.6;
+      sfxGateWrong();
+      triggerFlash('rgba(239, 68, 68, 1)', 0.5);
+      addShake(12);
+      spawnPunishmentSquad(g.bossGate || wrongStreak >= 2);
+      const rightLabel = (g.lanes[g.rightLane] && g.lanes[g.rightLane].label) || g.q.options[g.q.answer];
+      showUpgradeBadge(
+        `❌ 错选！武器降级 Lv.${weaponLv}`,
+        `正解：${rightLabel} · 周一援军正在加速冲锋！`,
+        'bad',
+        2.4
+      );
+      syncHud();
+    }
+
+    activeGate = null;
+    nextGateTimer = inBoss ? 6.2 : 5.2;
+    renderTopBanner(true);
+  }
+
+  // ==========================================================================
+  // 10. Boss Spawn, Combat & End-Game Torn-Paper Card
+  // ==========================================================================
   function spawnBoss() {
-    escortClearForGate();
-    const maxHp = 4900;
+    inBoss = true;
+    wave = 5;
+    barrels = [];
+    enemyBolts = [];
+    for (let i = enemies.length - 1; i >= 0; i--) {
+      spawnParticles(enemies[i].wx, enemies[i].wz, '#ef4444', 5, 0.8);
+    }
+    enemies = [];
+
+    const maxHp = 9200;
     boss = {
       wx: 0,
-      wz: -0.04,
+      wz: -0.08,
+      targetZ: 0.19,
       hp: maxHp,
       maxHp,
       hitFlash: 0,
-      stompPhase: 0,
-      summonTimer: 3.8,
-      orbTimer: 3.4,
-      barrelTimer: 4.2,
-      barrelDropped: false,
+      hoverPhase: 0,
+      beamTimer: 3.4,
+      summonTimer: 4.8,
       quipIndex: 0,
-      quipTimer: 2.8,
+      quipTimer: 3.4,
       dead: false,
     };
-    bossOrbs = [];
-    sfxBossWarn();
+    bossBeams = [];
+    nextGateTimer = 5.4; // First mid-Boss Quiz Supply Gate arrives promptly!
+
+    sfxBossSiren();
+    addShake(12);
+    triggerFlash('rgba(239, 68, 68, 1)', 0.38);
+    showUpgradeBadge(
+      '⚠️ 周一终极航母 降临！',
+      '躲避激光扫射 · 持续答对空投门呼叫战机轨道轰炸！',
+      'boss',
+      2.8
+    );
+    syncHud();
+    renderTopBanner(true);
+  }
+
+  function damagePlayer(amount, label) {
+    if (invulnTimer > 0 || state !== 'playing') return;
+    if (shieldTimer > 0) {
+      shieldTimer = Math.max(0, shieldTimer - 1.2);
+      spawnShockwave(playerX, SQUAD_Z, 68, '#38bdf8', 3);
+      spawnFloatText(playerX, SQUAD_Z - 0.06, '🛡️ 护盾格挡！', '#38bdf8', 15);
+      tone(760, 1180, 0.09, 'sine', 0.055);
+      invulnTimer = 0.45;
+      return;
+    }
+
+    hp = Math.max(0, hp - amount);
+    invulnTimer = 0.82;
+    sfxPlayerHurt();
     addShake(10);
-    showToast('⚠️ 关底巨尸王压境！', '「周一早会 · 99+ 未读巨尸王」全员集火！', 'boss', 2.5);
-    pushLog('👹 关底 Boss「周一早会 · 99+ 未读巨尸王」登场！', 'boss');
-  }
+    triggerFlash('rgba(239, 68, 68, 1)', 0.38);
+    spawnParticles(playerX, SQUAD_Z, '#ef4444', 14, 1.1);
+    spawnFloatText(playerX, SQUAD_Z - 0.06, label || `-${amount} ❤️`, '#fca5a5', 16);
+    syncHearts(true);
 
-  // ===== Reset / Start Run =====
-  function resetToPlaying() {
-    ensureAudio();
-    state = 'playing';
-    startOverlay.hidden = true;
-    endOverlay.hidden = true;
-
-    playerX = 0;
-    targetX = 0;
-    playerVelX = 0;
-    troops = 6;
-    maxTroopsReached = 6;
-    weaponLv = 1;
-    maxWeaponReached = 1;
-    overdriveTimer = 0;
-    fireCooldown = 0;
-    troopRecoils.fill(0);
-    troopLagX.fill(0);
-
-    runQuestions = buildRunQuestions();
-    wave = 1;
-    wavePhase = 'skirmish';
-    waveTimer = 0;
-    waveSubSpawns = 0;
-    postGateDuration = 1.15;
-    dividerFade = 1;
-
-    kills = 0;
-    coins = 0;
-    correctCount = 0;
-    wrongCount = 0;
-    answeredCount = 0;
-    history = [];
-    battleLog = [];
-
-    bullets = [];
-    zombies = [];
-    barrels = [];
-    bonusGates = [];
-    gates = null;
-    boss = null;
-    bossOrbs = [];
-    particles = [];
-    skulls = [];
-    floatTexts = [];
-    fireworks = [];
-    defeatCrowd = [];
-    shakeMag = 0;
-    flashAlpha = 0;
-    bannerToast = null;
-    victoryDelay = 0;
-
-    // ===== 4-Second Warmup Protection Opener (0% Death Rate Before Gate 1!) =====
-    // 3 super-squishy zombies right ahead in center lane (2-shot pop!) + 1 red +3 barrel in a side lane!
-    const barrelLane = Math.random() < 0.5 ? 0 : 2;
-    spawnLaneZombies(1, 3, 1, {
-      startZ: 0.06,
-      spreadZ: 0.14,
-      hpOverride: 11,
-      speedMult: 0.78,
-      allowSpecial: false,
-    });
-    spawnSupplyBarrel(barrelLane, 1, { type: 'troops', amount: 3, label: '+3 兵', icon: '🪖' });
-
-    syncGateButtonHints(null);
-    syncLaneButtons(true);
-    pushLog('🚀 6名特战小兵开局！先爽扫热身怪与红桶，准备迎接第 1 道 3选1 真相门！', 'good');
-    syncHud();
-    tone(440, 880, 0.12, 'triangle', 0.07);
-  }
-
-  // ===== Squad Firing System =====
-  function fireSquadVolley() {
-    const w = WEAPONS[weaponLv] || WEAPONS[1];
-    const visualShooters = Math.min(troops, 7);
-    const effSquad = 1 + (troops - 1) * 0.28;
-    const overdriveMult = overdriveTimer > 0 ? 1.28 : 1;
-    const perBulletDmg = (w.dmg * effSquad * overdriveMult) / visualShooters;
-    const shots = w.shots || 1;
-    const perBarrelDmg = (w.barrelDmg * (1 + (troops - 1) * 0.14) * overdriveMult) / (visualShooters * shots);
-
-    const renderedCount = Math.min(troops, MAX_TROOPS);
-    for (let s = 0; s < visualShooters; s++) {
-      const idx = (muzzleCycle + s) % renderedCount;
-      troopRecoils[idx] = 1;
-      const slot = TROOP_SLOTS[idx];
-      const originX = clamp(troopLagX[idx] + slot.ox, -0.88, 0.88);
-      const originZ = SQUAD_Z + slot.oz - 0.042;
-
-      for (let k = 0; k < shots; k++) {
-        const frac = shots === 1 ? 0 : (k / (shots - 1) - 0.5) * 2;
-        const spreadVx = frac * w.spread + rand(-0.012, 0.012);
-        bullets.push({
-          wx: originX + frac * 0.018,
-          wz: originZ,
-          vx: spreadVx,
-          vz: -w.speed,
-          dmg: perBulletDmg,
-          barrelDmg: perBarrelDmg,
-          style: w.style,
-          color: overdriveTimer > 0 && w.lv >= 1 ? '#fde047' : w.color,
-          glow: w.glow,
-          splash: w.splash || 0,
-          homing: !!w.homing,
-          pierce: w.pierce || 1,
-          hitIds: null,
-          age: 0,
-        });
-      }
+    if (hp <= 0) {
+      finishGame(false);
     }
-    muzzleCycle = (muzzleCycle + visualShooters) % Math.max(1, renderedCount);
-    sfxShoot(weaponLv);
   }
 
-  // ===== 3-Choice Truth Gate Resolution =====
-  function resolveTruthGate(g) {
-    g.resolved = true;
-    syncGateButtonHints(null);
+  function damageEnemy(e, idx, dmg, color) {
+    let realDmg = dmg;
+    if (e.type === 'shield') {
+      e.shieldFlash = 1;
+      sfxShieldPing();
+      // Heavy explosives / orbital laser punch right through PPT shield; light bullets absorb more!
+      if (weaponLv <= 3) realDmg *= 0.72;
+    }
+    e.hp -= realDmg;
+    e.hitFlash = 1;
+    if (Math.random() < 0.22) {
+      spawnFloatText(e.wx, e.wz - 0.03, `-${Math.max(1, Math.round(realDmg))}`, color || '#fde047', 12);
+    }
+    if (e.hp <= 0) {
+      killEnemy(e, idx);
+    }
+  }
 
-    const pickedLane = getLaneIndex(playerX);
-    const isCorrect = pickedLane === g.rightLane;
-    const chosenWx = LANE_CENTERS[pickedLane];
-    const pickedText = g.options[pickedLane];
+  function killEnemy(e, idx) {
+    kills++;
+    const heavy = e.type === 'brute' || e.type === 'apc' || e.type === 'shield';
+    sfxEnemyPop(heavy);
+    spawnParticles(e.wx, e.wz, heavy ? '#f97316' : '#38bdf8', heavy ? 16 : 9, heavy ? 1.25 : 0.95);
+    if (heavy) {
+      spawnShockwave(e.wx, e.wz, 54, '#fb923c', 2.8);
+      spawnFloatText(e.wx, e.wz - 0.04, `${ENEMY_TYPES[e.type].name} 击毁!`, '#4ade80', 13);
+    }
+    enemies.splice(idx, 1);
+  }
 
-    answeredCount++;
-    history.push({
-      q: g.qObj.q,
-      right: g.qObj.right,
-      picked: pickedText,
-      ok: isCorrect,
-      fact: g.qObj.fact,
+  function damageBoss(dmg, hitWx, hitWz) {
+    if (!boss || boss.dead) return;
+    boss.hp -= dmg;
+    boss.hitFlash = 1;
+    if (Math.random() < 0.26) {
+      spawnParticles(hitWx, hitWz, '#fde047', 4, 0.85);
+    }
+    if (boss.hp <= 0 && !boss.dead) {
+      killBoss();
+    }
+  }
+
+  function killBoss() {
+    boss.dead = true;
+    boss.hp = 0;
+    victoryDelay = 1.55;
+    kills += 30;
+    enemies = [];
+    enemyBolts = [];
+    bossBeams = [];
+    activeGate = null;
+    syncGateControls(null);
+
+    sfxBarrelBreak();
+    addShake(18);
+    triggerFlash('rgba(254, 240, 138, 1)', 0.7);
+    spawnShockwave(boss.wx, boss.wz, 160, '#fde047', 5);
+    spawnShockwave(boss.wx - 0.25, boss.wz + 0.04, 110, '#f97316', 4);
+    spawnShockwave(boss.wx + 0.25, boss.wz + 0.04, 110, '#38bdf8', 4);
+    spawnParticles(boss.wx, boss.wz, '#fde047', 42, 1.8);
+    spawnParticles(boss.wx, boss.wz, '#fb7185', 32, 1.6);
+
+    showUpgradeBadge(
+      '🎆 周一终极航母 彻底解体！',
+      '全军欢呼！你把周一早会炸回了周末！',
+      'good',
+      2.6
+    );
+    renderTopBanner(true);
+  }
+
+  function showQuickReplayOverlay(isWin) {
+    const wPeak = WEAPONS[maxWeaponReached] || WEAPONS[1];
+    postCard.innerHTML = `
+      <span class="br-kicker">${isWin ? 'VICTORY · 突围成功' : 'DEFEAT · 防线失守'}</span>
+      <h2>${isWin ? '🎆 周一母舰已炸碎！' : '💥 被周一需求淹没！'}</h2>
+      <p class="br-sub">最高解锁 <strong>Lv.${maxWeaponReached} ${escapeHtml(wPeak.icon + ' ' + wPeak.name)}</strong> · 击溃 <strong>${kills}</strong> 名敌军</p>
+      <button type="button" class="br-fire-btn" id="br-post-retry">🔫 再来一局</button>
+      <button type="button" class="br-ghost-btn" id="br-post-card-btn">📄 重看撕纸战绩卡</button>
+    `;
+    postOverlay.hidden = false;
+    postCard.querySelector('#br-post-retry')?.addEventListener('click', resetToPlaying);
+    postCard.querySelector('#br-post-card-btn')?.addEventListener('click', () => {
+      postOverlay.hidden = true;
+      if (lastEndOutcome !== null) presentTornPaperModal(lastEndOutcome, false);
     });
+  }
 
-    spawnCrystalShards(chosenWx, g.z, isCorrect);
+  function presentTornPaperModal(isWin, saveToRecords = true) {
+    const sess = ensureSession();
+    const stats = sess
+      ? sess.getStats()
+      : { total: 0, right: 0, wrong: 0, idk: 0, accuracy: 0, maxStreak: 0 };
+    const wPeak = WEAPONS[maxWeaponReached] || WEAPONS[1];
 
-    if (isCorrect) {
-      correctCount++;
-      postGateDuration = 1.05;
-      sfxGateRight();
-      triggerFlash('rgba(250, 204, 21, 1)', 0.44);
-      addShake(8);
+    const outcomeLine = isWin
+      ? (maxWeaponReached >= 8
+        ? `你开着 ${wPeak.icon} ${wPeak.name} 把周一终极航母炸回周末了！阿蓝佩服得五体投地。`
+        : `你凭借 Lv.${maxWeaponReached} ${wPeak.name} 硬刚炸穿周一终极航母，成功夺回双休日！`)
+      : (inBoss
+        ? `在周一终极航母炮火下倒在终点前——下局多答对几道高难题解锁战机与 6G 轨道炮复仇！`
+        : `被周一需求大军淹没在大桥上——下局多答对几题解锁坦克战机复仇！`);
 
-      const before = troops;
-      troops = Math.min(MAX_TROOPS, troops + 5);
-      const gained = troops - before;
-      maxTroopsReached = Math.max(maxTroopsReached, troops);
-
-      let wepMsg = '';
-      if (weaponLv < 5) {
-        weaponLv++;
-        wepMsg = `升级 ${WEAPONS[weaponLv].icon} ${WEAPONS[weaponLv].name}！`;
-      } else {
-        overdriveTimer = Math.max(overdriveTimer, 6.0);
-        wepMsg = '⚡ 6G 满配超载狂暴 6s！';
-      }
-      maxWeaponReached = Math.max(maxWeaponReached, weaponLv);
-
-      const troopLabel = gained > 0 ? `+${gained} 兵` : `满编 ×${MAX_TROOPS}`;
-      spawnFloatText(chosenWx, g.z - 0.04, `${troopLabel} · 火力进化！`, '#4ade80', 17);
-      showToast(`✨ ${g.qObj.hitToast}`, `${troopLabel} · ${wepMsg}`, 'good', 2.0);
-      pushLog(`✅ Q${g.waveNum}「${g.qObj.q}」答对（${g.qObj.right}）→ ${troopLabel}，${wepMsg}`, 'good');
+    if (window.LJQuizCore && typeof window.LJQuizCore.showResultModal === 'function') {
+      window.LJQuizCore.showResultModal({
+        gameId: 'bridge-rush',
+        gameName: '🔫 向周一开炮',
+        session: sess,
+        score: kills * 10 + maxWeaponReached * 120 + (isWin ? 600 : 0),
+        recordBucket: saveToRecords ? 'bridge-rush' : null,
+        recordBucketLabel: '向周一开炮',
+        recordTag: isWin ? `通关 Lv.${maxWeaponReached}` : `惜败 Lv.${maxWeaponReached}`,
+        outcomeLine,
+        extraMetrics: [
+          { label: '最高武器阶位', value: `Lv.${maxWeaponReached} ${wPeak.icon}` },
+          { label: '击败敌军', value: `${kills}` },
+          { label: '答对题数', value: `${stats.right} / ${stats.total}` },
+        ],
+        onReplay: () => resetToPlaying(),
+        onClose: () => showQuickReplayOverlay(isWin),
+      });
     } else {
-      wrongCount++;
-      // Give the punishment horde enough runway (~3.4s) to genuinely pressure the squad!
-      postGateDuration = 3.45;
-      sfxGateWrong();
-      triggerFlash('rgba(239, 68, 68, 1)', 0.56);
-      addShake(14);
-
-      const before = troops;
-      const minFloor = wrongCount <= 2 ? 2 : 1;
-      troops = Math.max(minFloor, Math.floor(troops * 0.6));
-      const lost = Math.max(0, before - troops);
-
-      weaponLv = Math.max(0, weaponLv - 1);
-      overdriveTimer = 0;
-
-      spawnPunishmentHorde(g.waveNum, wrongCount);
-
-      const wNow = WEAPONS[weaponLv];
-      const floorHint = wrongCount <= 2 && troops === 2 ? '（保底2兵继续拼!）' : '';
-      spawnFloatText(chosenWx, g.z - 0.04, `-${lost}兵 · 降级${wNow.badge}!`, '#f87171', 17);
-      showToast(`💥 ${g.qObj.missRoast}`, `扣40%兵${floorHint} + 降级${wNow.icon}${wNow.name}！周一惩罚潮来袭！`, 'bad', 2.5);
-      pushLog(`❌ Q${g.waveNum} 错选「${pickedText}」（正解：${g.qObj.right}）→ 降为 ${wNow.icon}${wNow.name}！`, 'bad');
+      showQuickReplayOverlay(isWin);
     }
-
-    syncHud();
-    renderBattleLog();
   }
 
-  // ===== End Game (Victory / Defeat) =====
   function finishGame(isWin) {
     if (state === 'victory' || state === 'defeat') return;
     state = isWin ? 'victory' : 'defeat';
+    lastEndOutcome = isWin;
+    userPaused = false;
+    roulettePaused = false;
     pointerActive = false;
+    activePointerId = null;
     keys.left = false;
     keys.right = false;
-    syncGateButtonHints(null);
+    syncGateControls(null);
 
-    let rankKey = 'R';
     if (isWin) {
-      if (correctCount >= 6) rankKey = 'UR';
-      else if (correctCount === 5) rankKey = 'SSR';
-      else rankKey = 'SR';
       sfxVictory();
-      for (let i = 0; i < 7; i++) {
+      for (let i = 0; i < 8; i++) {
         fireworks.push({
           x: rand(W * 0.14, W * 0.86),
-          y: rand(H * 0.12, H * 0.44),
-          delay: i * 0.2,
+          y: rand(H * 0.12, H * 0.45),
+          delay: i * 0.18,
           burst: false,
           color: ['#fde047', '#38bdf8', '#fb7185', '#4ade80', '#c084fc', '#fb923c'][i % 6],
         });
       }
     } else {
-      rankKey = 'R';
       sfxDefeat();
-      const p = worldToScreen(playerX, SQUAD_Z);
-      defeatCrowd = [];
-      for (let i = 0; i < 12; i++) {
-        const ang = (i / 12) * Math.PI * 2;
-        defeatCrowd.push({
-          x: clamp(p.x + Math.cos(ang) * rand(24, 68), 24, W - 24),
-          y: clamp(p.y + Math.sin(ang) * rand(14, 42), H * 0.55, H - 18),
-          phase: rand(0, Math.PI * 2),
-          kind: i % 3 === 0 ? 'unread' : 'monday',
-        });
-      }
     }
 
-    if (RANK_ORDER[rankKey] > RANK_ORDER[record.bestRank]) record.bestRank = rankKey;
-    if (isWin) record.wins++;
-    if (kills > record.bestKills) record.bestKills = kills;
-    if (correctCount > record.bestCorrect) record.bestCorrect = correctCount;
-    saveRecord(record);
     syncHud();
-
-    const rankObj = RANKS[rankKey];
-    const missed = history.filter(h => !h.ok);
-    let reviewHtml = '';
-    if (missed.length === 0 && answeredCount > 0) {
-      reviewHtml = `
-        <div class="br-review-box is-perfect">
-          🎯 6 题全对零失误！你是全宇宙最懂阿蓝的突围战神！
-        </div>
-      `;
-    } else if (missed.length > 0) {
-      reviewHtml = `
-        <div class="br-review-box">
-          <div class="br-review-title">📋 阿蓝真相错题复盘（记住下次满配 6G 炮！）</div>
-          ${missed
-            .map(m => `<div class="br-review-item">• ${m.q} <s>${m.picked}</s> → <b>${m.right}</b>（${m.fact}）</div>`)
-            .join('')}
-        </div>
-      `;
-    } else {
-      reviewHtml = `
-        <div class="br-review-box">
-          <div class="br-review-title">💡 突围小贴士</div>
-          <div class="br-review-item">• 轰碎红色空投桶补兵，穿蓝光增援门提速，3选1稳进正确答案大门！</div>
-        </div>
-      `;
-    }
-
-    endCard.className = `br-card ${isWin ? 'is-victory' : 'is-defeat'}`;
-    endCard.innerHTML = `
-      <span class="br-end-rank ${rankObj.cls}">${rankObj.title}</span>
-      <h2>${isWin ? '🎆 轰爆周一巨尸王！' : '🧟 惨遭周一潮淹没！'}</h2>
-      <p class="br-sub">${rankObj.sub}</p>
-      <div class="br-end-stats">
-        <div class="br-end-stat"><span>答对真相</span><strong>${correctCount}/${answeredCount || 6}</strong></div>
-        <div class="br-end-stat"><span>击碎僵尸</span><strong>${kills}</strong></div>
-        <div class="br-end-stat"><span>最高兵力</span><strong>×${maxTroopsReached}</strong></div>
-      </div>
-      ${reviewHtml}
-      <button type="button" class="br-fire-btn" id="br-retry-btn">🔫 不服再来一把！</button>
-    `;
-    endOverlay.hidden = false;
-    const retryBtn = endCard.querySelector('#br-retry-btn');
-    if (retryBtn) retryBtn.addEventListener('click', resetToPlaying);
+    presentTornPaperModal(isWin);
   }
 
-  // ===== Spawn Skirmish Staggered Across 3 Lanes =====
-  function spawnWaveSkirmishStart(wNum) {
-    // Shuffle the 3 lanes: 1 lane gets Red Barrel, 1 lane gets Blue Boost Gate (on waves 2,4,6) or Zombies, 1 lane gets Zombies!
-    const lanes = [0, 1, 2];
-    for (let i = lanes.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [lanes[i], lanes[j]] = [lanes[j], lanes[i]];
-    }
-    const barrelLane = lanes[0];
-    const boostLane = lanes[1];
-    const zombieLane = lanes[2];
+  // ==========================================================================
+  // 11. Reset & Start Run
+  // ==========================================================================
+  function resetToPlaying() {
+    ensureAudio();
+    const sess = ensureSession();
+    if (sess) sess.reset();
 
-    spawnSupplyBarrel(barrelLane, wNum);
-    if (wNum % 2 === 0 || (wNum >= 3 && troops < 12)) {
-      spawnBonusGate(boostLane, wNum === 4 ? 'rapid' : 'troops');
-    } else {
-      spawnLaneZombies(boostLane, 3 + Math.floor(wNum / 2), wNum, { startZ: 0.08, spreadZ: 0.14 });
-    }
-    spawnLaneZombies(zombieLane, 4 + Math.floor(wNum * 0.7), wNum, { startZ: 0.03, spreadZ: 0.15 });
+    state = 'playing';
+    userPaused = false;
+    roulettePaused = false;
+    startOverlay.hidden = true;
+    pauseOverlay.hidden = true;
+    postOverlay.hidden = true;
+    document.querySelectorAll('.ljq-result-backdrop, .ljq-roulette-backdrop').forEach(el => el.remove());
+
+    playerX = 0;
+    targetX = 0;
+    playerVelX = 0;
+    hp = MAX_HP;
+    invulnTimer = 0;
+    shieldTimer = 0;
+    weaponLv = 1;
+    maxWeaponReached = 1;
+    overdriveTimer = 0;
+    overheatTimer = 0;
+    enemyFrenzyTimer = 0;
+    recoilAmt = 0;
+    fireCooldown = 0.08;
+    apacheCooldown = 0.9;
+    jetAutoCooldown = 2.4;
+    orbitalCooldown = 3.0;
+
+    bossProgress = 0;
+    wave = 1;
+    inBoss = false;
+    dividerFade = 1;
+    nextEnemySpawn = 0.7;
+    nextBarrelSpawn = 3.2;
+    nextGateTimer = 6.0;
+    gatesSpawned = 0;
+    lastRightLane = -1;
+    sameRightLaneStreak = 0;
+    wrongStreak = 0;
+    kills = 0;
+    lastEndOutcome = null;
+
+    bullets = [];
+    enemyBolts = [];
+    enemies = [];
+    barrels = [];
+    activeGate = null;
+    boss = null;
+    bossBeams = [];
+    airstrikes = [];
+    orbitalBeams = [];
+    shockwaves = [];
+    particles = [];
+    floatTexts = [];
+    fireworks = [];
+
+    shakeMag = 0;
+    flashAlpha = 0;
+    upgradeBadge = null;
+    victoryDelay = 0;
+
+    // Friendly opener: 2 easy zombies in center + 1 weapon-upgrade supply barrel on side!
+    spawnEnemy('zombie', 1, { startZ: 0.08, hpOverride: 20, speedMult: 0.84 });
+    spawnEnemy('zombie', 1, { startZ: 0.16, hpOverride: 20, speedMult: 0.84 });
+    spawnSupplyBarrel(Math.random() < 0.5 ? 0 : 2, { type: 'weapon', label: '⬆️ 火力+1', icon: '⬆️' });
+
+    syncGateControls(null);
+    syncLaneButtons(true);
+    syncHud();
+    renderTopBanner(true);
+    tone(440, 880, 0.12, 'triangle', 0.068);
   }
 
-  // ===== Simulation Update =====
+  function togglePause() {
+    if (state !== 'playing' || roulettePaused) return;
+    userPaused = !userPaused;
+    pauseOverlay.hidden = !userPaused;
+    pointerActive = false;
+    activePointerId = null;
+    keys.left = false;
+    keys.right = false;
+    if (!userPaused) lastTs = performance.now();
+    syncHud();
+  }
+
+  // ==========================================================================
+  // 12. Primary Weapons, Allied Air & Simulation Update
+  // ==========================================================================
+  function firePrimaryWeapon() {
+    const w = WEAPONS[weaponLv] || WEAPONS[1];
+    const odMult = overdriveTimer > 0 ? 1.32 : 1;
+    const ohMult = overheatTimer > 0 ? 0.76 : 1;
+    const dmg = w.dmg * odMult * ohMult;
+    const bDmg = w.barrelDmg * odMult;
+    const shots = w.shots || 1;
+
+    recoilAmt = 1;
+    for (let k = 0; k < shots; k++) {
+      const frac = shots === 1 ? 0 : (k / (shots - 1) - 0.5) * 2;
+      const ox = shots === 2 ? frac * 0.048 : frac * 0.036;
+      bullets.push({
+        wx: clamp(playerX + ox, -0.92, 0.92),
+        wz: SQUAD_Z - 0.055,
+        vx: frac * w.spread + rand(-0.008, 0.008),
+        vz: -w.speed,
+        dmg,
+        barrelDmg: bDmg,
+        style: w.style,
+        color: overdriveTimer > 0 ? '#fde047' : w.color,
+        glow: w.glow,
+        splash: w.splash || 0,
+        homing: !!w.homing,
+        pierce: w.pierce || 1,
+        hitSet: null,
+        age: 0,
+      });
+    }
+
+    // Coaxial rapid tracer for Tank tiers (Lv.6-8)
+    if (w.coax) {
+      bullets.push({
+        wx: clamp(playerX + 0.065, -0.92, 0.92),
+        wz: SQUAD_Z - 0.048,
+        vx: rand(-0.02, 0.02),
+        vz: -2.4,
+        dmg: 14 * odMult,
+        barrelDmg: 4.5,
+        style: 'dual',
+        color: '#fef08a',
+        glow: '#ffffff',
+        splash: 0,
+        homing: false,
+        pierce: 1,
+        hitSet: null,
+        age: 0,
+      });
+    }
+
+    sfxShoot(weaponLv);
+  }
+
+  function fireApacheMissiles() {
+    const heliX = clamp(playerX + Math.sin(time * 2.1) * 0.24, -0.82, 0.82);
+    const heliZ = SQUAD_Z - 0.14 + Math.cos(time * 1.7) * 0.035;
+    [-0.06, 0.06].forEach(ox => {
+      bullets.push({
+        wx: heliX + ox,
+        wz: heliZ - 0.02,
+        vx: ox * 2.4,
+        vz: -1.95,
+        dmg: 46 * (overdriveTimer > 0 ? 1.25 : 1),
+        barrelDmg: 10,
+        style: 'heli_missile',
+        color: '#38bdf8',
+        glow: '#e0f2fe',
+        splash: 0.22,
+        homing: true,
+        pierce: 1,
+        hitSet: null,
+        age: 0,
+      });
+    });
+    tone(420, 140, 0.08, 'sawtooth', 0.032);
+  }
+
   function update(dt) {
+    if (userPaused || roulettePaused) return;
     time += dt;
-    scrollOffset = (scrollOffset + dt * (state === 'defeat' ? 0.08 : 0.92)) % 1;
+    scrollOffset = (scrollOffset + dt * (state === 'defeat' ? 0.06 : 0.95)) % 1;
 
     for (let i = 0; i < embers.length; i++) {
       const e = embers[i];
       e.y -= e.vy * dt;
       if (e.y < -0.05) {
         e.y = 1.06;
-        e.edgeJitter = rand(0.015, 0.095);
+        e.edgeJitter = rand(0.015, 0.11);
       }
     }
 
-    if (shakeMag > 0.1) shakeMag *= Math.pow(0.0018, dt);
+    if (shakeMag > 0.1) shakeMag *= Math.pow(0.0015, dt);
     else shakeMag = 0;
 
-    if (flashAlpha > 0.005) flashAlpha = Math.max(0, flashAlpha - dt * 1.35);
-    if (bannerToast) {
-      bannerToast.life -= dt;
-      if (bannerToast.life <= 0) bannerToast = null;
+    if (flashAlpha > 0.005) flashAlpha = Math.max(0, flashAlpha - dt * 1.45);
+    if (upgradeBadge) {
+      upgradeBadge.life -= dt;
+      if (upgradeBadge.life <= 0) upgradeBadge = null;
     }
 
-    // Idle scenic attract animation behind Start Card
+    // Idle scenic attract showcase
     if (state === 'idle') {
-      playerX = Math.sin(time * 0.85) * 0.62;
+      playerX = Math.sin(time * 0.8) * 0.58;
+      recoilAmt = Math.max(0, recoilAmt - dt * 7);
       syncLaneButtons();
-      for (let i = 0; i < 6; i++) {
-        troopLagX[i] += (playerX - troopLagX[i]) * Math.min(1, dt * 15);
-        troopRecoils[i] = Math.max(0, troopRecoils[i] - dt * 7);
-      }
       fireCooldown -= dt;
       if (fireCooldown <= 0) {
-        fireCooldown = 0.25;
-        troopRecoils[0] = 1;
+        fireCooldown = 0.28;
+        recoilAmt = 1;
         bullets.push({
           wx: playerX,
-          wz: SQUAD_Z - 0.045,
+          wz: SQUAD_Z - 0.05,
           vx: 0,
-          vz: -1.75,
+          vz: -1.9,
           dmg: 1,
           barrelDmg: 0,
-          style: 'pistol',
-          color: '#fbbf24',
-          glow: '#fef08a',
+          style: 'pulse',
+          color: '#38bdf8',
+          glow: '#fde047',
           splash: 0,
           homing: false,
           pierce: 1,
-          hitIds: null,
+          hitSet: null,
           age: 0,
         });
       }
       for (let i = bullets.length - 1; i >= 0; i--) {
         bullets[i].wz += bullets[i].vz * dt;
-        if (bullets[i].wz < 0.15) bullets.splice(i, 1);
+        if (bullets[i].wz < 0.14) bullets.splice(i, 1);
       }
       return;
     }
@@ -1484,7 +1865,7 @@
             fw.burst = true;
             for (let i = 0; i < 24; i++) {
               const ang = (i / 24) * Math.PI * 2 + rand(-0.1, 0.1);
-              const spd = rand(55, 195);
+              const spd = rand(55, 200);
               particles.push({
                 x: fw.x,
                 y: fw.y,
@@ -1492,9 +1873,9 @@
                 vy: Math.sin(ang) * spd,
                 r: rand(2.5, 5.2),
                 color: fw.color,
-                life: rand(0.6, 1.15),
-                maxLife: 1.15,
-                gravity: 120,
+                life: rand(0.55, 1.1),
+                maxLife: 1.1,
+                gravity: 115,
                 shape: 'circle',
               });
             }
@@ -1510,121 +1891,197 @@
     }
 
     // ===== Active Gameplay Simulation =====
-    // 1. Smooth Dual-Mode Movement (Drag + Thumb Lane Buttons + Keyboard)
+    // 1. Movement
     const keyDir = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
     if (keyDir !== 0) {
-      targetX = clamp(targetX + keyDir * 2.1 * dt, -0.76, 0.76);
+      targetX = clamp(targetX + keyDir * 2.15 * dt, -0.76, 0.76);
       movedOnce = true;
     }
     const prevX = playerX;
     playerX += (targetX - playerX) * Math.min(1, dt * 20);
     playerX = clamp(playerX, -0.76, 0.76);
     playerVelX = (playerX - prevX) / dt;
+    recoilAmt = Math.max(0, recoilAmt - dt * 8.5);
     syncLaneButtons();
 
-    for (let i = 0; i < MAX_TROOPS; i++) {
-      const followSpeed = i === 0 ? 24 : Math.max(9, 19 - i * 0.34);
-      troopLagX[i] += (playerX - troopLagX[i]) * Math.min(1, dt * followSpeed);
-      troopRecoils[i] = Math.max(0, troopRecoils[i] - dt * 9.5);
-    }
-
+    // Timers
+    if (invulnTimer > 0) invulnTimer = Math.max(0, invulnTimer - dt);
+    if (shieldTimer > 0) shieldTimer = Math.max(0, shieldTimer - dt);
+    if (enemyFrenzyTimer > 0) enemyFrenzyTimer = Math.max(0, enemyFrenzyTimer - dt);
     if (overdriveTimer > 0) {
       overdriveTimer = Math.max(0, overdriveTimer - dt);
       if (overdriveTimer === 0) syncHud();
     }
+    if (overheatTimer > 0) {
+      overheatTimer = Math.max(0, overheatTimer - dt);
+      if (overheatTimer === 0) syncHud();
+    }
 
-    // 2. Auto-Fire Weapon System
+    // 2. Primary Auto-Fire + Allied Air/Orbital Support
     const curWep = WEAPONS[weaponLv] || WEAPONS[1];
-    const rateMult = overdriveTimer > 0 ? 1.48 : 1;
+    const rateMult = (overdriveTimer > 0 ? 1.42 : 1) * (overheatTimer > 0 ? 0.78 : 1);
     fireCooldown -= dt;
     if (fireCooldown <= 0) {
-      fireSquadVolley();
+      firePrimaryWeapon();
       fireCooldown = 1 / (curWep.rate * rateMult);
     }
 
-    // 3. Wave Director (Wave 1 Warmup + Waves 2..6 Skirmishes + 4.8s Truth Gates -> Boss)
-    if (wave <= 6) {
-      waveTimer += dt;
-      if (wavePhase === 'skirmish') {
-        if (wave === 1) {
-          // 4-second warmup protection: only 2 more ultra-squishy zombies at 1.6s (total 5!)
-          if (waveTimer > 1.6 && waveSubSpawns === 0) {
-            waveSubSpawns = 1;
-            const sideLane = barrels[0] && barrels[0].lane === 0 ? 2 : 0;
-            spawnLaneZombies(sideLane, 2, 1, {
-              startZ: 0.04,
-              spreadZ: 0.1,
-              hpOverride: 12,
-              speedMult: 0.78,
-              allowSpecial: false,
-            });
-          }
-          if (waveTimer > 4.0) {
-            wavePhase = 'gate';
-            waveTimer = 0;
-            spawnTruthGates(1);
-          }
-        } else {
-          if (waveTimer > 1.9 && waveSubSpawns === 0) {
-            waveSubSpawns = 1;
-            const l1 = Math.floor(Math.random() * 3);
-            const l2 = (l1 + 1 + Math.floor(Math.random() * 2)) % 3;
-            spawnLaneZombies(l1, 3 + Math.floor(wave * 0.5), wave, { startZ: 0.03, spreadZ: 0.12 });
-            spawnLaneZombies(l2, 2 + Math.floor(wave * 0.4), wave, { startZ: 0.07, spreadZ: 0.12 });
-          }
-          if (waveTimer > 4.35) {
-            wavePhase = 'gate';
-            waveTimer = 0;
-            spawnTruthGates(wave);
-          }
-        }
-      } else if (wavePhase === 'gate') {
-        if (gates && !gates.resolved) {
-          gates.z += gates.vz * dt;
-          if (gates.z >= SQUAD_Z - 0.03) {
-            resolveTruthGate(gates);
-            wavePhase = 'postgate';
-            waveTimer = 0;
-          }
-        }
-      } else if (wavePhase === 'postgate') {
-        if (waveTimer >= postGateDuration) {
-          gates = null;
-          wave++;
-          waveTimer = 0;
-          waveSubSpawns = 0;
-          if (wave <= 6) {
-            wavePhase = 'skirmish';
-            spawnWaveSkirmishStart(wave);
-            syncHud();
+    if (curWep.hasApache) {
+      apacheCooldown -= dt;
+      if (apacheCooldown <= 0) {
+        apacheCooldown = overdriveTimer > 0 ? 0.72 : 0.96;
+        fireApacheMissiles();
+      }
+    }
+
+    if (curWep.hasJets) {
+      jetAutoCooldown -= dt;
+      if (jetAutoCooldown <= 0) {
+        jetAutoCooldown = curWep.hasJets >= 3 ? 2.55 : 3.0;
+        triggerJetAirstrike(curWep.hasJets, weaponLv >= 10 ? 175 : 130, weaponLv >= 10);
+      }
+    }
+
+    if (curWep.hasOrbital) {
+      orbitalCooldown -= dt;
+      if (orbitalCooldown <= 0) {
+        orbitalCooldown = 3.1;
+        triggerOrbitalLaser(playerX, false);
+      }
+    }
+
+    // 3. Wave Progression & Boss Approach (~45s base, accelerates 1.35x at Lv.6+)
+    if (!inBoss) {
+      const accel = weaponLv >= 6 ? 1.35 : 1.0;
+      const gateSlow = activeGate ? 0.45 : 1.0;
+      bossProgress = Math.min(100, bossProgress + (100 / 45) * accel * gateSlow * dt);
+
+      const newWave = bossProgress < 25 ? 1 : bossProgress < 50 ? 2 : bossProgress < 75 ? 3 : 4;
+      if (newWave !== wave) {
+        wave = newWave;
+        syncHud();
+        spawnFloatText(0, 0.35, `🌊 第 ${wave} 波敌军压境！`, '#7dd3fc', 16);
+      }
+
+      if (bossProgress >= 100 && !activeGate) {
+        spawnBoss();
+      } else {
+        // Enemy Spawning (lightened while a Quiz Gate is actively crossing)
+        nextEnemySpawn -= dt;
+        if (nextEnemySpawn <= 0) {
+          if (!activeGate) {
+            spawnWaveGroup();
+            nextEnemySpawn = Math.max(1.85, 3.0 - wave * 0.25);
           } else {
-            wavePhase = 'boss_fight';
-            spawnBoss();
-            syncHud();
+            // Very light pressure if gate is still far
+            if (activeGate.z < 0.25) {
+              spawnEnemy('zombie', Math.floor(Math.random() * 3), { startZ: 0.02, speedMult: 0.78 });
+            }
+            nextEnemySpawn = 2.6;
+          }
+        }
+
+        // Red Supply Barrels
+        nextBarrelSpawn -= dt;
+        if (nextBarrelSpawn <= 0 && !activeGate) {
+          spawnSupplyBarrel();
+          nextBarrelSpawn = rand(5.8, 7.6);
+        }
+
+        // Quiz Gates
+        if (!activeGate && bossProgress < 96) {
+          nextGateTimer -= dt;
+          if (nextGateTimer <= 0) {
+            spawnQuizGate(false);
           }
         }
       }
     } else {
-      dividerFade = Math.max(0, dividerFade - dt * 1.4);
+      dividerFade = Math.max(0, dividerFade - dt * 1.35);
       updateBoss(dt);
+      // Mid-Boss Tactical Quiz Supply Gates every ~6.5s!
+      if (!activeGate && boss && !boss.dead && boss.wz >= boss.targetZ - 0.02) {
+        nextGateTimer -= dt;
+        if (nextGateTimer <= 0) {
+          spawnQuizGate(true);
+        }
+      }
     }
 
-    // 4. Bullets Update & Collision
+    // 4. Active Quiz Gate Movement
+    if (activeGate && !activeGate.resolved) {
+      activeGate.z += activeGate.vz * dt;
+      if (activeGate.z >= SQUAD_Z - 0.03) {
+        resolveQuizGate(activeGate);
+        if (roulettePaused) return; // immediately freeze frame for Roulette!
+      }
+    }
+
+    // 5. Allied Airstrikes Update
+    for (let i = airstrikes.length - 1; i >= 0; i--) {
+      const as = airstrikes[i];
+      let aliveJets = 0;
+      for (let j = 0; j < as.jets.length; j++) {
+        const jet = as.jets[j];
+        jet.wz += jet.vz * dt;
+        if (jet.wz > -0.25) {
+          aliveJets++;
+          if (Math.random() < 0.65) {
+            spawnSmokePuff(jet.wx - 0.04, jet.wz + 0.05, 1);
+            spawnSmokePuff(jet.wx + 0.04, jet.wz + 0.05, 1);
+          }
+          jet.bombCooldown -= dt;
+          if (jet.bombCooldown <= 0 && jet.wz < 0.78 && jet.wz > 0.04) {
+            jet.bombCooldown = 0.17;
+            applyAirstrikeBlast(jet.wx + rand(-0.1, 0.1), jet.wz + 0.05, as.isMega ? 0.42 : 0.32, as.dmg, as.isMega);
+          }
+        }
+      }
+      if (aliveJets === 0) airstrikes.splice(i, 1);
+    }
+
+    // 6. 6G Orbital Beams Update
+    for (let i = orbitalBeams.length - 1; i >= 0; i--) {
+      const ob = orbitalBeams[i];
+      ob.life -= dt;
+      ob.tickTimer -= dt;
+      if (ob.tickTimer <= 0) {
+        ob.tickTimer = 0.11;
+        const beamHalf = ob.isMega ? 0.34 : 0.24;
+        const tickDmg = ob.isMega ? 95 : 58;
+        for (let k = enemies.length - 1; k >= 0; k--) {
+          const e = enemies[k];
+          if (Math.abs(e.wx - ob.wx) < beamHalf) {
+            damageEnemy(e, k, tickDmg, '#38bdf8');
+          }
+        }
+        if (boss && !boss.dead && Math.abs(boss.wx - ob.wx) < beamHalf + 0.36) {
+          damageBoss(tickDmg * 1.4, ob.wx, boss.wz);
+          spawnShockwave(ob.wx, boss.wz + 0.04, 60, '#38bdf8', 2.4);
+        }
+      }
+      if (ob.life <= 0) orbitalBeams.splice(i, 1);
+    }
+
+    // 7. Player Projectiles Update & Collisions
     for (let i = bullets.length - 1; i >= 0; i--) {
       const b = bullets[i];
       b.age += dt;
 
-      // Lv4 Red Dragon Mahjong light homing!
+      if (b.style === 'rocket' || b.style === 'mlrs' || b.style === 'heli_missile') {
+        if (Math.random() < 0.55) spawnSmokePuff(b.wx, b.wz + 0.02, 1);
+      }
+
       if (b.homing) {
         let bestWx = null;
-        let bestDist = 0.62;
-        for (let zIdx = 0; zIdx < zombies.length; zIdx++) {
-          const z = zombies[zIdx];
-          if (z.wz < b.wz && b.wz - z.wz < 0.5) {
-            const d = Math.hypot(z.wx - b.wx, z.wz - b.wz);
+        let bestDist = 0.72;
+        for (let k = 0; k < enemies.length; k++) {
+          const e = enemies[k];
+          if (e.wz < b.wz && b.wz - e.wz < 0.65) {
+            const d = Math.hypot(e.wx - b.wx, e.wz - b.wz);
             if (d < bestDist) {
               bestDist = d;
-              bestWx = z.wx;
+              bestWx = e.wx;
             }
           }
         }
@@ -1632,8 +2089,8 @@
           bestWx = boss.wx;
         }
         if (bestWx !== null) {
-          b.vx += clamp(bestWx - b.wx, -0.45, 0.45) * 6.5 * dt;
-          b.vx = clamp(b.vx, -0.82, 0.82);
+          b.vx += clamp(bestWx - b.wx, -0.55, 0.55) * 7.2 * dt;
+          b.vx = clamp(b.vx, -0.95, 0.95);
         }
       }
 
@@ -1647,15 +2104,14 @@
 
       let consumed = false;
 
-      // 4a. Hit Red Numbered Supply Barrels
+      // 7a. Barrels
       for (let j = barrels.length - 1; j >= 0; j--) {
         const br = barrels[j];
-        if (Math.abs(b.wx - br.wx) < 0.25 && Math.abs(b.wz - br.wz) < 0.085) {
+        if (Math.abs(b.wx - br.wx) < 0.24 && Math.abs(b.wz - br.wz) < 0.085) {
           br.hp -= b.barrelDmg;
           br.hitFlash = 1;
           br.jiggle = 1;
-          sfxBarrelHit();
-          if (Math.random() < 0.45) spawnParticles(b.wx, b.wz, '#fb923c', 2, 0.55);
+          if (Math.random() < 0.4) spawnParticles(b.wx, b.wz, '#fb923c', 2, 0.55);
           if (br.hp <= 0) {
             collectBarrel(br);
             barrels.splice(j, 1);
@@ -1669,16 +2125,35 @@
         continue;
       }
 
-      // 4b. Hit Zombies
-      for (let j = zombies.length - 1; j >= 0; j--) {
-        const z = zombies[j];
-        if (b.hitIds && b.hitIds.has(z)) continue;
-        if (Math.abs(b.wx - z.wx) < z.radius + 0.055 && Math.abs(b.wz - z.wz) < 0.068) {
-          applyDamageToZombie(z, j, b.dmg, b.splash, b.color);
+      // 7b. Enemies (mutation-safe with splash + piercing!)
+      for (let j = enemies.length - 1; j >= 0; j--) {
+        if (j >= enemies.length) { j = enemies.length; continue; }
+        const e = enemies[j];
+        if (!e || (b.hitSet && b.hitSet.has(e))) continue;
+        if (Math.abs(b.wx - e.wx) < e.radius + 0.06 && Math.abs(b.wz - e.wz) < 0.072) {
+          if (b.splash > 0) {
+            spawnShockwave(b.wx, b.wz, b.splash * 185, b.color, 2.8);
+            spawnParticles(b.wx, b.wz, b.color, 8, 1.05);
+            const splashTargets = [];
+            for (let k = 0; k < enemies.length; k++) {
+              const other = enemies[k];
+              if (other && other !== e && Math.hypot(other.wx - e.wx, (other.wz - e.wz) * 1.35) < b.splash) {
+                splashTargets.push(other);
+              }
+            }
+            for (let s = 0; s < splashTargets.length; s++) {
+              const sIdx = enemies.indexOf(splashTargets[s]);
+              if (sIdx !== -1) damageEnemy(splashTargets[s], sIdx, b.dmg * 0.65, b.color);
+            }
+          }
+          const actualIdx = enemies.indexOf(e);
+          if (actualIdx !== -1) damageEnemy(e, actualIdx, b.dmg, b.color);
+          j = Math.min(j, enemies.length);
+
           if (b.pierce > 1) {
             b.pierce--;
-            if (!b.hitIds) b.hitIds = new Set();
-            b.hitIds.add(z);
+            if (!b.hitSet) b.hitSet = new Set();
+            b.hitSet.add(e);
           } else {
             consumed = true;
             break;
@@ -1690,147 +2165,106 @@
         continue;
       }
 
-      // 4c. Hit Giant Boss
+      // 7c. Mega Boss
       if (boss && !boss.dead && boss.wz > -0.02) {
-        if (Math.abs(b.wx - boss.wx) < 0.46 && Math.abs(b.wz - boss.wz) < 0.14) {
-          boss.hp -= b.dmg;
-          boss.hitFlash = 1;
-          if (Math.random() < 0.26) spawnParticles(b.wx, b.wz, b.color, 3, 0.75);
-          if (Math.random() < 0.14) {
-            spawnFloatText(b.wx, b.wz - 0.04, `-${Math.max(1, Math.round(b.dmg))}`, '#fde047', 13);
-          }
-          if (boss.hp <= 0 && !boss.dead) killBoss();
+        if (Math.abs(b.wx - boss.wx) < 0.64 && Math.abs(b.wz - boss.wz) < 0.14) {
+          damageBoss(b.dmg, b.wx, b.wz);
+          if (b.splash > 0) spawnShockwave(b.wx, b.wz, 42, b.color, 2.2);
           bullets.splice(i, 1);
         }
       }
     }
 
-    // 5. Blue Reinforcement Gates Update & Pickup
-    for (let i = bonusGates.length - 1; i >= 0; i--) {
-      const bg = bonusGates[i];
-      bg.wz += bg.vz * dt;
-      if (!bg.triggered && bg.wz >= SQUAD_Z - 0.045) {
-        bg.triggered = true;
-        if (getLaneIndex(playerX) === bg.lane || Math.abs(bg.wx - playerX) < 0.28) {
-          sfxBlueBoost();
-          triggerFlash('rgba(56, 189, 248, 1)', 0.2);
-          spawnParticles(bg.wx, bg.wz, '#38bdf8', 16, 1.1);
-          if (bg.kind === 'troops') {
-            const before = troops;
-            troops = Math.min(MAX_TROOPS, troops + 2);
-            const got = troops - before;
-            maxTroopsReached = Math.max(maxTroopsReached, troops);
-            spawnFloatText(bg.wx, bg.wz - 0.05, got > 0 ? `🪖 +${got} 兵!` : '🪖 满编!', '#4ade80', 17);
-            pushLog(`🔵 穿过蓝光增援门 → 兵力 +${got || 2}！`, 'good');
-          } else {
-            overdriveTimer = Math.max(overdriveTimer, 3.8);
-            spawnFloatText(bg.wx, bg.wz - 0.05, '⚡ 射速狂飙!', '#38bdf8', 17);
-            pushLog('🔵 穿过蓝光增援门 → 全队射速狂飙 3.8s！', 'good');
-          }
-          syncHud();
-        }
-        bonusGates.splice(i, 1);
-      } else if (bg.wz > 1.05) {
-        bonusGates.splice(i, 1);
-      }
-    }
-
-    // 6. Barrels Movement & Squad Collision
+    // 8. Barrels Update
     for (let i = barrels.length - 1; i >= 0; i--) {
       const br = barrels[i];
       br.wz += br.vz * dt;
       br.hitFlash = Math.max(0, br.hitFlash - dt * 8);
       br.jiggle = Math.max(0, br.jiggle - dt * 9);
-
       if (br.wz >= SQUAD_Z - 0.04) {
-        if (Math.abs(br.wx - playerX) < 0.26) {
-          spawnParticles(br.wx, br.wz, '#ef4444', 12, 1.0);
-          if (!br.warmupSafe && troops > 2) {
-            troops = Math.max(2, troops - 1);
-            addShake(6);
-            sfxTroopHit();
-            spawnFloatText(br.wx, br.wz - 0.05, '空投擦碰 -1兵', '#fca5a5', 14);
-            syncHud();
-          }
+        if (Math.abs(br.wx - playerX) < 0.25) {
+          spawnParticles(br.wx, br.wz, '#f97316', 10, 0.9);
         }
         barrels.splice(i, 1);
       }
     }
 
-    // 7. Zombies Movement & Squad Collision (Lane-Respecting Fair 3-Lane Physics!)
-    for (let i = zombies.length - 1; i >= 0; i--) {
-      const z = zombies[i];
-      z.wz += z.speed * dt;
-      z.hitFlash = Math.max(0, z.hitFlash - dt * 9);
+    // 9. Enemies Update & Player Collision
+    const frenzyMult = enemyFrenzyTimer > 0 ? 1.38 : 1.0;
+    for (let i = enemies.length - 1; i >= 0; i--) {
+      const e = enemies[i];
+      e.wz += e.speed * frenzyMult * dt;
+      e.hitFlash = Math.max(0, e.hitFlash - dt * 9);
+      e.shieldFlash = Math.max(0, e.shieldFlash - dt * 9);
 
-      // Gentle wobble strictly within own lane (never unfairly teleports across lanes!)
-      const lMin = LANE_BOUNDS[z.lane] + 0.08;
-      const lMax = LANE_BOUNDS[z.lane + 1] - 0.08;
-      if (z.wz > 0.62 && getLaneIndex(playerX) === z.lane) {
-        z.wx += clamp(playerX - z.wx, -0.35, 0.35) * 1.4 * dt;
+      // Aerial drones sway smoothly across their lane!
+      if (e.aerial) {
+        const swayAmp = 0.2;
+        e.wx = clamp(
+          e.baseWx + Math.sin(time * 3.1 + e.phase) * swayAmp,
+          LANE_BOUNDS[e.lane] + 0.08,
+          LANE_BOUNDS[e.lane + 1] - 0.08
+        );
       }
-      z.wx = clamp(z.wx, lMin, lMax);
 
-      if (z.hp <= 0) {
-        killZombie(z, i);
-        continue;
-      }
-
-      const sameLane = getLaneIndex(playerX) === z.lane;
-      const hitDist = 0.16 + Math.min(troops, 16) * 0.006;
-      if (z.wz >= SQUAD_Z - 0.045 && (sameLane || Math.abs(z.wx - playerX) < hitDist)) {
-        const troopLoss = z.kind === 'unread' ? 2 : 1;
-        // First 2 mistakes guarantee at least 2 troops survive to fight back (zero sudden unfair instant-kill!)
-        if (wrongCount <= 2 && wave <= 6 && troops - troopLoss < 2) {
-          troops = Math.max(2, troops - 1);
-        } else {
-          troops = Math.max(0, troops - troopLoss);
+      // Enemy APC periodically fires a slow telegraphed red bolt down its lane!
+      if (e.firesBolts && e.wz > 0.14 && e.wz < 0.62) {
+        e.boltTimer -= dt;
+        if (e.boltTimer <= 0) {
+          e.boltTimer = 2.65;
+          enemyBolts.push({
+            wx: e.wx,
+            wz: e.wz + 0.06,
+            vz: 0.34,
+            lane: e.lane,
+          });
+          tone(210, 120, 0.07, 'sawtooth', 0.032);
         }
-        sfxTroopHit();
-        addShake(7);
-        triggerFlash('rgba(239, 68, 68, 1)', 0.24);
-        spawnParticles(z.wx, z.wz, '#2dd4bf', 10, 0.9);
-        spawnFloatText(playerX, SQUAD_Z - 0.07, `-${troopLoss}兵!`, '#f87171', 16);
-        zombies.splice(i, 1);
-        syncHud();
-        if (troops <= 0) {
-          finishGame(false);
-          return;
-        }
-        continue;
       }
 
-      if (z.wz > 1.08) zombies.splice(i, 1);
+      // Collision with Player line
+      const sameLane = getLaneIndex(playerX) === e.lane;
+      if (e.wz >= SQUAD_Z - 0.045) {
+        if (sameLane || Math.abs(e.wx - playerX) < e.radius + 0.14) {
+          damagePlayer(e.dmg, `${ENEMY_TYPES[e.type].name} 撞击 -${e.dmg}❤️`);
+          spawnParticles(e.wx, e.wz, '#ef4444', 12, 1.0);
+          enemies.splice(i, 1);
+          if (state !== 'playing') return;
+          continue;
+        }
+      }
+      if (e.wz > 1.04) {
+        // Enemy breaching the bridge defense line chips 1 HP (graceful during Wave 1 warmup or active Quiz Gate)
+        const breachProtected = (wave === 1 && bossProgress < 16) || !!(activeGate && !activeGate.resolved);
+        if (!breachProtected || e.type === 'brute' || e.type === 'apc') {
+          damagePlayer(1, `${ENEMY_TYPES[e.type].name} 突防 -1❤️`);
+          if (state !== 'playing') return;
+        }
+        enemies.splice(i, 1);
+      }
     }
 
-    // 8. Boss Danger Orbs ("突发加会")
-    for (let i = bossOrbs.length - 1; i >= 0; i--) {
-      const orb = bossOrbs[i];
-      orb.wz += orb.vz * dt;
-      if (orb.wz >= SQUAD_Z - 0.04 && Math.abs(orb.wx - playerX) < 0.25) {
-        const loss = Math.min(2, troops);
-        troops = Math.max(0, troops - loss);
-        sfxTroopHit();
-        addShake(9);
-        triggerFlash('rgba(239, 68, 68, 1)', 0.34);
-        spawnParticles(orb.wx, orb.wz, '#f43f5e', 16, 1.1);
-        spawnFloatText(orb.wx, orb.wz - 0.05, `突发加会 -${loss}兵!`, '#fca5a5', 15);
-        bossOrbs.splice(i, 1);
-        syncHud();
-        if (troops <= 0) {
-          finishGame(false);
-          return;
-        }
+    // 10. Enemy Bolts Update
+    for (let i = enemyBolts.length - 1; i >= 0; i--) {
+      const eb = enemyBolts[i];
+      eb.wz += eb.vz * dt;
+      if (eb.wz >= SQUAD_Z - 0.04 && Math.abs(eb.wx - playerX) < 0.22) {
+        damagePlayer(1, '敌军炮击 -1❤️');
+        enemyBolts.splice(i, 1);
+        if (state !== 'playing') return;
         continue;
       }
-      if (orb.wz > 1.08) bossOrbs.splice(i, 1);
+      if (eb.wz > 1.06) enemyBolts.splice(i, 1);
     }
 
-    // 9. Victory delay after Boss explosion
+    // 11. Victory Delay after Boss Destruction
     if (boss && boss.dead) {
       victoryDelay -= dt;
-      if (Math.random() < 0.38) {
-        spawnParticles(boss.wx + rand(-0.35, 0.35), boss.wz + rand(-0.08, 0.08), '#fde047', 8, 1.4);
+      if (Math.random() < 0.42) {
+        spawnParticles(boss.wx + rand(-0.45, 0.45), boss.wz + rand(-0.08, 0.08), '#fde047', 8, 1.4);
+        if (Math.random() < 0.35) {
+          spawnShockwave(boss.wx + rand(-0.4, 0.4), boss.wz + rand(-0.06, 0.06), 72, '#fb923c', 3);
+        }
       }
       if (victoryDelay <= 0) {
         finishGame(true);
@@ -1839,162 +2273,119 @@
     }
 
     updateVfx(dt);
-  }
-
-  function applyDamageToZombie(z, idx, dmg, splash, color) {
-    z.hp -= dmg;
-    z.hitFlash = 1;
-    if (Math.random() < 0.24) {
-      spawnFloatText(z.wx, z.wz - 0.03, `-${Math.max(1, Math.round(dmg))}`, color, 12);
-    }
-    if (splash && splash > 0) {
-      spawnParticles(z.wx, z.wz, '#fb923c', 7, 1.0);
-      for (let k = zombies.length - 1; k >= 0; k--) {
-        if (k === idx) continue;
-        const other = zombies[k];
-        if (Math.hypot(other.wx - z.wx, (other.wz - z.wz) * 1.4) < splash) {
-          other.hp -= dmg * 0.68;
-          other.hitFlash = 1;
-        }
-      }
-    }
-    if (z.hp <= 0) killZombie(z, idx);
-  }
-
-  function killZombie(z, idx) {
-    kills++;
-    coins += z.kind === 'unread' ? 5 : 2;
-    sfxZombiePop();
-    spawnParticles(z.wx, z.wz, z.kind === 'unread' ? '#f43f5e' : '#fb923c', z.kind === 'unread' ? 13 : 8, 0.95);
-    spawnDeathSkull(z.wx, z.wz, true);
-    if (z.kind === 'unread') {
-      spawnFloatText(z.wx, z.wz - 0.04, '99+ 清零!', '#4ade80', 14);
-    }
-    zombies.splice(idx, 1);
-  }
-
-  function collectBarrel(br) {
-    sfxBarrelBreak();
-    addShake(7);
-    triggerFlash('rgba(251, 191, 36, 1)', 0.22);
-    spawnParticles(br.wx, br.wz, '#f97316', 18, 1.25);
-    spawnParticles(br.wx, br.wz, '#fde047', 12, 1.0);
-
-    const rw = br.reward;
-    if (rw.type === 'weapon') {
-      if (weaponLv < 5) {
-        weaponLv++;
-        maxWeaponReached = Math.max(maxWeaponReached, weaponLv);
-        const nw = WEAPONS[weaponLv];
-        spawnFloatText(br.wx, br.wz - 0.05, `${nw.icon} ${nw.name}!`, '#fde047', 17);
-        pushLog(`🛢️ 轰碎红桶！空投升级 → ${nw.icon} ${nw.name}`, 'good');
-      } else {
-        overdriveTimer = Math.max(overdriveTimer, 5.2);
-        spawnFloatText(br.wx, br.wz - 0.05, '🔥 6G 狂暴 5.2s!', '#fde047', 17);
-        pushLog('🛢️ 轰碎红桶！6G 轨道炮狂暴射速！', 'good');
-      }
-    } else if (rw.type === 'troops') {
-      const add = rw.amount || 3;
-      const before = troops;
-      troops = Math.min(MAX_TROOPS, troops + add);
-      const got = troops - before;
-      maxTroopsReached = Math.max(maxTroopsReached, troops);
-      spawnFloatText(br.wx, br.wz - 0.05, got > 0 ? `🪖 增援 +${got} 兵!` : '🪖 满编火力!', '#4ade80', 17);
-      pushLog(`🛢️ 轰碎红桶！特种兵增援 +${got || add} 兵`, 'good');
-    } else {
-      const dur = rw.dur || 4.8;
-      overdriveTimer = Math.max(overdriveTimer, dur);
-      spawnFloatText(br.wx, br.wz - 0.05, `🔥 狂暴 ${dur.toFixed(0)}秒!`, '#fb923c', 17);
-      pushLog(`🛢️ 轰碎红桶！全队狂暴火力 ${dur.toFixed(0)} 秒！`, 'good');
-    }
-    syncHud();
+    renderTopBanner(false);
   }
 
   function updateBoss(dt) {
     if (!boss || boss.dead) return;
     boss.hitFlash = Math.max(0, boss.hitFlash - dt * 10);
-    boss.stompPhase += dt * 4.2;
+    boss.hoverPhase += dt * 2.8;
 
-    if (boss.wz < 0.2) {
+    if (boss.wz < boss.targetZ) {
       boss.wz += 0.14 * dt;
     } else {
-      boss.wz += 0.0235 * dt;
-      boss.wx = Math.sin(time * 0.68) * 0.22;
+      boss.wx = Math.sin(time * 0.55) * 0.14;
     }
 
     boss.quipTimer -= dt;
     if (boss.quipTimer <= 0) {
-      boss.quipTimer = 3.2;
+      boss.quipTimer = 3.5;
       boss.quipIndex = (boss.quipIndex + 1) % BOSS_QUIPS.length;
     }
 
-    // Light Monday minions (squishy & fun to pop!)
-    boss.summonTimer -= dt;
-    if (boss.summonTimer <= 0 && boss.wz >= 0.18) {
-      boss.summonTimer = 4.5;
-      for (let l = 0; l < 3; l++) {
-        spawnLaneZombies(l, 1, 3, {
-          startZ: boss.wz + 0.05,
-          spreadZ: 0.04,
-          hpOverride: 34,
-          speedMult: 0.98,
-          allowSpecial: false,
+    // Telegraphed Sweeping Danger Beams (fairly paused if a Quiz Gate is close!)
+    const gateNear = activeGate && activeGate.z > 0.44;
+    boss.beamTimer -= dt;
+    if (boss.beamTimer <= 0 && boss.wz >= boss.targetZ - 0.02 && !gateNear) {
+      const hpRatio = boss.hp / boss.maxHp;
+      boss.beamTimer = hpRatio < 0.5 ? 3.9 : 4.6;
+      const targetLane = getLaneIndex(playerX);
+      const chosenLanes = [targetLane];
+      if (hpRatio < 0.55) {
+        // Phase 2: 2 beams, ALWAYS leaving at least 1 safe lane!
+        const others = [0, 1, 2].filter(l => l !== targetLane);
+        chosenLanes.push(others[Math.floor(Math.random() * others.length)]);
+      }
+      chosenLanes.forEach(l => {
+        bossBeams.push({
+          lane: l,
+          state: 'telegraph',
+          timer: 1.35,
+          maxTimer: 1.35,
+          hitDone: false,
         });
+      });
+      sfxBossLaserCharge();
+    }
+
+    for (let i = bossBeams.length - 1; i >= 0; i--) {
+      const bm = bossBeams[i];
+      bm.timer -= dt;
+      if (bm.state === 'telegraph' && bm.timer <= 0) {
+        bm.state = 'fire';
+        bm.timer = 0.52;
+        bm.maxTimer = 0.52;
+        sfxBossLaserFire();
+        addShake(7);
+      } else if (bm.state === 'fire') {
+        if (!bm.hitDone && getLaneIndex(playerX) === bm.lane) {
+          bm.hitDone = true;
+          damagePlayer(1, '母舰激光灼伤 -1❤️');
+          if (state !== 'playing') return;
+        }
+        if (bm.timer <= 0) {
+          bossBeams.splice(i, 1);
+        }
       }
     }
 
-    // Dodgeable red "突发加会" orb aimed at player's current lane
-    boss.orbTimer -= dt;
-    if (boss.orbTimer <= 0 && boss.wz >= 0.21) {
-      boss.orbTimer = 3.6;
-      const laneIdx = getLaneIndex(playerX);
-      bossOrbs.push({ wx: LANE_CENTERS[laneIdx], wz: boss.wz + 0.08, vz: 0.31, label: '加会!' });
-    }
-
-    // Mid-Boss clutch barrel for exciting comebacks!
-    if (!boss.barrelDropped) {
-      boss.barrelTimer -= dt;
-      if (boss.barrelTimer <= 0) {
-        boss.barrelDropped = true;
-        const curL = getLaneIndex(playerX);
-        const bLane = curL === 1 ? (Math.random() < 0.5 ? 0 : 2) : 1;
-        spawnSupplyBarrel(
-          bLane,
-          7,
-          weaponLv < 5 ? { type: 'weapon', label: '武器+1', icon: '⚡' } : { type: 'overdrive', dur: 5, label: '狂暴5s', icon: '🔥' }
-        );
-      }
-    }
-
-    if (boss.wz >= SQUAD_Z - 0.095) {
-      troops = 0;
-      addShake(18);
-      triggerFlash('rgba(239, 68, 68, 1)', 0.6);
-      syncHud();
-      finishGame(false);
+    // Summoned Minions from Dreadnought Hangar
+    boss.summonTimer -= dt;
+    if (boss.summonTimer <= 0 && boss.wz >= boss.targetZ - 0.02 && !activeGate) {
+      boss.summonTimer = 5.1;
+      const l1 = Math.floor(Math.random() * 3);
+      const l2 = (l1 + 1 + Math.floor(Math.random() * 2)) % 3;
+      spawnEnemy(Math.random() < 0.5 ? 'drone' : 'runner', l1, { startZ: boss.wz + 0.07 });
+      spawnEnemy(Math.random() < 0.45 ? 'shield' : 'zombie', l2, { startZ: boss.wz + 0.09 });
     }
   }
 
-  function killBoss() {
-    boss.dead = true;
-    boss.hp = 0;
-    victoryDelay = 1.25;
-    kills += 25;
-    addShake(16);
-    triggerFlash('rgba(254, 240, 138, 1)', 0.65);
+  function collectBarrel(br) {
     sfxBarrelBreak();
-    spawnParticles(boss.wx, boss.wz, '#fde047', 38, 1.7);
-    spawnParticles(boss.wx, boss.wz, '#fb7185', 28, 1.5);
-    for (let i = 0; i < 6; i++) {
-      spawnDeathSkull(boss.wx + rand(-0.3, 0.3), boss.wz + rand(-0.08, 0.08), true);
+    addShake(7);
+    triggerFlash('rgba(251, 191, 36, 1)', 0.24);
+    spawnShockwave(br.wx, br.wz, 70, '#fde047', 3);
+    spawnParticles(br.wx, br.wz, '#f97316', 16, 1.25);
+
+    const rw = br.reward;
+    if (rw.type === 'heal') {
+      hp = Math.min(MAX_HP, hp + 1);
+      spawnFloatText(br.wx, br.wz - 0.05, '❤️ 生命修复 +1!', '#4ade80', 16);
+      syncHud();
+    } else if (rw.type === 'weapon') {
+      upgradeWeaponBy(1, '🛢️ 轰碎补给桶 · 火力升级！');
+    } else if (rw.type === 'airstrike') {
+      triggerJetAirstrike(2, 160, false);
+      spawnFloatText(br.wx, br.wz - 0.05, '✈️ 紧急战机支援!', '#38bdf8', 16);
+    } else {
+      overdriveTimer = Math.max(overdriveTimer, rw.dur || 4.5);
+      spawnFloatText(br.wx, br.wz - 0.05, '🔥 火力过载狂暴!', '#fde047', 16);
+      syncHud();
     }
-    zombies = [];
-    bossOrbs = [];
-    showToast('🎆 巨尸王灰飞烟灭！', '「周一早会」已被你的神装火力彻底轰碎！', 'good', 2.4);
-    pushLog('🏆 击破关底 Boss「周一早会 · 99+ 未读巨尸王」！', 'boss');
   }
 
   function updateVfx(dt) {
+    for (let i = shockwaves.length - 1; i >= 0; i--) {
+      const s = shockwaves[i];
+      s.life -= dt;
+      if (s.life <= 0) {
+        shockwaves.splice(i, 1);
+        continue;
+      }
+      const prog = 1 - s.life / s.maxLife;
+      s.r = 4 + (s.maxR - 4) * (1 - Math.pow(1 - prog, 2.2));
+    }
+
     for (let i = particles.length - 1; i >= 0; i--) {
       const p = particles[i];
       p.life -= dt;
@@ -2006,19 +2397,6 @@
       p.y += p.vy * dt;
       p.vy += p.gravity * dt;
       if (p.vrot) p.rot += p.vrot * dt;
-    }
-
-    for (let i = skulls.length - 1; i >= 0; i--) {
-      const s = skulls[i];
-      s.life -= dt;
-      if (s.life <= 0) {
-        skulls.splice(i, 1);
-        continue;
-      }
-      s.x += s.vx * dt;
-      s.y += s.vy * dt;
-      s.vy += 310 * dt;
-      s.rot += s.vrot * dt;
     }
 
     for (let i = floatTexts.length - 1; i >= 0; i--) {
@@ -2033,58 +2411,59 @@
     }
   }
 
-  // ===== Canvas 2D High-Craft 3-Lane Renderer =====
+  // ==========================================================================
+  // 13. High-Craft Canvas 2D Renderer (Bridge Parallax, 6 Enemies, 10 Weapons, Jets, Boss)
+  // ==========================================================================
   function render() {
     if (W < 10 || H < 10) return;
 
     ctx.save();
     if (shakeMag > 0.2) {
-      ctx.translate(rand(-shakeMag, shakeMag), rand(-shakeMag * 0.75, shakeMag * 0.75));
+      ctx.translate(rand(-shakeMag, shakeMag), rand(-shakeMag * 0.72, shakeMag * 0.72));
     }
 
     drawBackdropAndBridge();
     drawLaneDividers();
+    drawBossBeams();
 
-    if (gates && !gates.resolved) {
-      drawTruthGates3(gates);
+    if (activeGate && !activeGate.resolved) {
+      drawQuizGates3(activeGate);
     }
 
-    // Depth-sorted world actors
+    // Depth-sorted ground & low-altitude actors
     const actors = [];
-    bonusGates.forEach(bg => actors.push({ z: bg.wz, kind: 'bonusGate', obj: bg }));
     barrels.forEach(br => actors.push({ z: br.wz, kind: 'barrel', obj: br }));
-    zombies.forEach(z => actors.push({ z: z.wz, kind: 'zombie', obj: z }));
-    bossOrbs.forEach(o => actors.push({ z: o.wz, kind: 'orb', obj: o }));
+    enemies.forEach(e => actors.push({ z: e.wz, kind: 'enemy', obj: e }));
+    enemyBolts.forEach(eb => actors.push({ z: eb.wz, kind: 'ebolt', obj: eb }));
     if (boss && !boss.dead) actors.push({ z: boss.wz, kind: 'boss', obj: boss });
     actors.sort((a, b) => a.z - b.z);
 
     for (let i = 0; i < actors.length; i++) {
       const a = actors[i];
-      if (a.kind === 'bonusGate') drawBonusGate(a.obj);
-      else if (a.kind === 'barrel') drawRedBarrel(a.obj);
-      else if (a.kind === 'zombie') drawZombie(a.obj);
-      else if (a.kind === 'orb') drawBossOrb(a.obj);
-      else if (a.kind === 'boss') drawBoss(a.obj);
+      if (a.kind === 'barrel') drawRedBarrel(a.obj);
+      else if (a.kind === 'enemy') drawEnemy(a.obj);
+      else if (a.kind === 'ebolt') drawEnemyBolt(a.obj);
+      else if (a.kind === 'boss') drawMegaBoss(a.obj);
     }
 
     drawBullets();
+    drawPlayerPlatform();
+    drawOrbitalBeams();
+    drawAlliedAircraft();
 
-    if (state === 'defeat') drawDefeatSwarm();
-    else drawSquad();
-
-    if (gates && !gates.resolved) {
-      drawTruthGateLabels3(gates);
+    if (activeGate && !activeGate.resolved) {
+      drawQuizGateLabels3(activeGate);
     }
 
-    drawParticlesAndSkulls();
+    drawShockwavesAndParticles();
     drawEdgeEmbers();
     drawInCanvasOverlays();
 
     if (flashAlpha > 0.01 && flashColor) {
       ctx.save();
-      ctx.globalAlpha = clamp(flashAlpha, 0, 0.75);
+      ctx.globalAlpha = clamp(flashAlpha, 0, 0.72);
       ctx.fillStyle = flashColor;
-      ctx.fillRect(-20, -20, W + 40, H + 40);
+      ctx.fillRect(-24, -24, W + 48, H + 48);
       ctx.restore();
     }
 
@@ -2092,26 +2471,74 @@
   }
 
   function drawBackdropAndBridge() {
-    // 1. Apocalyptic Dusk Canyon Sides
+    // 1. Cyber-Dusk Atmospheric Sky & Canyon Backdrop
     const bgGrad = ctx.createLinearGradient(0, 0, 0, H);
-    bgGrad.addColorStop(0, '#161d1b');
-    bgGrad.addColorStop(0.5, '#1e2623');
-    bgGrad.addColorStop(1, '#121614');
+    bgGrad.addColorStop(0, '#0a1222');
+    bgGrad.addColorStop(0.28, '#171f33');
+    bgGrad.addColorStop(0.55, '#251a24');
+    bgGrad.addColorStop(1, '#0d131c');
     ctx.fillStyle = bgGrad;
     ctx.fillRect(0, 0, W, H);
 
-    // 2. Main 3-Lane Steel & Stone Bridge Trapezoid
+    // Subtle sunset horizon glow
+    const sunGrad = ctx.createRadialGradient(W * 0.5, H * 0.04, 10, W * 0.5, H * 0.04, W * 0.62);
+    sunGrad.addColorStop(0, 'rgba(249, 115, 22, 0.24)');
+    sunGrad.addColorStop(0.55, 'rgba(56, 189, 248, 0.08)');
+    sunGrad.addColorStop(1, 'rgba(10, 18, 34, 0)');
+    ctx.fillStyle = sunGrad;
+    ctx.fillRect(0, 0, W, H * 0.45);
+
+    // 2. Scrolling Suspension Bridge Towers & Parallax Steel Cables (Left & Right)
+    [-1, 1].forEach(side => {
+      const towerCount = 3;
+      for (let i = 0; i < towerCount; i++) {
+        const tz = ((i + scrollOffset * 0.65) % towerCount) / towerCount;
+        const base = worldToScreen(side * 1.15, tz);
+        const th = 78 * base.s;
+        const tw = 9 * base.s;
+        const tx = base.x;
+        const ty = base.y;
+
+        // Diagonal suspension cables radiating from tower top down onto guardrail
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.22)';
+        ctx.lineWidth = Math.max(1, 1.3 * base.s);
+        for (let c = -2; c <= 2; c++) {
+          const anchor = worldToScreen(side * 1.04, clamp(tz + c * 0.14, 0, 1.08));
+          ctx.beginPath();
+          ctx.moveTo(tx, ty - th);
+          ctx.lineTo(anchor.x, anchor.y);
+          ctx.stroke();
+        }
+
+        // Steel pylon leg
+        ctx.fillStyle = '#1e293b';
+        ctx.strokeStyle = '#475569';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.rect(tx - tw * 0.5, ty - th, tw, th + 12);
+        ctx.fill();
+        ctx.stroke();
+
+        // Blinking red aviation beacon atop tower
+        ctx.fillStyle = Math.sin(time * 5 + i) > 0 ? '#ef4444' : '#7f1d1d';
+        ctx.beginPath();
+        ctx.arc(tx, ty - th - 2, safeR(2.2 * base.s), 0, Math.PI * 2);
+        ctx.fill();
+      }
+    });
+
+    // 3. Main Metallic Girder Bridge Deck Trapezoid
     const topL = worldToScreen(-1.0, 0);
     const topR = worldToScreen(1.0, 0);
     const botL = worldToScreen(-1.0, 1.06);
     const botR = worldToScreen(1.0, 1.06);
 
-    const roadGrad = ctx.createLinearGradient(0, topL.y, 0, botL.y);
-    roadGrad.addColorStop(0, '#555043');
-    roadGrad.addColorStop(0.35, '#726350');
-    roadGrad.addColorStop(0.75, '#856955');
-    roadGrad.addColorStop(1, '#6a5445');
-    ctx.fillStyle = roadGrad;
+    const deckGrad = ctx.createLinearGradient(0, 0, 0, H);
+    deckGrad.addColorStop(0, '#273244');
+    deckGrad.addColorStop(0.35, '#334155');
+    deckGrad.addColorStop(0.78, '#3b4a5e');
+    deckGrad.addColorStop(1, '#293548');
+    ctx.fillStyle = deckGrad;
     ctx.beginPath();
     ctx.moveTo(topL.x, 0);
     ctx.lineTo(topR.x, 0);
@@ -2120,7 +2547,7 @@
     ctx.closePath();
     ctx.fill();
 
-    // 3. Clipped Road Details: Slabs + Moss + Active Lane Highlight Band!
+    // Clipped Deck Details
     ctx.save();
     ctx.beginPath();
     ctx.moveTo(topL.x, 0);
@@ -2130,7 +2557,7 @@
     ctx.closePath();
     ctx.clip();
 
-    // Active Lane Luminous Highlight Corridor
+    // Active Lane Luminous Targeting Corridor
     const curLane = getLaneIndex(playerX);
     const l0 = LANE_BOUNDS[curLane];
     const l1 = LANE_BOUNDS[curLane + 1];
@@ -2138,16 +2565,16 @@
     const lt1 = worldToScreen(l1, 0);
     const lb0 = worldToScreen(l0, 1.06);
     const lb1 = worldToScreen(l1, 1.06);
-    const gateLive = !!(gates && !gates.resolved);
+    const gateLive = !!(activeGate && !activeGate.resolved);
     const hlGrad = ctx.createLinearGradient(0, 0, 0, H);
     if (gateLive) {
-      hlGrad.addColorStop(0, 'rgba(250, 204, 21, 0.09)');
+      hlGrad.addColorStop(0, 'rgba(250, 204, 21, 0.08)');
       hlGrad.addColorStop(0.65, 'rgba(56, 189, 248, 0.16)');
       hlGrad.addColorStop(1, 'rgba(250, 204, 21, 0.24)');
     } else {
       hlGrad.addColorStop(0, 'rgba(56, 189, 248, 0.04)');
-      hlGrad.addColorStop(0.7, 'rgba(56, 189, 248, 0.11)');
-      hlGrad.addColorStop(1, 'rgba(251, 191, 36, 0.15)');
+      hlGrad.addColorStop(0.75, 'rgba(56, 189, 248, 0.11)');
+      hlGrad.addColorStop(1, 'rgba(250, 204, 21, 0.14)');
     }
     ctx.fillStyle = hlGrad;
     ctx.beginPath();
@@ -2158,8 +2585,8 @@
     ctx.closePath();
     ctx.fill();
 
-    // Scrolling Stone Slabs & Moss Patches
-    const rows = 11;
+    // Metallic Girder Steel Plates & Rivet Expansion Seams
+    const rows = 12;
     for (let i = -1; i < rows; i++) {
       const z0 = (i + scrollOffset) / rows;
       const z1 = (i + 1 + scrollOffset) / rows;
@@ -2170,7 +2597,7 @@
       if ((i + 100) % 2 === 0) {
         const p1L = worldToScreen(-1, z1);
         const p1R = worldToScreen(1, z1);
-        ctx.fillStyle = 'rgba(0, 0, 0, 0.055)';
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.18)';
         ctx.beginPath();
         ctx.moveTo(p0L.x, p0L.y);
         ctx.lineTo(p0R.x, p0R.y);
@@ -2180,31 +2607,68 @@
         ctx.fill();
       }
 
-      ctx.strokeStyle = 'rgba(34, 24, 18, 0.26)';
-      ctx.lineWidth = Math.max(1, 1.5 * p0L.s);
+      // Expansion joint line + metallic specular edge
+      ctx.strokeStyle = 'rgba(15, 23, 42, 0.55)';
+      ctx.lineWidth = Math.max(1.2, 2.0 * p0L.s);
       ctx.beginPath();
       ctx.moveTo(p0L.x, p0L.y);
       ctx.lineTo(p0R.x, p0R.y);
       ctx.stroke();
 
-      const mossX = ((i * 37) % 14 - 7) * 0.12;
-      const mp = worldToScreen(mossX, (z0 + z1) * 0.5);
-      ctx.fillStyle = 'rgba(104, 118, 62, 0.25)';
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.16)';
+      ctx.lineWidth = 1;
       ctx.beginPath();
-      ctx.ellipse(mp.x, mp.y, safeR(26 * mp.s), safeR(10 * mp.s), (i % 3) * 0.3, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.moveTo(p0L.x, p0L.y + 1.5);
+      ctx.lineTo(p0R.x, p0R.y + 1.5);
+      ctx.stroke();
     }
 
-    // Subtle glowing forward chevrons in active lane during Truth Gate approach
+    // Animated Hazard Stripes along Both Inner Shoulders!
+    const stripes = 18;
+    [-1, 1].forEach(side => {
+      const innerX = side * 0.935;
+      const outerX = side * 1.0;
+      for (let i = -1; i < stripes; i++) {
+        const z0 = (i + scrollOffset) / stripes;
+        const z1 = (i + 0.55 + scrollOffset) / stripes;
+        if (z1 < 0 || z0 > 1.08) continue;
+        const a = worldToScreen(innerX, z0);
+        const b = worldToScreen(outerX, z0);
+        const c = worldToScreen(outerX, z1);
+        const d = worldToScreen(innerX, z1);
+        ctx.fillStyle = (i + 100) % 2 === 0 ? 'rgba(245, 158, 11, 0.72)' : 'rgba(15, 23, 42, 0.72)';
+        ctx.beginPath();
+        ctx.moveTo(a.x, a.y);
+        ctx.lineTo(b.x, b.y);
+        ctx.lineTo(c.x, c.y);
+        ctx.lineTo(d.x, d.y);
+        ctx.closePath();
+        ctx.fill();
+      }
+    });
+
+    // Glowing Bridge Defense Line behind player (z = 0.96)
+    const dl0 = worldToScreen(-0.94, 0.96);
+    const dl1 = worldToScreen(0.94, 0.96);
+    ctx.strokeStyle = enemyFrenzyTimer > 0 ? 'rgba(239, 68, 68, 0.65)' : 'rgba(56, 189, 248, 0.34)';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([8, 6]);
+    ctx.beginPath();
+    ctx.moveTo(dl0.x, dl0.y);
+    ctx.lineTo(dl1.x, dl1.y);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Forward glowing lane chevrons during Quiz Gate approach
     if (gateLive && state === 'playing') {
-      ctx.strokeStyle = 'rgba(254, 240, 138, 0.28)';
-      ctx.lineWidth = 2.2;
+      ctx.strokeStyle = 'rgba(254, 240, 138, 0.34)';
+      ctx.lineWidth = 2.4;
       ctx.lineCap = 'round';
       for (let c = 0; c < 3; c++) {
-        const cz = clamp(SQUAD_Z - 0.07 - ((c * 0.12 + (time * 0.35) % 0.12)), gates.z + 0.03, SQUAD_Z - 0.05);
-        if (cz <= gates.z + 0.04) continue;
+        const cz = clamp(SQUAD_Z - 0.06 - ((c * 0.12 + (time * 0.36) % 0.12)), activeGate.z + 0.04, SQUAD_Z - 0.05);
+        if (cz <= activeGate.z + 0.05) continue;
         const cp = worldToScreen(LANE_CENTERS[curLane], cz);
-        const cw = 13 * cp.s;
+        const cw = 14 * cp.s;
         ctx.beginPath();
         ctx.moveTo(cp.x - cw, cp.y + 5 * cp.s);
         ctx.lineTo(cp.x, cp.y - 4 * cp.s);
@@ -2215,14 +2679,14 @@
 
     ctx.restore();
 
-    // 4. Heavy Riveted Steel Guardrails (Left & Right)
+    // 4. Heavy Riveted Steel Guardrails
     [-1, 1].forEach(side => {
       const innerT = worldToScreen(side * 1.0, 0);
-      const outerT = worldToScreen(side * 1.09, 0);
+      const outerT = worldToScreen(side * 1.08, 0);
       const innerB = worldToScreen(side * 1.0, 1.06);
-      const outerB = worldToScreen(side * 1.09, 1.06);
+      const outerB = worldToScreen(side * 1.08, 1.06);
 
-      ctx.fillStyle = '#2a3440';
+      ctx.fillStyle = '#1e293b';
       ctx.beginPath();
       ctx.moveTo(innerT.x, 0);
       ctx.lineTo(outerT.x, 0);
@@ -2232,34 +2696,20 @@
       ctx.fill();
 
       ctx.strokeStyle = '#64748b';
-      ctx.lineWidth = 2.2;
+      ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.moveTo(innerT.x, 0);
       ctx.lineTo(innerB.x, H + 10);
       ctx.stroke();
 
-      ctx.strokeStyle = '#0f172a';
-      ctx.lineWidth = 2.4;
-      ctx.beginPath();
-      ctx.moveTo(outerT.x, 0);
-      ctx.lineTo(outerB.x, H + 10);
-      ctx.stroke();
-
-      const postCount = 13;
+      const postCount = 12;
       for (let i = 0; i < postCount; i++) {
         const z = (i + scrollOffset) / postCount;
         const pIn = worldToScreen(side * 1.0, z);
-        const pOut = worldToScreen(side * 1.09, z);
-        ctx.strokeStyle = '#0f172a';
-        ctx.lineWidth = Math.max(1.4, 2.2 * pIn.s);
+        const pOut = worldToScreen(side * 1.08, z);
+        ctx.fillStyle = '#cbd5e1';
         ctx.beginPath();
-        ctx.moveTo(pIn.x, pIn.y);
-        ctx.lineTo(pOut.x, pOut.y);
-        ctx.stroke();
-
-        ctx.fillStyle = '#94a3b8';
-        ctx.beginPath();
-        ctx.arc((pIn.x + pOut.x) * 0.5, pIn.y, safeR(1.8 * pIn.s), 0, Math.PI * 2);
+        ctx.arc((pIn.x + pOut.x) * 0.5, pIn.y, safeR(1.6 * pIn.s), 0, Math.PI * 2);
         ctx.fill();
       }
     });
@@ -2269,37 +2719,21 @@
     if (dividerFade <= 0.02) return;
     ctx.save();
     ctx.globalAlpha = dividerFade;
-
-    // 2 low-profile dividers at wx = -1/3 and wx = +1/3 clearly framing Left / Mid / Right lanes!
     const divXs = [-1 / 3, 1 / 3];
-    const endZ = 0.72;
-    const blocks = 12;
+    const endZ = 0.74;
+    const segs = 12;
 
     divXs.forEach(dx => {
-      for (let i = 0; i < blocks; i++) {
-        const z0 = ((i + scrollOffset) / blocks) * endZ;
-        const z1 = Math.min(endZ, z0 + (endZ / blocks) * 0.84);
+      for (let i = 0; i < segs; i++) {
+        const z0 = ((i + scrollOffset) / segs) * endZ;
+        const z1 = Math.min(endZ, z0 + (endZ / segs) * 0.56);
         if (z1 <= z0 + 0.005) continue;
-
         const p0 = worldToScreen(dx, z0);
         const p1 = worldToScreen(dx, z1);
-        const bw0 = 4.2 * p0.s;
-        const bw1 = 4.2 * p1.s;
+        const bw0 = 2.6 * p0.s;
+        const bw1 = 2.6 * p1.s;
 
-        // Subtle cast shadow
-        ctx.fillStyle = 'rgba(10, 14, 20, 0.3)';
-        ctx.beginPath();
-        ctx.moveTo(p0.x + bw0 * 0.3, p0.y);
-        ctx.lineTo(p0.x + bw0 * 1.6, p0.y + 2);
-        ctx.lineTo(p1.x + bw1 * 1.6, p1.y + 2);
-        ctx.lineTo(p1.x + bw1 * 0.3, p1.y);
-        ctx.closePath();
-        ctx.fill();
-
-        // Low concrete-steel curb body
-        ctx.fillStyle = '#4e5d6c';
-        ctx.strokeStyle = '#111827';
-        ctx.lineWidth = 1.4;
+        ctx.fillStyle = 'rgba(148, 163, 184, 0.55)';
         ctx.beginPath();
         ctx.moveTo(p0.x - bw0, p0.y);
         ctx.lineTo(p0.x + bw0, p0.y);
@@ -2307,572 +2741,1055 @@
         ctx.lineTo(p1.x - bw1, p1.y);
         ctx.closePath();
         ctx.fill();
-        ctx.stroke();
 
-        // Crisp top specular ridge
-        ctx.fillStyle = '#94a3b8';
+        // Glowing tactical road stud
+        ctx.fillStyle = activeGate ? '#38bdf8' : '#f59e0b';
         ctx.beginPath();
-        ctx.moveTo(p0.x - bw0 * 0.42, p0.y);
-        ctx.lineTo(p0.x + bw0 * 0.42, p0.y);
-        ctx.lineTo(p1.x + bw1 * 0.42, p1.y);
-        ctx.lineTo(p1.x - bw1 * 0.42, p1.y);
-        ctx.closePath();
+        ctx.arc(p0.x, p0.y, safeR(1.9 * p0.s), 0, Math.PI * 2);
         ctx.fill();
       }
-
-      // Amber bumper end cap at z = endZ
-      const pe = worldToScreen(dx, endZ);
-      const ew = 5.4 * pe.s;
-      ctx.fillStyle = '#f59e0b';
-      ctx.strokeStyle = '#111827';
-      ctx.lineWidth = 1.6;
-      ctx.beginPath();
-      safeRoundRect(ctx, pe.x - ew, pe.y - 3 * pe.s, ew * 2, 7.5 * pe.s, 3);
-      ctx.fill();
-      ctx.stroke();
     });
-
     ctx.restore();
   }
 
-  function drawBonusGate(bg) {
-    // Distinct single-lane glowing cyan-emerald booster arch (+2 兵 / ⚡ 射速+)
-    const p = worldToScreen(bg.wx, bg.wz);
-    const gw = (p.hw * 2 / 3) * 0.84;
-    const gh = 48 * p.s;
-    const x = p.x - gw * 0.5;
-    const y = p.y - gh * 0.86;
-    const isTroop = bg.kind === 'troops';
-
-    ctx.save();
-    // Floor shimmer
-    const refGrad = ctx.createRadialGradient(p.x, p.y, 1, p.x, p.y, safeR(gw * 0.52));
-    refGrad.addColorStop(0, isTroop ? 'rgba(52, 211, 153, 0.45)' : 'rgba(56, 189, 248, 0.48)');
-    refGrad.addColorStop(1, 'rgba(56, 189, 248, 0)');
-    ctx.fillStyle = refGrad;
-    ctx.beginPath();
-    ctx.ellipse(p.x, p.y + 3 * p.s, safeR(gw * 0.48), safeR(10 * p.s), 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Glowing holographic arch
-    const archGrad = ctx.createLinearGradient(x, y, x, y + gh);
-    if (isTroop) {
-      archGrad.addColorStop(0, 'rgba(16, 185, 129, 0.88)');
-      archGrad.addColorStop(1, 'rgba(6, 95, 70, 0.55)');
-    } else {
-      archGrad.addColorStop(0, 'rgba(14, 165, 233, 0.9)');
-      archGrad.addColorStop(1, 'rgba(29, 78, 216, 0.55)');
-    }
-    ctx.fillStyle = archGrad;
-    ctx.strokeStyle = isTroop ? '#6ee7b7' : '#7dd3fc';
-    ctx.lineWidth = Math.max(1.8, 2.4 * p.s);
-    ctx.beginPath();
-    safeRoundRect(ctx, x, y, gw, gh, Math.max(6, 12 * p.s));
-    ctx.fill();
-    ctx.stroke();
-
-    // Side glowing energy pillars
-    ctx.fillStyle = '#e0f2fe';
-    ctx.fillRect(x + 2, y + 4 * p.s, 3.2 * p.s, gh - 8 * p.s);
-    ctx.fillRect(x + gw - 2 - 3.2 * p.s, y + 4 * p.s, 3.2 * p.s, gh - 8 * p.s);
-
-    // Bold reward text
-    const fontSize = Math.max(12, Math.round(16.5 * p.s));
-    ctx.font = `900 ${fontSize}px -apple-system, "PingFang SC", sans-serif`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.lineWidth = 3.5;
-    ctx.strokeStyle = '#090d16';
-    ctx.lineJoin = 'round';
-    ctx.strokeText(bg.label, p.x, y + gh * 0.54, gw * 0.85);
-    ctx.fillStyle = '#fef08a';
-    ctx.fillText(bg.label, p.x, y + gh * 0.54, gw * 0.85);
-
-    ctx.restore();
-  }
-
-  function drawTruthGates3(g) {
-    // ALL 3 crystal doors share the EXACT same mysterious blue-purple prism finish (ZERO color spoiler!)
-    const curLane = getLaneIndex(playerX);
-    for (let l = 0; l < 3; l++) {
-      const p = worldToScreen(LANE_CENTERS[l], g.z);
-      const gw = (p.hw * 2 / 3) * 0.91;
-      const gh = 66 * p.s;
-      const x = p.x - gw * 0.5;
-      const y = p.y - gh * 0.86;
-      const r = Math.max(6, 10 * p.s);
-      const chosen = l === curLane;
+  function drawBossBeams() {
+    for (let i = 0; i < bossBeams.length; i++) {
+      const bm = bossBeams[i];
+      const l0 = LANE_BOUNDS[bm.lane] + 0.03;
+      const l1 = LANE_BOUNDS[bm.lane + 1] - 0.03;
+      const topZ = boss ? boss.wz + 0.05 : 0.16;
+      const t0 = worldToScreen(l0, topZ);
+      const t1 = worldToScreen(l1, topZ);
+      const b0 = worldToScreen(l0, 1.06);
+      const b1 = worldToScreen(l1, 1.06);
 
       ctx.save();
-      // Floor crystal glow
-      const refGrad = ctx.createRadialGradient(p.x, p.y, 1, p.x, p.y, safeR(gw * 0.54));
-      refGrad.addColorStop(0, chosen ? 'rgba(250, 204, 21, 0.42)' : 'rgba(129, 140, 248, 0.28)');
-      refGrad.addColorStop(1, 'rgba(99, 102, 241, 0)');
-      ctx.fillStyle = refGrad;
-      ctx.beginPath();
-      ctx.ellipse(p.x, p.y + 4 * p.s, safeR(gw * 0.5), safeR(11 * p.s), 0, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Thick glossy blue-purple crystal bevel frame (identical across all 3 doors!)
-      const frameGrad = ctx.createLinearGradient(x, y, x + gw, y + gh);
-      frameGrad.addColorStop(0, '#e0f2fe');
-      frameGrad.addColorStop(0.32, '#38bdf8');
-      frameGrad.addColorStop(0.68, '#7c3aed');
-      frameGrad.addColorStop(1, '#c4b5fd');
-      ctx.fillStyle = frameGrad;
-      ctx.strokeStyle = '#0c1526';
-      ctx.lineWidth = Math.max(1.8, 2.8 * p.s);
-      ctx.beginPath();
-      safeRoundRect(ctx, x, y, gw, gh, r);
-      ctx.fill();
-      ctx.stroke();
-
-      // Neutral golden target-lock halo ONLY on player's current lane
-      if (chosen) {
-        ctx.strokeStyle = `rgba(254, 240, 138, ${0.68 + 0.3 * Math.sin(time * 10)})`;
-        ctx.lineWidth = Math.max(2, 3.2 * p.s);
+      if (bm.state === 'telegraph') {
+        const pulse = 0.22 + 0.24 * Math.abs(Math.sin(time * 16));
+        ctx.fillStyle = `rgba(239, 68, 68, ${pulse})`;
         ctx.beginPath();
-        safeRoundRect(ctx, x - 3, y - 3, gw + 6, gh + 6, r + 2);
+        ctx.moveTo(t0.x, t0.y);
+        ctx.lineTo(t1.x, t1.y);
+        ctx.lineTo(b1.x, b1.y);
+        ctx.lineTo(b0.x, b0.y);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.strokeStyle = 'rgba(254, 240, 138, 0.78)';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([7, 5]);
+        ctx.stroke();
+
+        const warnP = worldToScreen(LANE_CENTERS[bm.lane], 0.64);
+        ctx.font = '900 13px -apple-system, "PingFang SC", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = '#fef08a';
+        ctx.fillText('⚠️ 激光预警', warnP.x, warnP.y);
+      } else {
+        const a = clamp(bm.timer / bm.maxTimer, 0, 1);
+        ctx.fillStyle = `rgba(239, 68, 68, ${0.72 * a})`;
+        ctx.beginPath();
+        ctx.moveTo(t0.x, t0.y);
+        ctx.lineTo(t1.x, t1.y);
+        ctx.lineTo(b1.x, b1.y);
+        ctx.lineTo(b0.x, b0.y);
+        ctx.closePath();
+        ctx.fill();
+
+        const c0 = worldToScreen(LANE_CENTERS[bm.lane], topZ);
+        const c1 = worldToScreen(LANE_CENTERS[bm.lane], 1.06);
+        ctx.strokeStyle = `rgba(255, 255, 255, ${0.95 * a})`;
+        ctx.lineWidth = 10 * a;
+        ctx.beginPath();
+        ctx.moveTo(c0.x, c0.y);
+        ctx.lineTo(c1.x, c1.y);
         ctx.stroke();
       }
-
-      // Inner translucent mystical blue-purple glass pane
-      const pad = 6 * p.s;
-      const ix = x + pad;
-      const iy = y + pad;
-      const iw = Math.max(4, gw - pad * 2);
-      const ih = Math.max(4, gh - pad * 2);
-      const paneGrad = ctx.createLinearGradient(ix, iy, ix, iy + ih);
-      paneGrad.addColorStop(0, 'rgba(37, 99, 235, 0.88)');
-      paneGrad.addColorStop(0.52, 'rgba(88, 28, 135, 0.9)');
-      paneGrad.addColorStop(1, 'rgba(30, 58, 138, 0.92)');
-      ctx.fillStyle = paneGrad;
-      ctx.beginPath();
-      safeRoundRect(ctx, ix, iy, iw, ih, Math.max(3, r - 4));
-      ctx.fill();
-
-      // Diagonal glass specular gleam
-      ctx.save();
-      ctx.beginPath();
-      safeRoundRect(ctx, ix, iy, iw, ih, Math.max(3, r - 4));
-      ctx.clip();
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.16)';
-      ctx.beginPath();
-      ctx.moveTo(ix + iw * 0.08, iy);
-      ctx.lineTo(ix + iw * 0.34, iy);
-      ctx.lineTo(ix + iw * 0.12, iy + ih);
-      ctx.lineTo(ix - iw * 0.14, iy + ih);
-      ctx.closePath();
-      ctx.fill();
-      ctx.restore();
-
       ctx.restore();
     }
   }
 
-  function drawTruthGateLabels3(g) {
+  // ===== 3-Lane Quiz Prism Gates (Zero Color Spoiler!) =====
+  function drawQuizGates3(g) {
     const curLane = getLaneIndex(playerX);
     for (let l = 0; l < 3; l++) {
+      const opt = g.lanes[l];
       const p = worldToScreen(LANE_CENTERS[l], g.z);
       const gw = (p.hw * 2 / 3) * 0.91;
-      const gh = 66 * p.s;
-      const cy = p.y - gh * 0.36;
-      const text = g.options[l] || '';
-      const chosen = l === curLane;
+      const gh = 62 * p.s;
+      const x = p.x - gw * 0.5;
+      const y = p.y - gh * 0.88;
+      const isSelected = l === curLane;
+      const isIdk = !!(opt && opt.isIdk);
 
       ctx.save();
-      // Extra-bold readable text sized to fill the 3-lane door cleanly on 390px screens!
-      const len = text.length;
-      const baseSize = len <= 3 ? 23 : len <= 4 ? 19 : 16.5;
-      const fitByW = (gw * 0.84) / Math.max(2.2, len * 0.88);
-      const fontSize = Math.max(12.5, Math.round(Math.min(baseSize * p.s, fitByW)));
-      ctx.font = `900 ${fontSize}px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif`;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.lineJoin = 'round';
+      // Floor reflection glow
+      const refG = ctx.createRadialGradient(p.x, p.y, 1, p.x, p.y, safeR(gw * 0.56));
+      refG.addColorStop(0, isSelected ? 'rgba(250, 204, 21, 0.45)' : isIdk ? 'rgba(234, 179, 8, 0.34)' : 'rgba(99, 102, 241, 0.38)');
+      refG.addColorStop(1, 'rgba(99, 102, 241, 0)');
+      ctx.fillStyle = refG;
+      ctx.beginPath();
+      ctx.ellipse(p.x, p.y + 3 * p.s, safeR(gw * 0.52), safeR(11 * p.s), 0, 0, Math.PI * 2);
+      ctx.fill();
 
-      const maxTxtW = Math.max(36, gw * 0.86);
-      ctx.lineWidth = Math.max(3.6, 5 * p.s);
-      ctx.strokeStyle = '#090d1a';
-      ctx.strokeText(text, p.x, cy, maxTxtW);
+      // Gate Prism Field
+      const fieldG = ctx.createLinearGradient(x, y, x, y + gh);
+      if (isIdk) {
+        fieldG.addColorStop(0, 'rgba(180, 83, 9, 0.82)');
+        fieldG.addColorStop(1, 'rgba(69, 26, 3, 0.62)');
+      } else {
+        fieldG.addColorStop(0, 'rgba(59, 130, 246, 0.82)');
+        fieldG.addColorStop(0.55, 'rgba(79, 70, 229, 0.72)');
+        fieldG.addColorStop(1, 'rgba(30, 27, 75, 0.62)');
+      }
+      ctx.fillStyle = fieldG;
+      ctx.strokeStyle = isSelected ? '#fde047' : isIdk ? '#fbbf24' : '#93c5fd';
+      ctx.lineWidth = isSelected ? Math.max(2.6, 3.3 * p.s) : Math.max(1.6, 2.1 * p.s);
+      if (isIdk) ctx.setLineDash([5, 3]);
+      ctx.beginPath();
+      safeRoundRect(ctx, x, y, gw, gh, Math.max(6, 11 * p.s));
+      ctx.fill();
+      ctx.stroke();
+      ctx.setLineDash([]);
 
-      ctx.fillStyle = chosen ? '#fef08a' : '#ffffff';
-      ctx.fillText(text, p.x, cy, maxTxtW);
-
-      // Tiny lane cue tag at top of door
-      const tagSize = Math.max(9, Math.round(10 * p.s));
-      ctx.font = `800 ${tagSize}px -apple-system, "PingFang SC", sans-serif`;
-      ctx.lineWidth = 3;
-      ctx.strokeStyle = '#090d1a';
-      const tagTxt = chosen ? `▼ ${LANE_NAMES[l]}` : LANE_NAMES[l];
-      ctx.strokeText(tagTxt, p.x, p.y - gh * 0.77);
-      ctx.fillStyle = chosen ? '#fde047' : '#bae6fd';
-      ctx.fillText(tagTxt, p.x, p.y - gh * 0.77);
+      // Side neon pillars
+      ctx.fillStyle = isSelected ? '#fef08a' : '#e0f2fe';
+      ctx.fillRect(x + 2, y + 4 * p.s, 3 * p.s, gh - 8 * p.s);
+      ctx.fillRect(x + gw - 2 - 3 * p.s, y + 4 * p.s, 3 * p.s, gh - 8 * p.s);
       ctx.restore();
     }
   }
 
+  function drawQuizGateLabels3(g) {
+    const curLane = getLaneIndex(playerX);
+    for (let l = 0; l < 3; l++) {
+      const opt = g.lanes[l];
+      if (!opt) continue;
+      const p = worldToScreen(LANE_CENTERS[l], g.z);
+      const gw = (p.hw * 2 / 3) * 0.91;
+      const gh = 62 * p.s;
+      const y = p.y - gh * 0.88;
+      const isSelected = l === curLane;
+
+      ctx.save();
+      const txt = opt.label;
+      const baseSz = txt.length > 6 ? 12.2 : txt.length > 4 ? 13.8 : 15.6;
+      const fontSize = Math.max(10.5, Math.round(baseSz * Math.max(0.84, p.s)));
+      ctx.font = `900 ${fontSize}px -apple-system, "PingFang SC", sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.lineWidth = 3.5;
+      ctx.strokeStyle = '#070b14';
+      ctx.lineJoin = 'round';
+
+      // Clean 2-line wrap if option has > 6 CJK chars
+      if (txt.length > 6 && gw < 120) {
+        const mid = Math.ceil(txt.length / 2);
+        const l1 = txt.slice(0, mid);
+        const l2 = txt.slice(mid);
+        const cy = y + gh * 0.5;
+        ctx.strokeText(l1, p.x, cy - fontSize * 0.58, gw - 10);
+        ctx.fillStyle = isSelected ? '#fef08a' : '#ffffff';
+        ctx.fillText(l1, p.x, cy - fontSize * 0.58, gw - 10);
+        ctx.strokeText(l2, p.x, cy + fontSize * 0.58, gw - 10);
+        ctx.fillText(l2, p.x, cy + fontSize * 0.58, gw - 10);
+      } else {
+        ctx.strokeText(txt, p.x, y + gh * 0.52, gw - 10);
+        ctx.fillStyle = isSelected ? '#fef08a' : '#ffffff';
+        ctx.fillText(txt, p.x, y + gh * 0.52, gw - 10);
+      }
+      ctx.restore();
+    }
+  }
+
+  // ===== Red Supply Barrel =====
   function drawRedBarrel(br) {
     const p = worldToScreen(br.wx, br.wz);
-    const jScaleX = 1 + br.jiggle * 0.14;
-    const jScaleY = 1 - br.jiggle * 0.11;
-    const bw = 54 * p.s * jScaleX;
-    const bh = 44 * p.s * jScaleY;
-    const x = p.x - bw * 0.5;
-    const y = p.y - bh * 0.85;
+    const sc = p.s * (1 + br.jiggle * 0.08);
+    const bw = 28 * sc;
+    const bh = 36 * sc;
 
     ctx.save();
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.36)';
+    ctx.translate(p.x, p.y);
+    // Cast shadow
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.42)';
     ctx.beginPath();
-    ctx.ellipse(p.x, p.y + 4 * p.s, safeR(bw * 0.54), safeR(10 * p.s), 0, 0, Math.PI * 2);
+    ctx.ellipse(3 * sc, 3 * sc, safeR(bw * 0.62), safeR(6 * sc), 0, 0, Math.PI * 2);
     ctx.fill();
 
-    const bodyGrad = ctx.createLinearGradient(x, y, x + bw, y);
-    bodyGrad.addColorStop(0, '#991b1b');
-    bodyGrad.addColorStop(0.28, '#ef4444');
-    bodyGrad.addColorStop(0.55, '#dc2626');
-    bodyGrad.addColorStop(1, '#7f1d1d');
-    ctx.fillStyle = br.hitFlash > 0.25 ? '#ffffff' : bodyGrad;
-    ctx.strokeStyle = '#111827';
-    ctx.lineWidth = Math.max(1.8, 2.6 * p.s);
-
+    // Barrel body
+    const g = ctx.createLinearGradient(-bw * 0.5, 0, bw * 0.5, 0);
+    g.addColorStop(0, br.hitFlash > 0.25 ? '#ffffff' : '#991b1b');
+    g.addColorStop(0.45, br.hitFlash > 0.25 ? '#fef08a' : '#ef4444');
+    g.addColorStop(1, br.hitFlash > 0.25 ? '#ffffff' : '#7f1d1d');
+    ctx.fillStyle = g;
+    ctx.strokeStyle = '#0f172a';
+    ctx.lineWidth = 2;
     ctx.beginPath();
-    safeRoundRect(ctx, x, y, bw, bh, 7 * p.s);
-    ctx.fill();
-    ctx.stroke();
-
-    // Glowing fiery top rim
-    const topGrad = ctx.createRadialGradient(p.x, y + 3 * p.s, 1, p.x, y + 3 * p.s, safeR(bw * 0.48));
-    topGrad.addColorStop(0, '#fef9c3');
-    topGrad.addColorStop(0.55, '#fb923c');
-    topGrad.addColorStop(1, '#991b1b');
-    ctx.fillStyle = topGrad;
-    ctx.beginPath();
-    ctx.ellipse(p.x, y + 3 * p.s, safeR(bw * 0.48), safeR(9 * p.s), 0, 0, Math.PI * 2);
+    safeRoundRect(ctx, -bw * 0.5, -bh, bw, bh, 5 * sc);
     ctx.fill();
     ctx.stroke();
 
-    // Real-time countdown HP number on front
-    const num = Math.max(1, Math.ceil(br.hp));
-    const numSize = Math.max(14, Math.round(23 * p.s));
-    ctx.font = `900 ${numSize}px ui-monospace, SFMono-Regular, "PingFang SC", sans-serif`;
+    // Steel ribs
+    ctx.fillStyle = '#fbbf24';
+    ctx.fillRect(-bw * 0.5, -bh * 0.72, bw, 3 * sc);
+    ctx.fillRect(-bw * 0.5, -bh * 0.28, bw, 3 * sc);
+
+    // Reward Icon & HP counter
+    ctx.font = `900 ${Math.max(10, Math.round(12 * sc))}px ui-monospace, "PingFang SC", sans-serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.lineWidth = Math.max(3.2, 4.6 * p.s);
-    ctx.strokeStyle = '#090d16';
-    ctx.lineJoin = 'round';
-    ctx.strokeText(String(num), p.x, y + bh * 0.58);
     ctx.fillStyle = '#ffffff';
-    ctx.fillText(String(num), p.x, y + bh * 0.58);
+    ctx.strokeStyle = '#090d16';
+    ctx.lineWidth = 3;
+    const hpTxt = `${Math.max(1, Math.ceil(br.hp))}`;
+    ctx.strokeText(hpTxt, 0, -bh * 0.5);
+    ctx.fillText(hpTxt, 0, -bh * 0.5);
 
-    // Floating hovering reward badge above barrel
-    const bob = Math.sin(time * 7) * 4 * p.s;
-    const rewardY = y - 15 * p.s + bob;
-    const aura = ctx.createRadialGradient(p.x, rewardY, 1, p.x, rewardY, safeR(22 * p.s));
-    aura.addColorStop(0, 'rgba(254, 240, 138, 0.85)');
-    aura.addColorStop(1, 'rgba(251, 146, 60, 0)');
-    ctx.fillStyle = aura;
-    ctx.beginPath();
-    ctx.arc(p.x, rewardY, safeR(22 * p.s), 0, Math.PI * 2);
-    ctx.fill();
-
-    const pillW = 62 * p.s;
-    const pillH = 19 * p.s;
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
-    ctx.strokeStyle = '#fbbf24';
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    safeRoundRect(ctx, p.x - pillW * 0.5, rewardY - pillH * 0.5, pillW, pillH, 999);
-    ctx.fill();
-    ctx.stroke();
-
-    ctx.font = `800 ${Math.max(9.5, Math.round(11 * p.s))}px -apple-system, "PingFang SC", sans-serif`;
-    ctx.fillStyle = '#fef08a';
-    ctx.fillText(`${br.reward.icon} ${br.reward.label}`, p.x, rewardY + 0.5);
-
+    ctx.font = `900 ${Math.max(9.5, Math.round(10.5 * sc))}px -apple-system, "PingFang SC", sans-serif`;
+    ctx.strokeText(br.reward.label, 0, -bh - 9 * sc);
+    ctx.fillStyle = '#fde047';
+    ctx.fillText(br.reward.label, 0, -bh - 9 * sc);
     ctx.restore();
   }
 
-  function drawZombie(z) {
-    const p = worldToScreen(z.wx, z.wz);
-    const sc = p.s * (z.kind === 'unread' ? 1.2 : z.kind === 'ddl' ? 0.92 : 0.98);
-    const bob = Math.abs(Math.sin(time * 9.5 + z.phase)) * 4.2 * sc;
-    const sway = Math.sin(time * 9.5 + z.phase) * 0.12;
+  // ===== 6 Distinct Enemy Models =====
+  function drawEnemy(e) {
+    const p = worldToScreen(e.wx, e.wz);
+    const sc = p.s;
+    const flash = e.hitFlash > 0.25;
+    const frenzy = enemyFrenzyTimer > 0;
 
     ctx.save();
     ctx.translate(p.x, p.y);
 
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.34)';
+    // Directional cast shadow
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.4)';
     ctx.beginPath();
-    ctx.ellipse(0, 2 * sc, safeR(10.5 * sc), safeR(4.2 * sc), 0, 0, Math.PI * 2);
+    if (e.aerial) {
+      ctx.ellipse(4 * sc, 5 * sc, safeR(13 * sc), safeR(4.5 * sc), 0, 0, Math.PI * 2);
+    } else {
+      const sw = e.type === 'apc' ? 24 : e.type === 'brute' ? 20 : e.type === 'shield' ? 16 : 11;
+      ctx.ellipse(3 * sc, 3 * sc, safeR(sw * sc), safeR(5 * sc), 0, 0, Math.PI * 2);
+    }
     ctx.fill();
 
-    ctx.translate(0, -bob);
-    ctx.rotate(sway);
-
-    const flash = z.hitFlash > 0.25;
-    const skin = flash ? '#ffffff' : z.kind === 'ddl' ? '#a78bfa' : z.kind === 'unread' ? '#14b8a6' : '#2dd4bf';
-    const shirt = flash ? '#ffffff' : z.kind === 'unread' ? '#1e293b' : z.kind === 'ddl' ? '#4c1d95' : '#334155';
-
-    // Legs
-    ctx.strokeStyle = '#0f172a';
-    ctx.lineWidth = Math.max(1.8, 3 * sc);
-    ctx.lineCap = 'round';
-    const legSwing = Math.sin(time * 10 + z.phase) * 3.2 * sc;
-    ctx.beginPath();
-    ctx.moveTo(-4 * sc, -4 * sc);
-    ctx.lineTo(-4 * sc, 2 * sc + legSwing);
-    ctx.moveTo(4 * sc, -4 * sc);
-    ctx.lineTo(4 * sc, 2 * sc - legSwing);
-    ctx.stroke();
-
-    // Torso
-    ctx.fillStyle = shirt;
-    ctx.strokeStyle = '#0f172a';
-    ctx.lineWidth = Math.max(1.4, 2.1 * sc);
-    ctx.beginPath();
-    safeRoundRect(ctx, -8 * sc, -18 * sc, 16 * sc, 15 * sc, 4 * sc);
-    ctx.fill();
-    ctx.stroke();
-
-    // Red Monday necktie
-    if (!flash) {
-      ctx.fillStyle = '#ef4444';
+    // Red frenzy speed aura
+    if (frenzy) {
+      ctx.strokeStyle = 'rgba(239, 68, 68, 0.65)';
+      ctx.lineWidth = 1.8;
       ctx.beginPath();
-      ctx.moveTo(0, -16 * sc);
-      ctx.lineTo(2.4 * sc, -9 * sc);
-      ctx.lineTo(0, -6.5 * sc);
-      ctx.lineTo(-2.4 * sc, -9 * sc);
+      ctx.ellipse(0, 2 * sc, safeR(15 * sc), safeR(6 * sc), 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    if (e.type === 'zombie') {
+      // 1. 早会僵尸
+      const bob = Math.abs(Math.sin(time * 9 + e.phase)) * 3.5 * sc;
+      ctx.translate(0, -bob);
+      ctx.fillStyle = flash ? '#ffffff' : '#334155';
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 1.8 * sc;
+      ctx.beginPath();
+      safeRoundRect(ctx, -8 * sc, -19 * sc, 16 * sc, 16 * sc, 4 * sc);
+      ctx.fill();
+      ctx.stroke();
+
+      // Red tie
+      if (!flash) {
+        ctx.fillStyle = '#ef4444';
+        ctx.beginPath();
+        ctx.moveTo(0, -17 * sc);
+        ctx.lineTo(2.4 * sc, -9 * sc);
+        ctx.lineTo(0, -6 * sc);
+        ctx.lineTo(-2.4 * sc, -9 * sc);
+        ctx.closePath();
+        ctx.fill();
+      }
+      // Head
+      ctx.fillStyle = flash ? '#ffffff' : '#2dd4bf';
+      ctx.beginPath();
+      ctx.arc(0, -25 * sc, safeR(8.5 * sc), 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      if (!flash) {
+        ctx.fillStyle = '#fef08a';
+        ctx.fillRect(-4 * sc, -26 * sc, 2.5 * sc, 2.5 * sc);
+        ctx.fillRect(1.5 * sc, -26 * sc, 2.5 * sc, 2.5 * sc);
+      }
+    } else if (e.type === 'runner') {
+      // 2. 加急 DDL 冲刺狗 (Lean orange-red cyber-hound sprinter!)
+      const leap = Math.abs(Math.sin(time * 16 + e.phase)) * 6 * sc;
+      ctx.translate(0, -leap);
+      // Speed streaks
+      ctx.strokeStyle = 'rgba(249, 115, 22, 0.55)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(-10 * sc, -12 * sc);
+      ctx.lineTo(-10 * sc, -26 * sc);
+      ctx.moveTo(10 * sc, -12 * sc);
+      ctx.lineTo(10 * sc, -26 * sc);
+      ctx.stroke();
+
+      ctx.fillStyle = flash ? '#ffffff' : '#ea580c';
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 1.8 * sc;
+      // Sleek hound body
+      ctx.beginPath();
+      safeRoundRect(ctx, -9 * sc, -14 * sc, 18 * sc, 11 * sc, 5 * sc);
+      ctx.fill();
+      ctx.stroke();
+      // Pointed ears & glowing visor snout
+      ctx.fillStyle = flash ? '#ffffff' : '#f97316';
+      ctx.beginPath();
+      ctx.moveTo(-8 * sc, -13 * sc);
+      ctx.lineTo(-11 * sc, -22 * sc);
+      ctx.lineTo(-3 * sc, -16 * sc);
+      ctx.lineTo(3 * sc, -16 * sc);
+      ctx.lineTo(11 * sc, -22 * sc);
+      ctx.lineTo(8 * sc, -13 * sc);
       ctx.closePath();
       ctx.fill();
-    }
-
-    // Outstretched arms
-    ctx.strokeStyle = '#0f172a';
-    ctx.lineWidth = Math.max(1.8, 3.6 * sc);
-    ctx.beginPath();
-    ctx.moveTo(-8 * sc, -14 * sc);
-    ctx.lineTo(-12.5 * sc, -8 * sc);
-    ctx.moveTo(8 * sc, -14 * sc);
-    ctx.lineTo(12.5 * sc, -8 * sc);
-    ctx.stroke();
-    ctx.strokeStyle = skin;
-    ctx.lineWidth = Math.max(1.1, 2.1 * sc);
-    ctx.beginPath();
-    ctx.moveTo(-8 * sc, -14 * sc);
-    ctx.lineTo(-12 * sc, -8.5 * sc);
-    ctx.moveTo(8 * sc, -14 * sc);
-    ctx.lineTo(12 * sc, -8.5 * sc);
-    ctx.stroke();
-
-    // Head
-    ctx.fillStyle = skin;
-    ctx.strokeStyle = '#0f172a';
-    ctx.lineWidth = Math.max(1.4, 2.1 * sc);
-    ctx.beginPath();
-    ctx.arc(0, -24 * sc, safeR(9 * sc), 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-
-    if (!flash) {
-      ctx.fillStyle = '#fef9c3';
+      ctx.stroke();
+      if (!flash) {
+        ctx.fillStyle = '#fef08a';
+        ctx.fillRect(-5 * sc, -11 * sc, 10 * sc, 3 * sc);
+      }
+      drawEnemyTag('DDL', 0, -27 * sc, '#f59e0b', '#111827', sc);
+    } else if (e.type === 'shield') {
+      // 3. PPT 铁盾兵 (Wide glowing riot shield!)
+      const bob = Math.abs(Math.sin(time * 6 + e.phase)) * 2 * sc;
+      ctx.translate(0, -bob);
+      // Helmet behind shield
+      ctx.fillStyle = flash ? '#ffffff' : '#475569';
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 1.8 * sc;
       ctx.beginPath();
-      ctx.arc(-3.1 * sc, -24.5 * sc, safeR(2.4 * sc), 0, Math.PI * 2);
-      ctx.arc(3.1 * sc, -24.5 * sc, safeR(2.4 * sc), 0, Math.PI * 2);
+      ctx.arc(0, -28 * sc, safeR(8 * sc), 0, Math.PI * 2);
       ctx.fill();
+      ctx.stroke();
+      // Wide Riot Shield in front
+      const shCol = e.shieldFlash > 0.2 ? '#e0f2fe' : (flash ? '#ffffff' : '#0284c7');
+      ctx.fillStyle = shCol;
+      ctx.strokeStyle = '#fde047';
+      ctx.lineWidth = 2.2 * sc;
+      ctx.beginPath();
+      safeRoundRect(ctx, -15 * sc, -24 * sc, 30 * sc, 23 * sc, 5 * sc);
+      ctx.fill();
+      ctx.stroke();
+      // PPT emblem
       ctx.fillStyle = '#0f172a';
-      ctx.beginPath();
-      ctx.arc(-3.1 * sc, -24.2 * sc, safeR(1.05 * sc), 0, Math.PI * 2);
-      ctx.arc(3.1 * sc, -24.2 * sc, safeR(1.05 * sc), 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    if (z.kind === 'unread') {
-      ctx.fillStyle = '#ef4444';
-      ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = 1.2;
-      ctx.beginPath();
-      safeRoundRect(ctx, -12 * sc, -41 * sc, 24 * sc, 11.2 * sc, 6 * sc);
-      ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = '#ffffff';
-      ctx.font = `900 ${Math.max(8, Math.round(8.2 * sc))}px ui-monospace, sans-serif`;
+      ctx.font = `900 ${Math.max(8, Math.round(9.5 * sc))}px ui-monospace, sans-serif`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText('99+', 0, -35.4 * sc);
-    } else if (z.kind === 'ddl') {
-      ctx.fillStyle = '#f59e0b';
-      ctx.strokeStyle = '#111827';
-      ctx.lineWidth = 1.2;
+      ctx.fillText('PPT', 0, -12.5 * sc);
+      drawEnemyHpBar(e, -40 * sc, 28 * sc, sc);
+    } else if (e.type === 'drone') {
+      // 4. 需求变更无人机 (Hovering aerial quadcopter!)
+      const hoverY = -30 * sc + Math.sin(time * 7 + e.phase) * 4 * sc;
+      ctx.translate(0, hoverY);
+      // X-frame arms
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 2.2 * sc;
       ctx.beginPath();
-      safeRoundRect(ctx, -11 * sc, -40 * sc, 22 * sc, 10.2 * sc, 4 * sc);
+      ctx.moveTo(-13 * sc, -6 * sc);
+      ctx.lineTo(13 * sc, 6 * sc);
+      ctx.moveTo(13 * sc, -6 * sc);
+      ctx.lineTo(-13 * sc, 6 * sc);
+      ctx.stroke();
+      // 4 spinning blurred rotors
+      ctx.fillStyle = 'rgba(125, 211, 252, 0.55)';
+      [[-13, -6], [13, -6], [-13, 6], [13, 6]].forEach(([rx, ry]) => {
+        ctx.beginPath();
+        ctx.ellipse(rx * sc, ry * sc, safeR(6 * sc), safeR(2.6 * sc), 0, 0, Math.PI * 2);
+        ctx.fill();
+      });
+      // Drone core pod
+      ctx.fillStyle = flash ? '#ffffff' : '#1e293b';
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 1.6 * sc;
+      ctx.beginPath();
+      ctx.arc(0, 0, safeR(7.5 * sc), 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
-      ctx.fillStyle = '#111827';
-      ctx.font = `900 ${Math.max(7, Math.round(7.6 * sc))}px ui-monospace, sans-serif`;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText('DDL', 0, -35 * sc);
-    }
-
-    if (z.hp < z.maxHp && z.kind === 'unread') {
-      const bw = 24 * sc;
-      const ratio = clamp(z.hp / z.maxHp, 0, 1);
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
-      ctx.fillRect(-bw * 0.5, -46 * sc, bw, 3.5 * sc);
-      ctx.fillStyle = '#fb7185';
-      ctx.fillRect(-bw * 0.5, -46 * sc, bw * ratio, 3.5 * sc);
+      // Blinking red eye
+      ctx.fillStyle = Math.sin(time * 12) > 0 ? '#ef4444' : '#fca5a5';
+      ctx.beginPath();
+      ctx.arc(0, 1 * sc, safeR(2.8 * sc), 0, Math.PI * 2);
+      ctx.fill();
+      drawEnemyTag('变更', 0, -15 * sc, '#7c3aed', '#ffffff', sc);
+    } else if (e.type === 'brute') {
+      // 5. 跨部门巨像 (Huge armored crimson-slate juggernaut with HP bar!)
+      const stomp = Math.abs(Math.sin(time * 5.2 + e.phase)) * 4 * sc;
+      ctx.translate(0, -stomp);
+      ctx.fillStyle = flash ? '#ffffff' : '#1e293b';
+      ctx.strokeStyle = '#090d16';
+      ctx.lineWidth = 2.4 * sc;
+      ctx.beginPath();
+      safeRoundRect(ctx, -18 * sc, -36 * sc, 36 * sc, 33 * sc, 7 * sc);
+      ctx.fill();
+      ctx.stroke();
+      // Armored crimson pauldrons
+      ctx.fillStyle = flash ? '#ffffff' : '#b91c1c';
+      ctx.beginPath();
+      safeRoundRect(ctx, -23 * sc, -35 * sc, 11 * sc, 14 * sc, 4 * sc);
+      safeRoundRect(ctx, 12 * sc, -35 * sc, 11 * sc, 14 * sc, 4 * sc);
+      ctx.fill();
+      ctx.stroke();
+      // Visored helmet
+      ctx.fillStyle = flash ? '#ffffff' : '#475569';
+      ctx.beginPath();
+      ctx.arc(0, -43 * sc, safeR(11 * sc), 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      if (!flash) {
+        ctx.fillStyle = '#ef4444';
+        ctx.fillRect(-7 * sc, -45 * sc, 14 * sc, 3.6 * sc);
+      }
+      drawEnemyTag('跨部门', 0, -58 * sc, '#dc2626', '#ffffff', sc);
+      drawEnemyHpBar(e, -67 * sc, 36 * sc, sc);
+    } else if (e.type === 'apc') {
+      // 6. 周报重装战车 (Armored 6-wheel Enemy APC with twin cannons!)
+      const rumble = Math.sin(time * 18 + e.phase) * 1.2 * sc;
+      ctx.translate(0, rumble);
+      // 6 Armored wheels
+      ctx.fillStyle = '#0f172a';
+      [-20, 15].forEach(wx => {
+        for (let w = 0; w < 3; w++) {
+          ctx.fillRect(wx * sc, (-28 + w * 9) * sc, 5 * sc, 7 * sc);
+        }
+      });
+      // Sloped APC Hull
+      ctx.fillStyle = flash ? '#ffffff' : '#3f1d28';
+      ctx.strokeStyle = '#ef4444';
+      ctx.lineWidth = 2 * sc;
+      ctx.beginPath();
+      safeRoundRect(ctx, -18 * sc, -34 * sc, 36 * sc, 32 * sc, 6 * sc);
+      ctx.fill();
+      ctx.stroke();
+      // Twin Forward Cannons
+      ctx.fillStyle = '#64748b';
+      ctx.fillRect(-7 * sc, -4 * sc, 4 * sc, 11 * sc);
+      ctx.fillRect(3 * sc, -4 * sc, 4 * sc, 11 * sc);
+      // Turret cupola
+      ctx.fillStyle = flash ? '#ffffff' : '#7f1d1d';
+      ctx.beginPath();
+      ctx.arc(0, -19 * sc, safeR(9 * sc), 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      drawEnemyTag('周报战车', 0, -42 * sc, '#991b1b', '#fef08a', sc);
+      drawEnemyHpBar(e, -52 * sc, 40 * sc, sc);
     }
 
     ctx.restore();
   }
 
-  function drawBoss(b) {
+  function drawEnemyTag(txt, x, y, bg, fg, sc) {
+    ctx.font = `900 ${Math.max(7.5, Math.round(8.2 * sc))}px -apple-system, "PingFang SC", sans-serif`;
+    const tw = ctx.measureText(txt).width + 8 * sc;
+    const th = 11 * sc;
+    ctx.fillStyle = bg;
+    ctx.beginPath();
+    safeRoundRect(ctx, x - tw * 0.5, y - th * 0.5, tw, th, 4 * sc);
+    ctx.fill();
+    ctx.fillStyle = fg;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(txt, x, y + 0.5);
+  }
+
+  function drawEnemyHpBar(e, y, bw, sc) {
+    const ratio = clamp(e.hp / e.maxHp, 0, 1);
+    const bh = Math.max(3, 4.2 * sc);
+    ctx.fillStyle = 'rgba(9, 13, 22, 0.88)';
+    ctx.fillRect(-bw * 0.5, y, bw, bh);
+    ctx.fillStyle = ratio > 0.45 ? '#fb7185' : '#fde047';
+    ctx.fillRect(-bw * 0.5, y, bw * ratio, bh);
+  }
+
+  function drawEnemyBolt(eb) {
+    const p = worldToScreen(eb.wx, eb.wz);
+    const r = safeR(8 * p.s);
+    ctx.save();
+    const g = ctx.createRadialGradient(p.x, p.y, 1, p.x, p.y, safeR(r * 1.5));
+    g.addColorStop(0, '#fef08a');
+    g.addColorStop(0.5, '#ef4444');
+    g.addColorStop(1, 'rgba(239, 68, 68, 0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, safeR(r * 1.5), 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // ===== Mega Boss: 「周一终极航母 · 跨季度超巨型需求母舰」 =====
+  function drawMegaBoss(b) {
     const p = worldToScreen(b.wx, b.wz);
-    const sc = p.s * 1.42;
-    const stomp = Math.abs(Math.sin(b.stompPhase)) * 7 * sc;
+    const sc = p.s * 1.38;
+    const hover = Math.sin(b.hoverPhase) * 4.5 * sc;
     const flash = b.hitFlash > 0.25;
 
     ctx.save();
     ctx.translate(p.x, p.y);
 
+    // Massive ground shadow over bridge
     ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
     ctx.beginPath();
-    ctx.ellipse(0, 8 * sc, safeR(54 * sc), safeR(17 * sc), 0, 0, Math.PI * 2);
+    ctx.ellipse(0, 14 * sc, safeR(86 * sc), safeR(22 * sc), 0, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.strokeStyle = `rgba(239, 68, 68, ${0.45 + 0.3 * Math.sin(time * 8)})`;
-    ctx.lineWidth = 2.5;
-    ctx.beginPath();
-    ctx.ellipse(0, 8 * sc, safeR(62 * sc), safeR(20 * sc), 0, 0, Math.PI * 2);
-    ctx.stroke();
+    ctx.translate(0, hover);
 
-    ctx.translate(0, -stomp);
-
-    ctx.fillStyle = flash ? '#ffffff' : '#1e293b';
-    ctx.strokeStyle = '#090d16';
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    safeRoundRect(ctx, -42 * sc, -74 * sc, 84 * sc, 64 * sc, 14 * sc);
-    ctx.fill();
-    ctx.stroke();
-
-    ctx.fillStyle = flash ? '#ffffff' : '#991b1b';
-    ctx.beginPath();
-    safeRoundRect(ctx, -52 * sc, -72 * sc, 20 * sc, 24 * sc, 8 * sc);
-    safeRoundRect(ctx, 32 * sc, -72 * sc, 20 * sc, 24 * sc, 8 * sc);
-    ctx.fill();
-    ctx.stroke();
-
-    if (!flash) {
-      ctx.fillStyle = '#ef4444';
+    // Exhaust thrusters behind carrier
+    [-54, -24, 24, 54].forEach(ex => {
+      const fl = (10 + Math.sin(time * 24 + ex) * 4) * sc;
+      const eg = ctx.createLinearGradient(ex * sc, -48 * sc, ex * sc, -48 * sc - fl);
+      eg.addColorStop(0, '#fef08a');
+      eg.addColorStop(0.5, '#f97316');
+      eg.addColorStop(1, 'rgba(239, 68, 68, 0)');
+      ctx.fillStyle = eg;
       ctx.beginPath();
-      ctx.moveTo(0, -68 * sc);
-      ctx.lineTo(10 * sc, -30 * sc);
-      ctx.lineTo(0, -16 * sc);
-      ctx.lineTo(-10 * sc, -30 * sc);
-      ctx.closePath();
+      ctx.ellipse(ex * sc, -48 * sc - fl * 0.4, safeR(5 * sc), safeR(fl * 0.6), 0, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    // Swept Dreadnought Wing Hull
+    ctx.fillStyle = flash ? '#ffffff' : '#1e293b';
+    ctx.strokeStyle = '#ef4444';
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.moveTo(0, 18 * sc);
+    ctx.lineTo(82 * sc, -12 * sc);
+    ctx.lineTo(74 * sc, -42 * sc);
+    ctx.lineTo(30 * sc, -50 * sc);
+    ctx.lineTo(-30 * sc, -50 * sc);
+    ctx.lineTo(-74 * sc, -42 * sc);
+    ctx.lineTo(-82 * sc, -12 * sc);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Inner Flight Deck Armor Plates
+    ctx.fillStyle = flash ? '#fef08a' : '#334155';
+    ctx.beginPath();
+    ctx.moveTo(0, 10 * sc);
+    ctx.lineTo(54 * sc, -12 * sc);
+    ctx.lineTo(44 * sc, -38 * sc);
+    ctx.lineTo(-44 * sc, -38 * sc);
+    ctx.lineTo(-54 * sc, -12 * sc);
+    ctx.closePath();
+    ctx.fill();
+
+    // Twin Side Plasma Turrets & Missile Sponsons
+    [-52, 52].forEach(tx => {
+      ctx.fillStyle = flash ? '#ffffff' : '#7f1d1d';
+      ctx.strokeStyle = '#090d16';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      safeRoundRect(ctx, (tx - 11) * sc, -26 * sc, 22 * sc, 20 * sc, 5 * sc);
       ctx.fill();
       ctx.stroke();
-    }
+      // Twin barrels pointing down bridge
+      ctx.fillStyle = '#94a3b8';
+      ctx.fillRect((tx - 5) * sc, -8 * sc, 3.5 * sc, 15 * sc);
+      ctx.fillRect((tx + 1.5) * sc, -8 * sc, 3.5 * sc, 15 * sc);
+    });
 
-    const fistY = -20 * sc + Math.sin(b.stompPhase * 2) * 5 * sc;
-    ctx.fillStyle = flash ? '#ffffff' : '#0f766e';
+    // Pulsing Central Crimson Reactor Core
+    const corePulse = 1 + 0.14 * Math.sin(time * 9);
+    const cg = ctx.createRadialGradient(0, -16 * sc, 2, 0, -16 * sc, safeR(20 * sc * corePulse));
+    cg.addColorStop(0, '#ffffff');
+    cg.addColorStop(0.35, '#fde047');
+    cg.addColorStop(0.7, '#ef4444');
+    cg.addColorStop(1, 'rgba(239, 68, 68, 0)');
+    ctx.fillStyle = cg;
     ctx.beginPath();
-    ctx.arc(-48 * sc, fistY, safeR(14 * sc), 0, Math.PI * 2);
-    ctx.arc(48 * sc, fistY, safeR(14 * sc), 0, Math.PI * 2);
+    ctx.arc(0, -16 * sc, safeR(20 * sc * corePulse), 0, Math.PI * 2);
     ctx.fill();
-    ctx.stroke();
 
-    ctx.fillStyle = flash ? '#ffffff' : '#14b8a6';
+    // Rotating Radar Dish
+    ctx.save();
+    ctx.translate(0, -34 * sc);
+    ctx.rotate(time * 2.5);
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 2.2 * sc;
     ctx.beginPath();
-    ctx.arc(0, -90 * sc, safeR(27 * sc), 0, Math.PI * 2);
-    ctx.fill();
+    ctx.moveTo(-12 * sc, 0);
+    ctx.lineTo(12 * sc, 0);
     ctx.stroke();
+    ctx.restore();
 
-    if (!flash) {
-      ctx.fillStyle = '#ef4444';
-      ctx.beginPath();
-      ctx.arc(-10 * sc, -92 * sc, safeR(5.5 * sc), 0, Math.PI * 2);
-      ctx.arc(10 * sc, -92 * sc, safeR(5.5 * sc), 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#fef08a';
-      ctx.beginPath();
-      ctx.arc(-10 * sc, -92 * sc, safeR(2.2 * sc), 0, Math.PI * 2);
-      ctx.arc(10 * sc, -92 * sc, safeR(2.2 * sc), 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.fillStyle = '#090d16';
-      ctx.beginPath();
-      safeRoundRect(ctx, -13 * sc, -80 * sc, 26 * sc, 8 * sc, 3 * sc);
-      ctx.fill();
-      ctx.fillStyle = '#fef9c3';
-      for (let t = -9; t <= 9; t += 6) {
-        ctx.fillRect((t - 1.5) * sc, -80 * sc, 3.2 * sc, 4 * sc);
-      }
-    }
-
-    const hpRatio = clamp(b.hp / b.maxHp, 0, 1);
-    const badgeTxt = hpRatio < 0.35 ? '999+!!' : '99+';
-    ctx.fillStyle = '#dc2626';
-    ctx.strokeStyle = '#fef08a';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    safeRoundRect(ctx, -24 * sc, -128 * sc, 48 * sc, 19 * sc, 10 * sc);
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = '#ffffff';
-    ctx.font = `900 ${Math.max(11, Math.round(12.5 * sc))}px ui-monospace, sans-serif`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(badgeTxt, 0, -118.5 * sc);
-
+    // Boss Speech Bubble Quip
     const quip = BOSS_QUIPS[b.quipIndex] || BOSS_QUIPS[0];
-    ctx.font = `800 ${Math.max(10, Math.round(10.5 * sc))}px -apple-system, "PingFang SC", sans-serif`;
-    const qw = ctx.measureText(quip).width + 16;
-    const qy = -144 * sc;
+    ctx.font = `800 ${Math.max(9.5, Math.round(10 * sc))}px -apple-system, "PingFang SC", sans-serif`;
+    const qw = ctx.measureText(quip).width + 14;
+    const qy = -64 * sc;
     ctx.fillStyle = 'rgba(255, 255, 255, 0.94)';
     ctx.strokeStyle = '#0f172a';
-    ctx.lineWidth = 1.6;
+    ctx.lineWidth = 1.5;
     ctx.beginPath();
-    safeRoundRect(ctx, -qw * 0.5, qy - 10, qw, 20, 8);
+    safeRoundRect(ctx, -qw * 0.5, qy - 9.5, qw, 19, 8);
     ctx.fill();
     ctx.stroke();
     ctx.fillStyle = '#0f172a';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
     ctx.fillText(quip, 0, qy);
 
     ctx.restore();
   }
 
-  function drawBossOrb(orb) {
-    const p = worldToScreen(orb.wx, orb.wz);
-    const r = safeR(17 * p.s);
+  // ===== 10-Tier Escalating Player Platform Model on Canvas =====
+  function drawPlayerPlatform() {
+    if (state === 'defeat') return;
+    if (invulnTimer > 0 && Math.floor(time * 18) % 2 === 0) return;
+
+    const p = worldToScreen(playerX, SQUAD_Z);
+    const sc = p.s;
+    const lean = clamp(playerVelX * 0.055, -0.18, 0.18);
+    const kickY = recoilAmt * 4.5 * sc;
+    const w = WEAPONS[weaponLv] || WEAPONS[1];
+
     ctx.save();
-    const g = ctx.createRadialGradient(p.x, p.y, 1, p.x, p.y, safeR(r * 1.3));
-    g.addColorStop(0, '#fef08a');
-    g.addColorStop(0.5, '#ef4444');
-    g.addColorStop(1, 'rgba(220, 38, 38, 0)');
-    ctx.fillStyle = g;
+    ctx.translate(p.x, p.y + kickY);
+    ctx.rotate(lean);
+
+    // Directional Ground Shadow
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+    const shW = weaponLv >= 6 ? 32 : weaponLv >= 5 ? 24 : 16;
     ctx.beginPath();
-    ctx.arc(p.x, p.y, safeR(r * 1.3), 0, Math.PI * 2);
+    ctx.ellipse(4 * sc, 8 * sc, safeR(shW * sc), safeR(10 * sc), 0, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.fillStyle = '#dc2626';
-    ctx.strokeStyle = '#fef08a';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.arc(p.x, p.y, safeR(r * 0.72), 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
+    // Overdrive Ring
+    if (overdriveTimer > 0) {
+      ctx.strokeStyle = 'rgba(250, 204, 21, 0.72)';
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.ellipse(0, 4 * sc, safeR((shW + 8) * sc), safeR(14 * sc), 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
 
-    ctx.fillStyle = '#ffffff';
-    ctx.font = `900 ${Math.max(9, Math.round(10 * p.s))}px -apple-system, "PingFang SC", sans-serif`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(orb.label, p.x, p.y);
+    if (weaponLv <= 4) {
+      // ===== Lv.1 - Lv.4: Escalating Vanguard Infantry / Exo-Grenadier =====
+      const stride = Math.sin(time * 13) * 2.5 * sc;
+      // Boots
+      ctx.fillStyle = '#1e293b';
+      ctx.strokeStyle = '#070b14';
+      ctx.lineWidth = 1.8 * sc;
+      ctx.beginPath();
+      safeRoundRect(ctx, -8 * sc, -2 * sc + stride, 6 * sc, 10 * sc, 2.5 * sc);
+      safeRoundRect(ctx, 2 * sc, -2 * sc - stride, 6 * sc, 10 * sc, 2.5 * sc);
+      ctx.fill();
+      ctx.stroke();
+
+      // Armored torso (wider on Lv.3-4)
+      const bodyW = weaponLv >= 3 ? 24 : 20;
+      ctx.fillStyle = weaponLv === 4 ? '#3f2e21' : weaponLv === 3 ? '#334155' : '#1e293b';
+      ctx.beginPath();
+      safeRoundRect(ctx, -bodyW * 0.5 * sc, -22 * sc, bodyW * sc, 21 * sc, 5 * sc);
+      ctx.fill();
+      ctx.stroke();
+
+      // Shoulder armor plates
+      ctx.fillStyle = weaponLv === 4 ? '#f97316' : weaponLv === 3 ? '#fb923c' : '#38bdf8';
+      ctx.fillRect(-bodyW * 0.5 * sc, -21 * sc, 4 * sc, 6 * sc);
+      ctx.fillRect((bodyW * 0.5 - 4) * sc, -21 * sc, 4 * sc, 6 * sc);
+
+      // Weapon barrels by tier
+      ctx.fillStyle = '#64748b';
+      ctx.strokeStyle = '#070b14';
+      ctx.lineWidth = 1.5 * sc;
+      if (weaponLv === 1) {
+        ctx.beginPath();
+        safeRoundRect(ctx, 5 * sc, -30 * sc, 5 * sc, 18 * sc, 2 * sc);
+        ctx.fill();
+        ctx.stroke();
+        drawMuzzleStar(7.5 * sc, -32 * sc, sc, w.color);
+      } else if (weaponLv === 2) {
+        // Dual Rifles!
+        ctx.beginPath();
+        safeRoundRect(ctx, -11 * sc, -32 * sc, 4.5 * sc, 20 * sc, 2 * sc);
+        safeRoundRect(ctx, 6.5 * sc, -32 * sc, 4.5 * sc, 20 * sc, 2 * sc);
+        ctx.fill();
+        ctx.stroke();
+        drawMuzzleStar(-8.7 * sc, -34 * sc, sc, w.color);
+        drawMuzzleStar(8.7 * sc, -34 * sc, sc, w.color);
+      } else if (weaponLv === 3) {
+        // Heavy Shotgun!
+        ctx.fillStyle = '#475569';
+        ctx.beginPath();
+        safeRoundRect(ctx, 4 * sc, -34 * sc, 8 * sc, 22 * sc, 2.5 * sc);
+        ctx.fill();
+        ctx.stroke();
+        drawMuzzleStar(8 * sc, -36 * sc, sc * 1.35, '#fb923c');
+      } else {
+        // Lv.4 Heavy Shoulder Rocket Launcher!
+        ctx.fillStyle = '#475569';
+        ctx.beginPath();
+        safeRoundRect(ctx, 6 * sc, -38 * sc, 11 * sc, 28 * sc, 3 * sc);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#ef4444';
+        ctx.fillRect(7.5 * sc, -37 * sc, 8 * sc, 4 * sc);
+        drawMuzzleStar(11.5 * sc, -40 * sc, sc * 1.5, '#f97316');
+      }
+
+      // Helmet + Glowing Tactical Visor
+      ctx.fillStyle = '#f59e0b';
+      ctx.beginPath();
+      ctx.arc(0, -28 * sc, safeR(9 * sc), 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#38bdf8';
+      ctx.beginPath();
+      safeRoundRect(ctx, -6 * sc, -32 * sc, 12 * sc, 4 * sc, 2 * sc);
+      ctx.fill();
+    } else if (weaponLv === 5) {
+      // ===== Lv.5: Armored Dual-Gatling Turret Vehicle =====
+      // 4 rugged tires
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(-20 * sc, -26 * sc, 5 * sc, 11 * sc);
+      ctx.fillRect(15 * sc, -26 * sc, 5 * sc, 11 * sc);
+      ctx.fillRect(-20 * sc, -8 * sc, 5 * sc, 11 * sc);
+      ctx.fillRect(15 * sc, -8 * sc, 5 * sc, 11 * sc);
+      // Armored truck chassis
+      ctx.fillStyle = '#334155';
+      ctx.strokeStyle = '#090d16';
+      ctx.lineWidth = 2 * sc;
+      ctx.beginPath();
+      safeRoundRect(ctx, -16 * sc, -30 * sc, 32 * sc, 36 * sc, 6 * sc);
+      ctx.fill();
+      ctx.stroke();
+      // Headlights
+      ctx.fillStyle = '#fef08a';
+      ctx.fillRect(-13 * sc, -31 * sc, 5 * sc, 3 * sc);
+      ctx.fillRect(8 * sc, -31 * sc, 5 * sc, 3 * sc);
+      // Rotating Dual Gatling Turret
+      ctx.fillStyle = '#475569';
+      ctx.beginPath();
+      ctx.arc(0, -14 * sc, safeR(10 * sc), 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#d97706';
+      ctx.fillRect(-9 * sc, -42 * sc, 4.5 * sc, 24 * sc);
+      ctx.fillRect(4.5 * sc, -42 * sc, 4.5 * sc, 24 * sc);
+      drawMuzzleStar(-6.7 * sc, -44 * sc, sc * 1.15, '#fde047');
+      drawMuzzleStar(6.7 * sc, -44 * sc, sc * 1.15, '#fde047');
+    } else if (weaponLv <= 8) {
+      // ===== Lv.6 - Lv.8: Detailed 120mm Heavy Main Battle Tank =====
+      drawMainBattleTank(sc, weaponLv >= 8 ? '#0284c7' : '#d97706', w.color);
+    } else if (weaponLv === 9) {
+      // ===== Lv.9: Heavy Self-Propelled MLRS Rocket Artillery Rig =====
+      drawMainBattleTank(sc, '#e11d48', '#fb7185', true);
+    } else {
+      // ===== Lv.10: 6G Orbital Command Tank =====
+      drawMainBattleTank(sc, '#38bdf8', '#fde047', false, true);
+    }
+
+    // Plasma Shield Dome (Lv.9+ passive OR Neutral Roulette shield!)
+    if (w.hasPlasmaShield || shieldTimer > 0) {
+      const shA = shieldTimer > 0 ? 0.58 + 0.25 * Math.sin(time * 12) : 0.34 + 0.1 * Math.sin(time * 5);
+      ctx.strokeStyle = `rgba(56, 189, 248, ${shA})`;
+      ctx.lineWidth = shieldTimer > 0 ? 3.2 : 2.2;
+      ctx.beginPath();
+      ctx.arc(0, -14 * sc, safeR(38 * sc), Math.PI * 1.08, Math.PI * 1.92);
+      ctx.stroke();
+
+      const sg = ctx.createRadialGradient(0, -14 * sc, safeR(22 * sc), 0, -14 * sc, safeR(39 * sc));
+      sg.addColorStop(0, 'rgba(56, 189, 248, 0)');
+      sg.addColorStop(1, `rgba(56, 189, 248, ${shA * 0.45})`);
+      ctx.fillStyle = sg;
+      ctx.beginPath();
+      ctx.arc(0, -14 * sc, safeR(38 * sc), Math.PI * 1.08, Math.PI * 1.92);
+      ctx.fill();
+    }
+
     ctx.restore();
   }
 
+  function drawMainBattleTank(sc, accentColor, muzzleColor, isMlrs = false, isOrbital = false) {
+    // Articulated steel treads with scrolling cleats!
+    const cleatOff = (scrollOffset * 18) % 6;
+    [-25, 16].forEach(tx => {
+      ctx.fillStyle = '#0f172a';
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 1.6 * sc;
+      ctx.beginPath();
+      safeRoundRect(ctx, tx * sc, -34 * sc, 9 * sc, 42 * sc, 3 * sc);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#475569';
+      for (let cy = -32 + cleatOff; cy < 6; cy += 6) {
+        ctx.fillRect((tx + 1) * sc, cy * sc, 7 * sc, 2.2 * sc);
+      }
+    });
+
+    // Sloped Reactive Armor Hull
+    ctx.fillStyle = '#1e293b';
+    ctx.strokeStyle = '#090d16';
+    ctx.lineWidth = 2.2 * sc;
+    ctx.beginPath();
+    safeRoundRect(ctx, -18 * sc, -32 * sc, 36 * sc, 38 * sc, 5 * sc);
+    ctx.fill();
+    ctx.stroke();
+
+    // Accent armor trim stripes
+    ctx.fillStyle = accentColor;
+    ctx.fillRect(-16 * sc, -30 * sc, 32 * sc, 4 * sc);
+    ctx.fillRect(-14 * sc, 1 * sc, 28 * sc, 3 * sc);
+
+    if (isMlrs) {
+      // Lv.9 12-Tube MLRS Rocket Pod!
+      ctx.fillStyle = '#334155';
+      ctx.strokeStyle = '#f43f5e';
+      ctx.lineWidth = 1.8 * sc;
+      ctx.beginPath();
+      safeRoundRect(ctx, -15 * sc, -36 * sc, 30 * sc, 24 * sc, 4 * sc);
+      ctx.fill();
+      ctx.stroke();
+      // Rocket tube grid
+      ctx.fillStyle = '#fde047';
+      for (let r = 0; r < 2; r++) {
+        for (let c = 0; c < 4; c++) {
+          ctx.beginPath();
+          ctx.arc((-10.5 + c * 7) * sc, (-31 + r * 7) * sc, safeR(2.2 * sc), 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      drawMuzzleStar(0, -39 * sc, sc * 1.6, muzzleColor);
+    } else {
+      // Heavy Turret + 120mm Rifled Barrel (with muzzle brake!)
+      const barrelKick = recoilAmt * 5 * sc;
+      ctx.fillStyle = isOrbital ? '#0c4a6e' : '#475569';
+      ctx.strokeStyle = '#090d16';
+      ctx.lineWidth = 1.8 * sc;
+      // Long 120mm Barrel
+      ctx.beginPath();
+      safeRoundRect(ctx, -3.6 * sc, -56 * sc + barrelKick, 7.2 * sc, 34 * sc, 2 * sc);
+      ctx.fill();
+      ctx.stroke();
+      // Muzzle brake
+      ctx.fillStyle = accentColor;
+      ctx.fillRect(-5.6 * sc, -58 * sc + barrelKick, 11.2 * sc, 5 * sc);
+
+      // Angular MBT Turret
+      ctx.fillStyle = '#334155';
+      ctx.beginPath();
+      ctx.moveTo(-12 * sc, -24 * sc);
+      ctx.lineTo(12 * sc, -24 * sc);
+      ctx.lineTo(15 * sc, -8 * sc);
+      ctx.lineTo(-15 * sc, -8 * sc);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // 6G Orbital Uplink Glowing Core & Dish (Lv.10)
+      if (isOrbital) {
+        const g = ctx.createRadialGradient(0, -16 * sc, 1, 0, -16 * sc, safeR(11 * sc));
+        g.addColorStop(0, '#ffffff');
+        g.addColorStop(0.5, '#38bdf8');
+        g.addColorStop(1, 'rgba(56, 189, 248, 0)');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(0, -16 * sc, safeR(11 * sc), 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      drawMuzzleStar(0, -60 * sc + barrelKick, sc * 1.75, muzzleColor);
+    }
+  }
+
+  function drawMuzzleStar(x, y, sc, color) {
+    if (recoilAmt < 0.42) return;
+    const r = safeR((7 + recoilAmt * 7) * sc);
+    const g = ctx.createRadialGradient(x, y, 0.5, x, y, r);
+    g.addColorStop(0, '#ffffff');
+    g.addColorStop(0.45, color);
+    g.addColorStop(1, 'rgba(251, 146, 60, 0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // ===== Allied Air Support Models (Orbiting Apache Helicopter + Stealth Fighter Jets!) =====
+  function drawAlliedAircraft() {
+    const w = WEAPONS[weaponLv] || WEAPONS[1];
+
+    // 1. Persistent Orbiting Apache Attack Helicopter (Lv.7+)
+    if (state === 'playing' && w.hasApache) {
+      const hx = clamp(playerX + Math.sin(time * 2.1) * 0.26, -0.86, 0.86);
+      const hz = SQUAD_Z - 0.14 + Math.cos(time * 1.7) * 0.035;
+      const hpPos = worldToScreen(hx, hz);
+      const sc = hpPos.s * 0.96;
+
+      ctx.save();
+      // Ground shadow offset below helicopter
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.28)';
+      ctx.beginPath();
+      ctx.ellipse(hpPos.x + 18 * sc, hpPos.y + 34 * sc, safeR(18 * sc), safeR(7 * sc), 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.translate(hpPos.x, hpPos.y);
+      ctx.rotate(Math.cos(time * 2.1) * 0.14);
+
+      // Tail boom & tail rotor
+      ctx.fillStyle = '#334155';
+      ctx.strokeStyle = '#090d16';
+      ctx.lineWidth = 1.6 * sc;
+      ctx.fillRect(-2.6 * sc, 6 * sc, 5.2 * sc, 24 * sc);
+      ctx.fillStyle = '#94a3b8';
+      ctx.fillRect(-7 * sc, 24 * sc, 14 * sc, 3 * sc);
+
+      // Stub weapons wings + twin missile pods
+      ctx.fillStyle = '#475569';
+      ctx.beginPath();
+      safeRoundRect(ctx, -20 * sc, -4 * sc, 40 * sc, 7 * sc, 2 * sc);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#ef4444';
+      ctx.fillRect(-16 * sc, -7 * sc, 4 * sc, 9 * sc);
+      ctx.fillRect(12 * sc, -7 * sc, 4 * sc, 9 * sc);
+
+      // Sleek tandem fuselage + cyan cockpit
+      ctx.fillStyle = '#1e293b';
+      ctx.beginPath();
+      ctx.ellipse(0, -2 * sc, safeR(7.5 * sc), safeR(16 * sc), 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#38bdf8';
+      ctx.beginPath();
+      ctx.ellipse(0, -9 * sc, safeR(4.2 * sc), safeR(7 * sc), 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Spinning translucent 4-blade main rotor disc!
+      ctx.fillStyle = 'rgba(226, 232, 240, 0.2)';
+      ctx.beginPath();
+      ctx.arc(0, -2 * sc, safeR(24 * sc), 0, Math.PI * 2);
+      ctx.fill();
+      ctx.save();
+      ctx.translate(0, -2 * sc);
+      ctx.rotate(time * 24);
+      ctx.strokeStyle = 'rgba(241, 245, 249, 0.78)';
+      ctx.lineWidth = 2.2 * sc;
+      ctx.beginPath();
+      ctx.moveTo(-24 * sc, 0);
+      ctx.lineTo(24 * sc, 0);
+      ctx.moveTo(0, -24 * sc);
+      ctx.lineTo(0, 24 * sc);
+      ctx.stroke();
+      ctx.restore();
+
+      ctx.restore();
+    }
+
+    // 2. Delta-Wing Stealth Fighter Jet Squadron Flybys!
+    for (let i = 0; i < airstrikes.length; i++) {
+      const as = airstrikes[i];
+      for (let j = 0; j < as.jets.length; j++) {
+        const jet = as.jets[j];
+        if (jet.wz < -0.22 || jet.wz > 1.18) continue;
+        const jp = worldToScreen(jet.wx, clamp(jet.wz, -0.05, 1.12));
+        const sc = jp.s * 1.16;
+
+        ctx.save();
+        // Ground shadow far below jet
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.24)';
+        ctx.beginPath();
+        ctx.moveTo(jp.x + 22 * sc, jp.y + 38 * sc);
+        ctx.lineTo(jp.x + 42 * sc, jp.y + 62 * sc);
+        ctx.lineTo(jp.x + 2 * sc, jp.y + 62 * sc);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.translate(jp.x, jp.y);
+
+        // Twin glowing afterburner cones!
+        [-6, 6].forEach(ax => {
+          const ag = ctx.createLinearGradient(ax * sc, 18 * sc, ax * sc, 42 * sc);
+          ag.addColorStop(0, '#ffffff');
+          ag.addColorStop(0.35, '#38bdf8');
+          ag.addColorStop(0.7, '#f97316');
+          ag.addColorStop(1, 'rgba(249, 115, 22, 0)');
+          ctx.fillStyle = ag;
+          ctx.beginPath();
+          ctx.ellipse(ax * sc, 28 * sc, safeR(3.5 * sc), safeR(12 * sc), 0, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        // Slept Delta-Wing Stealth Airframe (J-20 / F-22 inspired silhouette)
+        ctx.fillStyle = '#1e293b';
+        ctx.strokeStyle = '#7dd3fc';
+        ctx.lineWidth = 1.7 * sc;
+        ctx.beginPath();
+        ctx.moveTo(0, -32 * sc); // nose cone
+        ctx.lineTo(9 * sc, -10 * sc);
+        ctx.lineTo(30 * sc, 10 * sc); // right delta wingtip
+        ctx.lineTo(27 * sc, 18 * sc);
+        ctx.lineTo(10 * sc, 14 * sc);
+        ctx.lineTo(13 * sc, 22 * sc); // right tailplane
+        ctx.lineTo(4 * sc, 20 * sc);
+        ctx.lineTo(0, 16 * sc);
+        ctx.lineTo(-4 * sc, 20 * sc);
+        ctx.lineTo(-13 * sc, 22 * sc);
+        ctx.lineTo(-10 * sc, 14 * sc);
+        ctx.lineTo(-27 * sc, 18 * sc);
+        ctx.lineTo(-30 * sc, 10 * sc); // left delta wingtip
+        ctx.lineTo(-9 * sc, -10 * sc);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Golden-tinted stealth bubble canopy
+        ctx.fillStyle = '#fde047';
+        ctx.beginPath();
+        ctx.ellipse(0, -13 * sc, safeR(3.4 * sc), safeR(8 * sc), 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+      }
+    }
+  }
+
+  // ===== 6G Orbital Satellite Laser Beams =====
+  function drawOrbitalBeams() {
+    for (let i = 0; i < orbitalBeams.length; i++) {
+      const ob = orbitalBeams[i];
+      const a = clamp(ob.life / ob.maxLife, 0, 1);
+      const topP = worldToScreen(ob.wx, 0);
+      const botP = worldToScreen(ob.wx, 0.88);
+      const halfW = (ob.isMega ? 38 : 26) * (0.65 + 0.35 * a);
+
+      ctx.save();
+      const grad = ctx.createLinearGradient(topP.x - halfW, 0, topP.x + halfW, 0);
+      grad.addColorStop(0, 'rgba(56, 189, 248, 0)');
+      grad.addColorStop(0.25, `rgba(56, 189, 248, ${0.72 * a})`);
+      grad.addColorStop(0.5, `rgba(255, 255, 255, ${0.98 * a})`);
+      grad.addColorStop(0.75, `rgba(250, 204, 21, ${0.75 * a})`);
+      grad.addColorStop(1, 'rgba(56, 189, 248, 0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.moveTo(topP.x - halfW * 0.72, 0);
+      ctx.lineTo(topP.x + halfW * 0.72, 0);
+      ctx.lineTo(botP.x + halfW * 1.15, botP.y);
+      ctx.lineTo(botP.x - halfW * 1.15, botP.y);
+      ctx.closePath();
+      ctx.fill();
+
+      // Ground impact glow ring
+      ctx.strokeStyle = `rgba(254, 240, 138, ${a})`;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.ellipse(botP.x, botP.y, safeR(halfW * 1.3), safeR(14), 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  // ===== Projectiles Renderer =====
   function drawBullets() {
     for (let i = 0; i < bullets.length; i++) {
       const b = bullets[i];
@@ -2880,240 +3797,86 @@
       const sc = p.s;
 
       ctx.save();
-      if (b.style === 'water') {
-        ctx.fillStyle = '#60a5fa';
-        ctx.strokeStyle = '#e0f2fe';
-        ctx.lineWidth = 1.2;
+      if (b.style === 'pulse' || b.style === 'dual' || b.style === 'gatling') {
+        const len = (b.style === 'gatling' ? 24 : 17) * sc;
+        const g = ctx.createLinearGradient(p.x, p.y - len * 0.5, p.x, p.y + len * 0.7);
+        g.addColorStop(0, '#ffffff');
+        g.addColorStop(0.35, b.color);
+        g.addColorStop(1, 'rgba(56, 189, 248, 0)');
+        ctx.fillStyle = g;
         ctx.beginPath();
-        ctx.ellipse(p.x, p.y, safeR(3.4 * sc), safeR(6 * sc), 0, 0, Math.PI * 2);
+        ctx.ellipse(p.x, p.y, safeR(3.4 * sc), safeR(len * 0.6), 0, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (b.style === 'shotgun') {
+        ctx.fillStyle = '#fef08a';
+        ctx.strokeStyle = '#ea580c';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, safeR(4.2 * sc), 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
-      } else if (b.style === 'pistol' || b.style === 'rifle') {
-        const len = (b.style === 'rifle' ? 22 : 16) * sc;
-        const grad = ctx.createLinearGradient(p.x, p.y - len * 0.5, p.x, p.y + len);
-        grad.addColorStop(0, '#ffffff');
-        grad.addColorStop(0.35, b.color);
-        grad.addColorStop(1, 'rgba(249, 115, 22, 0)');
-        ctx.fillStyle = grad;
-        ctx.beginPath();
-        ctx.ellipse(p.x, p.y, safeR((b.style === 'rifle' ? 3.8 : 3.2) * sc), safeR(len * 0.65), 0, 0, Math.PI * 2);
-        ctx.fill();
-      } else if (b.style === 'drone') {
-        ctx.fillStyle = '#fb923c';
-        ctx.strokeStyle = '#111827';
+      } else if (b.style === 'rocket' || b.style === 'mlrs' || b.style === 'heli_missile') {
+        const rw = (b.style === 'rocket' ? 5.2 : 4.2) * sc;
+        const rh = (b.style === 'rocket' ? 16 : 13) * sc;
+        ctx.fillStyle = b.color;
+        ctx.strokeStyle = '#090d16';
         ctx.lineWidth = 1.4;
         ctx.beginPath();
-        safeRoundRect(ctx, p.x - 4.5 * sc, p.y - 8 * sc, 9 * sc, 15 * sc, 4 * sc);
+        safeRoundRect(ctx, p.x - rw * 0.5, p.y - rh * 0.5, rw, rh, 2.5 * sc);
         ctx.fill();
         ctx.stroke();
-        ctx.strokeStyle = '#fef08a';
-        ctx.lineWidth = 1.5;
+        ctx.fillStyle = '#fef08a';
         ctx.beginPath();
-        ctx.moveTo(p.x - 9 * sc, p.y - 3 * sc);
-        ctx.lineTo(p.x + 9 * sc, p.y - 3 * sc);
-        ctx.stroke();
-        ctx.fillStyle = '#fde047';
-        ctx.beginPath();
-        ctx.arc(p.x, p.y + 9 * sc, safeR(3.4 * sc), 0, Math.PI * 2);
+        ctx.arc(p.x, p.y + rh * 0.62, safeR(3.2 * sc), 0, Math.PI * 2);
         ctx.fill();
-      } else if (b.style === 'mahjong') {
-        const mw = 11 * sc;
-        const mh = 14 * sc;
-        ctx.fillStyle = '#fffbeb';
-        ctx.strokeStyle = '#059669';
-        ctx.lineWidth = 1.5;
+      } else if (b.style === 'tank_shell') {
+        // Blazing 120mm HE Artillery Shell!
+        const len = 26 * sc;
+        const g = ctx.createLinearGradient(p.x, p.y - len * 0.5, p.x, p.y + len);
+        g.addColorStop(0, '#ffffff');
+        g.addColorStop(0.3, '#fde047');
+        g.addColorStop(0.7, '#f97316');
+        g.addColorStop(1, 'rgba(249, 115, 22, 0)');
+        ctx.fillStyle = g;
         ctx.beginPath();
-        safeRoundRect(ctx, p.x - mw * 0.5, p.y - mh * 0.5, mw, mh, 2.5 * sc);
+        ctx.ellipse(p.x, p.y, safeR(5.5 * sc), safeR(len * 0.62), 0, 0, Math.PI * 2);
         ctx.fill();
-        ctx.stroke();
-        ctx.fillStyle = '#e11d48';
-        ctx.font = `900 ${Math.max(8, Math.round(9.5 * sc))}px "PingFang SC", serif`;
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText('中', p.x, p.y + 0.5);
       } else {
+        // 6G Orbital Plasma Shell
         const len = 32 * sc;
-        const lg = ctx.createLinearGradient(p.x, p.y - len * 0.6, p.x, p.y + len * 0.7);
-        lg.addColorStop(0, '#ffffff');
-        lg.addColorStop(0.3, '#38bdf8');
-        lg.addColorStop(0.7, '#818cf8');
-        lg.addColorStop(1, 'rgba(56, 189, 248, 0)');
-        ctx.fillStyle = lg;
+        const g = ctx.createLinearGradient(p.x, p.y - len * 0.6, p.x, p.y + len * 0.7);
+        g.addColorStop(0, '#ffffff');
+        g.addColorStop(0.35, '#38bdf8');
+        g.addColorStop(0.7, '#facc15');
+        g.addColorStop(1, 'rgba(56, 189, 248, 0)');
+        ctx.fillStyle = g;
         ctx.beginPath();
-        safeRoundRect(ctx, p.x - 3.6 * sc, p.y - len * 0.6, 7.2 * sc, len * 1.2, 4 * sc);
+        safeRoundRect(ctx, p.x - 4 * sc, p.y - len * 0.6, 8 * sc, len * 1.2, 4 * sc);
         ctx.fill();
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(p.x - 1.3 * sc, p.y - len * 0.5, 2.6 * sc, len * 0.75);
       }
       ctx.restore();
     }
   }
 
-  function drawSquad() {
-    const renderedCount = Math.min(troops, MAX_TROOPS);
-    const baseP = worldToScreen(playerX, SQUAD_Z);
-
-    if (overdriveTimer > 0 || troops >= 18) {
+  function drawShockwavesAndParticles() {
+    for (let i = 0; i < shockwaves.length; i++) {
+      const s = shockwaves[i];
+      const a = clamp(s.life / s.maxLife, 0, 1);
       ctx.save();
-      const ringColor = overdriveTimer > 0 ? 'rgba(250, 204, 21, 0.58)' : 'rgba(56, 189, 248, 0.32)';
-      ctx.strokeStyle = ringColor;
-      ctx.lineWidth = 2.4;
+      ctx.globalAlpha = a;
+      ctx.strokeStyle = s.color;
+      ctx.lineWidth = Math.max(1, s.lw * a);
       ctx.beginPath();
-      ctx.ellipse(baseP.x, baseP.y + 10, safeR(34 + renderedCount * 1.35), safeR(13 + renderedCount * 0.32), 0, 0, Math.PI * 2);
+      ctx.ellipse(s.x, s.y, safeR(s.r), safeR(s.r * 0.56), 0, 0, Math.PI * 2);
       ctx.stroke();
       ctx.restore();
     }
 
-    const drawOrder = [];
-    for (let i = 0; i < renderedCount; i++) {
-      const slot = TROOP_SLOTS[i];
-      drawOrder.push({ idx: i, wz: SQUAD_Z + slot.oz, wx: clamp(troopLagX[i] + slot.ox, -0.88, 0.88), captain: slot.captain });
-    }
-    drawOrder.sort((a, b) => a.wz - b.wz);
-
-    const lean = clamp(playerVelX * 0.055, -0.2, 0.2);
-    for (let k = 0; k < drawOrder.length; k++) {
-      const tr = drawOrder[k];
-      const p = worldToScreen(tr.wx, tr.wz);
-      const recoil = troopRecoils[tr.idx] || 0;
-      const sc = p.s * (tr.captain ? 0.98 : 0.76);
-      drawSpecOpsTrooper(p.x, p.y + recoil * 4 * sc, sc, lean, recoil, tr.captain);
-    }
-
-    // Crisp Squad Counter Pill cleanly under formation
-    const pillY = Math.min(H - 16, baseP.y + 28 + (renderedCount > 8 ? 14 : 0));
-    ctx.save();
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
-    ctx.strokeStyle = weaponLv === 0 ? '#f87171' : '#38bdf8';
-    ctx.lineWidth = 1.6;
-    const pillText = `🪖 ×${troops} ${WEAPONS[weaponLv].icon}`;
-    ctx.font = '900 11.5px ui-monospace, "PingFang SC", sans-serif';
-    const pw = ctx.measureText(pillText).width + 16;
-    ctx.beginPath();
-    safeRoundRect(ctx, clamp(baseP.x - pw * 0.5, 8, W - pw - 8), pillY - 10, pw, 20, 999);
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = weaponLv === 0 ? '#fecaca' : '#f8fafc';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(pillText, clamp(baseP.x, pw * 0.5 + 8, W - pw * 0.5 - 8), pillY + 0.5);
-    ctx.restore();
-  }
-
-  function drawSpecOpsTrooper(x, y, sc, lean, recoil, isCaptain) {
-    ctx.save();
-    ctx.translate(x, y);
-    ctx.rotate(lean);
-
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.38)';
-    ctx.beginPath();
-    ctx.ellipse(0, 5 * sc, safeR(10.5 * sc), safeR(4.2 * sc), 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    const stride = Math.sin(time * 13 + (isCaptain ? 0 : x)) * 2.4 * sc;
-    ctx.fillStyle = '#1e293b';
-    ctx.strokeStyle = '#090d16';
-    ctx.lineWidth = 1.7 * sc;
-    ctx.beginPath();
-    safeRoundRect(ctx, -7 * sc, -2 * sc + stride, 5.5 * sc, 9 * sc, 2.4 * sc);
-    safeRoundRect(ctx, 1.5 * sc, -2 * sc - stride, 5.5 * sc, 9 * sc, 2.4 * sc);
-    ctx.fill();
-    ctx.stroke();
-
-    ctx.fillStyle = isCaptain ? '#1e293b' : '#27364a';
-    ctx.beginPath();
-    safeRoundRect(ctx, -9.5 * sc, -19 * sc, 19 * sc, 18 * sc, 5 * sc);
-    ctx.fill();
-    ctx.stroke();
-
-    ctx.fillStyle = isCaptain ? '#3b2f2f' : '#334155';
-    ctx.beginPath();
-    safeRoundRect(ctx, -6.5 * sc, -17 * sc, 13 * sc, 13 * sc, 3 * sc);
-    ctx.fill();
-    ctx.stroke();
-
-    ctx.fillStyle = isCaptain ? '#f97316' : '#38bdf8';
-    ctx.fillRect(-9.5 * sc, -18 * sc, 3.2 * sc, 5 * sc);
-    ctx.fillRect(6.3 * sc, -18 * sc, 3.2 * sc, 5 * sc);
-
-    const w = WEAPONS[weaponLv] || WEAPONS[1];
-    ctx.fillStyle = weaponLv === 0 ? '#38bdf8' : weaponLv === 5 ? '#0284c7' : '#475569';
-    ctx.strokeStyle = '#090d16';
-    ctx.lineWidth = 1.4 * sc;
-    const gunLen = (weaponLv >= 4 ? 22 : weaponLv >= 2 ? 18 : 13) * sc;
-    ctx.beginPath();
-    safeRoundRect(ctx, 4.5 * sc, -15 * sc - gunLen, 5 * sc, gunLen + 4 * sc, 2 * sc);
-    ctx.fill();
-    ctx.stroke();
-
-    if (recoil > 0.45) {
-      const fx = 7 * sc;
-      const fy = -16 * sc - gunLen;
-      const mr = safeR((6.5 + recoil * 5.5) * sc);
-      const fg = ctx.createRadialGradient(fx, fy, 0.5, fx, fy, mr);
-      fg.addColorStop(0, '#ffffff');
-      fg.addColorStop(0.45, w.color);
-      fg.addColorStop(1, 'rgba(251, 146, 60, 0)');
-      ctx.fillStyle = fg;
-      ctx.beginPath();
-      ctx.arc(fx, fy, mr, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    ctx.fillStyle = isCaptain ? '#f59e0b' : '#475569';
-    ctx.strokeStyle = '#090d16';
-    ctx.lineWidth = 1.8 * sc;
-    ctx.beginPath();
-    ctx.arc(0, -24.5 * sc, safeR(8 * sc), 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-
-    ctx.fillStyle = isCaptain ? '#fef08a' : '#94a3b8';
-    ctx.beginPath();
-    ctx.arc(-2.5 * sc, -26.5 * sc, safeR(2.6 * sc), 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.restore();
-  }
-
-  function drawDefeatSwarm() {
-    defeatCrowd.forEach(c => {
-      const bob = Math.abs(Math.sin(time * 9 + c.phase)) * 8;
-      ctx.save();
-      ctx.translate(c.x, c.y - bob);
-      ctx.fillStyle = c.kind === 'unread' ? '#14b8a6' : '#2dd4bf';
-      ctx.strokeStyle = '#090d16';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.arc(0, -14, safeR(9), 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = '#334155';
-      ctx.beginPath();
-      safeRoundRect(ctx, -8, -6, 16, 13, 4);
-      ctx.fill();
-      ctx.stroke();
-      if (c.kind === 'unread') {
-        ctx.fillStyle = '#ef4444';
-        ctx.beginPath();
-        safeRoundRect(ctx, -11, -30, 22, 11, 5);
-        ctx.fill();
-        ctx.fillStyle = '#fff';
-        ctx.font = '900 8px ui-monospace, sans-serif';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText('99+', 0, -24.5);
-      }
-      ctx.restore();
-    });
-  }
-
-  function drawParticlesAndSkulls() {
     for (let i = 0; i < particles.length; i++) {
       const p = particles[i];
       const a = clamp(p.life / p.maxLife, 0, 1);
       ctx.save();
-      ctx.globalAlpha = a;
+      ctx.globalAlpha = p.shape === 'smoke' ? a * 0.48 : a;
       ctx.fillStyle = p.color;
       if (p.shape === 'shard') {
         ctx.translate(p.x, p.y);
@@ -3127,48 +3890,14 @@
         ctx.fill();
       } else if (p.shape === 'square') {
         ctx.fillRect(p.x - p.r * 0.5, p.y - p.r * 0.5, p.r, p.r);
+      } else if (p.shape === 'smoke') {
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, safeR(p.r * (1.35 - a * 0.4)), 0, Math.PI * 2);
+        ctx.fill();
       } else {
         ctx.beginPath();
         ctx.arc(p.x, p.y, safeR(p.r * a), 0, Math.PI * 2);
         ctx.fill();
-      }
-      ctx.restore();
-    }
-
-    for (let i = 0; i < skulls.length; i++) {
-      const s = skulls[i];
-      const a = clamp(s.life / s.maxLife, 0, 1);
-      ctx.save();
-      ctx.globalAlpha = a;
-      ctx.translate(s.x, s.y);
-      ctx.rotate(s.rot);
-      const sc = s.scale;
-      if (s.kind === 'skull') {
-        ctx.fillStyle = '#f8fafc';
-        ctx.strokeStyle = '#0f172a';
-        ctx.lineWidth = 1.6;
-        ctx.beginPath();
-        ctx.arc(0, 0, safeR(7.4 * sc), 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-        ctx.strokeStyle = '#0f172a';
-        ctx.lineWidth = 1.4;
-        [-2.7, 2.7].forEach(ex => {
-          ctx.beginPath();
-          ctx.moveTo((ex - 1.5) * sc, -2 * sc);
-          ctx.lineTo((ex + 1.5) * sc, 1 * sc);
-          ctx.moveTo((ex + 1.5) * sc, -2 * sc);
-          ctx.lineTo((ex - 1.5) * sc, 1 * sc);
-          ctx.stroke();
-        });
-      } else {
-        ctx.fillStyle = '#fbbf24';
-        ctx.strokeStyle = '#78350f';
-        ctx.lineWidth = 1.4;
-        ctx.beginPath();
-        ctx.arc(0, 0, safeR(5 * sc), 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
       }
       ctx.restore();
     }
@@ -3182,7 +3911,7 @@
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.lineWidth = 3.5;
-      ctx.strokeStyle = '#090d16';
+      ctx.strokeStyle = '#070b14';
       ctx.lineJoin = 'round';
       ctx.strokeText(ft.text, ft.x, ft.y);
       ctx.fillStyle = ft.color;
@@ -3196,13 +3925,13 @@
       const e = embers[i];
       const ex = e.side < 0 ? W * e.edgeJitter : W * (1 - e.edgeJitter);
       const ey = H * e.y;
-      const sway = Math.sin(time * 4.5 + e.phase) * 8;
+      const sway = Math.sin(time * 4.5 + e.phase) * 7;
       ctx.save();
       ctx.globalAlpha = e.alpha * (0.55 + 0.45 * Math.sin(time * 6 + e.phase));
-      const rad = safeR(e.size * 2.1);
+      const rad = safeR(e.size * 2.0);
       const g = ctx.createRadialGradient(ex + sway, ey, 0.5, ex + sway, ey, rad);
       g.addColorStop(0, '#fef08a');
-      g.addColorStop(0.45, '#f97316');
+      g.addColorStop(0.5, '#f97316');
       g.addColorStop(1, 'rgba(239, 68, 68, 0)');
       ctx.fillStyle = g;
       ctx.beginPath();
@@ -3213,114 +3942,67 @@
   }
 
   function drawInCanvasOverlays() {
-    // 1. Bold High-Visibility Top Question Banner + Countdown Progress Bar during 4.8s Truth Gate!
-    if (state === 'playing' && gates && !gates.resolved) {
-      const bw = Math.min(W - 14, 376);
-      const bh = 56;
-      const bx = (W - bw) * 0.5;
-      const by = 8;
-
-      ctx.save();
-      ctx.fillStyle = 'rgba(11, 17, 34, 0.94)';
-      ctx.strokeStyle = '#38bdf8';
-      ctx.lineWidth = 2.2;
-      ctx.beginPath();
-      safeRoundRect(ctx, bx, by, bw, bh, 13);
-      ctx.fill();
-      ctx.stroke();
-
-      // Wave badge
-      ctx.fillStyle = '#0284c7';
-      ctx.beginPath();
-      safeRoundRect(ctx, bx + 9, by + 9, 46, 21, 999);
-      ctx.fill();
-      ctx.fillStyle = '#ffffff';
-      ctx.font = '900 11px ui-monospace, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(`Q${gates.waveNum}/6`, bx + 32, by + 19.5);
-
-      // Large <=12 char question
-      ctx.fillStyle = '#fef08a';
-      ctx.font = `900 ${W < 360 ? 15.5 : 17.5}px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif`;
-      ctx.textAlign = 'left';
-      ctx.fillText(gates.qObj.q, bx + 62, by + 20, bw - 72);
-
-      // Smooth 4.8s approach progress bar
-      const prog = clamp((SQUAD_Z - 0.03 - gates.z) / (SQUAD_Z - 0.08), 0, 1);
-      ctx.fillStyle = 'rgba(148, 163, 184, 0.25)';
-      ctx.beginPath();
-      safeRoundRect(ctx, bx + 10, by + bh - 12, bw - 20, 6.5, 999);
-      ctx.fill();
-      const fillW = Math.max(4, (bw - 20) * prog);
-      ctx.fillStyle = prog < 0.26 ? '#f97316' : '#38bdf8';
-      ctx.beginPath();
-      safeRoundRect(ctx, bx + 10, by + bh - 12, fillW, 6.5, 999);
-      ctx.fill();
-      ctx.restore();
-    }
-
-    // 2. Boss Top HP Bar
+    // 1. Boss Segmented Armor HP Bar at very top of Canvas during Boss fight
     if (state === 'playing' && boss && !boss.dead) {
-      const bw = Math.min(W - 18, 372);
-      const bh = 46;
+      const bw = Math.min(W - 18, 360);
+      const bh = 18;
       const bx = (W - bw) * 0.5;
-      const by = 8;
+      const by = 10;
       const ratio = clamp(boss.hp / boss.maxHp, 0, 1);
 
       ctx.save();
-      ctx.fillStyle = 'rgba(24, 12, 18, 0.93)';
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
       ctx.strokeStyle = '#ef4444';
-      ctx.lineWidth = 2;
+      ctx.lineWidth = 1.8;
       ctx.beginPath();
-      safeRoundRect(ctx, bx, by, bw, bh, 12);
+      safeRoundRect(ctx, bx, by, bw, bh, 999);
       ctx.fill();
       ctx.stroke();
 
-      ctx.fillStyle = '#fef08a';
-      ctx.font = '900 12.5px -apple-system, "PingFang SC", sans-serif';
-      ctx.textAlign = 'left';
-      ctx.textBaseline = 'middle';
-      ctx.fillText('👹 周一早会 · 99+ 未读巨尸王', bx + 11, by + 15);
-
-      ctx.fillStyle = '#fca5a5';
-      ctx.font = '800 11px ui-monospace, sans-serif';
-      ctx.textAlign = 'right';
-      ctx.fillText(`${Math.ceil(ratio * 100)}%`, bx + bw - 11, by + 15);
-
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.14)';
-      ctx.beginPath();
-      safeRoundRect(ctx, bx + 10, by + 27, bw - 20, 11, 999);
-      ctx.fill();
-
-      const hpFillW = (bw - 20) * ratio;
-      if (hpFillW > 1) {
-        const hpGrad = ctx.createLinearGradient(bx + 10, 0, bx + bw - 10, 0);
-        hpGrad.addColorStop(0, '#ef4444');
-        hpGrad.addColorStop(0.55, '#f97316');
-        hpGrad.addColorStop(1, '#facc15');
-        ctx.fillStyle = hpGrad;
+      const fillW = Math.max(0, (bw - 4) * ratio);
+      if (fillW > 1) {
+        const g = ctx.createLinearGradient(bx, 0, bx + bw, 0);
+        g.addColorStop(0, '#dc2626');
+        g.addColorStop(0.55, '#f97316');
+        g.addColorStop(1, '#facc15');
+        ctx.fillStyle = g;
         ctx.beginPath();
-        safeRoundRect(ctx, bx + 10, by + 27, hpFillW, 11, 999);
+        safeRoundRect(ctx, bx + 2, by + 2, fillW, bh - 4, 999);
         ctx.fill();
+      }
+
+      // 5 Armor Segment Dividers
+      ctx.strokeStyle = 'rgba(9, 13, 22, 0.72)';
+      ctx.lineWidth = 1.6;
+      for (let s = 1; s < 5; s++) {
+        const sx = bx + (bw * s) / 5;
+        ctx.beginPath();
+        ctx.moveTo(sx, by + 2);
+        ctx.lineTo(sx, by + bh - 2);
+        ctx.stroke();
       }
       ctx.restore();
     }
 
-    // 3. Feedback / Roast Toast Banner
-    if (bannerToast) {
-      const a = clamp(Math.min(bannerToast.life * 2.5, (bannerToast.maxLife - bannerToast.life) * 8 + 0.2), 0, 1);
-      const tw = Math.min(W - 18, 348);
-      const th = 52;
+    // 2. Dramatic Floating Weapon Evolution / Event Badge
+    if (upgradeBadge) {
+      const a = clamp(Math.min(upgradeBadge.life * 2.6, (upgradeBadge.maxLife - upgradeBadge.life) * 9 + 0.15), 0, 1);
+      const tw = Math.min(W - 18, 344);
+      const th = 50;
       const tx = (W - tw) * 0.5;
-      const ty = H * 0.31;
-      const border = bannerToast.tone === 'good' ? '#4ade80' : bannerToast.tone === 'boss' ? '#fbbf24' : '#f87171';
-      const bg =
-        bannerToast.tone === 'good'
-          ? 'rgba(10, 36, 26, 0.93)'
-          : bannerToast.tone === 'boss'
-            ? 'rgba(46, 22, 10, 0.94)'
-            : 'rgba(54, 12, 18, 0.94)';
+      const ty = H * 0.28;
+      const border = upgradeBadge.tone === 'good'
+        ? '#fde047'
+        : upgradeBadge.tone === 'neutral'
+          ? '#38bdf8'
+          : upgradeBadge.tone === 'boss'
+            ? '#f97316'
+            : '#f87171';
+      const bg = upgradeBadge.tone === 'bad'
+        ? 'rgba(54, 12, 18, 0.94)'
+        : upgradeBadge.tone === 'boss'
+          ? 'rgba(46, 16, 14, 0.94)'
+          : 'rgba(10, 26, 46, 0.94)';
 
       ctx.save();
       ctx.globalAlpha = a;
@@ -3335,32 +4017,34 @@
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillStyle = '#ffffff';
-      ctx.font = `900 ${W < 360 ? 13 : 14.5}px -apple-system, "PingFang SC", sans-serif`;
-      ctx.fillText(bannerToast.text, W * 0.5, ty + 19, tw - 18);
+      ctx.font = `900 ${W < 360 ? 12.5 : 14}px -apple-system, "PingFang SC", sans-serif`;
+      ctx.fillText(upgradeBadge.title, W * 0.5, ty + 18, tw - 18);
       ctx.fillStyle = border;
       ctx.font = '700 11px -apple-system, "PingFang SC", sans-serif';
-      ctx.fillText(bannerToast.sub, W * 0.5, ty + 37, tw - 18);
+      ctx.fillText(upgradeBadge.sub, W * 0.5, ty + 35, tw - 18);
       ctx.restore();
     }
 
-    // 4. First-Move Drag/Tap Cue
+    // 3. First-move cue
     if (state === 'playing' && !movedOnce) {
       ctx.save();
       ctx.globalAlpha = 0.72 + 0.22 * Math.sin(time * 5);
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.76)';
+      ctx.fillStyle = 'rgba(11, 18, 34, 0.8)';
       ctx.beginPath();
-      safeRoundRect(ctx, W * 0.5 - 110, H - 30, 220, 22, 999);
+      safeRoundRect(ctx, W * 0.5 - 106, H - 28, 212, 21, 999);
       ctx.fill();
       ctx.fillStyle = '#fef08a';
       ctx.font = '800 11px -apple-system, "PingFang SC", sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText('◀ 滑屏拖动 或 点下方切道键 ▶', W * 0.5, H - 19);
+      ctx.fillText('◀ 滑屏拖动 或 点下方切道键 ▶', W * 0.5, H - 17.5);
       ctx.restore();
     }
   }
 
-  // ===== Main RAF Loop =====
+  // ==========================================================================
+  // 14. Main RAF Loop & Input Wiring
+  // ==========================================================================
   function loop(ts) {
     if (host.hidden) {
       rafId = null;
@@ -3393,18 +4077,16 @@
     keys.right = false;
   }
 
-  // ===== Dual-Mode One-Hand Controls (Smooth Touch Drag + 3 Thumb Lane Buttons + Keyboard) =====
   function mapClientXToWorld(clientX) {
     const rect = canvas.getBoundingClientRect();
     if (!rect || rect.width < 10) return 0;
     const lx = clientX - rect.left;
     const hw = roadHalfW(SQUAD_Z);
-    const norm = (lx - rect.width * 0.5) / Math.max(40, hw);
-    return clamp(norm, -0.76, 0.76);
+    return clamp((lx - rect.width * 0.5) / Math.max(40, hw), -0.76, 0.76);
   }
 
   function selectLaneQuick(laneIdx) {
-    if (state !== 'playing') return;
+    if (state !== 'playing' || userPaused || roulettePaused) return;
     ensureAudio();
     movedOnce = true;
     targetX = LANE_CENTERS[clamp(laneIdx, 0, 2)];
@@ -3412,19 +4094,17 @@
   }
 
   canvas.addEventListener('pointerdown', e => {
-    if (state !== 'playing') return;
+    if (state !== 'playing' || userPaused || roulettePaused) return;
     ensureAudio();
     pointerActive = true;
     activePointerId = e.pointerId;
     movedOnce = true;
     targetX = mapClientXToWorld(e.clientX);
-    try {
-      canvas.setPointerCapture(e.pointerId);
-    } catch {}
+    try { canvas.setPointerCapture(e.pointerId); } catch {}
   });
 
   canvas.addEventListener('pointermove', e => {
-    if (state !== 'playing') return;
+    if (state !== 'playing' || userPaused || roulettePaused) return;
     if (pointerActive && (activePointerId === null || e.pointerId === activePointerId)) {
       movedOnce = true;
       targetX = mapClientXToWorld(e.clientX);
@@ -3440,20 +4120,31 @@
   canvas.addEventListener('pointerup', endPointer);
   canvas.addEventListener('pointercancel', endPointer);
 
-  // Instant 0ms-feel thumb lane buttons
   laneBtns.forEach((btn, idx) => {
-    if (!btn) return;
     btn.addEventListener('pointerdown', e => {
       e.preventDefault();
       selectLaneQuick(idx);
     });
     btn.addEventListener('click', e => {
-      if (e.detail === 0) selectLaneQuick(idx); // keyboard activation
+      if (e.detail === 0) selectLaneQuick(idx);
     });
+  });
+
+  idkBtn.addEventListener('click', () => {
+    if (state !== 'playing' || userPaused || roulettePaused) return;
+    if (activeGate && !activeGate.resolved) {
+      ensureAudio();
+      triggerOptionDRoulette(activeGate);
+    }
   });
 
   window.addEventListener('keydown', e => {
     if (host.hidden || state !== 'playing') return;
+    if (e.code === 'KeyP' || e.code === 'Escape') {
+      togglePause();
+      return;
+    }
+    if (userPaused || roulettePaused) return;
     if (e.code === 'ArrowLeft' || e.code === 'KeyA') {
       keys.left = true;
       e.preventDefault();
@@ -3466,6 +4157,9 @@
       selectLaneQuick(1);
     } else if (e.code === 'Digit3') {
       selectLaneQuick(2);
+    } else if ((e.code === 'Digit4' || e.code === 'Space') && activeGate && !activeGate.resolved) {
+      e.preventDefault();
+      triggerOptionDRoulette(activeGate);
     }
   });
 
@@ -3474,17 +4168,20 @@
     else if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = false;
   });
 
-  // ===== UI Buttons =====
+  // UI Buttons
   startBtn.addEventListener('click', resetToPlaying);
   restartBtn.addEventListener('click', resetToPlaying);
+  pauseBtn.addEventListener('click', togglePause);
+  resumeBtn.addEventListener('click', togglePause);
+  pauseRestartBtn.addEventListener('click', resetToPlaying);
   sfxBtn.addEventListener('click', () => {
     sfxOn = !sfxOn;
     sfxBtn.classList.toggle('is-off', !sfxOn);
-    sfxBtn.innerHTML = sfxOn ? '🔊<span class="br-ctrl-lbl"> 音效</span>' : '🔇<span class="br-ctrl-lbl"> 静音</span>';
+    sfxBtn.textContent = sfxOn ? '🔊' : '🔇';
     if (sfxOn) tone(660, 880, 0.08, 'sine', 0.06);
   });
 
-  // ===== Resize & Tab Visibility Lifecycle =====
+  // Resize & Tab Lifecycle
   if (typeof ResizeObserver !== 'undefined') {
     const ro = new ResizeObserver(() => {
       if (!host.hidden) resizeCanvas();
@@ -3500,72 +4197,26 @@
   });
 
   window.addEventListener('arcade-tab-change', e => {
-    if (e.detail === 'bridge-rush') {
-      startLoop();
-    } else {
-      stopLoop();
-    }
+    if (e.detail === 'bridge-rush') startLoop();
+    else stopLoop();
   });
 
-  // ===== Initial Scenic 3-Lane Idle Preview behind Start Card =====
+  // Scenic Idle Preview behind Start Card
   function seedIdleBackdrop() {
+    enemies = [
+      { type: 'shield', lane: 0, wx: LANE_CENTERS[0], baseWx: LANE_CENTERS[0], wz: 0.24, hp: 90, maxHp: 90, speed: 0, radius: 0.11, dmg: 1, score: 20, phase: 0.5, hitFlash: 0, shieldFlash: 0 },
+      { type: 'drone', lane: 1, wx: LANE_CENTERS[1], baseWx: LANE_CENTERS[1], wz: 0.2, hp: 40, maxHp: 40, speed: 0, radius: 0.1, dmg: 1, score: 18, aerial: true, phase: 1.2, hitFlash: 0, shieldFlash: 0 },
+      { type: 'apc', lane: 2, wx: LANE_CENTERS[2], baseWx: LANE_CENTERS[2], wz: 0.26, hp: 300, maxHp: 300, speed: 0, radius: 0.14, dmg: 2, score: 50, phase: 2.0, hitFlash: 0, shieldFlash: 0 },
+    ];
     barrels = [
-      {
-        lane: 2,
-        wx: LANE_CENTERS[2],
-        wz: 0.16,
-        hp: 14,
-        maxHp: 14,
-        vz: 0,
-        reward: { type: 'troops', amount: 3, label: '+3 兵', icon: '🪖' },
-        hitFlash: 0,
-        jiggle: 0,
-        warmupSafe: true,
-      },
+      { lane: 1, wx: LANE_CENTERS[1], wz: 0.36, hp: 18, maxHp: 18, vz: 0, reward: { type: 'airstrike', label: '✈️ 空袭', icon: '✈️' }, hitFlash: 0, jiggle: 0 },
     ];
-    bonusGates = [
-      {
-        lane: 0,
-        wx: LANE_CENTERS[0],
-        wz: 0.22,
-        vz: 0,
-        kind: 'troops',
-        label: '+2 兵',
-        triggered: false,
-      },
-    ];
-    zombies = [];
-    for (let i = 0; i < 4; i++) {
-      zombies.push({
-        wx: LANE_CENTERS[1] + (i % 2 === 0 ? -0.1 : 0.1),
-        wz: 0.2 + Math.floor(i / 2) * 0.08,
-        hp: 20,
-        maxHp: 20,
-        speed: 0,
-        radius: 0.09,
-        kind: i === 1 ? 'unread' : 'monday',
-        phase: i * 1.1,
-        hitFlash: 0,
-        lane: 1,
-        isPunish: false,
-      });
-    }
-    gates = {
-      z: 0.45,
-      vz: 0,
-      qObj: QUESTION_BANK[0],
-      rightLane: 1,
-      options: ['3.5kg', '8.7kg', '15kg'],
-      resolved: false,
-      waveNum: 1,
-    };
   }
 
   seedIdleBackdrop();
   syncHud();
   syncLaneButtons(true);
-  renderBattleLog();
-  if (!host.hidden) {
-    startLoop();
-  }
+  syncGateControls(null);
+  renderTopBanner(true);
+  if (!host.hidden) startLoop();
 })();
