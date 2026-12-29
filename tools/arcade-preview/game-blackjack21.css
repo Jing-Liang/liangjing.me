@@ -1,5 +1,5 @@
 /* ===== 《阿蓝的 21 点牌局》 Luxury Emerald Velvet & Walnut Tabletop =====
-   JS Engine authored by Codex · Visual & Velvet Tabletop CSS crafted & integrated by Antigravity
+   Based on clean 126d1af velvet aesthetic + lightweight open-hand witchcraft upgrades
    Strictly scoped under .bj-* (zero global pollution) */
 
 .bj-game {
@@ -46,7 +46,7 @@
   justify-content: space-between;
   gap: 10px;
   flex-wrap: wrap;
-  margin-bottom: 7px;
+  margin-bottom: 6px;
   padding: 0 4px;
 }
 
@@ -61,7 +61,7 @@
 .bj-header h2 {
   margin: 0 !important;
   font-family: "Songti SC", "Noto Serif CJK SC", Georgia, serif;
-  font-size: clamp(20px, 2.5vw, 25px) !important;
+  font-size: clamp(20px, 2.4vw, 24px) !important;
   line-height: 1.15;
   letter-spacing: 0.02em;
   color: var(--bj-gold-hi);
@@ -76,8 +76,8 @@
 /* Light-background standalone /arcade/ contrast support */
 body:not(.in-game-mode) .bj-game {
   background: radial-gradient(circle at 50% 0%, #1d2824 0%, #101917 100%);
-  padding: 18px;
-  border-radius: 24px;
+  padding: 15px 16px;
+  border-radius: 22px;
   border: 2px solid #2b3c36;
   box-shadow: 0 18px 46px rgba(6, 20, 16, 0.28);
 }
@@ -95,9 +95,9 @@ body:not(.in-game-mode) .bj-game {
   align-items: center;
   gap: 7px;
   flex-wrap: wrap;
-  margin-bottom: 9px;
-  padding: 6px 10px;
-  border-radius: 12px;
+  margin-bottom: 8px;
+  padding: 5px 10px;
+  border-radius: 11px;
   background: rgba(5, 22, 17, 0.72);
   border: 1px solid rgba(215, 178, 97, 0.25);
 }
@@ -106,7 +106,7 @@ body:not(.in-game-mode) .bj-game {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 4px 10px;
+  padding: 3px 9px;
   border-radius: 999px;
   font-size: 12px;
   font-weight: 600;
@@ -135,8 +135,8 @@ body:not(.in-game-mode) .bj-game {
 
 /* Carved Walnut Frame + Emerald Velvet Baize Tabletop */
 .bj-frame {
-  padding: 10px;
-  border-radius: 24px;
+  padding: 9px;
+  border-radius: 22px;
   background:
     linear-gradient(145deg, var(--bj-walnut-hi) 0%, var(--bj-walnut-mid) 46%, var(--bj-walnut-lo) 100%);
   border: 2px solid rgba(249, 227, 164, 0.34);
@@ -148,8 +148,8 @@ body:not(.in-game-mode) .bj-game {
 
 .bj-table {
   position: relative;
-  border-radius: 16px;
-  padding: 13px 16px 15px;
+  border-radius: 15px;
+  padding: 11px 14px 13px;
   background:
     radial-gradient(ellipse at 50% 24%, rgba(28, 108, 86, 0.56) 0%, transparent 62%),
     radial-gradient(circle at 50% 50%, var(--bj-velvet-hi) 0%, var(--bj-velvet-mid) 58%, var(--bj-velvet-lo) 100%);
@@ -159,16 +159,59 @@ body:not(.in-game-mode) .bj-game {
     inset 0 0 0 6px rgba(215, 178, 97, 0.22),
     inset 0 18px 42px rgba(0, 0, 0, 0.35);
   display: grid;
-  gap: 10px;
+  gap: 9px;
+}
+
+/* Single-Line Round Witchcraft Rule Ribbon */
+.bj-rule-bar {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-wrap: wrap;
+  padding: 6px 12px;
+  border-radius: 11px;
+  background: linear-gradient(90deg, rgba(109, 54, 168, 0.32) 0%, rgba(12, 46, 37, 0.78) 54%, rgba(5, 22, 17, 0.84) 100%);
+  border: 1px solid rgba(215, 178, 97, 0.38);
+  box-shadow: inset 0 1px 0 rgba(255, 240, 200, 0.12);
+  font-size: 13px;
+  line-height: 1.35;
+}
+
+.bj-rule-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(168, 85, 247, 0.24);
+  border: 1px solid rgba(226, 198, 255, 0.42);
+  color: #f3e4ff;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+.bj-rule-bar strong {
+  color: var(--bj-gold-hi);
+  font-size: 13.5px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.bj-rule-desc {
+  color: rgba(246, 240, 226, 0.86);
+  font-size: 12.5px;
 }
 
 /* Dealer & Player Sections */
 .bj-side {
   position: relative;
-  border-radius: 14px;
-  padding: 11px 14px;
+  border-radius: 13px;
+  padding: 10px 13px;
   background: rgba(4, 21, 16, 0.38);
   border: 1px solid rgba(215, 178, 97, 0.2);
+  min-width: 0;
 }
 
 .bj-side-title {
@@ -176,7 +219,7 @@ body:not(.in-game-mode) .bj-game {
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  margin-bottom: 8px;
+  margin-bottom: 6px;
 }
 
 .bj-eyebrow {
@@ -184,13 +227,13 @@ body:not(.in-game-mode) .bj-game {
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--bj-gold-mid);
-  margin-bottom: 3px;
+  margin-bottom: 2px;
 }
 
 .bj-side-title h3 {
   margin: 0;
   font-family: "Songti SC", "Noto Serif CJK SC", Georgia, serif;
-  font-size: 20px;
+  font-size: 19px;
   line-height: 1.2;
   color: #fffaf0;
 }
@@ -200,15 +243,15 @@ body:not(.in-game-mode) .bj-game {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  padding: 5px 10px;
+  padding: 4px 10px;
   border-radius: 999px;
   background: rgba(0, 0, 0, 0.28);
   border: 1px solid rgba(215, 178, 97, 0.26);
 }
 
 .bj-chip {
-  width: 22px;
-  height: 22px;
+  width: 21px;
+  height: 21px;
   border-radius: 50%;
   background:
     radial-gradient(circle at 35% 30%, #fff3c7 0%, #e7bf67 45%, #9f7328 100%);
@@ -231,31 +274,41 @@ body:not(.in-game-mode) .bj-game {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: 14px;
   flex-wrap: wrap;
+  min-width: 0;
 }
 
 .bj-cards {
   list-style: none;
   margin: 0;
-  padding: 4px 4px 5px;
+  padding: 3px 4px 4px;
   display: flex;
   align-items: center;
-  min-height: 108px;
+  min-height: 102px;
+  min-width: 0;
   flex: 1 1 auto;
   overflow: visible;
 }
 
-/* 3D Playing Cards with Fan Overlap & Flip */
+/* Playing Cards with Fan Overlap */
 .bj-card {
   position: relative;
-  width: 76px;
-  height: 106px;
+  width: 74px;
+  height: 102px;
   perspective: 900px;
   margin-left: -18px;
   flex: 0 0 auto;
   transform: rotate(calc(var(--bj-turn, 0deg) * 0.45));
   transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), margin 0.25s ease;
+}
+
+.bj-cards-dense .bj-card {
+  margin-left: -26px;
+}
+
+.bj-cards-packed .bj-card {
+  margin-left: -34px;
 }
 
 .bj-card:first-child {
@@ -287,28 +340,12 @@ body:not(.in-game-mode) .bj-game {
   display: block;
   width: 100%;
   height: 100%;
-  transform-style: preserve-3d;
-  transition: transform 0.56s cubic-bezier(0.22, 1, 0.36, 1);
-  transform: rotateY(0deg);
-}
-
-.bj-card-hidden .bj-card-body {
-  transform: rotateY(180deg);
-}
-
-.bj-card-face,
-.bj-card-back {
-  position: absolute;
-  inset: 0;
-  border-radius: 10px;
-  backface-visibility: hidden;
-  -webkit-backface-visibility: hidden;
-  box-shadow:
-    0 8px 18px rgba(0, 0, 0, 0.38),
-    0 1px 0 rgba(255, 255, 255, 0.65) inset;
 }
 
 .bj-card-face {
+  position: absolute;
+  inset: 0;
+  border-radius: 10px;
   background: linear-gradient(165deg, #fffefb 0%, #f5efe0 100%);
   border: 1.5px solid #dfd3b8;
   color: #141923;
@@ -316,6 +353,9 @@ body:not(.in-game-mode) .bj-game {
   align-items: center;
   justify-content: center;
   padding: 6px;
+  box-shadow:
+    0 8px 18px rgba(0, 0, 0, 0.38),
+    0 1px 0 rgba(255, 255, 255, 0.65) inset;
 }
 
 .bj-card-face.bj-red {
@@ -350,69 +390,70 @@ body:not(.in-game-mode) .bj-game {
 }
 
 .bj-pip {
-  font-size: 32px;
+  font-size: 31px;
   line-height: 1;
   opacity: 0.92;
   filter: drop-shadow(0 1px 0 rgba(255, 255, 255, 0.7));
-}
-
-.bj-card-back {
-  transform: rotateY(180deg);
-  background:
-    repeating-linear-gradient(
-      45deg,
-      rgba(215, 178, 97, 0.14) 0px,
-      rgba(215, 178, 97, 0.14) 2px,
-      transparent 2px,
-      transparent 7px
-    ),
-    repeating-linear-gradient(
-      -45deg,
-      rgba(215, 178, 97, 0.12) 0px,
-      rgba(215, 178, 97, 0.12) 2px,
-      transparent 2px,
-      transparent 7px
-    ),
-    radial-gradient(circle at 50% 50%, #15385b 0%, #0b1c31 100%);
-  border: 3px solid #f7f1e3;
-  display: grid;
-  place-items: center;
-}
-
-.bj-card-back span {
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  border: 1.5px solid rgba(249, 227, 164, 0.65);
-  display: grid;
-  place-items: center;
-  color: var(--bj-gold-hi);
-  font-size: 17px;
-  background: rgba(8, 22, 39, 0.68);
 }
 
 /* Score Readouts */
 .bj-score-label {
   font-size: 11px;
   font-weight: 700;
-  letter-spacing: 0.06em;
-  color: rgba(243, 239, 228, 0.68);
-  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: rgba(243, 239, 228, 0.72);
+}
+
+.bj-dealer-score {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  min-width: 96px;
+  max-width: 100%;
+  padding: 7px 12px;
+  border-radius: 12px;
+  background: rgba(5, 22, 17, 0.52);
+  border: 1px solid rgba(215, 178, 97, 0.24);
+}
+
+.bj-dealer-score.bj-has-bonus {
+  border-color: rgba(249, 227, 164, 0.55);
+}
+
+.bj-dealer-score.bj-busted {
+  border-color: #f87171;
+  background: rgba(127, 29, 29, 0.42);
+}
+
+.bj-dealer-score.bj-busted .bj-score-small {
+  color: #fecaca;
 }
 
 .bj-score-small {
   font-family: Georgia, "Songti SC", serif;
   font-size: 34px;
   font-weight: 800;
-  line-height: 1.05;
+  line-height: 1.02;
   color: var(--bj-gold-hi);
   text-align: right;
-  min-width: 56px;
+  min-width: 52px;
+}
+
+.bj-score-pill {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(215, 178, 97, 0.18);
+  color: var(--bj-gold-hi);
 }
 
 .bj-total {
-  min-width: 112px;
-  padding: 10px 14px;
+  min-width: 116px;
+  max-width: 100%;
+  padding: 8px 14px;
   border-radius: 14px;
   background: rgba(5, 22, 17, 0.7);
   border: 1.5px solid rgba(215, 178, 97, 0.38);
@@ -420,13 +461,18 @@ body:not(.in-game-mode) .bj-game {
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 
+.bj-total.bj-has-bonus {
+  border-color: rgba(249, 227, 164, 0.65);
+  box-shadow: 0 0 18px rgba(215, 178, 97, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+
 .bj-total strong {
   display: block;
   font-family: Georgia, "Songti SC", serif;
-  font-size: 46px;
+  font-size: 44px;
   line-height: 1;
   color: #fff6dc;
-  margin: 4px 0 2px;
+  margin: 3px 0 3px;
   text-shadow: 0 3px 12px rgba(0, 0, 0, 0.38);
 }
 
@@ -434,10 +480,24 @@ body:not(.in-game-mode) .bj-game {
   display: inline-block;
   font-size: 11px;
   font-weight: 700;
-  padding: 2px 7px;
+  padding: 2px 8px;
   border-radius: 999px;
   background: rgba(215, 178, 97, 0.18);
   color: var(--bj-gold-hi);
+}
+
+.bj-pill-bonus,
+.bj-total small.bj-pill-bonus {
+  background: linear-gradient(135deg, rgba(168, 85, 247, 0.32), rgba(215, 178, 97, 0.28));
+  border: 1px solid rgba(249, 227, 164, 0.5);
+  color: #fff7df;
+}
+
+.bj-pill-bust,
+.bj-total small.bj-pill-bust {
+  background: rgba(220, 38, 38, 0.3);
+  border: 1px solid rgba(248, 113, 113, 0.55);
+  color: #fecaca;
 }
 
 .bj-total.bj-busted {
@@ -451,19 +511,19 @@ body:not(.in-game-mode) .bj-game {
 
 /* Dealer Speech & Boss Quirk */
 .bj-dealer-note {
-  margin-top: 10px;
+  margin-top: 8px;
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 10px;
+  gap: 8px;
 }
 
 .bj-quote,
 .bj-boss {
   margin: 0;
-  padding: 9px 12px;
-  border-radius: 11px;
-  font-size: 13px;
-  line-height: 1.5;
+  padding: 7px 11px;
+  border-radius: 10px;
+  font-size: 12.5px;
+  line-height: 1.45;
 }
 
 .bj-quote {
@@ -488,8 +548,8 @@ body:not(.in-game-mode) .bj-game {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.5fr);
   gap: 10px;
-  padding: 10px 12px;
-  border-radius: 14px;
+  padding: 8px 12px;
+  border-radius: 13px;
   background: linear-gradient(180deg, rgba(6, 28, 22, 0.85), rgba(4, 19, 15, 0.92));
   border: 1px solid rgba(215, 178, 97, 0.34);
   box-shadow: inset 0 1px 0 rgba(255, 238, 196, 0.1);
@@ -499,8 +559,8 @@ body:not(.in-game-mode) .bj-game {
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 3px;
-  padding: 4px 8px;
+  gap: 2px;
+  padding: 3px 8px;
   border-right: 1px solid rgba(215, 178, 97, 0.16);
 }
 
@@ -517,7 +577,7 @@ body:not(.in-game-mode) .bj-game {
 
 .bj-meter strong {
   font-family: Georgia, "Songti SC", serif;
-  font-size: 24px;
+  font-size: 23px;
   line-height: 1.1;
   color: var(--bj-gold-hi);
 }
@@ -533,7 +593,7 @@ body:not(.in-game-mode) .bj-game {
   display: flex;
   align-items: center;
   gap: 6px;
-  min-height: 28px;
+  min-height: 26px;
   font-size: 12.5px;
   color: rgba(243, 239, 228, 0.56);
 }
@@ -542,11 +602,11 @@ body:not(.in-game-mode) .bj-game {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 3px 9px;
+  padding: 2px 8px;
   border-radius: 7px;
   background: #fcfaf4;
   color: #141923;
-  font-size: 14px;
+  font-size: 13.5px;
   font-weight: 800;
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
 }
@@ -557,7 +617,7 @@ body:not(.in-game-mode) .bj-game {
 
 /* Primary Buttons */
 .bj-action-row {
-  margin-top: 12px;
+  margin-top: 10px;
   display: grid;
   grid-template-columns: 1fr 1fr 1.45fr;
   gap: 10px;
@@ -569,7 +629,7 @@ body:not(.in-game-mode) .bj-game {
   align-items: center;
   justify-content: center;
   gap: 6px;
-  padding: 11px 16px;
+  padding: 10px 16px;
   border-radius: 12px;
   border: 1.5px solid rgba(215, 178, 97, 0.42);
   background: linear-gradient(180deg, rgba(22, 66, 54, 0.96), rgba(11, 41, 33, 0.98));
@@ -582,7 +642,7 @@ body:not(.in-game-mode) .bj-game {
 }
 
 .bj-tools .bj-control {
-  padding: 7px 12px;
+  padding: 6px 12px;
   font-size: 12.5px;
   border-radius: 999px;
   box-shadow: none;
@@ -620,17 +680,17 @@ body:not(.in-game-mode) .bj-game {
 }
 
 .bj-status {
-  margin: 10px 0 0;
-  font-size: 13px;
+  margin: 8px 0 0;
+  font-size: 12.5px;
   font-weight: 600;
   color: rgba(249, 236, 200, 0.88);
-  min-height: 20px;
+  min-height: 18px;
 }
 
 /* Hot-Foil Trump Skill Cards */
 .bj-inventory {
-  margin-top: 12px;
-  padding-top: 12px;
+  margin-top: 10px;
+  padding-top: 10px;
   border-top: 1px dashed rgba(215, 178, 97, 0.25);
 }
 
@@ -638,7 +698,7 @@ body:not(.in-game-mode) .bj-game {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 8px;
+  margin-bottom: 7px;
 }
 
 .bj-inventory-head h4 {
@@ -656,7 +716,7 @@ body:not(.in-game-mode) .bj-game {
 
 .bj-empty {
   margin: 0;
-  padding: 12px;
+  padding: 10px 12px;
   border-radius: 11px;
   border: 1px dashed rgba(215, 178, 97, 0.24);
   background: rgba(0, 0, 0, 0.16);
@@ -678,7 +738,7 @@ body:not(.in-game-mode) .bj-game {
   flex-direction: column;
   align-items: flex-start;
   gap: 4px;
-  padding: 11px 12px;
+  padding: 10px 12px;
   border-radius: 13px;
   text-align: left;
   color: #fffaf0;
@@ -758,8 +818,8 @@ button.bj-skill:disabled {
 
 /* Blessings Footer Bar */
 .bj-blessings {
-  margin-top: 12px;
-  padding: 9px 12px;
+  margin-top: 10px;
+  padding: 8px 12px;
   border-radius: 11px;
   background: rgba(0, 0, 0, 0.22);
   border: 1px solid rgba(215, 178, 97, 0.18);
@@ -843,6 +903,90 @@ button.bj-skill:disabled {
   font-size: 14px;
   line-height: 1.65;
   color: rgba(247, 242, 230, 0.88);
+}
+
+/* 3-Second Rules Card */
+.bj-rule-list {
+  list-style: none;
+  margin: 12px 0;
+  padding: 0;
+  display: grid;
+  gap: 9px;
+}
+
+.bj-rule-list li {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.24);
+  border: 1px solid rgba(215, 178, 97, 0.26);
+}
+
+.bj-rule-num {
+  flex: 0 0 24px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font: 800 12px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+  color: #1f1404;
+  background: linear-gradient(135deg, #fbe8b2, #d8ae56);
+  margin-top: 1px;
+}
+
+.bj-rule-list strong {
+  display: block;
+  font-size: 14px;
+  color: var(--bj-gold-hi);
+  margin-bottom: 3px;
+}
+
+.bj-rule-list p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.55;
+  color: rgba(247, 242, 230, 0.88);
+}
+
+.bj-rule-list b {
+  color: #fff6dc;
+}
+
+.bj-rule-foot {
+  margin: 8px 0 0 !important;
+  font-size: 12px !important;
+  color: rgba(243, 239, 228, 0.65) !important;
+  text-align: center;
+}
+
+.bj-rule-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(215, 178, 97, 0.22);
+}
+
+.bj-rule-opt {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: rgba(247, 242, 230, 0.82);
+  cursor: pointer;
+}
+
+.bj-rule-opt input[type="checkbox"] {
+  width: 15px;
+  height: 15px;
+  accent-color: #e4ba60;
 }
 
 .bj-hints {
@@ -965,17 +1109,31 @@ button.bj-skill:disabled {
   }
 
   .bj-table {
-    padding: 11px 10px 13px;
+    padding: 10px 10px 12px;
     border-radius: 13px;
-    gap: 10px;
+    gap: 9px;
+  }
+
+  .bj-rule-bar {
+    padding: 6px 10px;
+    gap: 6px;
+    font-size: 12px;
+  }
+
+  .bj-rule-bar strong {
+    font-size: 12.5px;
+  }
+
+  .bj-rule-desc {
+    font-size: 11.5px;
   }
 
   .bj-side {
-    padding: 10px 10px;
+    padding: 9px 10px;
   }
 
   .bj-ranks {
-    padding: 6px 8px;
+    padding: 5px 8px;
     gap: 5px;
   }
 
@@ -985,14 +1143,22 @@ button.bj-skill:disabled {
   }
 
   .bj-cards {
-    min-height: 98px;
-    padding: 4px 2px;
+    min-height: 92px;
+    padding: 3px 2px;
   }
 
   .bj-card {
-    width: 64px;
-    height: 92px;
+    width: 62px;
+    height: 88px;
     margin-left: -18px;
+  }
+
+  .bj-cards-dense .bj-card {
+    margin-left: -28px;
+  }
+
+  .bj-cards-packed .bj-card {
+    margin-left: -36px;
   }
 
   .bj-card-corner {
@@ -1014,8 +1180,17 @@ button.bj-skill:disabled {
     font-size: 24px;
   }
 
-  .bj-total {
+  .bj-dealer-score {
     min-width: 84px;
+    padding: 6px 9px;
+  }
+
+  .bj-score-small {
+    font-size: 28px;
+  }
+
+  .bj-total {
+    min-width: 88px;
     padding: 7px 9px;
   }
 
@@ -1064,5 +1239,14 @@ button.bj-skill:disabled {
 
   .bj-dialog {
     padding: 18px 16px 16px;
+  }
+
+  .bj-rule-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .bj-rule-actions .bj-control {
+    width: 100%;
   }
 }

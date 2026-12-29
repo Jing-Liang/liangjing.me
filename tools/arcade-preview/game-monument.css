@@ -1,0 +1,775 @@
+/* ===== 《光影建筑师 · 记忆之塔》 Original 2.5D Blueprint-Morphing Puzzle =====
+   Strictly scoped under .mv-* | Desktop 1440px & Mobile 390px first-screen ready */
+
+.mv-root {
+  display: grid;
+  gap: 10px;
+  color: #2c253b;
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", sans-serif;
+  max-width: 100%;
+  overflow-x: clip;
+}
+
+.mv-root *,
+.mv-root *::before,
+.mv-root *::after {
+  box-sizing: border-box;
+}
+
+/* Top Compact Ribbon */
+.mv-ribbon {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 9px 13px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #fffaf2 0%, #f5edf8 58%, #ebf5f9 100%);
+  border: 1.5px solid #ddd1e6;
+  box-shadow: 0 5px 18px rgba(42, 34, 68, 0.08);
+}
+
+.mv-title-group {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.mv-dot {
+  flex: 0 0 auto;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #e8a74e, #5ca7b8);
+  box-shadow: 0 0 0 4px rgba(232, 167, 78, 0.22);
+}
+
+.mv-title-group strong {
+  font-family: "Songti SC", "Noto Serif CJK SC", Georgia, serif;
+  font-size: 15.5px;
+  color: #271f38;
+  letter-spacing: 0.03em;
+}
+
+.mv-title-group small {
+  font-size: 12px;
+  color: #675c7d;
+}
+
+.mv-tools {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.mv-btn {
+  appearance: none;
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1.2px solid #d1c3dc;
+  background: rgba(255, 255, 255, 0.9);
+  color: #362c4d;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.14s ease, border-color 0.14s ease, background 0.14s ease;
+  white-space: nowrap;
+}
+
+.mv-btn:hover:not(:disabled) {
+  border-color: #8c73b8;
+  background: #ffffff;
+  transform: translateY(-1px);
+}
+
+.mv-btn.is-on {
+  background: #332a4c;
+  color: #fce5be;
+  border-color: #332a4c;
+}
+
+.mv-btn.is-gold {
+  background: linear-gradient(135deg, #d79c35, #f0c96e);
+  color: #261603;
+  border-color: #a6741e;
+}
+
+.mv-btn:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+/* 3-Tower Compact Progress Bar */
+.mv-chapters {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.mv-chap {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 7px;
+  min-width: 0;
+  padding: 8px 11px;
+  border-radius: 12px;
+  border: 1.5px solid #dfd4e8;
+  background: rgba(255, 252, 248, 0.92);
+  color: #493f60;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.mv-chap:hover {
+  border-color: #9a83c4;
+  transform: translateY(-1px);
+}
+
+.mv-chap.is-active {
+  border-color: #695494;
+  background: linear-gradient(135deg, #fff6ea, #f2e8f8);
+  box-shadow: 0 4px 13px rgba(78, 62, 114, 0.14);
+}
+
+.mv-chap.is-done {
+  border-color: #5ca293;
+  background: linear-gradient(135deg, #f2fbf8, #edf4f9);
+}
+
+.mv-chap.is-perfect {
+  border-color: #cfa044;
+  background: linear-gradient(135deg, #fffaf0, #f9eed4);
+}
+
+.mv-chap-meta {
+  min-width: 0;
+  flex: 1;
+}
+
+.mv-chap strong {
+  display: block;
+  font-family: "Songti SC", Georgia, serif;
+  font-size: 13px;
+  color: #29203b;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mv-chap small {
+  display: block;
+  font-size: 11px;
+  color: #716686;
+  margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mv-chap-badge {
+  flex: 0 0 auto;
+  font-size: 10.5px;
+  font-weight: 800;
+  padding: 3px 7px;
+  border-radius: 999px;
+  background: #ebe3f2;
+  color: #524370;
+  white-space: nowrap;
+}
+
+.mv-chap.is-done .mv-chap-badge {
+  background: #2f7568;
+  color: #eefcf8;
+}
+
+.mv-chap.is-perfect .mv-chap-badge {
+  background: linear-gradient(135deg, #c98c24, #ecc25d);
+  color: #271702;
+}
+
+/* Main Architectural Viewport Card */
+.mv-stage-card {
+  position: relative;
+  border-radius: 18px;
+  overflow: hidden;
+  border: 2px solid #d4c4de;
+  background: #1c243d;
+  box-shadow: 0 16px 40px rgba(28, 22, 52, 0.22);
+}
+
+.mv-stage-wrap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  max-height: 486px;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.mv-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: manipulation;
+  cursor: pointer;
+}
+
+/* Floating HUD Top Bar (1-line clear goal + shards + gold architect seal) */
+.mv-hud-bar {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  top: 10px;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  pointer-events: none;
+  flex-wrap: wrap;
+}
+
+.mv-goal-pill {
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(18, 20, 38, 0.74);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 232, 195, 0.36);
+  color: #fff7eb;
+  font-size: 12px;
+  font-weight: 600;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22);
+  max-width: min(100%, 580px);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mv-hud-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.mv-seal-pill,
+.mv-shard-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: rgba(18, 20, 38, 0.74);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 224, 152, 0.38);
+  color: #ffefd2;
+  font-size: 11.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.mv-seal-dots {
+  display: inline-flex;
+  gap: 3px;
+}
+
+.mv-sdot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.24);
+  border: 1px solid rgba(255, 238, 198, 0.5);
+  transition: all 0.25s ease;
+}
+
+.mv-sdot.is-gold {
+  background: #f5c64f;
+  border-color: #fff6d2;
+  box-shadow: 0 0 8px rgba(245, 198, 79, 0.85);
+}
+
+.mv-sdot.is-detour {
+  background: #677d99;
+  border-color: #a9bed6;
+  opacity: 0.65;
+}
+
+.mv-sdot.is-shard-lit {
+  background: #6ee7cf;
+  border-color: #e6fffa;
+  box-shadow: 0 0 8px rgba(110, 231, 207, 0.8);
+}
+
+/* In-Stage Animated Story / Roast Toast */
+.mv-toast {
+  position: absolute;
+  left: 50%;
+  bottom: 12px;
+  transform: translateX(-50%);
+  z-index: 9;
+  width: min(92%, 560px);
+  padding: 9px 14px;
+  border-radius: 13px;
+  background: rgba(20, 22, 42, 0.86);
+  backdrop-filter: blur(10px);
+  border: 1.4px solid rgba(247, 211, 131, 0.68);
+  color: #fff7ea;
+  font-size: 12.5px;
+  line-height: 1.5;
+  text-align: center;
+  box-shadow: 0 10px 28px rgba(10, 12, 28, 0.36);
+  pointer-events: none;
+  animation: mv-toast-in 0.28s ease;
+}
+
+.mv-toast.is-detour {
+  border-color: rgba(139, 179, 214, 0.72);
+  background: rgba(24, 34, 52, 0.88);
+}
+
+.mv-toast[hidden] {
+  display: none;
+}
+
+@keyframes mv-toast-in {
+  from { opacity: 0; transform: translate(-50%, 8px); }
+  to { opacity: 1; transform: translate(-50%, 0); }
+}
+
+/* Bottom Controls & 3-Blueprint Status Dock */
+.mv-dock {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 9px 13px;
+  background: linear-gradient(180deg, rgba(255, 250, 244, 0.98), rgba(244, 236, 247, 0.98));
+  border-top: 1.5px solid #ded1e6;
+}
+
+.mv-mech-btns {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+.mv-mech-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 7px 13px;
+  border-radius: 11px;
+  border: 1.6px solid #8f6b32;
+  background: linear-gradient(135deg, #fff6df 0%, #f1d38e 100%);
+  color: #342006;
+  font-size: 12.5px;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 3px 0 #745322;
+  transition: transform 0.14s ease, box-shadow 0.14s ease;
+}
+
+.mv-mech-btn:hover:not(:disabled) {
+  transform: translateY(-1.5px);
+  box-shadow: 0 5px 0 #745322;
+}
+
+.mv-mech-btn:active:not(:disabled) {
+  transform: translateY(1px);
+  box-shadow: 0 1px 0 #745322;
+}
+
+.mv-mech-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.mv-mech-btn.is-blueprint {
+  border-color: #3d5d8c;
+  background: linear-gradient(135deg, #ebf5ff 0%, #c6e2ff 100%);
+  color: #132e54;
+  box-shadow: 0 3px 0 #2e4a73;
+}
+
+.mv-mech-btn.is-detour-ctrl {
+  border-color: #4f6780;
+  background: linear-gradient(135deg, #e8f0f7 0%, #c5d6e6 100%);
+  color: #1b2f45;
+  box-shadow: 0 3px 0 #384e63;
+}
+
+.mv-mech-btn.is-hint-glow {
+  animation: mv-hint-pulse 1.05s ease-in-out infinite;
+}
+
+@keyframes mv-hint-pulse {
+  0%, 100% { box-shadow: 0 3px 0 #745322, 0 0 0 0 rgba(235, 185, 84, 0.8); }
+  50% { box-shadow: 0 3px 0 #745322, 0 0 0 8px rgba(235, 185, 84, 0); }
+}
+
+/* Compact 3-Blueprint Pills inside Dock */
+.mv-bp-strip {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.mv-bp-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  border: 1.2px solid #d5c7df;
+  background: #ffffff;
+  color: #5c5074;
+}
+
+.mv-bp-chip.is-next {
+  border-color: #4577b8;
+  background: #edf5ff;
+  color: #1a447a;
+}
+
+.mv-bp-chip.is-gold {
+  border-color: #c79331;
+  background: #fff7de;
+  color: #704908;
+}
+
+.mv-bp-chip.is-detour {
+  border-color: #6b84a1;
+  background: #ecf2f8;
+  color: #344d69;
+}
+
+/* Modal Overlay (Blueprint Architectural Quiz + Summit Postcard Synthesis) */
+.mv-modal {
+  position: absolute;
+  inset: 12px;
+  z-index: 20;
+  margin: auto;
+  max-width: 506px;
+  height: fit-content;
+  max-height: calc(100% - 24px);
+  overflow-y: auto;
+  padding: 17px 19px;
+  border-radius: 17px;
+  border: 1.8px solid rgba(226, 198, 160, 0.9);
+  background: rgba(254, 250, 244, 0.97);
+  backdrop-filter: blur(14px);
+  color: #2b223b;
+  box-shadow: 0 26px 68px rgba(14, 12, 30, 0.48);
+}
+
+.mv-modal[hidden] {
+  display: none;
+}
+
+.mv-modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 5px;
+}
+
+.mv-m-kicker {
+  font: 800 11px/1.2 ui-monospace, monospace;
+  letter-spacing: 0.08em;
+  color: #9b662f;
+}
+
+.mv-m-close {
+  appearance: none;
+  border: 1px solid #d8cadf;
+  background: #fff;
+  color: #5b4f73;
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  line-height: 1;
+}
+
+.mv-modal h3 {
+  margin: 0 0 7px;
+  font-family: "Songti SC", Georgia, serif;
+  font-size: 18.5px;
+  color: #251c36;
+  line-height: 1.35;
+}
+
+.mv-bp-promise {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  margin: 0 0 10px;
+}
+
+.mv-bp-box {
+  padding: 7px 9px;
+  border-radius: 10px;
+  font-size: 11.5px;
+  line-height: 1.45;
+}
+
+.mv-bp-box strong {
+  display: block;
+  font-size: 11.5px;
+  margin-bottom: 2px;
+}
+
+.mv-bp-box.is-win {
+  background: #fff8e2;
+  border: 1px solid #e3c26b;
+  color: #664206;
+}
+
+.mv-bp-box.is-miss {
+  background: #eef3f9;
+  border: 1px solid #b5c7dc;
+  color: #314862;
+}
+
+.mv-modal p {
+  margin: 0 0 10px;
+  font-size: 13.5px;
+  line-height: 1.65;
+  color: #3f3554;
+  font-weight: 600;
+}
+
+.mv-opts {
+  display: grid;
+  gap: 7px;
+}
+
+.mv-opt {
+  width: 100%;
+  text-align: left;
+  padding: 10px 13px;
+  border-radius: 11px;
+  border: 1.3px solid #d5c7df;
+  background: #ffffff;
+  color: #2d2340;
+  font-size: 13px;
+  line-height: 1.48;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.mv-opt:hover:not(:disabled) {
+  border-color: #9e7535;
+  background: #fffaf0;
+  transform: translateY(-1px);
+}
+
+.mv-opt.is-right {
+  border-color: #2b8a6e;
+  background: #e9fbf4;
+  color: #134a39;
+  font-weight: 700;
+}
+
+.mv-opt.is-wrong {
+  border-color: #6f86a3;
+  background: #edf2f8;
+  color: #364b66;
+}
+
+.mv-stamp-banner {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 800;
+  margin-bottom: 8px;
+}
+
+.mv-stamp-banner.is-perfect {
+  background: linear-gradient(135deg, #c98c24, #f0c966);
+  color: #261602;
+}
+
+.mv-stamp-banner.is-repair {
+  background: linear-gradient(135deg, #326e75, #569fa3);
+  color: #f0fdfc;
+}
+
+.mv-postcard-frame {
+  padding: 7px;
+  border-radius: 13px;
+  background: #ffffff;
+  border: 1.5px solid #dfd1be;
+  box-shadow: 0 10px 24px rgba(32, 22, 50, 0.16);
+  margin: 6px 0 10px;
+}
+
+.mv-postcard-frame img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  border-radius: 8px;
+}
+
+.mv-postcard-cap {
+  margin-top: 6px;
+  font-size: 12px;
+  color: #665975;
+  text-align: center;
+  font-family: "Songti SC", Georgia, serif;
+}
+
+.mv-modal-acts {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.mv-primary-btn {
+  padding: 9px 18px;
+  border-radius: 999px;
+  border: 1.5px solid #352a4f;
+  background: linear-gradient(135deg, #3e315c, #27203d);
+  color: #fde8c6;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+  text-decoration: none;
+  transition: transform 0.14s ease;
+}
+
+.mv-primary-btn:hover {
+  transform: translateY(-1px);
+}
+
+.mv-primary-btn.is-gold {
+  background: linear-gradient(135deg, #b87f20, #e3b24a);
+  color: #211302;
+  border-color: #fff0c2;
+}
+
+/* Mobile 390px Compact & Zero-Overflow Layout */
+@media (max-width: 760px) {
+  .mv-ribbon {
+    padding: 8px 10px;
+    gap: 6px;
+  }
+
+  .mv-title-group strong {
+    font-size: 14px;
+  }
+
+  .mv-title-group small {
+    display: none;
+  }
+
+  .mv-btn {
+    padding: 4px 9px;
+    font-size: 11px;
+  }
+
+  .mv-chapters {
+    gap: 5px;
+  }
+
+  .mv-chap {
+    padding: 6px 7px;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 3px;
+  }
+
+  .mv-chap strong {
+    font-size: 11px;
+    line-height: 1.28;
+    white-space: normal;
+    width: 100%;
+  }
+
+  .mv-chap small {
+    display: none;
+  }
+
+  .mv-stage-wrap {
+    aspect-ratio: 4 / 3;
+    max-height: none;
+  }
+
+  .mv-hud-bar {
+    left: 7px;
+    right: 7px;
+    top: 7px;
+    gap: 4px;
+  }
+
+  .mv-goal-pill {
+    font-size: 10.5px;
+    padding: 4px 8px;
+    max-width: 100%;
+  }
+
+  .mv-seal-pill,
+  .mv-shard-pill {
+    font-size: 10px;
+    padding: 3px 7px;
+  }
+
+  .mv-toast {
+    bottom: 8px;
+    padding: 7px 10px;
+    font-size: 11.5px;
+  }
+
+  .mv-dock {
+    padding: 8px 9px;
+    gap: 6px;
+  }
+
+  .mv-mech-btn {
+    padding: 6px 10px;
+    font-size: 11.5px;
+  }
+
+  .mv-bp-chip {
+    font-size: 10px;
+    padding: 3px 7px;
+  }
+
+  .mv-bp-promise {
+    grid-template-columns: 1fr;
+  }
+
+  .mv-modal {
+    position: fixed;
+    left: 12px;
+    right: 12px;
+    top: 50%;
+    bottom: auto;
+    transform: translateY(-50%);
+    max-height: 86dvh;
+    margin: 0 auto;
+    padding: 15px 16px;
+    z-index: 120;
+    box-shadow: 0 0 0 100vmax rgba(16, 12, 32, 0.6), 0 22px 58px rgba(16, 12, 32, 0.45);
+  }
+}

@@ -9,20 +9,34 @@
   const tiers = [
     ['UR', '赌神知己'], ['SSR', '牌桌狠人'], ['SR', '识破荷官'], ['R', '牌桌萌新'],
   ];
+
+  const witchRules = [
+    { id: 'seven', icon: '🍀', name: '7 之共鸣', desc: '双方手牌中每有 1 张 7，结算额外 +4 分（不爆牌）' },
+    { id: 'crimson', icon: '♦️', name: '绯红加护', desc: '双方每抽到 1 张红牌（♥/♦），本轮爆牌上限 +2' },
+    { id: 'cat25', icon: '🐾', name: '蓝猫压秤场', desc: '本轮双方爆牌上限直接提升至 25 点' },
+    { id: 'allin', icon: '⚡', name: '孤注一掷', desc: '本轮筹码伤害翻倍（赢直接扣 2 颗筹码）' },
+    { id: 'multi', icon: '🃏', name: '多牌有礼', desc: '手牌达到 ≥4 张且未爆牌时，额外 +6 分（不爆牌）' },
+  ];
+
   const skills = [
-    { id: 'cat', tier: 'UR', icon: '🐾', name: '8.7kg 蓝猫压秤', desc: '你的爆牌上限提升至 25 点。' },
+    { id: 'cat', tier: 'UR', icon: '🐾', name: '8.7kg 蓝猫压秤', desc: '本轮你的爆牌上限 +4（常规局升至 25 点）。' },
     { id: 'drone', tier: 'SR', icon: '👁', name: '无人机高空侦察', desc: '查看牌堆顶部接下来的两张牌。' },
     { id: 'rewind', tier: 'SR', icon: '⏪', name: 'Pocket 4 倒带', desc: '把你刚抽到的最后一张牌退回牌堆顶部。' },
-    { id: 'swap', tier: 'UR', icon: '🀄', name: '红中碰！换牌', desc: '用你最后一张牌交换阿蓝的明牌。' },
-    { id: 'precision', tier: 'SSR', icon: '🎯', name: '3GPP 协议精准指定', desc: '从牌堆抽出一张使你的点数最接近且不超过上限的牌。' },
+    { id: 'swap', tier: 'UR', icon: '🀄', name: '红中碰！换牌', desc: '用你最后一张牌交换阿蓝的最后一张牌。' },
+    { id: 'precision', tier: 'SSR', icon: '🎯', name: '3GPP 协议精准指定', desc: '从牌堆抽出一张使你总分最高且不爆牌的牌。' },
     { id: 'freeze', tier: 'SR', icon: '🧊', name: '微信已读不回', desc: '本轮禁止阿蓝继续要牌。' },
     { id: 'raise', tier: 'SSR', icon: '🔥', name: '传奇荷官加注', desc: '本轮双方受到的筹码伤害翻倍。' },
   ];
+
   const blessings = [
-    { id: 'ace', icon: '♠', name: '王牌护甲', desc: 'A 自动取最优点数。每轮你手中有 A 时，抵挡 1 颗筹码伤害。' },
-    { id: 'peek', icon: '◈', name: '抢先侦察', desc: '之后每轮开局看见牌堆顶部第一张牌。' },
-    { id: 'cap', icon: '+2', name: '安全余量', desc: '之后每轮玩家基础爆牌上限永久 +2。' },
+    { id: 'seven_lib', icon: '🌟', name: '7 的解放', desc: '你刚好凑满当前上限或手中有 7 时，结算额外 +8 分（不爆牌）。' },
+    { id: 'crimson_form', icon: '♦️', name: '绯色之形', desc: '你每抽到 1 张红牌（♥/♦），上限 +1 且额外 +2 分。' },
+    { id: 'black_humor', icon: '♠️', name: '黑色幽默', desc: '你每抽到 1 张黑牌（♠/♣），上限 +1 且额外 +2 分。' },
+    { id: 'cat_cap', icon: '🐾', name: '蓝猫压秤', desc: '你的基础爆牌上限永久 +3。' },
+    { id: 'rose_reef', icon: '🪨', name: '玫瑰暗礁', desc: '之后每轮开局往阿蓝牌堆顶藏 1 张 10 点大牌（提高他爆牌概率）。' },
+    { id: 'ace', icon: '🛡️', name: '王牌护甲', desc: '手中有 A 时抵挡 1 颗筹码伤害。' },
   ];
+
   const questions = [
     ['阿蓝在 vivo 做了约十年什么工作，并积累了 150+ 项专利授权？', ['芯片封装供应链', '5G / 6G 通信标准', '手机影像调色'], 1, '他的本职工作与移动通信标准有关。'],
     ['阿蓝自测约 70% 是 INFP。朋友找他聊天，最可能遇到什么？', ['微信回得慢', '只会发语音', '每天群发早安'], 0, '他在个人档案里坦白了微信慢回。'],
@@ -35,9 +49,10 @@
   ];
 
   const bossMoves = {
-    pressure: { name: '荷官明牌加压', hint: '你要牌或停牌后，他立刻补一张明牌。' },
+    pressure: { name: '荷官补牌加压', hint: '你要牌或停牌后，若他点数偏低会立刻补一张明牌。' },
     ice: { name: '微信冻结', hint: '你下次要牌后，答题与王牌暂时冻结。再要一张或停牌即可解冻。' },
   };
+
   const reactions = {
     win: '这一手够狠。筹码给你，我记住了。',
     lose: '看起来，这张桌子还认得老荷官。',
@@ -47,7 +62,7 @@
   panel.innerHTML = `
     <div class="bj-game">
       <div class="bj-header">
-        <div><p class="bj-kicker">阿蓝的游乐场</p><h2>阿蓝的 21 点牌局</h2></div>
+        <div><p class="bj-kicker">阿蓝的游乐场 · 全员明牌巫术局</p><h2>阿蓝的 21 点牌局</h2></div>
         <div class="bj-tools">
           <button class="bj-control" data-bj-action="sound" type="button"></button>
           <button class="bj-control" data-bj-action="rules" type="button">规则</button>
@@ -74,9 +89,11 @@
   let dealerTimer;
   let audioContext;
   let active = !panel.hidden;
-  let modalTrigger;
+  let modalTrigger = '';
   let soundEnabled = readStorage('bj21-sound') !== 'off';
   let bestRank = readStorage('bj21-rank');
+  let hideIntro = readStorage('bj21-hide-intro') === '1';
+  let introShown = false;
 
   function readStorage(key) {
     try { return window.localStorage.getItem(key); } catch { return null; }
@@ -122,6 +139,10 @@
     return shuffled;
   }
 
+  function isRed(card) {
+    return card.suit === '♥' || card.suit === '♦';
+  }
+
   function handValue(cards, limit) {
     let total = 0;
     let aces = 0;
@@ -133,12 +154,47 @@
     return { total: total + (soft ? 10 : 0), soft, aces };
   }
 
-  function playerLimit() {
-    return round.cat ? 25 : 21 + (match.blessings.has('cap') ? 2 : 0);
+  function evaluateHand(side, cards = side === 'player' ? round.player : round.dealer, opts = {}) {
+    const isPlayer = side === 'player';
+    let redCount = 0;
+    let sevenCount = 0;
+    for (const card of cards) {
+      if (isRed(card)) redCount++;
+      if (card.rank === '7') sevenCount++;
+    }
+    const blackCount = cards.length - redCount;
+
+    let cap = round.rule.id === 'cat25' ? 25 : 21;
+    if (round.rule.id === 'crimson') cap += redCount * 2;
+
+    if (isPlayer) {
+      if (match.blessings.has('cat_cap')) cap += 3;
+      if (match.blessings.has('crimson_form')) cap += redCount;
+      if (match.blessings.has('black_humor')) cap += blackCount;
+      if (opts.cat ?? round.cat) cap = Math.max(25, cap + 4);
+    } else {
+      cap += round.dealerAdvantage;
+    }
+
+    const { total: base, soft, aces } = handValue(cards, cap);
+    const busted = base > cap;
+
+    let bonus = 0;
+    if (!busted) {
+      if (round.rule.id === 'seven' && sevenCount > 0) bonus += sevenCount * 4;
+      if (round.rule.id === 'multi' && cards.length >= 4) bonus += 6;
+      if (isPlayer) {
+        if (match.blessings.has('seven_lib') && (base === cap || sevenCount > 0)) bonus += 8;
+        if (match.blessings.has('crimson_form') && redCount > 0) bonus += redCount * 2;
+        if (match.blessings.has('black_humor') && blackCount > 0) bonus += blackCount * 2;
+      }
+    }
+
+    return { base, soft, aces, cap, bonus, score: base + bonus, busted };
   }
 
-  function dealerLimit() {
-    return 21 + round.dealerAdvantage;
+  function currentRaise() {
+    return (round.rule.id === 'allin' ? 2 : 1) * (round.raised ? 2 : 1);
   }
 
   function draw(hand, index = 0) {
@@ -149,11 +205,28 @@
     return card;
   }
 
+  function drawDealer() {
+    if (round.dealerReef) {
+      const card = round.dealerReef;
+      round.dealerReef = null;
+      round.dealer.push(card);
+      round.reefTriggered = card;
+      return card;
+    }
+    return draw(round.dealer);
+  }
+
+  function nextRule() {
+    if (!match.ruleQueue.length) match.ruleQueue = shuffle(witchRules);
+    return match.ruleQueue.shift();
+  }
+
   function startMatch() {
     clearTimeout(dealerTimer);
     match = {
       player: 3, dealer: 3, wins: 0, losses: 0, ties: 0,
-      blessings: new Set(), questionQueue: shuffle(questions), inventory: [],
+      blessings: new Set(), questionQueue: shuffle(questions),
+      ruleQueue: shuffle(witchRules), inventory: [],
       rescued: false, rank: '',
     };
     startRound();
@@ -163,22 +236,37 @@
     quiz = null;
     reward = null;
     const boss = shuffle(['pressure', 'ice', null])[0];
+    const rule = nextRule();
     round = {
-      phase: 'player', deck: shuffle(suits.flatMap(suit => ranks.map((rank, index) => ({
+      phase: 'player', rule,
+      deck: shuffle(suits.flatMap(suit => ranks.map((rank, index) => ({
         id: rank + suit, rank, suit, value: Math.min(index + 1, 10),
       })))),
       player: [], dealer: [], seenCards: new Set(), peek: 0, boss, bossUsed: false,
-      iced: false, frozen: false, cat: false, raise: 1, rewindCard: null,
+      iced: false, frozen: false, cat: false, raised: false, rewindCard: null,
       rescueUsed: false, dealerAdvantage: 0, shields: 2, cuts: 1, attempts: 0,
-      speech: '拿稳你的筹码。先看看手里这两张。', status: '你的回合', outcome: '',
+      dealerReef: null, reefTriggered: null, blessingChoices: [],
+      speech: '全员明牌，拿稳筹码。看清楚我的牌再决定！', status: '你的回合', outcome: '',
     };
     draw(round.player);
     draw(round.dealer);
     draw(round.player);
     draw(round.dealer);
-    round.peek = match.blessings.has('peek') ? 1 : 0;
+
+    if (match.blessings.has('rose_reef')) {
+      const reefIdx = round.deck.findIndex(card => card.value === 10);
+      if (reefIdx >= 0) [round.dealerReef] = round.deck.splice(reefIdx, 1);
+    }
+
     show('');
     tone('deal');
+  }
+
+  function maybeShowIntro() {
+    if (active && !introShown && !hideIntro && !modal) {
+      introShown = true;
+      show('rules');
+    }
   }
 
   function announce(text) {
@@ -190,11 +278,22 @@
     if (!round.boss || round.bossUsed || round.frozen) return;
     round.bossUsed = true;
     if (round.boss === 'pressure') {
-      const value = handValue(round.dealer, dealerLimit()).total;
-      if (value < dealerLimit() && draw(round.dealer)) {
-        round.speech = '你盯着我的暗牌？那我再补一张明的。';
+      const dealer = evaluateHand('dealer');
+      if (dealer.base <= dealer.cap - 5 && (round.dealerReef || round.deck.length)) {
+        const card = drawDealer();
+        const after = evaluateHand('dealer');
+        if (after.busted) {
+          round.speech = round.reefTriggered
+            ? `遭了，撞上玫瑰暗礁摸了张 ${card.rank}${card.suit}，直接爆牌了！`
+            : '补牌玩脱了……你现在停牌直接赢！';
+        } else if (round.reefTriggered) {
+          round.speech = `啧，撞上玫瑰暗礁摸了张 ${card.rank}${card.suit}…`;
+        } else {
+          round.speech = '全员明牌还敢硬刚？那我再补一张！';
+        }
+        round.reefTriggered = null;
       } else {
-        round.speech = '这手牌够了，我收回加压。';
+        round.speech = '这手牌够稳了，我收回加压。';
       }
     } else if (hitting) {
       round.iced = true;
@@ -218,7 +317,7 @@
     if ((!rescue && round.iced) || (rescue && !['cat', 'rewind'].includes(id))) return false;
     switch (id) {
       case 'cat':
-        return !round.cat && (!rescue || handValue(round.player, 25).total <= 25);
+        return !round.cat && (!rescue || !evaluateHand('player', round.player, { cat: true }).busted);
       case 'drone':
         return round.peek < Math.min(2, round.deck.length);
       case 'rewind':
@@ -230,7 +329,7 @@
       case 'freeze':
         return !round.frozen;
       case 'raise':
-        return round.raise === 1;
+        return !round.raised;
       default:
         return false;
     }
@@ -238,21 +337,21 @@
 
   function bestDrawIndex() {
     let bestIndex = -1;
-    let bestTotal = -1;
-    const limit = playerLimit();
-    round.deck.some((card, index) => {
-      const { total } = handValue([...round.player, card], limit);
-      if (total <= limit && total > bestTotal) {
+    let bestScore = -1;
+    let bestBase = -1;
+    round.deck.forEach((card, index) => {
+      const next = evaluateHand('player', [...round.player, card]);
+      if (!next.busted && (next.score > bestScore || (next.score === bestScore && next.base > bestBase))) {
         bestIndex = index;
-        bestTotal = total;
+        bestScore = next.score;
+        bestBase = next.base;
       }
-      return total === limit;
     });
     return bestIndex;
   }
 
   function checkBust(status) {
-    if (handValue(round.player, playerLimit()).total <= playerLimit()) {
+    if (!evaluateHand('player').busted) {
       announce(status);
       show('');
       return;
@@ -287,7 +386,8 @@
         break;
       case 'swap': {
         const playerIndex = round.player.length - 1;
-        [round.player[playerIndex], round.dealer[0]] = [round.dealer[0], round.player[playerIndex]];
+        const dealerIndex = round.dealer.length - 1;
+        [round.player[playerIndex], round.dealer[dealerIndex]] = [round.dealer[dealerIndex], round.player[playerIndex]];
         round.rewindCard = null;
         break;
       }
@@ -298,7 +398,7 @@
         round.frozen = true;
         break;
       case 'raise':
-        round.raise = 2;
+        round.raised = true;
         break;
     }
     if (rescue) {
@@ -313,7 +413,7 @@
     round.iced = false;
     activateBoss(false);
     round.phase = 'dealer';
-    announce('你已停牌，阿蓝翻开暗牌。');
+    announce('你已停牌，轮到阿蓝行动。');
     tone('deal');
     render();
     scheduleDealer();
@@ -326,21 +426,29 @@
   }
 
   function dealerStep() {
-    const dealer = handValue(round.dealer, dealerLimit());
-    const player = handValue(round.player, playerLimit());
-    if (dealer.total > dealerLimit()) return settle('win', '阿蓝爆牌');
-    if (!round.frozen && round.deck.length && (dealer.total < 17 ||
-      (dealer.total < player.total && dealer.total < dealerLimit()))) {
-      draw(round.dealer);
-      announce('阿蓝又要了一张牌。');
+    const dealer = evaluateHand('dealer');
+    const player = evaluateHand('player');
+    if (dealer.busted) return settle('win', '阿蓝爆牌');
+    const canDraw = !round.frozen && Boolean(round.dealerReef || round.deck.length);
+    const shouldDraw = dealer.base < dealer.cap && (
+      dealer.score < player.score ||
+      (dealer.score === player.score && dealer.base < 17)
+    );
+    if (canDraw && shouldDraw) {
+      const card = drawDealer();
+      const note = round.reefTriggered
+        ? `🪨 玫瑰暗礁触发！阿蓝抽中埋伏的 ${card.rank}${card.suit}。`
+        : '阿蓝又要了一张牌。';
+      round.reefTriggered = null;
+      announce(note);
       tone('deal');
       render();
       scheduleDealer();
       return;
     }
-    if (player.total > dealer.total) return settle('win', '你更接近满点');
-    if (player.total < dealer.total) return settle('lose', '阿蓝点数更高');
-    settle('tie', '双方点数相同');
+    if (player.score > dealer.score) return settle('win', player.bonus > 0 ? `总分 ${player.score} 压制阿蓝` : '你更接近满点');
+    if (player.score < dealer.score) return settle('lose', dealer.bonus > 0 ? `阿蓝总分 ${dealer.score} 更高` : '阿蓝点数更高');
+    settle('tie', '双方总分相同');
   }
 
   function settle(outcome, reason) {
@@ -348,16 +456,17 @@
     round.phase = 'settled';
     round.outcome = outcome;
     round.speech = reactions[outcome];
+    const stake = currentRaise();
     let detail = '';
     if (outcome === 'win') {
       match.wins++;
-      const damage = Math.min(match.dealer, round.raise);
+      const damage = Math.min(match.dealer, stake);
       match.dealer -= damage;
       detail = `阿蓝失去 ${damage} 颗筹码`;
     } else if (outcome === 'lose') {
       match.losses++;
       const armor = match.blessings.has('ace') && round.player.some(card => card.rank === 'A');
-      const damage = Math.min(match.player, round.raise - Number(armor));
+      const damage = Math.max(0, Math.min(match.player, stake - Number(armor)));
       match.player -= damage;
       detail = armor ? `王牌护甲抵消 1 点伤害 · 失去 ${damage} 颗筹码` : `你失去 ${damage} 颗筹码`;
     } else {
@@ -379,7 +488,13 @@
       show(won ? 'victory' : 'defeat');
       return;
     }
-    show(outcome === 'win' ? 'blessing' : 'round');
+
+    if (outcome === 'win') {
+      round.blessingChoices = shuffle(blessings.filter(b => !match.blessings.has(b.id))).slice(0, 3);
+      show(round.blessingChoices.length ? 'blessing' : 'round');
+      return;
+    }
+    show('round');
   }
 
   function canQuiz() {
@@ -423,26 +538,30 @@
     ).join('')}</span>`;
   }
 
-  function cardMarkup(card, hidden, animate, index) {
-    const color = ['♥', '♦'].includes(card.suit) ? ' bj-red' : '';
+  function cardMarkup(card, animate, index) {
+    const color = isRed(card) ? ' bj-red' : '';
     const rotation = index % 2 === 0 ? -4 : 4;
-    return `<li class="bj-card${hidden ? ' bj-card-hidden' : ''}${animate ? ' bj-card-deal' : ''}"
-      style="--bj-index:${Math.min(index, 5)};--bj-turn:${rotation}deg" aria-label="${hidden ? '暗牌' : card.rank + card.suit}">
+    return `<li class="bj-card${animate ? ' bj-card-deal' : ''}"
+      style="--bj-index:${Math.min(index, 5)};--bj-turn:${rotation}deg" aria-label="${card.rank + card.suit}">
       <span class="bj-card-body" aria-hidden="true">
-        <span class="bj-card-face${color}">${hidden ? '' : `<span class="bj-card-corner">${card.rank}<small>${card.suit}</small></span><span class="bj-pip">${card.suit}</span><span class="bj-card-corner bj-card-invert">${card.rank}<small>${card.suit}</small></span>`}</span>
-        <span class="bj-card-back"><span>♠</span></span>
+        <span class="bj-card-face${color}"><span class="bj-card-corner">${card.rank}<small>${card.suit}</small></span><span class="bj-pip">${card.suit}</span><span class="bj-card-corner bj-card-invert">${card.rank}<small>${card.suit}</small></span></span>
       </span>
     </li>`;
   }
 
   function cardsMarkup(cards, dealer = false) {
     return cards.map((card, index) => {
-      const hidden = dealer && index === 1 && ['player', 'rescue'].includes(round.phase);
-      const key = `${dealer ? 'd' : 'p'}:${index}:${hidden ? 'hidden' : card.id}`;
+      const key = `${dealer ? 'd' : 'p'}:${index}:${card.id}`;
       const animate = !round.seenCards.has(key);
       round.seenCards.add(key);
-      return cardMarkup(card, hidden, animate, index);
+      return cardMarkup(card, animate, index);
     }).join('');
+  }
+
+  function cardsDensityClass(cards) {
+    if (cards.length >= 7) return ' bj-cards-packed';
+    if (cards.length >= 5) return ' bj-cards-dense';
+    return '';
   }
 
   function skillMarkup(skill, action, disabled = false) {
@@ -456,45 +575,75 @@
 
   function render() {
     const playing = round.phase === 'player';
-    const concealed = playing || round.phase === 'rescue';
-    const player = handValue(round.player, playerLimit());
-    const dealer = handValue(concealed ? round.dealer.filter((_, index) => index !== 1) : round.dealer, dealerLimit());
+    const player = evaluateHand('player');
+    const dealer = evaluateHand('dealer');
     const playerCards = cardsMarkup(round.player);
     const dealerCards = cardsMarkup(round.dealer, true);
     const next = round.deck.slice(0, round.peek);
+    const stake = currentRaise();
     soundButton.textContent = soundEnabled ? '音效开' : '音效关';
     soundButton.setAttribute('aria-pressed', String(soundEnabled));
     ranksBar.innerHTML = tiers.map(([tier, name]) =>
       `<span class="bj-rank${tier === (match.rank || bestRank) ? ' bj-rank-current' : ''}"><b>${tier}</b> ${name}</span>`
     ).join('');
-    const bossNote = round.frozen ? '🧊 阿蓝本轮无法要牌'
-      : round.boss && !round.bossUsed ? `<b>${bossMoves[round.boss].name}</b> · ${bossMoves[round.boss].hint}`
-      : round.iced ? '🧊 答题与王牌已冻结 · 再要一张或停牌解冻'
-      : round.dealerAdvantage ? `阿蓝的爆牌上限已提升至 ${dealerLimit()}`
-      : '本轮没有待发动的技能';
+
+    const bossParts = [];
+    if (round.frozen) bossParts.push('🧊 阿蓝本轮无法要牌');
+    else if (round.boss && !round.bossUsed) bossParts.push(`<b>${bossMoves[round.boss].name}</b> · ${bossMoves[round.boss].hint}`);
+    else if (round.iced) bossParts.push('🧊 答题与王牌已冻结 · 再要一张或停牌解冻');
+    if (round.dealerReef) bossParts.push('🪨 玫瑰暗礁已埋伏 10 点牌');
+    if (round.dealerAdvantage) bossParts.push(`阿蓝答错增益 +${round.dealerAdvantage} 上限`);
+    const bossNote = bossParts.length ? bossParts.join(' · ') : '全员明牌对决 · 本轮无待发荷官技能';
+
+    const dealerPill = dealer.busted
+      ? `<small class="bj-score-pill bj-pill-bust">已爆牌 · 上限 ${dealer.cap}</small>`
+      : dealer.bonus > 0
+        ? `<small class="bj-score-pill bj-pill-bonus">${dealer.base}底 + ${dealer.bonus}巫术 = ${dealer.score}分</small>`
+        : dealer.aces
+          ? `<small class="bj-score-pill">${dealer.soft ? '软点' : '硬点'}</small>`
+          : '';
+
+    const playerPill = player.busted
+      ? `<small class="bj-pill-bust">已爆牌 · 上限 ${player.cap}</small>`
+      : player.bonus > 0
+        ? `<small class="bj-pill-bonus">${player.base}底 + ${player.bonus}巫术 = ${player.score}分</small>`
+        : player.aces
+          ? `<small>${player.soft ? '软点 · A 计 11' : '硬点 · A 计 1'}</small>`
+          : '';
+
     table.innerHTML = `
+      <div class="bj-rule-bar" aria-label="本轮巫术法则">
+        <span class="bj-rule-tag">🔮 本轮巫术法则</span>
+        <strong>${round.rule.icon} ${round.rule.name}</strong>
+        <span class="bj-rule-desc">${round.rule.desc}</span>
+      </div>
       <section class="bj-side bj-dealer" aria-label="前荷官阿蓝">
-        <div class="bj-side-title"><div><div class="bj-eyebrow">前荷官</div><h3>阿蓝</h3></div>${chips(match.dealer)}</div>
-        <div class="bj-dealer-hand"><ul class="bj-cards" aria-label="阿蓝的手牌">${dealerCards}</ul>
-          <div><div class="bj-score-label">${concealed ? '明牌点数' : '阿蓝点数'}</div><div class="bj-score-small">${dealer.total}</div></div>
+        <div class="bj-side-title"><div><div class="bj-eyebrow">前荷官 · 全明牌</div><h3>阿蓝</h3></div>${chips(match.dealer)}</div>
+        <div class="bj-dealer-hand"><ul class="bj-cards${cardsDensityClass(round.dealer)}" aria-label="阿蓝的手牌">${dealerCards}</ul>
+          <div class="bj-dealer-score${dealer.busted ? ' bj-busted' : ''}${!dealer.busted && dealer.bonus > 0 ? ' bj-has-bonus' : ''}">
+            <div class="bj-score-label">${dealer.bonus > 0 && !dealer.busted ? '阿蓝总分' : '阿蓝点数'}${dealer.cap !== 21 ? ` · 上限 ${dealer.cap}` : ''}</div>
+            <div class="bj-score-small">${dealer.busted ? dealer.base : dealer.score}</div>
+            ${dealerPill}
+          </div>
         </div>
         <div class="bj-dealer-note"><p class="bj-quote">“${round.speech}”</p><p class="bj-boss">${bossNote}</p></div>
       </section>
       <div class="bj-mid">
-        <div class="bj-meter"><span>玩家爆牌上限</span><strong>${playerLimit()}</strong></div>
+        <div class="bj-meter"><span>玩家爆牌上限</span><strong>${player.cap}</strong></div>
         <div class="bj-meter"><span>牌堆剩余</span><strong>${round.deck.length}<small> 张</small></strong></div>
-        <div class="bj-meter"><span>加注倍率</span><strong>×${round.raise}</strong></div>
+        <div class="bj-meter"><span>筹码伤害</span><strong>×${stake}</strong></div>
         <div class="bj-meter bj-peek"><span>无人机透视窗</span>
-          <div class="bj-peek-cards">${next.length ? next.map(card => `<b class="${['♥', '♦'].includes(card.suit) ? 'bj-red' : ''}">${card.rank}${card.suit}</b>`).join('') : '未侦察'}</div>
+          <div class="bj-peek-cards">${next.length ? next.map(card => `<b class="${isRed(card) ? 'bj-red' : ''}">${card.rank}${card.suit}</b>`).join('') : '未侦察'}</div>
         </div>
       </div>
       <section class="bj-side bj-player" aria-label="挑战者">
         <div class="bj-side-title"><div><div class="bj-eyebrow">第 ${Math.min(3, match.wins + match.losses + Number(!round.outcome))} / 3 局 · 胜 ${match.wins} / 负 ${match.losses}</div><h3>挑战者</h3></div>${chips(match.player)}</div>
         <div class="bj-player-hand">
-          <ul class="bj-cards" aria-label="你的手牌">${playerCards}</ul>
-          <div class="bj-total${player.total > playerLimit() ? ' bj-busted' : ''}">
-            <div class="bj-score-label">你的点数</div><strong>${player.total}</strong>
-            ${player.aces ? `<small>${player.soft ? '软点 · A 计 11' : '硬点 · A 计 1'}</small>` : ''}
+          <ul class="bj-cards${cardsDensityClass(round.player)}" aria-label="你的手牌">${playerCards}</ul>
+          <div class="bj-total${player.busted ? ' bj-busted' : ''}${!player.busted && player.bonus > 0 ? ' bj-has-bonus' : ''}">
+            <div class="bj-score-label">${player.bonus > 0 && !player.busted ? '你的总分' : '你的点数'}</div>
+            <strong>${player.busted ? player.base : player.score}</strong>
+            ${playerPill}
           </div>
         </div>
         <div class="bj-action-row">
@@ -508,10 +657,10 @@
             skillMarkup(skills.find(skill => skill.id === id), 'skill-' + index, !playing || !canUse(id))).join('')}</div>`
             : '<p class="bj-empty">答对阿蓝的题目，抽到的王牌会放在这里。</p>'}
         </div>
-        <div class="bj-blessings"><b>本局祝福</b>${match.blessings.size
+        <div class="bj-blessings"><b>巫术祝福</b>${match.blessings.size
           ? blessings.filter(blessing => match.blessings.has(blessing.id)).map(blessing =>
             `<span class="bj-badge" title="${blessing.desc}">${blessing.icon} ${blessing.name}</span>`).join('')
-          : '<span>赢下一小局后可选</span>'}</div>
+          : '<span>赢一小局后 3 选 1 获得</span>'}</div>
       </section>`;
   }
 
@@ -519,11 +668,18 @@
     const close = control('close', '返回牌桌');
     switch (modal) {
       case 'rules':
-        return `<h3 id="bj-dialog-title">怎么打这局</h3>
-          <p>要牌或停牌，让点数比阿蓝高，同时不超过上限。A 自动取 1 或 11，J、Q、K 都算 10。</p>
-          <p>双方各有 3 颗筹码，筹码先归零的一方落败。打完 3 局仍有筹码时，以胜局数决胜。平局重发。</p>
-          <p>每轮最多答 3 题，答对得王牌，答错会让阿蓝的爆牌上限 +2（最高 25）。锦囊每轮补满，王牌和祝福带入后续轮次。</p>
-          <p>零败获胜为 UR，有败局获胜为 SSR。落败时赢过小局或成功抢救过为 SR，其余为 R。</p>${close}`;
+        return `<div class="bj-eyebrow">3 秒速懂 · 全员明牌巫术局</div>
+          <h3 id="bj-dialog-title">阿蓝的 21 点 · 玩法速览</h3>
+          <ol class="bj-rule-list">
+            <li><span class="bj-rule-num">1</span><div><strong>全员明牌 21 点</strong><p>你与前荷官阿蓝的牌<b>全部明牌可见</b>，比谁总分更高且基础点数不爆上限！</p></div></li>
+            <li><span class="bj-rule-num">2</span><div><strong>每轮「巫术法则」+ 赢局祝福</strong><p>每小局随机生效 1 条《终末地》风巫术法则（如 7 之共鸣、绯红加护、25 点压秤场），赢一小局从 3 张巫术祝福中选 1 张带到后续轮次！</p></div></li>
+            <li><span class="bj-rule-num">3</span><div><strong>⚡ 答题抽王牌卡</strong><p>随时答题（自带免责盾与删错项锦囊）抽取 7 张阿蓝王牌卡反杀，爆牌时有压秤 / 倒带还能抢救！</p></div></li>
+          </ol>
+          <p class="bj-rule-foot">3 颗筹码 · 三局两胜 · 平局重发 · A 自动计 1/11 · 巫术加分绝不导致爆牌</p>
+          <div class="bj-rule-actions">
+            <label class="bj-rule-opt"><input type="checkbox" data-bj-hide-intro${hideIntro ? ' checked' : ''}> 下次进入不再自动弹出</label>
+            ${control('close', '开牌对决', 'bj-gold')}
+          </div>`;
       case 'restart':
         return `<h3 id="bj-dialog-title">重开牌局？</h3><p>本场的筹码、王牌和祝福将清空。</p>
           <div class="bj-dialog-actions">${close}${control('confirm-restart', '重新发牌', 'bj-gold')}</div>`;
@@ -532,14 +688,14 @@
           <div class="bj-hints">
             <label><input type="checkbox" data-bj-shield ${quiz.shield ? 'checked' : ''}${round.shields ? '' : ' disabled'}> 🛡️ 免责盾（剩 ${round.shields} 次）</label>
             ${control('cut', quiz.removed >= 0 ? '✂️ 已删掉一个错项' : `✂️ 删掉一个错项（剩 ${round.cuts} 次）`, '', !round.cuts || quiz.removed >= 0)}
-          </div><div class="bj-options">${quiz.answers.map((answer, index) => control('answer-' + index, answer, '', quiz.removed === index)).join('')}</div>${close}`;
+          </div><div class="bj-options">${quiz.answers.map((choice, index) => control('answer-' + index, choice, '', quiz.removed === index)).join('')}</div>${close}`;
       case 'reward':
         return `<div class="bj-eyebrow">答对了 · 王牌入手</div><h3 id="bj-dialog-title">${reward.name}</h3>
           <div class="bj-reward">${skillMarkup(reward)}</div><p>${quiz.fact}</p>${control('close', '收下王牌', 'bj-gold')}`;
       case 'wrong':
         return `<h3 id="bj-dialog-title">${quiz.shield ? '答错了，免责盾生效' : '答错了，阿蓝加压'}</h3>
           <p>正确答案是「${quiz.answers[quiz.correct]}」。${quiz.fact}</p>
-          <p>${quiz.shield ? '阿蓝没有获得增益。' : `阿蓝的爆牌上限现为 ${dealerLimit()}。`}</p>${close}`;
+          <p>${quiz.shield ? '阿蓝没有获得增益。' : `阿蓝本轮基础上限 +${round.dealerAdvantage}（现为 ${evaluateHand('dealer').cap}）。`}</p>${close}`;
       case 'rescue':
         return `<div class="bj-eyebrow">本轮唯一的抢救机会</div><h3 id="bj-dialog-title">爆牌了，还有一手</h3>
           <p>现在打出蓝猫压秤或 Pocket 4 倒带，救回这一局。</p>
@@ -547,11 +703,11 @@
             ? skillMarkup(skills.find(skill => skill.id === id), 'skill-' + index) : '').join('')}</div>
           ${control('give-up', '接受爆牌')}`;
       case 'blessing':
-        return `<div class="bj-eyebrow">小局获胜 · 三选一</div><h3 id="bj-dialog-title">选一个祝福</h3>
-          <p>${round.status}。祝福持续到这场牌局结束。</p>
-          <div class="bj-blessing-grid">${blessings.map(blessing => control('bless-' + blessing.id,
+        return `<div class="bj-eyebrow">小局获胜 · 巫术祝福三选一</div><h3 id="bj-dialog-title">选择一项巫术祝福</h3>
+          <p>${round.status}。祝福持续生效至本场牌局结束。</p>
+          <div class="bj-blessing-grid">${round.blessingChoices.map(blessing => control('bless-' + blessing.id,
             `<span aria-hidden="true">${blessing.icon}</span><strong>${blessing.name}</strong><small>${blessing.desc}</small>`,
-            'bj-blessing-choice', match.blessings.has(blessing.id))).join('')}</div>`;
+            'bj-blessing-choice')).join('')}</div>`;
       case 'round':
         return `<h3 id="bj-dialog-title">${round.outcome === 'tie' ? '这一局平了' : '这一局阿蓝赢了'}</h3><p>${round.status}。</p>
           ${control('next', round.outcome === 'tie' ? '重新发牌' : '下一局', 'bj-gold')}`;
@@ -637,14 +793,16 @@
     dialog.setAttribute('aria-labelledby', 'bj-dialog-title');
     if (!dialog.open) dialog.showModal();
     const title = dialog.querySelector('h3');
-    title.tabIndex = -1;
-    title.focus();
+    if (title) {
+      title.tabIndex = -1;
+      title.focus();
+    }
     paintCertificate();
   }
 
   function show(next) {
     const restore = Boolean(modal && !next && modalTrigger);
-    if (!modal && next) modalTrigger = document.activeElement?.dataset.bjAction;
+    if (!modal && next) modalTrigger = document.activeElement?.dataset?.bjAction || '';
     modal = next;
     render();
     syncDialog();
@@ -665,6 +823,10 @@
 
   root.addEventListener('change', event => {
     if (modal === 'quiz' && event.target.matches('[data-bj-shield]')) quiz.shield = event.target.checked;
+    if (modal === 'rules' && event.target.matches('[data-bj-hide-intro]')) {
+      hideIntro = event.target.checked;
+      store('bj21-hide-intro', hideIntro ? '1' : '0');
+    }
   });
 
   dialog.addEventListener('cancel', event => {
@@ -701,7 +863,10 @@
         soundButton.setAttribute('aria-pressed', String(soundEnabled));
         tone('tick');
         break;
-      case 'rules': show('rules'); break;
+      case 'rules':
+        introShown = true;
+        show('rules');
+        break;
       case 'restart': show('restart'); break;
       case 'confirm-restart': startMatch(); break;
       case 'close': closeOptionalModal(); break;
@@ -724,7 +889,12 @@
   window.addEventListener('arcade-tab-change', event => {
     active = event.detail === 'blackjack21';
     if (active) {
-      syncDialog();
+      if (!introShown && !hideIntro && !modal) {
+        introShown = true;
+        show('rules');
+      } else {
+        syncDialog();
+      }
       scheduleDealer();
     } else {
       clearTimeout(dealerTimer);
@@ -733,4 +903,5 @@
   });
 
   startMatch();
+  maybeShowIntro();
 })();

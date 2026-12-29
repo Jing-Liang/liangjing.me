@@ -82,8 +82,9 @@ body.in-game-mode{transition:background .45s ease}
 body.in-game-mode.theme-garden{background:radial-gradient(circle at 50% 10%,#594734 0%,#302419 65%,#1a130d 100%)}
 body.in-game-mode.theme-blackjack{background:radial-gradient(circle at 50% 10%,#113d32 0%,#081f19 65%,#04110d 100%)}
 body.in-game-mode.theme-monument{background:radial-gradient(circle at 50% 10%,#4b537a 0%,#262d47 65%,#14192a 100%)}
+body.in-game-mode.theme-bridge{background:radial-gradient(circle at 50% 10%,#592318 0%,#27110d 65%,#120807 100%)}
 body.in-game-mode.theme-gomoku{background:radial-gradient(circle at 50% 10%,#4c3119 0%,#26170b 65%,#140b05 100%)}
-body.in-game-mode.theme-sky{background:radial-gradient(circle at 50% 10%,#1b2c59 0%,#0c152e 65%,#050914 100%)}
+body.in-game-mode.theme-sky{background:radial-gradient(circle at 50% 10%,#182d52 0%,#0b152a 65%,#050a16 100%)}
 body.in-game-mode.theme-splat{background:radial-gradient(circle at 50% 10%,#33163d 0%,#18122b 65%,#0e0b1a 100%)}
 body.in-game-mode.theme-neon{background:radial-gradient(circle at 50% 10%,#112238 0%,#090e1c 65%,#05070e 100%)}
 
@@ -107,6 +108,7 @@ body.in-game-mode > footer.inner{display:none!important}
 body.theme-garden .table-surface{background:linear-gradient(180deg,#faf6ec,#f0e8d8);border-color:#b89763;box-shadow:0 16px 0 #5b4324,0 36px 80px rgba(0,0,0,.62)}
 body.theme-blackjack .table-surface{background:linear-gradient(180deg,#122620,#0a1915);border-color:#c8a253;box-shadow:0 16px 0 #2f1b0d,0 36px 80px rgba(0,0,0,.72)}
 body.theme-monument .table-surface{background:linear-gradient(180deg,#fdf5ec,#efe6f2);border-color:#d4a38a;box-shadow:0 16px 0 #4a4160,0 36px 80px rgba(0,0,0,.62)}
+body.theme-bridge .table-surface{background:linear-gradient(180deg,#231715,#150d0c);border-color:#f97316;box-shadow:0 16px 0 #6c1f10,0 36px 80px rgba(0,0,0,.74)}
 body.theme-gomoku .table-surface{background:linear-gradient(180deg,#f5e6cc,#ebd5b3);border-color:#8b5a2b;box-shadow:0 16px 0 #4a2e14,0 36px 80px rgba(0,0,0,.65)}
 body.theme-sky .table-surface{background:linear-gradient(180deg,#101936,#0c1328);border-color:rgba(253,230,138,.35);box-shadow:0 14px 0 #050a18,0 36px 80px rgba(0,0,0,.65)}
 body.theme-neon .table-surface{background:#0b0f19;border-color:#00f5d4;box-shadow:0 14px 0 #042f2e,0 36px 80px rgba(0,0,0,.7)}
