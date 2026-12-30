@@ -681,3 +681,97 @@
   .ljq-torn-metrics { gap: 6px; }
   .ljq-torn-metric strong { font-size: 14px; }
 }
+
+/* --- In-page PNG Preview (long-press save; no forced download) --- */
+.ljq-png-preview-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 10020;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 14px 10px;
+  background: rgba(7, 17, 30, 0.82);
+  backdrop-filter: blur(8px);
+  overflow-x: hidden;
+  overflow-y: auto;
+  animation: ljqFadeIn 0.18s ease-out;
+}
+.ljq-png-preview-card {
+  width: min(420px, 94vw);
+  max-width: 100%;
+  margin: auto;
+  background: #fffdf7;
+  color: #092541;
+  border: 2.5px solid #092541;
+  border-radius: 18px;
+  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.45), 6px 6px 0 #ffce19;
+  padding: 14px 14px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  animation: ljqPopIn 0.24s cubic-bezier(0.22, 1.24, 0.36, 1);
+}
+.ljq-png-preview-kicker {
+  font-size: 15px;
+  font-weight: 900;
+  text-align: center;
+  color: #092541;
+  line-height: 1.35;
+}
+.ljq-png-preview-hint {
+  margin: 0;
+  padding: 7px 10px;
+  border-radius: 10px;
+  background: #fffbeb;
+  border: 1.5px solid rgba(255, 206, 25, 0.85);
+  color: #092541;
+  font-size: 12.5px;
+  font-weight: 800;
+  line-height: 1.45;
+  text-align: center;
+}
+.ljq-png-preview-frame {
+  width: 100%;
+  max-width: 100%;
+  border-radius: 12px;
+  border: 2px solid #092541;
+  background: #0b2239;
+  overflow: hidden;
+  min-width: 0;
+}
+.ljq-png-preview-img {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+  max-height: min(62vh, 640px);
+  object-fit: contain;
+  background: #0b2239;
+  -webkit-touch-callout: default;
+  -webkit-user-select: auto;
+  user-select: auto;
+  pointer-events: auto;
+}
+.ljq-png-preview-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.ljq-png-preview-actions .ljq-torn-btn {
+  flex: 1 1 140px;
+  min-width: 0;
+}
+.ljq-torn-btn:disabled {
+  opacity: 0.62;
+  cursor: wait;
+}
+@media (max-width: 480px) {
+  .ljq-png-preview-card { padding: 12px 10px 10px; border-radius: 14px; }
+  .ljq-png-preview-kicker { font-size: 14px; }
+  .ljq-png-preview-hint { font-size: 12px; padding: 6px 8px; }
+  .ljq-png-preview-img { max-height: min(56vh, 520px); }
+  .ljq-png-preview-actions { flex-direction: column; }
+  .ljq-png-preview-actions .ljq-torn-btn { flex: 1 1 auto; width: 100%; }
+}

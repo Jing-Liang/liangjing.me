@@ -1890,7 +1890,7 @@
           <div class="sg-tools">
             <button type="button" id="sg-sfx-btn" class="sg-btn is-on" title="开关音效">🎹 音效</button>
             <button type="button" id="sg-pins-btn" class="sg-btn" title="隐藏或显示印记">👁️ 印记</button>
-            <button type="button" id="sg-dl-btn" class="sg-btn" title="下载 1600×900 原画">📸 原画</button>
+            <button type="button" id="sg-dl-btn" class="sg-btn" title="打开撕纸纪念卡">🏆 纪念卡</button>
             <button type="button" id="sg-reset-btn" class="sg-btn" title="重新挑战当前画卷">↺ 重画</button>
           </div>
         </div>
@@ -2860,14 +2860,24 @@
     return out;
   }
 
-  function downloadFullArtworkPng() {
+  function previewFullArtworkPng() {
     const st = getCurState();
     const out = buildCompositeArtworkCanvas(st);
-    const a = document.createElement('a');
-    a.download = `liangjing-secret-garden-${st.art.id}.png`;
-    a.href = out.toDataURL('image/png');
-    a.click();
-    showToast(`📸 已导出 1600×900 原画《${st.art.title}》PNG！`);
+    const dataUrl = out.toDataURL('image/png');
+    const filename = `liangjing-secret-garden-${st.art.id}.png`;
+    if (window.LJQuizCore && typeof window.LJQuizCore.showPngPreviewModal === 'function') {
+      window.LJQuizCore.showPngPreviewModal({
+        dataUrl,
+        filename,
+        title: '🖼️ 原画大图预览',
+        alt: `《${st.art.title}》1600×900 原画`,
+      });
+    }
+    showToast(`🖼️ 已生成《${st.art.title}》原画预览，手机可长按存图`);
+  }
+
+  function openCurrentMemorialCard() {
+    openCompletionModal(getCurState());
   }
 
   /* --------------------------------------------------------------------------
@@ -3594,15 +3604,15 @@
             <span>画作已印入撕纸分享卡，点下方 🎨 区可随时微调哑光配色</span>
           </div>
           <div class="sg-complete-actions">
-            <button type="button" class="sg-act-btn is-gold" id="sg-comp-card">🏆 印到撕纸分享卡</button>
-            <button type="button" class="sg-act-btn" id="sg-comp-dl">📸 下载 1600×900 原画</button>
+            <button type="button" class="sg-act-btn is-gold" id="sg-comp-card">🏆 查看撕纸分享卡</button>
+            <button type="button" class="sg-act-btn" id="sg-comp-dl">🖼️ 预览原画大图（长按存图）</button>
             <button type="button" class="sg-act-btn is-ghost" id="sg-comp-next">🖼️ 下一张</button>
           </div>
         </div>
         ${renderZoneChipsHtml(st)}
       `;
       document.getElementById('sg-comp-card').onclick = () => openCompletionModal(st);
-      document.getElementById('sg-comp-dl').onclick = downloadFullArtworkPng;
+      document.getElementById('sg-comp-dl').onclick = previewFullArtworkPng;
       document.getElementById('sg-comp-next').onclick = switchToNextArtwork;
       dockEl.querySelectorAll('[data-zid]').forEach((btn) => {
         btn.onclick = () => openZone(btn.dataset.zid);
@@ -4391,7 +4401,7 @@
     renderPins();
   };
 
-  dlBtn.onclick = downloadFullArtworkPng;
+  dlBtn.onclick = openCurrentMemorialCard;
   document.getElementById('sg-reset-btn').onclick = () => resetArtwork(currentArtId);
 
   if (typeof ResizeObserver !== 'undefined') {

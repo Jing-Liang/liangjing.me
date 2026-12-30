@@ -903,11 +903,84 @@
 
     ctx.restore();
 
-    const a = document.createElement('a');
-    a.download = `liangjing-${opts.gameId || 'quiz'}-card.png`;
-    a.href = canvas.toDataURL('image/png');
-    a.click();
+    const dataUrl = canvas.toDataURL('image/png');
+    const filename = `liangjing-${opts.gameId || 'quiz'}-card.png`;
+    canvas.__ljPngDataUrl = dataUrl;
+    canvas.__ljPngFilename = filename;
     return canvas;
+  }
+
+  function downloadPngFile(dataUrl, filename) {
+    if (!dataUrl) return;
+    const a = document.createElement('a');
+    a.download = filename || 'liangjing-card.png';
+    a.href = dataUrl;
+    a.rel = 'noopener';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  }
+
+  function showPngPreviewModal(opts) {
+    const cfg = opts || {};
+    const dataUrl = cfg.dataUrl || '';
+    if (!dataUrl) return null;
+
+    document.querySelectorAll('.ljq-png-preview-backdrop').forEach((el) => el.remove());
+
+    const backdrop = document.createElement('div');
+    backdrop.className = 'ljq-png-preview-backdrop';
+    backdrop.setAttribute('role', 'dialog');
+    backdrop.setAttribute('aria-modal', 'true');
+    backdrop.setAttribute('aria-label', cfg.title || '纪念卡成图预览');
+
+    const hint = '📱 手机长按上方图片即可保存到相册 / 转发给朋友';
+    backdrop.innerHTML = `
+      <div class="ljq-png-preview-card">
+        <div class="ljq-png-preview-kicker">${escapeHtml(cfg.title || '🖼️ 纪念卡成图预览')}</div>
+        <p class="ljq-png-preview-hint">${hint}</p>
+        <div class="ljq-png-preview-frame">
+          <img class="ljq-png-preview-img" alt="${escapeHtml(cfg.alt || '纪念卡成图')}" />
+        </div>
+        <p class="ljq-png-preview-hint">${hint}</p>
+        <div class="ljq-png-preview-actions">
+          <button type="button" class="ljq-torn-btn ljq-torn-btn-ghost" data-png-dl>⬇️ 电脑保存 PNG 文件</button>
+          <button type="button" class="ljq-torn-btn ljq-torn-btn-dark" data-png-back>✕ 返回</button>
+        </div>
+      </div>
+    `;
+
+    const img = backdrop.querySelector('.ljq-png-preview-img');
+    img.src = dataUrl;
+
+    const close = () => {
+      backdrop.remove();
+      if (typeof cfg.onClose === 'function') cfg.onClose();
+    };
+
+    backdrop.querySelector('[data-png-back]')?.addEventListener('click', close);
+    backdrop.querySelector('[data-png-dl]')?.addEventListener('click', () => {
+      downloadPngFile(dataUrl, cfg.filename || 'liangjing-card.png');
+    });
+    backdrop.addEventListener('click', (e) => {
+      if (e.target === backdrop) close();
+    });
+
+    document.body.appendChild(backdrop);
+    return { close, el: backdrop, img };
+  }
+
+  function previewTornPaperPng(opts) {
+    const canvas = exportTornPaperPng(opts || {});
+    const dataUrl = canvas.__ljPngDataUrl || canvas.toDataURL('image/png');
+    const filename = canvas.__ljPngFilename || `liangjing-${(opts && opts.gameId) || 'quiz'}-card.png`;
+    showPngPreviewModal({
+      dataUrl,
+      filename,
+      title: '🖼️ 纪念卡成图预览',
+      alt: '撕纸纪念卡成图',
+    });
+    return { canvas, dataUrl, filename };
   }
 
   /* --------------------------------------------------------------------------
@@ -1158,8 +1231,22 @@
         }
       });
 
-      wrap.querySelector('[data-download]')?.addEventListener('click', () => {
-        exportTornPaperPng(Object.assign({}, opts, { stats: getCurrentStats() }));
+      wrap.querySelector('[data-download]')?.addEventListener('click', (ev) => {
+        const btn = ev.currentTarget;
+        if (btn) {
+          btn.disabled = true;
+          btn.textContent = '正在生成纪念卡…';
+        }
+        requestAnimationFrame(() => {
+          try {
+            previewTornPaperPng(Object.assign({}, opts, { stats: getCurrentStats() }));
+          } finally {
+            if (btn) {
+              btn.disabled = false;
+              btn.textContent = '📸 保存撕纸分享卡';
+            }
+          }
+        });
       });
       wrap.querySelector('[data-replay]')?.addEventListener('click', () => {
         if (onClose) onClose();
@@ -1227,6 +1314,9 @@
     saveRecord,
     getRecords,
     exportTornPaperPng,
+    previewTornPaperPng,
+    showPngPreviewModal,
+    downloadPngFile,
     showResultModal,
     renderResultInline,
     escapeHtml,
