@@ -1,11 +1,18 @@
 (() => {
   'use strict';
 
-  const host = document.getElementById('panel-monument');
-  if (!host) return;
+  const HAS_DOM = typeof document !== 'undefined';
+  const host = HAS_DOM ? document.getElementById('panel-monument') : null;
 
-  const LS_KEY = 'lj_light_architect_v3';
+  const LS_KEY = 'lj_light_architect_v4';
   const MAX_HP = 3;
+  const BP_IDS = ['bp1', 'bp2', 'bp3', 'bp4', 'bp5', 'bp6'];
+  const ITEM_DEFS = {
+    wing: { id: 'wing', icon: '🪽', name: '飞跃羽翼', hint: '飞跃前方障碍或危岩，落到下一关键石碑' },
+    shield: { id: 'shield', icon: '🛡️', name: '蓝猫护身符', hint: '囤积护盾，免除下一次答错/危岩掉血与坠崖' },
+    hammer: { id: 'hammer', icon: '🔨', name: '破障重锤', hint: '砸碎周一加急路障，或把危岩绕路加固成鎏金石' },
+    dice: { id: 'dice', icon: '🎲', name: '命运遥控骰', hint: '下一命运格或「我不知道」轮盘锁定欧皇正面' },
+  };
 
   const safeR = r => Math.max(0.5, Number.isFinite(r) ? r : 1);
   const keyOf = (x, y, z) => `${x},${y},${z}`;
@@ -19,26 +26,46 @@
     .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
   // =========================================================================
-  // THREE ARCHITECTURAL TOWERS (V3 · 4 Blueprint Nodes · Survival & Cliff Detours)
-  // Every tower has 4 Blueprint Nodes progressing: easy -> medium -> medium -> hard
+  // THREE ARCHITECTURAL TOWERS (V4 · 6 Blueprint Nodes + 2 Chance Tiles + Barricades)
+  // Every tower has 6 Blueprint Nodes progressing: easy -> easy -> medium -> medium -> medium -> hard
   //   - 'gold'    (Right / Roulette Buff): short safe glowing bridge (+1 HP & Cat Shield on hard!)
   //   - 'neutral' (Roulette Neutral):      calm short cloud-stone bypass (0 HP lost)
-  //   - 'detour'  (Wrong / Roulette Penalty): -1 HP + 7–9 step treacherous outer-cliff detour
+  //   - 'detour'  (Wrong / Roulette Penalty): -1 HP + treacherous outer-cliff detour
   //                                           with crumbling wind-gust tiles & brass crank/rotator/lift!
+  // Plus 2 chance tiles and Monday barricades. All gold/neutral/detour modes stay connected.
   // =========================================================================
+  function emitBridge(st, bpId, modes, bag) {
+    let mode = st.bp[bpId];
+    if (!mode) return;
+    if (st.reinforced && st.reinforced[bpId] && mode === 'detour') mode = 'gold';
+    const pack = typeof modes[mode] === 'function' ? modes[mode](st) : modes[mode];
+    if (!pack) return;
+    (pack.tiles || []).forEach(tile => bag.tiles.push(tile));
+    (pack.edges || []).forEach(edge => bag.edges.push(edge));
+    (pack.rotators || []).forEach(r => bag.rotators.push(r));
+    (pack.lifts || []).forEach(l => bag.lifts.push(l));
+    (pack.cranks || []).forEach(c => bag.cranks.push(c));
+    (pack.hazardGaps || []).forEach(g => bag.hazardGaps.push(g));
+    if (pack.illusionSeam) bag.illusionSeam = pack.illusionSeam;
+  }
+
+  function emptyBag() {
+    return { tiles: [], edges: [], rotators: [], lifts: [], cranks: [], hazardGaps: [], illusionSeam: null };
+  }
+
   const TOWERS = [
-    // ---------- TOWER I · 巴黎之塔 ----------
+    // ---------- TOWER I · 巴黎圣心塔 ----------
     {
       id: 'paris',
       idx: 0,
       city: '法国 · 巴黎',
-      shortName: '巴黎之塔',
-      subtitle: '塞纳断桥 · 电波转廊 · 5G错觉桥',
+      shortName: '巴黎圣心塔',
+      subtitle: '塞纳光桥 · 圣心云梯 · 5G错觉桥',
       theme: 'paris',
       postcard: '/assets/travel/paris.webp',
       visited: '2016 · 2019 · 2022',
       caption: '法国巴黎 · 入夜后的埃菲尔铁塔亮起整点闪灯，抬头就是巴黎最经典的轮廓',
-      summitLabel: '星穹信号灯塔',
+      summitLabel: '圣心星穹信号灯',
       palette: {
         skyTop: '#191a38', skyMid: '#514476', skyBot: '#e3a19b',
         top: '#fff7f0', left: '#dfc0c3', right: '#8d75a1',
@@ -49,185 +76,205 @@
         crumbleTop: '#e8c2b4', crumbleLeft: '#a86764', crumbleRight: '#6e383b',
       },
       start: [0, 6, 0],
-      goal: [-2, 1, 3],
+      goal: [4, -2, 3],
       fixedTiles: [
-        [0, 6, 0],
-        [1, 6, 0], // BP1 stele (easy)
-        [4, 6, 0], // BP2 stele (medium)
-        [4, 2, 1], // BP3 stele (medium)
-        [1, 2, 2], // BP4 stele (hard)
-        [-2, 2, 3], // Summit Terrace
-        [-2, 1, 3], // Summit 5G Signal Spire
+        [0, 6, 0], [1, 6, 0],
+        [2, 6, 0], // BP1
+        [5, 6, 0], // CH1
+        [6, 6, 0], // BP2
+        [6, 3, 1], // BP3
+        [3, 3, 1], // BAR1
+        [2, 3, 1], // BP4
+        [2, 0, 2], // BP5
+        [4, 0, 2], // BAR2
+        [5, 0, 2], // CH2
+        [6, 0, 2], // BP6
+        [6, -2, 3], [5, -2, 3], [4, -2, 3],
       ],
       pillars: [
-        [0, 6, -1], [1, 6, -1], [4, 6, -1],
-        [4, 2, 0], [4, 2, -1],
-        [1, 2, 1], [1, 2, 0],
-        [-2, 2, 2], [-2, 1, 2],
+        [0, 6, -1], [2, 6, -1], [6, 6, -1],
+        [6, 3, 0], [2, 3, 0],
+        [2, 0, 1], [6, 0, 1],
+        [6, -2, 2], [4, -2, 2],
       ],
       trees: [],
+      chances: [
+        { id: 'ch1', tile: [5, 6, 0] },
+        { id: 'ch2', tile: [5, 0, 2] },
+      ],
+      barricades: [
+        { id: 'bar1', tile: [3, 3, 1], label: '周一加急路障' },
+        { id: 'bar2', tile: [4, 0, 2], label: '周一加急路障' },
+      ],
       blueprints: [
-        {
-          id: 'bp1', num: 1, difficulty: 'easy', stele: [1, 6, 0],
-          shortTitle: '塞纳光桥',
-          canvasHint: '🌉 蓝图1/4 · 塞纳光桥',
-          winPromise: '造 2 格鎏金直通桥，安全跨过断崖',
-          missCost: '-1 ❤️ 并塌毁光桥，迫走 7 步碎裂危岩绕路 + 手摇吊桥',
-          ghostTiles: [[2, 6, 0], [3, 6, 0]],
-        },
-        {
-          id: 'bp2', num: 2, difficulty: 'medium', stele: [4, 6, 0],
-          shortTitle: '3GPP电波廊',
-          canvasHint: '📡 蓝图2/4 · 3GPP电波廊',
-          winPromise: '自动对齐鎏金电波阶，3 步直登东崖',
-          missCost: '-1 ❤️，迫走 8 步东侧风口悬崖 + 旋转黄铜桥 + 危岩',
-          ghostTiles: [[4, 5, 0], [4, 4, 0], [4, 3, 1]],
-        },
-        {
-          id: 'bp3', num: 3, difficulty: 'medium', stele: [4, 2, 1],
-          shortTitle: '凯旋升云梯',
-          canvasHint: '🏗️ 蓝图3/4 · 凯旋云梯',
-          winPromise: '升起鎏金凯旋直梯，2 步跨上高台',
-          missCost: '-1 ❤️，迫绕北侧 7 步断崖危岩 + 手动悬崖电梯',
-          ghostTiles: [[3, 2, 1], [2, 2, 2]],
-        },
-        {
-          id: 'bp4', num: 4, difficulty: 'hard', stele: [1, 2, 2],
-          shortTitle: '5G错觉光桥',
-          canvasHint: '✨ 高难4/4 · 5G错觉桥 🔥',
-          winPromise: '锁相 5G 视错觉直通桥，回 +1 ❤️ 并赐蓝猫护盾！',
-          missCost: '-1 ❤️，迫走 9 步西南绝壁大绕行 + 黄铜转桥 + 3 危岩',
-          ghostTiles: [[0, 2, 2], [-1, 2, 3]],
-          isIllusionBp: true,
-        },
+        { id: 'bp1', num: 1, difficulty: 'easy', stele: [2, 6, 0], shortTitle: '塞纳光桥', canvasHint: '🌉 蓝图1/6 · 塞纳光桥', winPromise: '造 2 格鎏金直通桥，安全跨过断崖', missCost: '-1 ❤️ 并塌毁光桥，迫走碎裂危岩绕路 + 手摇吊桥', ghostTiles: [[3, 6, 0], [4, 6, 0]] },
+        { id: 'bp2', num: 2, difficulty: 'easy', stele: [6, 6, 0], shortTitle: '3GPP电波廊', canvasHint: '📡 蓝图2/6 · 3GPP电波廊', winPromise: '自动对齐鎏金电波阶，直登东崖', missCost: '-1 ❤️，迫走东侧风口悬崖 + 旋转黄铜桥', ghostTiles: [[6, 5, 0], [6, 4, 1]] },
+        { id: 'bp3', num: 3, difficulty: 'medium', stele: [6, 3, 1], shortTitle: '蒙马特石阶', canvasHint: '⛪ 蓝图3/6 · 蒙马特石阶', winPromise: '铺开鎏金石阶，直抵加急路障前', missCost: '-1 ❤️，迫绕南崖碎岩长道', ghostTiles: [[5, 3, 1], [4, 3, 1]] },
+        { id: 'bp4', num: 4, difficulty: 'medium', stele: [2, 3, 1], shortTitle: '凯旋升云梯', canvasHint: '🏗️ 蓝图4/6 · 凯旋云梯', winPromise: '升起鎏金凯旋直梯，跨上高台', missCost: '-1 ❤️，迫绕西侧断崖危岩 + 手动悬崖电梯', ghostTiles: [[2, 2, 1], [2, 1, 2]] },
+        { id: 'bp5', num: 5, difficulty: 'medium', stele: [2, 0, 2], shortTitle: '塞纳回廊', canvasHint: '🌙 蓝图5/6 · 塞纳回廊', winPromise: '凝结鎏金回廊，捷径口仍有加急路障', missCost: '-1 ❤️，迫走南崖危岩绕行', ghostTiles: [[3, 0, 2]] },
+        { id: 'bp6', num: 6, difficulty: 'hard', stele: [6, 0, 2], shortTitle: '5G错觉光桥', canvasHint: '✨ 高难6/6 · 5G错觉桥 🔥', winPromise: '锁相 5G 视错觉直通桥，回 +1 ❤️ 并赐蓝猫护盾！', missCost: '-1 ❤️，迫走东侧绝壁大绕行 + 黄铜转桥', ghostTiles: [[6, -1, 2], [6, -2, 3]], isIllusionBp: true },
       ],
       buildTopology(st) {
-        const tiles = [], edges = [], rotators = [], lifts = [], cranks = [], hazardGaps = [];
-        let illusionSeam = null;
-
-        // BP1: (1,6,0) -> (4,6,0)
-        if (st.bp.bp1 === 'gold') {
-          tiles.push({ x: 2, y: 6, z: 0, kind: 'bp-gold', bpId: 'bp1', style: 'radio' });
-          tiles.push({ x: 3, y: 6, z: 0, kind: 'bp-gold', bpId: 'bp1', style: 'radio' });
-        } else if (st.bp.bp1 === 'neutral') {
-          [[1, 7], [2, 7], [3, 7], [4, 7]].forEach(([x, y]) => {
-            tiles.push({ x, y, z: 0, kind: 'bp-neutral', bpId: 'bp1' });
-          });
-        } else if (st.bp.bp1 === 'detour') {
-          const raised = !!st.cranks.c1;
-          tiles.push({ x: 1, y: 7, z: 0, kind: 'detour', bpId: 'bp1' });
-          tiles.push({ x: 1, y: 8, z: 0, kind: 'crumble', bpId: 'bp1', phaseOffset: 0.12 });
-          tiles.push({ x: 2, y: 8, z: raised ? 0 : -1, kind: raised ? 'detour' : 'crank-low', bpId: 'bp1', walkable: raised, meta: { crankId: 'c1' } });
-          tiles.push({ x: 3, y: 8, z: raised ? 0 : -1, kind: raised ? 'detour' : 'crank-low', bpId: 'bp1', walkable: raised, meta: { crankId: 'c1' } });
-          tiles.push({ x: 4, y: 8, z: 0, kind: 'detour', bpId: 'bp1' });
-          tiles.push({ x: 4, y: 7, z: 0, kind: 'crumble', bpId: 'bp1', phaseOffset: 0.56 });
-          cranks.push({ id: 'c1', bpId: 'bp1', label: raised ? '✓ 吊桥已升起' : '🪵 摇起危岩吊桥', done: raised, tiles: [[2, 8], [3, 8]] });
-          if (!raised) {
-            hazardGaps.push({ id: 'gap_c1', bpId: 'bp1', x: 2, y: 8, z: 0, near: '1,8,0', actionLabel: '摇起危岩吊桥' });
-          }
-        }
-
-        // BP2: (4,6,0) -> (4,2,1)
-        if (st.bp.bp2 === 'gold') {
-          tiles.push({ x: 4, y: 5, z: 0, kind: 'bp-gold', bpId: 'bp2', style: 'radio' });
-          tiles.push({ x: 4, y: 4, z: 0, kind: 'bp-gold', bpId: 'bp2', style: 'radio-hub' });
-          tiles.push({ x: 4, y: 3, z: 1, kind: 'bp-gold', bpId: 'bp2', style: 'stair' });
-          edges.push(['4,4,0', '4,3,1'], ['4,3,1', '4,2,1']);
-        } else if (st.bp.bp2 === 'neutral') {
-          tiles.push({ x: 5, y: 6, z: 0, kind: 'bp-neutral', bpId: 'bp2' });
-          tiles.push({ x: 5, y: 5, z: 0, kind: 'bp-neutral', bpId: 'bp2' });
-          tiles.push({ x: 5, y: 4, z: 0, kind: 'bp-neutral', bpId: 'bp2' });
-          tiles.push({ x: 5, y: 3, z: 1, kind: 'bp-neutral', bpId: 'bp2' });
-          tiles.push({ x: 5, y: 2, z: 1, kind: 'bp-neutral', bpId: 'bp2' });
-          edges.push(['5,4,0', '5,3,1']);
-        } else if (st.bp.bp2 === 'detour') {
-          tiles.push({ x: 5, y: 6, z: 0, kind: 'detour', bpId: 'bp2' });
-          tiles.push({ x: 6, y: 6, z: 0, kind: 'crumble', bpId: 'bp2', phaseOffset: 0.28 });
-          tiles.push({ x: 6, y: 2, z: 1, kind: 'crumble', bpId: 'bp2', phaseOffset: 0.72 });
-          tiles.push({ x: 5, y: 2, z: 1, kind: 'crumble', bpId: 'bp2', phaseOffset: 0.08 });
-          rotators.push({
-            id: 'r2', bpId: 'bp2', px: 6, py: 4, pz: 0, initRot: 0, alignedMod: 1,
-            label: '⚙️ 旋转黄铜风口桥',
-            arms: [[-1, 0], [0, 0], [1, 0]],
-            isRadio: true,
-          });
-          if (((st.rot.r2 ?? 0) % 2) === 1) {
-            edges.push(['6,3,0', '6,2,1']);
-          } else {
-            hazardGaps.push({ id: 'gap_r2', bpId: 'bp2', x: 6, y: 5, z: 0, near: '6,6,0', actionLabel: '旋转黄铜风口桥' });
-          }
-        }
-
-        // BP3: (4,2,1) -> (1,2,2)
-        if (st.bp.bp3 === 'gold') {
-          tiles.push({ x: 3, y: 2, z: 1, kind: 'bp-gold', bpId: 'bp3', style: 'stair' });
-          tiles.push({ x: 2, y: 2, z: 2, kind: 'bp-gold', bpId: 'bp3', style: 'stair' });
-          edges.push(['3,2,1', '2,2,2']);
-        } else if (st.bp.bp3 === 'neutral') {
-          tiles.push({ x: 4, y: 1, z: 1, kind: 'bp-neutral', bpId: 'bp3' });
-          tiles.push({ x: 3, y: 1, z: 1, kind: 'bp-neutral', bpId: 'bp3' });
-          tiles.push({ x: 2, y: 1, z: 2, kind: 'bp-neutral', bpId: 'bp3' });
-          tiles.push({ x: 1, y: 1, z: 2, kind: 'bp-neutral', bpId: 'bp3' });
-          edges.push(['3,1,1', '2,1,2']);
-        } else if (st.bp.bp3 === 'detour') {
-          tiles.push({ x: 4, y: 1, z: 1, kind: 'detour', bpId: 'bp3' });
-          tiles.push({ x: 4, y: 0, z: 1, kind: 'crumble', bpId: 'bp3', phaseOffset: 0.4 });
-          tiles.push({ x: 3, y: 0, z: 1, kind: 'detour', bpId: 'bp3' });
-          tiles.push({ x: 1, y: 0, z: 2, kind: 'crumble', bpId: 'bp3', phaseOffset: 0.85 });
-          tiles.push({ x: 1, y: 1, z: 2, kind: 'crumble', bpId: 'bp3', phaseOffset: 0.22 });
-          lifts.push({ id: 'l3', bpId: 'bp3', x: 2, y: 0, zLow: 1, zHigh: 2, labelUp: '⬆️ 摇升北崖电梯', labelDown: '⬇️ 召回北崖电梯' });
-          if (st.lifts.l3 && st.pos.z < 2 && st.pos.y <= 1) {
-            hazardGaps.push({ id: 'gap_l3', bpId: 'bp3', x: 2, y: 0, z: 1, near: '3,0,1', actionLabel: '召回北崖电梯' });
-          }
-        }
-
-        // BP4 (HARD): (1,2,2) -> (-2,2,3) -> Summit (-2,1,3)
-        if (st.bp.bp4 === 'gold') {
-          tiles.push({ x: 0, y: 2, z: 2, kind: 'bp-gold', bpId: 'bp4', style: 'radio' });
-          tiles.push({ x: -1, y: 2, z: 3, kind: 'bp-gold', bpId: 'bp4', style: 'radio-hub' });
-          edges.push(['0,2,2', '-1,2,3']);
-          illusionSeam = { from: [1, 2, 2], to: [-2, 2, 3], mode: 'gold' };
-        } else if (st.bp.bp4 === 'neutral') {
-          tiles.push({ x: 1, y: 3, z: 2, kind: 'bp-neutral', bpId: 'bp4' });
-          tiles.push({ x: 0, y: 3, z: 2, kind: 'bp-neutral', bpId: 'bp4' });
-          tiles.push({ x: -1, y: 3, z: 2, kind: 'bp-neutral', bpId: 'bp4' });
-          tiles.push({ x: -2, y: 3, z: 3, kind: 'bp-neutral', bpId: 'bp4' });
-          edges.push(['-1,3,2', '-2,3,3']);
-        } else if (st.bp.bp4 === 'detour') {
-          tiles.push({ x: 1, y: 3, z: 2, kind: 'crumble', bpId: 'bp4', phaseOffset: 0.15 });
-          tiles.push({ x: 1, y: 4, z: 2, kind: 'detour', bpId: 'bp4' });
-          tiles.push({ x: 0, y: 4, z: 2, kind: 'crumble', bpId: 'bp4', phaseOffset: 0.55 });
-          tiles.push({ x: -1, y: 4, z: 2, kind: 'detour', bpId: 'bp4' });
-          tiles.push({ x: -2, y: 4, z: 2, kind: 'crumble', bpId: 'bp4', phaseOffset: 0.9 });
-          rotators.push({
-            id: 'r4', bpId: 'bp4', px: -3, py: 3, pz: 2, initRot: 0, alignedMod: 1,
-            label: '⚙️ 旋转绝壁黄铜桥',
-            arms: [[-1, 0], [0, 0], [1, 0]],
-            isRadio: true,
-          });
-          if (((st.rot.r4 ?? 0) % 2) === 1) {
-            edges.push(['-3,2,2', '-2,2,3']);
-          } else {
-            hazardGaps.push({ id: 'gap_r4', bpId: 'bp4', x: -3, y: 4, z: 2, near: '-2,4,2', actionLabel: '旋转绝壁黄铜桥' });
-          }
-        }
-
-        return { tiles, edges, rotators, lifts, cranks, hazardGaps, illusionSeam };
+        const bag = emptyBag();
+        emitBridge(st, 'bp1', {
+          gold: { tiles: [
+            { x: 3, y: 6, z: 0, kind: 'bp-gold', bpId: 'bp1', style: 'radio' },
+            { x: 4, y: 6, z: 0, kind: 'bp-gold', bpId: 'bp1', style: 'radio' },
+          ] },
+          neutral: { tiles: [[2, 7], [3, 7], [4, 7], [5, 7]].map(([x, y]) => ({ x, y, z: 0, kind: 'bp-neutral', bpId: 'bp1' })) },
+          detour: (s) => {
+            const raised = !!s.cranks.c1;
+            return {
+              tiles: [
+                { x: 2, y: 7, z: 0, kind: 'detour', bpId: 'bp1' },
+                { x: 2, y: 8, z: 0, kind: 'detour', bpId: 'bp1' },
+                { x: 3, y: 8, z: 0, kind: 'crumble', bpId: 'bp1', phaseOffset: 0.12 },
+                { x: 4, y: 8, z: raised ? 0 : -1, kind: raised ? 'detour' : 'crank-low', bpId: 'bp1', walkable: raised, meta: { crankId: 'c1' } },
+                { x: 5, y: 8, z: raised ? 0 : -1, kind: raised ? 'detour' : 'crank-low', bpId: 'bp1', walkable: raised, meta: { crankId: 'c1' } },
+                { x: 5, y: 7, z: 0, kind: 'crumble', bpId: 'bp1', phaseOffset: 0.56 },
+              ],
+              cranks: [{ id: 'c1', bpId: 'bp1', label: raised ? '✓ 吊桥已升起' : '🪵 摇起危岩吊桥', done: raised, tiles: [[4, 8], [5, 8]] }],
+              hazardGaps: raised ? [] : [{ id: 'gap_c1', bpId: 'bp1', x: 4, y: 8, z: 0, near: '3,8,0', actionLabel: '摇起危岩吊桥' }],
+            };
+          },
+        }, bag);
+        emitBridge(st, 'bp2', {
+          gold: {
+            tiles: [
+              { x: 6, y: 5, z: 0, kind: 'bp-gold', bpId: 'bp2', style: 'radio' },
+              { x: 6, y: 4, z: 1, kind: 'bp-gold', bpId: 'bp2', style: 'stair' },
+            ],
+            edges: [['6,5,0', '6,4,1'], ['6,4,1', '6,3,1']],
+          },
+          neutral: {
+            tiles: [
+              { x: 7, y: 6, z: 0, kind: 'bp-neutral', bpId: 'bp2' },
+              { x: 7, y: 5, z: 0, kind: 'bp-neutral', bpId: 'bp2' },
+              { x: 7, y: 4, z: 1, kind: 'bp-neutral', bpId: 'bp2' },
+              { x: 7, y: 3, z: 1, kind: 'bp-neutral', bpId: 'bp2' },
+            ],
+            edges: [['7,5,0', '7,4,1']],
+          },
+          detour: (s) => {
+            const aligned = ((s.rot.r2 ?? 0) % 2) === 1;
+            return {
+              tiles: [
+                { x: 7, y: 6, z: 0, kind: 'detour', bpId: 'bp2' },
+                { x: 8, y: 6, z: 0, kind: 'detour', bpId: 'bp2' },
+                { x: 8, y: 5, z: 0, kind: 'crumble', bpId: 'bp2', phaseOffset: 0.28 },
+                { x: 8, y: 3, z: 1, kind: 'crumble', bpId: 'bp2', phaseOffset: 0.72 },
+                { x: 7, y: 3, z: 1, kind: 'detour', bpId: 'bp2' },
+              ],
+              edges: aligned ? [['8,3,0', '8,3,1']] : [],
+              rotators: [{ id: 'r2', bpId: 'bp2', px: 8, py: 4, pz: 0, initRot: 0, alignedMod: 1, label: '⚙️ 旋转黄铜风口桥', arms: [[-1, 0], [0, 0], [1, 0]], isRadio: true }],
+              hazardGaps: aligned ? [] : [{ id: 'gap_r2', bpId: 'bp2', x: 8, y: 4, z: 0, near: '8,5,0', actionLabel: '旋转黄铜风口桥' }],
+            };
+          },
+        }, bag);
+        emitBridge(st, 'bp3', {
+          gold: { tiles: [
+            { x: 5, y: 3, z: 1, kind: 'bp-gold', bpId: 'bp3', style: 'stair' },
+            { x: 4, y: 3, z: 1, kind: 'bp-gold', bpId: 'bp3', style: 'radio' },
+          ] },
+          neutral: { tiles: [[6, 2], [5, 2], [4, 2], [3, 2], [3, 3]].map(([x, y]) => ({ x, y, z: 1, kind: 'bp-neutral', bpId: 'bp3' })) },
+          detour: { tiles: [
+            { x: 6, y: 2, z: 1, kind: 'detour', bpId: 'bp3' },
+            { x: 6, y: 1, z: 1, kind: 'detour', bpId: 'bp3' },
+            { x: 5, y: 1, z: 1, kind: 'crumble', bpId: 'bp3', phaseOffset: 0.4 },
+            { x: 4, y: 1, z: 1, kind: 'detour', bpId: 'bp3' },
+            { x: 3, y: 1, z: 1, kind: 'crumble', bpId: 'bp3', phaseOffset: 0.85 },
+            { x: 3, y: 2, z: 1, kind: 'detour', bpId: 'bp3' },
+          ] },
+        }, bag);
+        emitBridge(st, 'bp4', {
+          gold: {
+            tiles: [
+              { x: 2, y: 2, z: 1, kind: 'bp-gold', bpId: 'bp4', style: 'stair' },
+              { x: 2, y: 1, z: 2, kind: 'bp-gold', bpId: 'bp4', style: 'stair' },
+            ],
+            edges: [['2,2,1', '2,1,2'], ['2,1,2', '2,0,2']],
+          },
+          neutral: {
+            tiles: [
+              { x: 1, y: 3, z: 1, kind: 'bp-neutral', bpId: 'bp4' },
+              { x: 1, y: 2, z: 1, kind: 'bp-neutral', bpId: 'bp4' },
+              { x: 1, y: 1, z: 2, kind: 'bp-neutral', bpId: 'bp4' },
+              { x: 1, y: 0, z: 2, kind: 'bp-neutral', bpId: 'bp4' },
+            ],
+            edges: [['1,2,1', '1,1,2']],
+          },
+          detour: (s) => ({
+            tiles: [
+              { x: 1, y: 3, z: 1, kind: 'detour', bpId: 'bp4' },
+              { x: 0, y: 3, z: 1, kind: 'detour', bpId: 'bp4' },
+              { x: 0, y: 2, z: 1, kind: 'crumble', bpId: 'bp4', phaseOffset: 0.22 },
+              { x: 0, y: 0, z: 2, kind: 'crumble', bpId: 'bp4', phaseOffset: 0.66 },
+              { x: 1, y: 0, z: 2, kind: 'detour', bpId: 'bp4' },
+            ],
+            lifts: [{ id: 'l4', bpId: 'bp4', x: 0, y: 1, zLow: 1, zHigh: 2, labelUp: '⬆️ 摇升西崖电梯', labelDown: '⬇️ 召回西崖电梯' }],
+            edges: [['0,2,1', `0,1,${s.lifts.l4 ? 2 : 1}`], [`0,1,${s.lifts.l4 ? 2 : 1}`, '0,0,2']],
+            hazardGaps: (s.lifts.l4 && s.pos.z < 2) ? [{ id: 'gap_l4', bpId: 'bp4', x: 0, y: 1, z: 1, near: '0,2,1', actionLabel: '召回西崖电梯' }] : [],
+          }),
+        }, bag);
+        emitBridge(st, 'bp5', {
+          gold: { tiles: [{ x: 3, y: 0, z: 2, kind: 'bp-gold', bpId: 'bp5', style: 'radio' }] },
+          neutral: { tiles: [[2, 1], [3, 1], [4, 1], [5, 1], [5, 0]].map(([x, y]) => ({ x, y, z: 2, kind: 'bp-neutral', bpId: 'bp5' })) },
+          detour: { tiles: [
+            { x: 2, y: -1, z: 2, kind: 'detour', bpId: 'bp5' },
+            { x: 3, y: -1, z: 2, kind: 'crumble', bpId: 'bp5', phaseOffset: 0.18 },
+            { x: 4, y: -1, z: 2, kind: 'detour', bpId: 'bp5' },
+            { x: 5, y: -1, z: 2, kind: 'crumble', bpId: 'bp5', phaseOffset: 0.61 },
+          ] },
+        }, bag);
+        emitBridge(st, 'bp6', {
+          gold: {
+            tiles: [
+              { x: 6, y: -1, z: 2, kind: 'bp-gold', bpId: 'bp6', style: 'radio' },
+              { x: 6, y: -2, z: 3, kind: 'bp-gold', bpId: 'bp6', style: 'radio-hub' },
+            ],
+            edges: [['6,-1,2', '6,-2,3']],
+            illusionSeam: { from: [6, 0, 2], to: [4, -2, 3], mode: 'gold' },
+          },
+          neutral: {
+            tiles: [
+              { x: 7, y: 0, z: 2, kind: 'bp-neutral', bpId: 'bp6' },
+              { x: 7, y: -1, z: 2, kind: 'bp-neutral', bpId: 'bp6' },
+              { x: 7, y: -2, z: 3, kind: 'bp-neutral', bpId: 'bp6' },
+              { x: 6, y: -2, z: 3, kind: 'bp-neutral', bpId: 'bp6' },
+            ],
+            edges: [['7,-1,2', '7,-2,3']],
+          },
+          detour: (s) => {
+            const aligned = ((s.rot.r6 ?? 0) % 2) === 0;
+            return {
+              tiles: [
+                { x: 7, y: 0, z: 2, kind: 'detour', bpId: 'bp6' },
+                { x: 8, y: 0, z: 2, kind: 'crumble', bpId: 'bp6', phaseOffset: 0.15 },
+                { x: 8, y: -2, z: 3, kind: 'crumble', bpId: 'bp6', phaseOffset: 0.7 },
+                { x: 7, y: -2, z: 3, kind: 'detour', bpId: 'bp6' },
+              ],
+              edges: aligned ? [['8,-2,2', '8,-2,3']] : [],
+              rotators: [{ id: 'r6', bpId: 'bp6', px: 8, py: -1, pz: 2, initRot: 1, alignedMod: 0, label: '⚙️ 旋转绝壁黄铜桥', arms: [[0, -1], [0, 0], [0, 1]], isRadio: true }],
+              hazardGaps: aligned ? [] : [{ id: 'gap_r6', bpId: 'bp6', x: 8, y: -1, z: 2, near: '8,0,2', actionLabel: '旋转绝壁黄铜桥' }],
+            };
+          },
+        }, bag);
+        return bag;
       },
     },
 
-    // ---------- TOWER II · 京都之塔 ----------
+    // ---------- TOWER II · 京都鸟居塔 ----------
     {
       id: 'kyoto',
       idx: 1,
       city: '日本 · 京都',
-      shortName: '京都之塔',
-      subtitle: '渡月枫桥 · 鸟居转廊 · 金阁云梯',
+      shortName: '京都鸟居塔',
+      subtitle: '渡月枫桥 · 千鸟居廊 · 金阁云桥',
       theme: 'kyoto',
       postcard: '/assets/travel/kyoto.webp',
       visited: '2016.09 · 2026.12',
       caption: '日本京都 · 深秋走进京都的枫叶小径，光影透过树梢落满石阶',
-      summitLabel: '红枫五重塔顶',
+      summitLabel: '红枫鸟居塔顶',
       palette: {
         skyTop: '#241526', skyMid: '#763e4b', skyBot: '#ebb082',
         top: '#fdf5ea', left: '#e0bfa5', right: '#9d726c',
@@ -237,169 +284,199 @@
         detourTop: '#c9bec2', detourLeft: '#8f7d86', detourRight: '#5a4c57',
         crumbleTop: '#ebc4b2', crumbleLeft: '#b0645c', crumbleRight: '#723434',
       },
-      start: [5, 5, 0],
-      goal: [3, -1, 3],
+      start: [6, 6, 0],
+      goal: [1, -2, 3],
       fixedTiles: [
-        [5, 5, 0],
-        [4, 5, 0], // BP1 stele (easy)
-        [1, 5, 0], // BP2 stele (medium)
-        [1, 2, 1], // BP3 stele (medium)
-        [4, 2, 2], // BP4 stele (hard)
-        [4, -1, 3], // Summit Maple Terrace
-        [3, -1, 3], // Summit Red Pagoda
+        [6, 6, 0], [5, 6, 0],
+        [4, 6, 0],
+        [1, 6, 0],
+        [0, 6, 0],
+        [0, 3, 1],
+        [3, 3, 1],
+        [4, 3, 1],
+        [4, 0, 2],
+        [2, 0, 2],
+        [1, 0, 2],
+        [0, 0, 2],
+        [0, -2, 3], [1, -2, 3],
       ],
       pillars: [
-        [5, 5, -1], [4, 5, -1], [1, 5, -1],
-        [1, 2, 0], [1, 2, -1],
-        [4, 2, 1], [4, 2, 0],
-        [4, -1, 2], [3, -1, 2],
+        [6, 6, -1], [4, 6, -1], [0, 6, -1],
+        [0, 3, 0], [4, 3, 0],
+        [4, 0, 1], [0, 0, 1],
+        [0, -2, 2], [1, -2, 2],
       ],
-      trees: [[5, 4, 0], [0, 1, 1], [2, -1, 3]],
+      trees: [[6, 5, 0], [5, 3, 1], [2, -2, 3]],
+      chances: [
+        { id: 'ch1', tile: [1, 6, 0] },
+        { id: 'ch2', tile: [1, 0, 2] },
+      ],
+      barricades: [
+        { id: 'bar1', tile: [3, 3, 1], label: '周一加急路障' },
+        { id: 'bar2', tile: [2, 0, 2], label: '周一加急路障' },
+      ],
       blueprints: [
-        {
-          id: 'bp1', num: 1, difficulty: 'easy', stele: [4, 5, 0],
-          shortTitle: '渡月枫桥',
-          canvasHint: '🍁 蓝图1/4 · 渡月枫桥',
-          winPromise: '铺展 2 格鎏金枫木栈桥，直渡溪谷',
-          missCost: '-1 ❤️ 并震断木桥，迫走 7 步南崖危岩 + 手摇木板',
-          ghostTiles: [[3, 5, 0], [2, 5, 0]],
-        },
-        {
-          id: 'bp2', num: 2, difficulty: 'medium', stele: [1, 5, 0],
-          shortTitle: '千鸟居廊',
-          canvasHint: '⛩️ 蓝图2/4 · 千鸟居廊',
-          winPromise: '升起朱红鎏金鸟居阶，2 步直上西台',
-          missCost: '-1 ❤️，迫绕西侧 7 步绝壁危岩 + 黄铜转桥',
-          ghostTiles: [[1, 4, 0], [1, 3, 1]],
-        },
-        {
-          id: 'bp3', num: 3, difficulty: 'medium', stele: [1, 2, 1],
-          shortTitle: '清水悬梯',
-          canvasHint: '🏮 蓝图3/4 · 清水悬梯',
-          winPromise: '架设鎏金清水悬阶，2 步直达东阁',
-          missCost: '-1 ❤️，迫绕北崖 7 步碎岩长道 + 手动木质电梯',
-          ghostTiles: [[2, 2, 1], [3, 2, 2]],
-        },
-        {
-          id: 'bp4', num: 4, difficulty: 'hard', stele: [4, 2, 2],
-          shortTitle: '金阁云桥',
-          canvasHint: '🔥 高难4/4 · 金阁云桥',
-          winPromise: '凝结金阁飞檐桥直抵塔顶，回 +1 ❤️ + 蓝猫护盾！',
-          missCost: '-1 ❤️，迫走东崖 7 步危岩大绕路 + 黄铜转桥',
-          ghostTiles: [[4, 1, 2], [4, 0, 3]],
-        },
+        { id: 'bp1', num: 1, difficulty: 'easy', stele: [4, 6, 0], shortTitle: '渡月枫桥', canvasHint: '🍁 蓝图1/6 · 渡月枫桥', winPromise: '铺展鎏金枫木栈桥，直渡溪谷', missCost: '-1 ❤️ 并震断木桥，迫走南崖危岩 + 手摇木板', ghostTiles: [[3, 6, 0], [2, 6, 0]] },
+        { id: 'bp2', num: 2, difficulty: 'easy', stele: [0, 6, 0], shortTitle: '千鸟居廊', canvasHint: '⛩️ 蓝图2/6 · 千鸟居廊', winPromise: '升起朱红鎏金鸟居阶，直上西台', missCost: '-1 ❤️，迫绕西侧绝壁危岩 + 黄铜转桥', ghostTiles: [[0, 5, 0], [0, 4, 1]] },
+        { id: 'bp3', num: 3, difficulty: 'medium', stele: [0, 3, 1], shortTitle: '哲学之道', canvasHint: '🍂 蓝图3/6 · 哲学之道', winPromise: '铺开枫叶石阶，直抵加急路障前', missCost: '-1 ❤️，迫绕南崖碎岩长道', ghostTiles: [[1, 3, 1], [2, 3, 1]] },
+        { id: 'bp4', num: 4, difficulty: 'medium', stele: [4, 3, 1], shortTitle: '清水悬梯', canvasHint: '🏮 蓝图4/6 · 清水悬梯', winPromise: '架设鎏金清水悬阶，直达东阁', missCost: '-1 ❤️，迫绕东崖碎岩长道 + 手动木质电梯', ghostTiles: [[4, 2, 1], [4, 1, 2]] },
+        { id: 'bp5', num: 5, difficulty: 'medium', stele: [4, 0, 2], shortTitle: '祇园回廊', canvasHint: '🎐 蓝图5/6 · 祇园回廊', winPromise: '凝结鎏金回廊，捷径口仍有加急路障', missCost: '-1 ❤️，迫走南崖危岩绕行', ghostTiles: [[3, 0, 2]] },
+        { id: 'bp6', num: 6, difficulty: 'hard', stele: [0, 0, 2], shortTitle: '金阁云桥', canvasHint: '🔥 高难6/6 · 金阁云桥', winPromise: '凝结金阁飞檐桥直抵塔顶，回 +1 ❤️ + 蓝猫护盾！', missCost: '-1 ❤️，迫走西崖危岩大绕路 + 黄铜转桥', ghostTiles: [[0, -1, 2], [0, -2, 3]] },
       ],
       buildTopology(st) {
-        const tiles = [], edges = [], rotators = [], lifts = [], cranks = [], hazardGaps = [];
-
-        // BP1: (4,5,0) -> (1,5,0)
-        if (st.bp.bp1 === 'gold') {
-          tiles.push({ x: 3, y: 5, z: 0, kind: 'bp-gold', bpId: 'bp1', style: 'wood-gold' });
-          tiles.push({ x: 2, y: 5, z: 0, kind: 'bp-gold', bpId: 'bp1', style: 'wood-gold' });
-        } else if (st.bp.bp1 === 'neutral') {
-          [[4, 6], [3, 6], [2, 6], [1, 6]].forEach(([x, y]) => {
-            tiles.push({ x, y, z: 0, kind: 'bp-neutral', bpId: 'bp1' });
-          });
-        } else if (st.bp.bp1 === 'detour') {
-          const raised = !!st.cranks.c1;
-          tiles.push({ x: 4, y: 6, z: 0, kind: 'detour', bpId: 'bp1' });
-          tiles.push({ x: 4, y: 7, z: 0, kind: 'crumble', bpId: 'bp1', phaseOffset: 0.2 });
-          tiles.push({ x: 3, y: 7, z: raised ? 0 : -1, kind: raised ? 'detour' : 'crank-low', bpId: 'bp1', walkable: raised, meta: { crankId: 'c1' } });
-          tiles.push({ x: 2, y: 7, z: raised ? 0 : -1, kind: raised ? 'detour' : 'crank-low', bpId: 'bp1', walkable: raised, meta: { crankId: 'c1' } });
-          tiles.push({ x: 1, y: 7, z: 0, kind: 'crumble', bpId: 'bp1', phaseOffset: 0.68 });
-          tiles.push({ x: 1, y: 6, z: 0, kind: 'detour', bpId: 'bp1' });
-          cranks.push({ id: 'c1', bpId: 'bp1', label: raised ? '✓ 枫木吊桥已升起' : '🪵 摇起危岩木桥', done: raised, tiles: [[3, 7], [2, 7]] });
-          if (!raised) {
-            hazardGaps.push({ id: 'gap_c1', bpId: 'bp1', x: 3, y: 7, z: 0, near: '4,7,0', actionLabel: '摇起危岩木桥' });
-          }
-        }
-
-        // BP2: (1,5,0) -> (1,2,1)
-        if (st.bp.bp2 === 'gold') {
-          tiles.push({ x: 1, y: 4, z: 0, kind: 'bp-gold', bpId: 'bp2', style: 'wood-gold' });
-          tiles.push({ x: 1, y: 3, z: 1, kind: 'bp-gold', bpId: 'bp2', style: 'stair' });
-          edges.push(['1,4,0', '1,3,1']);
-        } else if (st.bp.bp2 === 'neutral') {
-          tiles.push({ x: 0, y: 5, z: 0, kind: 'bp-neutral', bpId: 'bp2' });
-          tiles.push({ x: 0, y: 4, z: 0, kind: 'bp-neutral', bpId: 'bp2' });
-          tiles.push({ x: 0, y: 3, z: 1, kind: 'bp-neutral', bpId: 'bp2' });
-          tiles.push({ x: 0, y: 2, z: 1, kind: 'bp-neutral', bpId: 'bp2' });
-          edges.push(['0,4,0', '0,3,1']);
-        } else if (st.bp.bp2 === 'detour') {
-          tiles.push({ x: 0, y: 5, z: 0, kind: 'detour', bpId: 'bp2' });
-          tiles.push({ x: -1, y: 5, z: 0, kind: 'crumble', bpId: 'bp2', phaseOffset: 0.35 });
-          tiles.push({ x: 0, y: 2, z: 1, kind: 'crumble', bpId: 'bp2', phaseOffset: 0.78 });
-          rotators.push({
-            id: 'r2', bpId: 'bp2', px: -1, py: 3, pz: 0, initRot: 0, alignedMod: 1,
-            label: '⚙️ 旋转鸟居黄铜桥',
-            arms: [[-1, 0], [0, 0], [1, 0]],
-            isWindmill: true,
-          });
-          if (((st.rot.r2 ?? 0) % 2) === 1) {
-            edges.push(['-1,2,0', '0,2,1']);
-          } else {
-            hazardGaps.push({ id: 'gap_r2', bpId: 'bp2', x: -1, y: 4, z: 0, near: '-1,5,0', actionLabel: '旋转鸟居黄铜桥' });
-          }
-        }
-
-        // BP3: (1,2,1) -> (4,2,2)
-        if (st.bp.bp3 === 'gold') {
-          tiles.push({ x: 2, y: 2, z: 1, kind: 'bp-gold', bpId: 'bp3', style: 'wood-gold' });
-          tiles.push({ x: 3, y: 2, z: 2, kind: 'bp-gold', bpId: 'bp3', style: 'stair' });
-          edges.push(['2,2,1', '3,2,2']);
-        } else if (st.bp.bp3 === 'neutral') {
-          tiles.push({ x: 1, y: 1, z: 2, kind: 'bp-neutral', bpId: 'bp3' });
-          tiles.push({ x: 2, y: 1, z: 2, kind: 'bp-neutral', bpId: 'bp3' });
-          tiles.push({ x: 3, y: 1, z: 2, kind: 'bp-neutral', bpId: 'bp3' });
-          tiles.push({ x: 3, y: 2, z: 2, kind: 'bp-neutral', bpId: 'bp3' });
-          edges.push(['1,2,1', '1,1,2']);
-        } else if (st.bp.bp3 === 'detour') {
-          tiles.push({ x: 1, y: 1, z: 1, kind: 'crumble', bpId: 'bp3', phaseOffset: 0.1 });
-          tiles.push({ x: 2, y: 0, z: 2, kind: 'crumble', bpId: 'bp3', phaseOffset: 0.48 });
-          tiles.push({ x: 3, y: 0, z: 2, kind: 'detour', bpId: 'bp3' });
-          tiles.push({ x: 3, y: 1, z: 2, kind: 'crumble', bpId: 'bp3', phaseOffset: 0.84 });
-          tiles.push({ x: 3, y: 2, z: 2, kind: 'detour', bpId: 'bp3' });
-          lifts.push({ id: 'l3', bpId: 'bp3', x: 1, y: 0, zLow: 1, zHigh: 2, labelUp: '⬆️ 摇升红枫升降梯', labelDown: '⬇️ 召回红枫升降梯' });
-        }
-
-        // BP4 (HARD): (4,2,2) -> (4,-1,3) -> Summit (3,-1,3)
-        if (st.bp.bp4 === 'gold') {
-          tiles.push({ x: 4, y: 1, z: 2, kind: 'bp-gold', bpId: 'bp4', style: 'wood-gold' });
-          tiles.push({ x: 4, y: 0, z: 3, kind: 'bp-gold', bpId: 'bp4', style: 'stair' });
-          edges.push(['4,1,2', '4,0,3']);
-        } else if (st.bp.bp4 === 'neutral') {
-          tiles.push({ x: 5, y: 2, z: 2, kind: 'bp-neutral', bpId: 'bp4' });
-          tiles.push({ x: 5, y: 1, z: 2, kind: 'bp-neutral', bpId: 'bp4' });
-          tiles.push({ x: 5, y: 0, z: 3, kind: 'bp-neutral', bpId: 'bp4' });
-          tiles.push({ x: 5, y: -1, z: 3, kind: 'bp-neutral', bpId: 'bp4' });
-          edges.push(['5,1,2', '5,0,3']);
-        } else if (st.bp.bp4 === 'detour') {
-          tiles.push({ x: 5, y: 2, z: 2, kind: 'crumble', bpId: 'bp4', phaseOffset: 0.25 });
-          tiles.push({ x: 6, y: 2, z: 2, kind: 'detour', bpId: 'bp4' });
-          tiles.push({ x: 5, y: -1, z: 3, kind: 'crumble', bpId: 'bp4', phaseOffset: 0.65 });
-          rotators.push({
-            id: 'r4', bpId: 'bp4', px: 6, py: 0, pz: 2, initRot: 0, alignedMod: 1,
-            label: '⚙️ 旋转金阁绝壁桥',
-            arms: [[-1, 0], [0, 0], [1, 0]],
-            isWindmill: true,
-          });
-          if (((st.rot.r4 ?? 0) % 2) === 1) {
-            edges.push(['6,-1,2', '5,-1,3']);
-          } else {
-            hazardGaps.push({ id: 'gap_r4', bpId: 'bp4', x: 6, y: 1, z: 2, near: '6,2,2', actionLabel: '旋转金阁绝壁桥' });
-          }
-        }
-
-        return { tiles, edges, rotators, lifts, cranks, hazardGaps, illusionSeam: null };
+        const bag = emptyBag();
+        emitBridge(st, 'bp1', {
+          gold: { tiles: [
+            { x: 3, y: 6, z: 0, kind: 'bp-gold', bpId: 'bp1', style: 'wood-gold' },
+            { x: 2, y: 6, z: 0, kind: 'bp-gold', bpId: 'bp1', style: 'wood-gold' },
+          ] },
+          neutral: { tiles: [[4, 7], [3, 7], [2, 7], [1, 7]].map(([x, y]) => ({ x, y, z: 0, kind: 'bp-neutral', bpId: 'bp1' })) },
+          detour: (s) => {
+            const raised = !!s.cranks.c1;
+            return {
+              tiles: [
+                { x: 4, y: 7, z: 0, kind: 'detour', bpId: 'bp1' },
+                { x: 4, y: 8, z: 0, kind: 'detour', bpId: 'bp1' },
+                { x: 3, y: 8, z: 0, kind: 'crumble', bpId: 'bp1', phaseOffset: 0.2 },
+                { x: 2, y: 8, z: raised ? 0 : -1, kind: raised ? 'detour' : 'crank-low', bpId: 'bp1', walkable: raised, meta: { crankId: 'c1' } },
+                { x: 1, y: 8, z: raised ? 0 : -1, kind: raised ? 'detour' : 'crank-low', bpId: 'bp1', walkable: raised, meta: { crankId: 'c1' } },
+                { x: 1, y: 7, z: 0, kind: 'crumble', bpId: 'bp1', phaseOffset: 0.68 },
+              ],
+              cranks: [{ id: 'c1', bpId: 'bp1', label: raised ? '✓ 枫木吊桥已升起' : '🪵 摇起危岩木桥', done: raised, tiles: [[2, 8], [1, 8]] }],
+              hazardGaps: raised ? [] : [{ id: 'gap_c1', bpId: 'bp1', x: 2, y: 8, z: 0, near: '3,8,0', actionLabel: '摇起危岩木桥' }],
+            };
+          },
+        }, bag);
+        emitBridge(st, 'bp2', {
+          gold: {
+            tiles: [
+              { x: 0, y: 5, z: 0, kind: 'bp-gold', bpId: 'bp2', style: 'wood-gold' },
+              { x: 0, y: 4, z: 1, kind: 'bp-gold', bpId: 'bp2', style: 'stair' },
+            ],
+            edges: [['0,5,0', '0,4,1'], ['0,4,1', '0,3,1']],
+          },
+          neutral: {
+            tiles: [
+              { x: -1, y: 6, z: 0, kind: 'bp-neutral', bpId: 'bp2' },
+              { x: -1, y: 5, z: 0, kind: 'bp-neutral', bpId: 'bp2' },
+              { x: -1, y: 4, z: 1, kind: 'bp-neutral', bpId: 'bp2' },
+              { x: -1, y: 3, z: 1, kind: 'bp-neutral', bpId: 'bp2' },
+            ],
+            edges: [['-1,5,0', '-1,4,1']],
+          },
+          detour: (s) => {
+            const aligned = ((s.rot.r2 ?? 0) % 2) === 1;
+            return {
+              tiles: [
+                { x: -1, y: 6, z: 0, kind: 'detour', bpId: 'bp2' },
+                { x: -2, y: 6, z: 0, kind: 'detour', bpId: 'bp2' },
+                { x: -2, y: 5, z: 0, kind: 'crumble', bpId: 'bp2', phaseOffset: 0.35 },
+                { x: -2, y: 3, z: 1, kind: 'crumble', bpId: 'bp2', phaseOffset: 0.78 },
+                { x: -1, y: 3, z: 1, kind: 'detour', bpId: 'bp2' },
+              ],
+              edges: aligned ? [['-2,3,0', '-2,3,1']] : [],
+              rotators: [{ id: 'r2', bpId: 'bp2', px: -2, py: 4, pz: 0, initRot: 0, alignedMod: 1, label: '⚙️ 旋转鸟居黄铜桥', arms: [[-1, 0], [0, 0], [1, 0]], isWindmill: true }],
+              hazardGaps: aligned ? [] : [{ id: 'gap_r2', bpId: 'bp2', x: -2, y: 4, z: 0, near: '-2,5,0', actionLabel: '旋转鸟居黄铜桥' }],
+            };
+          },
+        }, bag);
+        emitBridge(st, 'bp3', {
+          gold: { tiles: [
+            { x: 1, y: 3, z: 1, kind: 'bp-gold', bpId: 'bp3', style: 'wood-gold' },
+            { x: 2, y: 3, z: 1, kind: 'bp-gold', bpId: 'bp3', style: 'wood-gold' },
+          ] },
+          neutral: { tiles: [[0, 2], [1, 2], [2, 2], [3, 2], [3, 3]].map(([x, y]) => ({ x, y, z: 1, kind: 'bp-neutral', bpId: 'bp3' })) },
+          detour: { tiles: [
+            { x: 0, y: 2, z: 1, kind: 'detour', bpId: 'bp3' },
+            { x: 0, y: 1, z: 1, kind: 'detour', bpId: 'bp3' },
+            { x: 1, y: 1, z: 1, kind: 'crumble', bpId: 'bp3', phaseOffset: 0.1 },
+            { x: 2, y: 1, z: 1, kind: 'detour', bpId: 'bp3' },
+            { x: 3, y: 1, z: 1, kind: 'crumble', bpId: 'bp3', phaseOffset: 0.84 },
+            { x: 3, y: 2, z: 1, kind: 'detour', bpId: 'bp3' },
+          ] },
+        }, bag);
+        emitBridge(st, 'bp4', {
+          gold: {
+            tiles: [
+              { x: 4, y: 2, z: 1, kind: 'bp-gold', bpId: 'bp4', style: 'wood-gold' },
+              { x: 4, y: 1, z: 2, kind: 'bp-gold', bpId: 'bp4', style: 'stair' },
+            ],
+            edges: [['4,2,1', '4,1,2'], ['4,1,2', '4,0,2']],
+          },
+          neutral: {
+            tiles: [
+              { x: 5, y: 3, z: 1, kind: 'bp-neutral', bpId: 'bp4' },
+              { x: 5, y: 2, z: 1, kind: 'bp-neutral', bpId: 'bp4' },
+              { x: 5, y: 1, z: 2, kind: 'bp-neutral', bpId: 'bp4' },
+              { x: 5, y: 0, z: 2, kind: 'bp-neutral', bpId: 'bp4' },
+            ],
+            edges: [['5,2,1', '5,1,2']],
+          },
+          detour: (s) => ({
+            tiles: [
+              { x: 5, y: 3, z: 1, kind: 'detour', bpId: 'bp4' },
+              { x: 6, y: 3, z: 1, kind: 'crumble', bpId: 'bp4', phaseOffset: 0.25 },
+              { x: 6, y: 2, z: 1, kind: 'detour', bpId: 'bp4' },
+              { x: 6, y: 0, z: 2, kind: 'crumble', bpId: 'bp4', phaseOffset: 0.65 },
+              { x: 5, y: 0, z: 2, kind: 'detour', bpId: 'bp4' },
+            ],
+            lifts: [{ id: 'l4', bpId: 'bp4', x: 6, y: 1, zLow: 1, zHigh: 2, labelUp: '⬆️ 摇升红枫升降梯', labelDown: '⬇️ 召回红枫升降梯' }],
+            edges: [['6,2,1', `6,1,${s.lifts.l4 ? 2 : 1}`], [`6,1,${s.lifts.l4 ? 2 : 1}`, '6,0,2']],
+            hazardGaps: (s.lifts.l4 && s.pos.z < 2) ? [{ id: 'gap_l4', bpId: 'bp4', x: 6, y: 1, z: 1, near: '6,2,1', actionLabel: '召回红枫升降梯' }] : [],
+          }),
+        }, bag);
+        emitBridge(st, 'bp5', {
+          gold: { tiles: [{ x: 3, y: 0, z: 2, kind: 'bp-gold', bpId: 'bp5', style: 'wood-gold' }] },
+          neutral: { tiles: [[4, 1], [3, 1], [2, 1], [1, 1], [1, 0]].map(([x, y]) => ({ x, y, z: 2, kind: 'bp-neutral', bpId: 'bp5' })) },
+          detour: { tiles: [
+            { x: 4, y: -1, z: 2, kind: 'detour', bpId: 'bp5' },
+            { x: 3, y: -1, z: 2, kind: 'crumble', bpId: 'bp5', phaseOffset: 0.18 },
+            { x: 2, y: -1, z: 2, kind: 'detour', bpId: 'bp5' },
+            { x: 1, y: -1, z: 2, kind: 'crumble', bpId: 'bp5', phaseOffset: 0.61 },
+          ] },
+        }, bag);
+        emitBridge(st, 'bp6', {
+          gold: {
+            tiles: [
+              { x: 0, y: -1, z: 2, kind: 'bp-gold', bpId: 'bp6', style: 'wood-gold' },
+              { x: 0, y: -2, z: 3, kind: 'bp-gold', bpId: 'bp6', style: 'stair' },
+            ],
+            edges: [['0,-1,2', '0,-2,3']],
+          },
+          neutral: {
+            tiles: [
+              { x: -1, y: 0, z: 2, kind: 'bp-neutral', bpId: 'bp6' },
+              { x: -1, y: -1, z: 2, kind: 'bp-neutral', bpId: 'bp6' },
+              { x: -1, y: -2, z: 3, kind: 'bp-neutral', bpId: 'bp6' },
+              { x: 0, y: -2, z: 3, kind: 'bp-neutral', bpId: 'bp6' },
+            ],
+            edges: [['-1,-1,2', '-1,-2,3']],
+          },
+          detour: (s) => {
+            const aligned = ((s.rot.r6 ?? 0) % 2) === 0;
+            return {
+              tiles: [
+                { x: -1, y: 0, z: 2, kind: 'detour', bpId: 'bp6' },
+                { x: -2, y: 0, z: 2, kind: 'crumble', bpId: 'bp6', phaseOffset: 0.16 },
+                { x: -2, y: -2, z: 3, kind: 'crumble', bpId: 'bp6', phaseOffset: 0.7 },
+                { x: -1, y: -2, z: 3, kind: 'detour', bpId: 'bp6' },
+              ],
+              edges: aligned ? [['-2,-2,2', '-2,-2,3']] : [],
+              rotators: [{ id: 'r6', bpId: 'bp6', px: -2, py: -1, pz: 2, initRot: 1, alignedMod: 0, label: '⚙️ 旋转金阁绝壁桥', arms: [[0, -1], [0, 0], [0, 1]], isWindmill: true }],
+              hazardGaps: aligned ? [] : [{ id: 'gap_r6', bpId: 'bp6', x: -2, y: -1, z: 2, near: '-2,0,2', actionLabel: '旋转金阁绝壁桥' }],
+            };
+          },
+        }, bag);
+        return bag;
       },
     },
 
-    // ---------- TOWER III · 卡尔加里之塔 ----------
+    // ---------- TOWER III · 卡尔加里极光塔 ----------
     {
       id: 'calgary',
       idx: 2,
       city: '加拿大 · 卡尔加里',
-      shortName: '卡尔加里之塔',
+      shortName: '卡尔加里极光塔',
       subtitle: '冰川琴桥 · 摇滚五音 · 极光苍穹',
       theme: 'calgary',
       postcard: '/assets/travel/banff.webp',
@@ -416,165 +493,198 @@
         crumbleTop: '#e6c5bc', crumbleLeft: '#a6686c', crumbleRight: '#693a42',
       },
       start: [0, 5, 0],
-      goal: [-1, -1, 3],
+      goal: [4, -3, 3],
       fixedTiles: [
-        [0, 5, 0],
-        [1, 5, 0], // BP1 stele (easy)
-        [4, 5, 0], // BP2 stele (medium)
-        [4, 2, 1], // BP3 stele (medium)
-        [1, 2, 2], // BP4 stele (hard)
-        [-1, 0, 3], // Summit Terrace
-        [-1, -1, 3], // Summit Star-Dome Pavilion
+        [0, 5, 0], [1, 5, 0],
+        [2, 5, 0],
+        [5, 5, 0],
+        [6, 5, 0],
+        [6, 2, 1],
+        [3, 2, 1],
+        [2, 2, 1],
+        [2, -1, 2],
+        [4, -1, 2],
+        [5, -1, 2],
+        [6, -1, 2],
+        [6, -3, 3], [5, -3, 3], [4, -3, 3],
       ],
       pillars: [
-        [0, 5, -1], [1, 5, -1], [4, 5, -1],
-        [4, 2, 0], [4, 2, -1],
-        [1, 2, 1], [1, 2, 0],
-        [-1, 0, 2], [-1, -1, 2],
+        [0, 5, -1], [2, 5, -1], [6, 5, -1],
+        [6, 2, 0], [2, 2, 0],
+        [2, -1, 1], [6, -1, 1],
+        [6, -3, 2], [4, -3, 2],
       ],
-      trees: [[0, 4, 0], [5, 1, 1], [0, -1, 3]],
+      trees: [[0, 4, 0], [7, 2, 1], [3, -3, 3]],
+      chances: [
+        { id: 'ch1', tile: [5, 5, 0] },
+        { id: 'ch2', tile: [5, -1, 2] },
+      ],
+      barricades: [
+        { id: 'bar1', tile: [3, 2, 1], label: '周一加急路障' },
+        { id: 'bar2', tile: [4, -1, 2], label: '周一加急路障' },
+      ],
       blueprints: [
-        {
-          id: 'bp1', num: 1, difficulty: 'easy', stele: [1, 5, 0],
-          shortTitle: '冰川琴桥',
-          canvasHint: '🎹 蓝图1/4 · 冰川琴键桥',
-          winPromise: '奏响 C-D 彩虹琴键，直通冰湖舞台',
-          missCost: '-1 ❤️ 且冰桥冻裂，迫走 7 步南崖碎冰道 + 除霜吊桥',
-          ghostTiles: [[2, 5, 0], [3, 5, 0]],
-        },
-        {
-          id: 'bp2', num: 2, difficulty: 'medium', stele: [4, 5, 0],
-          shortTitle: '摇滚五音阶',
-          canvasHint: '🎸 蓝图2/4 · 五音琴阶',
-          winPromise: 'E-G 五声音阶直登东侧极光看台',
-          missCost: '-1 ❤️，迫绕东崖 7 步危岩碎冰 + 手动五音升降柱',
-          ghostTiles: [[4, 4, 0], [4, 3, 1]],
-        },
-        {
-          id: 'bp3', num: 3, difficulty: 'medium', stele: [4, 2, 1],
-          shortTitle: '落基极光拱',
-          canvasHint: '🌌 蓝图3/4 · 极光拱桥',
-          winPromise: 'A-B 极光彩虹阶 2 步直跨冰渊',
-          missCost: '-1 ❤️，迫绕北侧 7 步风雪绝壁 + 冰晶黄铜转桥',
-          ghostTiles: [[3, 2, 1], [2, 2, 2]],
-        },
-        {
-          id: 'bp4', num: 4, difficulty: 'hard', stele: [1, 2, 2],
-          shortTitle: '星穹终章桥',
-          canvasHint: '🔥 高难4/4 · 星穹终章桥',
-          winPromise: '全音阶极光虹桥直登塔顶，回 +1 ❤️ + 蓝猫护盾！',
-          missCost: '-1 ❤️，迫走西崖 8 步冰裂大绕行 + 黄铜转桥 + 3 危岩',
-          ghostTiles: [[0, 2, 2], [-1, 2, 2], [-1, 1, 3]],
-        },
+        { id: 'bp1', num: 1, difficulty: 'easy', stele: [2, 5, 0], shortTitle: '冰川琴桥', canvasHint: '🎹 蓝图1/6 · 冰川琴键桥', winPromise: '奏响 C-D 彩虹琴键，直通冰湖舞台', missCost: '-1 ❤️ 且冰桥冻裂，迫走南崖碎冰道 + 除霜吊桥', ghostTiles: [[3, 5, 0], [4, 5, 0]] },
+        { id: 'bp2', num: 2, difficulty: 'easy', stele: [6, 5, 0], shortTitle: '摇滚五音阶', canvasHint: '🎸 蓝图2/6 · 五音琴阶', winPromise: 'E-G 五声音阶直登东侧极光看台', missCost: '-1 ❤️，迫绕东崖危岩碎冰 + 黄铜转桥', ghostTiles: [[6, 4, 0], [6, 3, 1]] },
+        { id: 'bp3', num: 3, difficulty: 'medium', stele: [6, 2, 1], shortTitle: '班夫雪阶', canvasHint: '❄️ 蓝图3/6 · 班夫雪阶', winPromise: '铺开冰晶石阶，直抵加急路障前', missCost: '-1 ❤️，迫绕南崖碎冰长道', ghostTiles: [[5, 2, 1], [4, 2, 1]] },
+        { id: 'bp4', num: 4, difficulty: 'medium', stele: [2, 2, 1], shortTitle: '落基极光拱', canvasHint: '🌌 蓝图4/6 · 极光拱桥', winPromise: 'A-B 极光彩虹阶直跨冰渊', missCost: '-1 ❤️，迫绕西侧风雪绝壁 + 手动冰晶电梯', ghostTiles: [[2, 1, 1], [2, 0, 2]] },
+        { id: 'bp5', num: 5, difficulty: 'medium', stele: [2, -1, 2], shortTitle: '弓河谷回廊', canvasHint: '🏔️ 蓝图5/6 · 弓河谷回廊', winPromise: '凝结鎏金回廊，捷径口仍有加急路障', missCost: '-1 ❤️，迫走南崖危岩绕行', ghostTiles: [[3, -1, 2]] },
+        { id: 'bp6', num: 6, difficulty: 'hard', stele: [6, -1, 2], shortTitle: '星穹终章桥', canvasHint: '🔥 高难6/6 · 星穹终章桥', winPromise: '全音阶极光虹桥直登塔顶，回 +1 ❤️ + 蓝猫护盾！', missCost: '-1 ❤️，迫走东崖冰裂大绕行 + 黄铜转桥', ghostTiles: [[6, -2, 2], [6, -3, 3]] },
       ],
       buildTopology(st) {
-        const tiles = [], edges = [], rotators = [], lifts = [], cranks = [], hazardGaps = [];
-
-        // BP1: (1,5,0) -> (4,5,0)
-        if (st.bp.bp1 === 'gold') {
-          tiles.push({ x: 2, y: 5, z: 0, kind: 'bp-gold', bpId: 'bp1', style: 'piano', noteIdx: 0 });
-          tiles.push({ x: 3, y: 5, z: 0, kind: 'bp-gold', bpId: 'bp1', style: 'piano', noteIdx: 1 });
-        } else if (st.bp.bp1 === 'neutral') {
-          [[1, 6], [2, 6], [3, 6], [4, 6]].forEach(([x, y]) => {
-            tiles.push({ x, y, z: 0, kind: 'bp-neutral', bpId: 'bp1' });
-          });
-        } else if (st.bp.bp1 === 'detour') {
-          const raised = !!st.cranks.c1;
-          tiles.push({ x: 1, y: 6, z: 0, kind: 'detour', bpId: 'bp1' });
-          tiles.push({ x: 1, y: 7, z: 0, kind: 'crumble', bpId: 'bp1', phaseOffset: 0.14 });
-          tiles.push({ x: 2, y: 7, z: raised ? 0 : -1, kind: raised ? 'detour' : 'crank-low', bpId: 'bp1', walkable: raised, meta: { crankId: 'c1' } });
-          tiles.push({ x: 3, y: 7, z: raised ? 0 : -1, kind: raised ? 'detour' : 'crank-low', bpId: 'bp1', walkable: raised, meta: { crankId: 'c1' } });
-          tiles.push({ x: 4, y: 7, z: 0, kind: 'crumble', bpId: 'bp1', phaseOffset: 0.62 });
-          tiles.push({ x: 4, y: 6, z: 0, kind: 'detour', bpId: 'bp1' });
-          cranks.push({ id: 'c1', bpId: 'bp1', label: raised ? '✓ 除霜冰桥已升起' : '🔧 摇起除霜冰桥', done: raised, tiles: [[2, 7], [3, 7]] });
-          if (!raised) {
-            hazardGaps.push({ id: 'gap_c1', bpId: 'bp1', x: 2, y: 7, z: 0, near: '1,7,0', actionLabel: '摇起除霜冰桥' });
-          }
-        }
-
-        // BP2: (4,5,0) -> (4,2,1)
-        if (st.bp.bp2 === 'gold') {
-          tiles.push({ x: 4, y: 4, z: 0, kind: 'bp-gold', bpId: 'bp2', style: 'piano', noteIdx: 2 });
-          tiles.push({ x: 4, y: 3, z: 1, kind: 'bp-gold', bpId: 'bp2', style: 'piano', noteIdx: 3 });
-          edges.push(['4,4,0', '4,3,1']);
-        } else if (st.bp.bp2 === 'neutral') {
-          tiles.push({ x: 5, y: 5, z: 0, kind: 'bp-neutral', bpId: 'bp2' });
-          tiles.push({ x: 5, y: 4, z: 0, kind: 'bp-neutral', bpId: 'bp2' });
-          tiles.push({ x: 5, y: 3, z: 1, kind: 'bp-neutral', bpId: 'bp2' });
-          tiles.push({ x: 5, y: 2, z: 1, kind: 'bp-neutral', bpId: 'bp2' });
-          edges.push(['5,4,0', '5,3,1']);
-        } else if (st.bp.bp2 === 'detour') {
-          tiles.push({ x: 5, y: 5, z: 0, kind: 'crumble', bpId: 'bp2', phaseOffset: 0.2 });
-          tiles.push({ x: 6, y: 5, z: 0, kind: 'detour', bpId: 'bp2' });
-          tiles.push({ x: 6, y: 4, z: 0, kind: 'crumble', bpId: 'bp2', phaseOffset: 0.65 });
-          tiles.push({ x: 6, y: 2, z: 1, kind: 'crumble', bpId: 'bp2', phaseOffset: 0.05 });
-          tiles.push({ x: 5, y: 2, z: 1, kind: 'detour', bpId: 'bp2' });
-          lifts.push({ id: 'l2', bpId: 'bp2', x: 6, y: 3, zLow: 0, zHigh: 1, labelUp: '⬆️ 摇升五音冰柱', labelDown: '⬇️ 召回五音冰柱' });
-        }
-
-        // BP3: (4,2,1) -> (1,2,2)
-        if (st.bp.bp3 === 'gold') {
-          tiles.push({ x: 3, y: 2, z: 1, kind: 'bp-gold', bpId: 'bp3', style: 'piano', noteIdx: 4 });
-          tiles.push({ x: 2, y: 2, z: 2, kind: 'bp-gold', bpId: 'bp3', style: 'piano', noteIdx: 5 });
-          edges.push(['3,2,1', '2,2,2']);
-        } else if (st.bp.bp3 === 'neutral') {
-          tiles.push({ x: 4, y: 1, z: 1, kind: 'bp-neutral', bpId: 'bp3' });
-          tiles.push({ x: 3, y: 1, z: 1, kind: 'bp-neutral', bpId: 'bp3' });
-          tiles.push({ x: 2, y: 1, z: 2, kind: 'bp-neutral', bpId: 'bp3' });
-          tiles.push({ x: 1, y: 1, z: 2, kind: 'bp-neutral', bpId: 'bp3' });
-          edges.push(['3,1,1', '2,1,2']);
-        } else if (st.bp.bp3 === 'detour') {
-          tiles.push({ x: 4, y: 1, z: 1, kind: 'detour', bpId: 'bp3' });
-          tiles.push({ x: 4, y: 0, z: 1, kind: 'crumble', bpId: 'bp3', phaseOffset: 0.3 });
-          tiles.push({ x: 1, y: 1, z: 2, kind: 'crumble', bpId: 'bp3', phaseOffset: 0.78 });
-          rotators.push({
-            id: 'r3', bpId: 'bp3', px: 2, py: 0, pz: 1, initRot: 0, alignedMod: 1,
-            label: '⚙️ 旋转冰晶黄铜桥',
-            arms: [[0, -1], [0, 0], [0, 1]],
-            isCrystal: true,
-          });
-          if (((st.rot.r3 ?? 0) % 2) === 1) {
-            edges.push(['1,0,1', '1,1,2']);
-          } else {
-            hazardGaps.push({ id: 'gap_r3', bpId: 'bp3', x: 3, y: 0, z: 1, near: '4,0,1', actionLabel: '旋转冰晶黄铜桥' });
-          }
-        }
-
-        // BP4 (HARD): (1,2,2) -> (-1,0,3) -> Summit (-1,-1,3)
-        if (st.bp.bp4 === 'gold') {
-          tiles.push({ x: 0, y: 2, z: 2, kind: 'bp-gold', bpId: 'bp4', style: 'piano', noteIdx: 0 });
-          tiles.push({ x: -1, y: 2, z: 2, kind: 'bp-gold', bpId: 'bp4', style: 'piano', noteIdx: 2 });
-          tiles.push({ x: -1, y: 1, z: 3, kind: 'bp-gold', bpId: 'bp4', style: 'piano', noteIdx: 4 });
-          edges.push(['-1,2,2', '-1,1,3']);
-        } else if (st.bp.bp4 === 'neutral') {
-          tiles.push({ x: 1, y: 3, z: 2, kind: 'bp-neutral', bpId: 'bp4' });
-          tiles.push({ x: 0, y: 3, z: 2, kind: 'bp-neutral', bpId: 'bp4' });
-          tiles.push({ x: -1, y: 3, z: 2, kind: 'bp-neutral', bpId: 'bp4' });
-          tiles.push({ x: -1, y: 2, z: 2, kind: 'bp-neutral', bpId: 'bp4' });
-          tiles.push({ x: -1, y: 1, z: 3, kind: 'bp-neutral', bpId: 'bp4' });
-          edges.push(['-1,2,2', '-1,1,3']);
-        } else if (st.bp.bp4 === 'detour') {
-          tiles.push({ x: 1, y: 3, z: 2, kind: 'crumble', bpId: 'bp4', phaseOffset: 0.16 });
-          tiles.push({ x: 0, y: 3, z: 2, kind: 'detour', bpId: 'bp4' });
-          tiles.push({ x: -1, y: 3, z: 2, kind: 'crumble', bpId: 'bp4', phaseOffset: 0.54 });
-          tiles.push({ x: -2, y: 3, z: 2, kind: 'crumble', bpId: 'bp4', phaseOffset: 0.88 });
-          rotators.push({
-            id: 'r4', bpId: 'bp4', px: -2, py: 1, pz: 2, initRot: 0, alignedMod: 1,
-            label: '⚙️ 旋转绝壁极光桥',
-            arms: [[-1, 0], [0, 0], [1, 0]],
-            isCrystal: true,
-          });
-          if (((st.rot.r4 ?? 0) % 2) === 1) {
-            edges.push(['-2,0,2', '-1,0,3']);
-          } else {
-            hazardGaps.push({ id: 'gap_r4', bpId: 'bp4', x: -2, y: 2, z: 2, near: '-2,3,2', actionLabel: '旋转绝壁极光桥' });
-          }
-        }
-
-        return { tiles, edges, rotators, lifts, cranks, hazardGaps, illusionSeam: null };
+        const bag = emptyBag();
+        emitBridge(st, 'bp1', {
+          gold: { tiles: [
+            { x: 3, y: 5, z: 0, kind: 'bp-gold', bpId: 'bp1', style: 'piano', noteIdx: 0 },
+            { x: 4, y: 5, z: 0, kind: 'bp-gold', bpId: 'bp1', style: 'piano', noteIdx: 1 },
+          ] },
+          neutral: { tiles: [[2, 6], [3, 6], [4, 6], [5, 6]].map(([x, y]) => ({ x, y, z: 0, kind: 'bp-neutral', bpId: 'bp1' })) },
+          detour: (s) => {
+            const raised = !!s.cranks.c1;
+            return {
+              tiles: [
+                { x: 2, y: 6, z: 0, kind: 'detour', bpId: 'bp1' },
+                { x: 2, y: 7, z: 0, kind: 'detour', bpId: 'bp1' },
+                { x: 3, y: 7, z: 0, kind: 'crumble', bpId: 'bp1', phaseOffset: 0.14 },
+                { x: 4, y: 7, z: raised ? 0 : -1, kind: raised ? 'detour' : 'crank-low', bpId: 'bp1', walkable: raised, meta: { crankId: 'c1' } },
+                { x: 5, y: 7, z: raised ? 0 : -1, kind: raised ? 'detour' : 'crank-low', bpId: 'bp1', walkable: raised, meta: { crankId: 'c1' } },
+                { x: 5, y: 6, z: 0, kind: 'crumble', bpId: 'bp1', phaseOffset: 0.62 },
+              ],
+              cranks: [{ id: 'c1', bpId: 'bp1', label: raised ? '✓ 除霜冰桥已升起' : '🔧 摇起除霜冰桥', done: raised, tiles: [[4, 7], [5, 7]] }],
+              hazardGaps: raised ? [] : [{ id: 'gap_c1', bpId: 'bp1', x: 4, y: 7, z: 0, near: '3,7,0', actionLabel: '摇起除霜冰桥' }],
+            };
+          },
+        }, bag);
+        emitBridge(st, 'bp2', {
+          gold: {
+            tiles: [
+              { x: 6, y: 4, z: 0, kind: 'bp-gold', bpId: 'bp2', style: 'piano', noteIdx: 2 },
+              { x: 6, y: 3, z: 1, kind: 'bp-gold', bpId: 'bp2', style: 'piano', noteIdx: 3 },
+            ],
+            edges: [['6,4,0', '6,3,1'], ['6,3,1', '6,2,1']],
+          },
+          neutral: {
+            tiles: [
+              { x: 7, y: 5, z: 0, kind: 'bp-neutral', bpId: 'bp2' },
+              { x: 7, y: 4, z: 0, kind: 'bp-neutral', bpId: 'bp2' },
+              { x: 7, y: 3, z: 1, kind: 'bp-neutral', bpId: 'bp2' },
+              { x: 7, y: 2, z: 1, kind: 'bp-neutral', bpId: 'bp2' },
+            ],
+            edges: [['7,4,0', '7,3,1']],
+          },
+          detour: (s) => {
+            const aligned = ((s.rot.r2 ?? 0) % 2) === 1;
+            return {
+              tiles: [
+                { x: 7, y: 5, z: 0, kind: 'detour', bpId: 'bp2' },
+                { x: 8, y: 5, z: 0, kind: 'detour', bpId: 'bp2' },
+                { x: 8, y: 4, z: 0, kind: 'crumble', bpId: 'bp2', phaseOffset: 0.2 },
+                { x: 8, y: 2, z: 1, kind: 'crumble', bpId: 'bp2', phaseOffset: 0.65 },
+                { x: 7, y: 2, z: 1, kind: 'detour', bpId: 'bp2' },
+              ],
+              edges: aligned ? [['8,2,0', '8,2,1']] : [],
+              rotators: [{ id: 'r2', bpId: 'bp2', px: 8, py: 3, pz: 0, initRot: 0, alignedMod: 1, label: '⚙️ 旋转冰晶黄铜桥', arms: [[-1, 0], [0, 0], [1, 0]], isCrystal: true }],
+              hazardGaps: aligned ? [] : [{ id: 'gap_r2', bpId: 'bp2', x: 8, y: 3, z: 0, near: '8,4,0', actionLabel: '旋转冰晶黄铜桥' }],
+            };
+          },
+        }, bag);
+        emitBridge(st, 'bp3', {
+          gold: { tiles: [
+            { x: 5, y: 2, z: 1, kind: 'bp-gold', bpId: 'bp3', style: 'piano', noteIdx: 4 },
+            { x: 4, y: 2, z: 1, kind: 'bp-gold', bpId: 'bp3', style: 'piano', noteIdx: 5 },
+          ] },
+          neutral: { tiles: [[6, 1], [5, 1], [4, 1], [3, 1], [3, 2]].map(([x, y]) => ({ x, y, z: 1, kind: 'bp-neutral', bpId: 'bp3' })) },
+          detour: { tiles: [
+            { x: 6, y: 1, z: 1, kind: 'detour', bpId: 'bp3' },
+            { x: 6, y: 0, z: 1, kind: 'detour', bpId: 'bp3' },
+            { x: 5, y: 0, z: 1, kind: 'crumble', bpId: 'bp3', phaseOffset: 0.3 },
+            { x: 4, y: 0, z: 1, kind: 'detour', bpId: 'bp3' },
+            { x: 3, y: 0, z: 1, kind: 'crumble', bpId: 'bp3', phaseOffset: 0.78 },
+            { x: 3, y: 1, z: 1, kind: 'detour', bpId: 'bp3' },
+          ] },
+        }, bag);
+        emitBridge(st, 'bp4', {
+          gold: {
+            tiles: [
+              { x: 2, y: 1, z: 1, kind: 'bp-gold', bpId: 'bp4', style: 'piano', noteIdx: 0 },
+              { x: 2, y: 0, z: 2, kind: 'bp-gold', bpId: 'bp4', style: 'piano', noteIdx: 2 },
+            ],
+            edges: [['2,1,1', '2,0,2'], ['2,0,2', '2,-1,2']],
+          },
+          neutral: {
+            tiles: [
+              { x: 1, y: 2, z: 1, kind: 'bp-neutral', bpId: 'bp4' },
+              { x: 1, y: 1, z: 1, kind: 'bp-neutral', bpId: 'bp4' },
+              { x: 1, y: 0, z: 2, kind: 'bp-neutral', bpId: 'bp4' },
+              { x: 1, y: -1, z: 2, kind: 'bp-neutral', bpId: 'bp4' },
+            ],
+            edges: [['1,1,1', '1,0,2']],
+          },
+          detour: (s) => ({
+            tiles: [
+              { x: 1, y: 2, z: 1, kind: 'detour', bpId: 'bp4' },
+              { x: 0, y: 2, z: 1, kind: 'detour', bpId: 'bp4' },
+              { x: 0, y: 1, z: 1, kind: 'crumble', bpId: 'bp4', phaseOffset: 0.22 },
+              { x: 0, y: -1, z: 2, kind: 'crumble', bpId: 'bp4', phaseOffset: 0.66 },
+              { x: 1, y: -1, z: 2, kind: 'detour', bpId: 'bp4' },
+            ],
+            lifts: [{ id: 'l4', bpId: 'bp4', x: 0, y: 0, zLow: 1, zHigh: 2, labelUp: '⬆️ 摇升五音冰柱', labelDown: '⬇️ 召回五音冰柱' }],
+            edges: [['0,1,1', `0,0,${s.lifts.l4 ? 2 : 1}`], [`0,0,${s.lifts.l4 ? 2 : 1}`, '0,-1,2']],
+            hazardGaps: (s.lifts.l4 && s.pos.z < 2) ? [{ id: 'gap_l4', bpId: 'bp4', x: 0, y: 0, z: 1, near: '0,1,1', actionLabel: '召回五音冰柱' }] : [],
+          }),
+        }, bag);
+        emitBridge(st, 'bp5', {
+          gold: { tiles: [{ x: 3, y: -1, z: 2, kind: 'bp-gold', bpId: 'bp5', style: 'piano', noteIdx: 4 }] },
+          neutral: { tiles: [[2, 0], [3, 0], [4, 0], [5, 0], [5, -1]].map(([x, y]) => ({ x, y, z: 2, kind: 'bp-neutral', bpId: 'bp5' })) },
+          detour: { tiles: [
+            { x: 2, y: -2, z: 2, kind: 'detour', bpId: 'bp5' },
+            { x: 3, y: -2, z: 2, kind: 'crumble', bpId: 'bp5', phaseOffset: 0.18 },
+            { x: 4, y: -2, z: 2, kind: 'detour', bpId: 'bp5' },
+            { x: 5, y: -2, z: 2, kind: 'crumble', bpId: 'bp5', phaseOffset: 0.61 },
+          ] },
+        }, bag);
+        emitBridge(st, 'bp6', {
+          gold: {
+            tiles: [
+              { x: 6, y: -2, z: 2, kind: 'bp-gold', bpId: 'bp6', style: 'piano', noteIdx: 0 },
+              { x: 6, y: -3, z: 3, kind: 'bp-gold', bpId: 'bp6', style: 'piano', noteIdx: 4 },
+            ],
+            edges: [['6,-2,2', '6,-3,3']],
+          },
+          neutral: {
+            tiles: [
+              { x: 7, y: -1, z: 2, kind: 'bp-neutral', bpId: 'bp6' },
+              { x: 7, y: -2, z: 2, kind: 'bp-neutral', bpId: 'bp6' },
+              { x: 7, y: -3, z: 3, kind: 'bp-neutral', bpId: 'bp6' },
+              { x: 6, y: -3, z: 3, kind: 'bp-neutral', bpId: 'bp6' },
+            ],
+            edges: [['7,-2,2', '7,-3,3']],
+          },
+          detour: (s) => {
+            const aligned = ((s.rot.r6 ?? 0) % 2) === 0;
+            return {
+              tiles: [
+                { x: 7, y: -1, z: 2, kind: 'detour', bpId: 'bp6' },
+                { x: 8, y: -1, z: 2, kind: 'crumble', bpId: 'bp6', phaseOffset: 0.16 },
+                { x: 8, y: -3, z: 3, kind: 'crumble', bpId: 'bp6', phaseOffset: 0.7 },
+                { x: 7, y: -3, z: 3, kind: 'detour', bpId: 'bp6' },
+              ],
+              edges: aligned ? [['8,-3,2', '8,-3,3']] : [],
+              rotators: [{ id: 'r6', bpId: 'bp6', px: 8, py: -2, pz: 2, initRot: 1, alignedMod: 0, label: '⚙️ 旋转绝壁极光桥', arms: [[0, -1], [0, 0], [0, 1]], isCrystal: true }],
+              hazardGaps: aligned ? [] : [{ id: 'gap_r6', bpId: 'bp6', x: 8, y: -2, z: 2, near: '8,-1,2', actionLabel: '旋转绝壁极光桥' }],
+            };
+          },
+        }, bag);
+        return bag;
       },
     },
   ];
+
+  if (!host) {
+    if (typeof globalThis !== 'undefined') globalThis.__MV_TOWERS__ = TOWERS;
+    return;
+  }
+
 
   // Preload real city postcards so Victory Torn-Paper Card renders crisp photos instantly!
   const POSTCARD_IMGS = {};
@@ -738,7 +848,7 @@
               <span id="mv-shield-pill" class="mv-hud-pill mv-shield-pill" hidden>🐱 护身光环</span>
             </div>
             <div class="mv-hud-right">
-              <span id="mv-bp-pill" class="mv-hud-pill">📐 蓝图 0/4</span>
+              <span id="mv-bp-pill" class="mv-hud-pill">📐 蓝图 0/6</span>
               <span id="mv-step-pill" class="mv-hud-pill">👣 0步</span>
             </div>
           </div>
@@ -747,9 +857,10 @@
         </div>
         <div class="mv-dock">
           <div class="mv-dock-row">
-            <div id="mv-guide-line" class="mv-guide-line">点击发光蓝图石碑答题造桥 · 答错掉血并踏上危岩绕行道</div>
+            <div id="mv-guide-line" class="mv-guide-line">6 座蓝图石碑答题造桥 · 命运格抽机会卡 · 路障可答题或重锤破开</div>
             <div id="mv-bp-strip" class="mv-bp-strip"></div>
           </div>
+          <div id="mv-item-bar" class="mv-item-bar" aria-label="大富翁道具栏"></div>
           <div id="mv-mech-btns" class="mv-mech-btns"></div>
         </div>
       </div>
@@ -816,7 +927,10 @@
     t.fixedTiles.forEach(([x, y, z]) => {
       const isGoal = x === t.goal[0] && y === t.goal[1] && z === t.goal[2];
       const bp = t.blueprints.find(b => b.stele[0] === x && b.stele[1] === y && b.stele[2] === z);
-      add(x, y, z, isGoal ? 'goal' : bp ? 'stele' : 'stone', bp || null);
+      const chance = (t.chances || []).find(c => c.tile[0] === x && c.tile[1] === y && c.tile[2] === z);
+      const bar = (t.barricades || []).find(b => b.tile[0] === x && b.tile[1] === y && b.tile[2] === z);
+      const kind = isGoal ? 'goal' : bp ? 'stele' : chance ? 'chance' : bar ? (st.barriers && st.barriers[bar.id] ? 'stone' : 'barricade') : 'stone';
+      add(x, y, z, kind, bp || chance || bar || null);
     });
 
     topo.tiles.forEach(tile => {
@@ -876,6 +990,8 @@
     while (q.length) {
       const cur = q.shift();
       if (cur === targetKey) break;
+      const curNode = nodes.get(cur);
+      if (cur !== startKey && curNode && curNode.kind === 'barricade') continue;
       for (const nb of (adj.get(cur) || [])) {
         if (!prev.has(nb)) { prev.set(nb, cur); q.push(nb); }
       }
@@ -898,6 +1014,8 @@
     const q = [startKey];
     while (q.length) {
       const c = q.shift();
+      const curNode = nodes.get(c);
+      if (c !== startKey && curNode && curNode.kind === 'barricade') continue;
       for (const nb of (adj.get(c) || [])) {
         if (!vis.has(nb)) { vis.add(nb); q.push(nb); }
       }
@@ -916,10 +1034,12 @@
     ];
     ['gold', 'neutral', 'detour'].forEach(mode => {
       const mock = {
-        bp: { bp1: mode, bp2: mode, bp3: mode, bp4: mode },
+        bp: { bp1: mode, bp2: mode, bp3: mode, bp4: mode, bp5: mode, bp6: mode },
+        reinforced: {},
+        barriers: { bar1: true, bar2: true },
         cranks: { c1: true },
-        rot: { r2: 1, r3: 1, r4: 1 },
-        lifts: { l2: true, l3: true },
+        rot: { r2: 1, r6: 0 },
+        lifts: { l4: true },
         pos: { x: 0, y: 0, z: 0 },
       };
       const topo = t.buildTopology(mock);
@@ -989,17 +1109,22 @@
       hp: MAX_HP,
       maxHp: MAX_HP,
       catShield: 0,
-      bp: { bp1: null, bp2: null, bp3: null, bp4: null }, // null | 'gold' | 'neutral' | 'detour'
-      buildAnim: { bp1: 0, bp2: 0, bp3: 0, bp4: 0 },
+      bp: { bp1: null, bp2: null, bp3: null, bp4: null, bp5: null, bp6: null },
+      buildAnim: { bp1: 0, bp2: 0, bp3: 0, bp4: 0, bp5: 0, bp6: 0 },
+      reinforced: {},
+      barriers: { bar1: false, bar2: false },
+      chanceUsed: { ch1: false, ch2: false },
+      items: { wing: 0, shield: 0, hammer: 0, dice: 0 },
+      luckLock: false,
       crackedTiles: {},
       crumbleStandT: 0,
       damageGrace: 0,
       edgeWarned: {},
       edgeShimmer: {},
-      rot: { r2: 0, r3: 0, r4: 0 },
-      rotVisual: { r2: 0, r3: 0, r4: 0 },
-      lifts: { l2: false, l3: false },
-      liftVisual: { l2: 0, l3: 1 },
+      rot: { r2: 0, r6: 1 },
+      rotVisual: { r2: 0, r6: Math.PI / 2 },
+      lifts: { l4: false },
+      liftVisual: { l4: 1 },
       cranks: { c1: false },
       crankVisual: { c1: -1 },
       pos: { x: t.start[0], y: t.start[1], z: t.start[2] },
@@ -1230,14 +1355,15 @@
         gameId: 'monument',
         gameName: '🏛️ 光影建筑师 · 记忆之塔',
         session: quizSession,
+        stampKey: 'monument',
         recordBucket: 'monument',
         recordBucketLabel: '光影记忆塔',
         recordTag: `${t.shortName}·登顶`,
         score: goldCount * 100 + state.hp * 40 - state.stepCount,
-        outcomeLine: `成功登顶「${t.shortName}」解锁实拍明信片！剩余 ${state.hp}/${MAX_HP} 颗心 · 共走 ${state.stepCount} 步 · ${goldCount}/4 鎏金直通。`,
+        outcomeLine: `成功登顶「${t.shortName}」解锁实拍明信片！剩余 ${state.hp}/${MAX_HP} 颗心 · 共走 ${state.stepCount} 步 · ${goldCount}/6 鎏金直通。`,
         extraMetrics: [
           { label: '剩余生命', value: `${'❤️'.repeat(state.hp)}${'🖤'.repeat(MAX_HP - state.hp)}` },
-          { label: '鎏金直通', value: `${goldCount} / 4 座` },
+          { label: '鎏金直通', value: `${goldCount} / 6 座` },
           { label: '攀登步数', value: `${state.stepCount} 步` },
         ],
         customSnapshotCanvas: snap,
@@ -1250,6 +1376,7 @@
         gameId: 'monument',
         gameName: '🏛️ 光影建筑师 · 记忆之塔',
         session: quizSession,
+        stampKey: 'monument',
         recordBucket: 'monument',
         recordBucketLabel: '光影记忆塔',
         recordTag: `${t.shortName}·坠崖`,
@@ -1257,7 +1384,7 @@
         outcomeLine: '失足跌落记忆悬崖！虽然相机摔进了云海，但你记住了几条阿蓝的冷知识。',
         extraMetrics: [
           { label: '坠崖章节', value: t.shortName },
-          { label: '解锁蓝图', value: `${solvedCount} / 4` },
+          { label: '解锁蓝图', value: `${solvedCount} / 6` },
           { label: '攀登步数', value: `${state.stepCount} 步` },
         ],
         customSnapshotCanvas: snap,
@@ -1290,6 +1417,273 @@
       document.getElementById('mv-m-close')?.addEventListener('click', () => { modalEl.hidden = true; });
       document.getElementById('mv-fb-replay')?.addEventListener('click', () => loadTower(towerIdx));
     }
+  }
+
+  // =========================================================================
+  // MONOPOLY ITEMS, CHANCE TILES & MONDAY BARRICADES
+  // =========================================================================
+  function grantRandomItem() {
+    const ids = Object.keys(ITEM_DEFS);
+    const id = ids[Math.floor(Math.random() * ids.length)];
+    state.items[id] = (state.items[id] || 0) + 1;
+    const def = ITEM_DEFS[id];
+    spawnFloatText(state.pos.x, state.pos.y, state.pos.z, `${def.icon} ${def.name}`, '#ffe08a');
+    return def;
+  }
+
+  function consumeItem(id) {
+    if (!state.items[id]) return false;
+    state.items[id] -= 1;
+    return true;
+  }
+
+  function nextLandmark(t, st) {
+    const nextBp = getActiveNextBlueprint(t, st);
+    if (nextBp) return { key: keyOf(...nextBp.stele), tile: nextBp.stele, kind: 'stele', bp: nextBp };
+    return { key: keyOf(...t.goal), tile: t.goal, kind: 'goal' };
+  }
+
+  function useWing() {
+    if (state.pathQueue.length || state.stepTo || state.summitTriggered || state.defeat) return;
+    if (!consumeItem('wing')) { showToast('🪽 还没有飞跃羽翼，答对蓝图题才会掉落。', 'calm', 2400); return; }
+    const t = TOWERS[towerIdx];
+    const mark = nextLandmark(t, state);
+    state.pos = { x: mark.tile[0], y: mark.tile[1], z: mark.tile[2] };
+    state.drawPos = { ...state.pos };
+    state.catCelebrate = 1.4;
+    sfxGoldBuild();
+    spawnShockwave(state.pos.x, state.pos.y, state.pos.z, '#ffe9a0');
+    spawnParticles(state.pos.x, state.pos.y, state.pos.z, '#fff3c4', 22, 90);
+    showToast(mark.kind === 'goal' ? '🪽 飞跃羽翼展开！安全落到塔顶平台。' : `🪽 飞跃羽翼展开！越过障碍落到蓝图 ${mark.bp.num}/6。`, 'gold', 3200);
+    if (mark.kind === 'stele' && mark.bp && !state.bp[mark.bp.id]) openBlueprintModal(mark.bp);
+    else if (mark.kind === 'goal') triggerSummitVictory();
+    renderHudAndDock();
+  }
+
+  function useShield() {
+    if (state.summitTriggered || state.defeat) return;
+    if (!consumeItem('shield')) { showToast('🛡️ 还没有蓝猫护身符。', 'calm', 2200); return; }
+    state.catShield += 1;
+    sfxShieldSave();
+    spawnShockwave(state.pos.x, state.pos.y, state.pos.z, '#6be8ff');
+    showToast('🛡️ 蓝猫护身符已发动！下一次答错、危岩掉血或坠崖都会被叼住衣领救下。', 'calm', 3600);
+    renderHudAndDock();
+  }
+
+  function useHammer() {
+    if (state.pathQueue.length || state.stepTo || state.summitTriggered || state.defeat) return;
+    const t = TOWERS[towerIdx];
+    const here = (t.barricades || []).find(b => !state.barriers[b.id] && b.tile[0] === state.pos.x && b.tile[1] === state.pos.y && b.tile[2] === state.pos.z);
+    const nearby = here || (t.barricades || []).find(b => !state.barriers[b.id]);
+    const detourBp = t.blueprints.find(b => state.bp[b.id] === 'detour' && !state.reinforced[b.id]);
+    if (!nearby && !detourBp) {
+      showToast('🔨 前方没有路障，也没有可加固的危岩绕路。', 'calm', 2400);
+      return;
+    }
+    if (!consumeItem('hammer')) { showToast('🔨 还没有破障重锤。', 'calm', 2200); return; }
+    if (nearby) {
+      state.barriers[nearby.id] = true;
+      sfxGear();
+      spawnStoneShatter(nearby.tile[0], nearby.tile[1], nearby.tile[2], 18);
+      showToast('🔨 破障重锤砸碎周一加急路障！道路重新贯通。', 'gold', 3200);
+    } else if (detourBp) {
+      state.reinforced[detourBp.id] = true;
+      state.buildAnim[detourBp.id] = 0.001;
+      sfxGoldBuild();
+      showToast(`🔨 危岩绕路已加固为永久安全鎏金石！蓝图 ${detourBp.num} 不再震颤。`, 'gold', 3400);
+    }
+    renderHudAndDock();
+  }
+
+  function useDice() {
+    if (state.summitTriggered || state.defeat) return;
+    if (!consumeItem('dice')) { showToast('🎲 还没有命运遥控骰。', 'calm', 2200); return; }
+    state.luckLock = true;
+    tone(659.25, 0.06, 0.5);
+    showToast('🎲 命运遥控骰已激活！下一命运格或「我不知道」轮盘锁定欧皇正面。', 'gold', 3400);
+    renderHudAndDock();
+  }
+
+  function useItem(id) {
+    if (id === 'wing') useWing();
+    else if (id === 'shield') useShield();
+    else if (id === 'hammer') useHammer();
+    else if (id === 'dice') useDice();
+  }
+
+  function openBarricadeModal(bar) {
+    if (!bar || state.barriers[bar.id] || state.summitTriggered || state.defeat) return;
+    const t = TOWERS[towerIdx];
+    const q = quizSession.next({ preferDifficulty: 'medium' });
+    if (!q) return;
+    const diffPillHtml = (window.LJQuizCore && window.LJQuizCore.renderDiffPill)
+      ? window.LJQuizCore.renderDiffPill(q.difficulty)
+      : `<span class="ljq-diff-pill">${escHtml(q.difficulty)}</span>`;
+    const realIndices = [];
+    for (let i = 0; i < q.options.length; i++) if (i !== q.idkIndex) realIndices.push(i);
+    for (let i = realIndices.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [realIndices[i], realIndices[j]] = [realIndices[j], realIndices[i]];
+    }
+    const letters = ['A', 'B', 'C'];
+    modalEl.innerHTML = `
+      <div class="mv-modal-head">
+        <div class="mv-m-kicker-group">
+          <span class="mv-m-kicker">🚧 周一加急路障</span>
+          ${diffPillHtml}
+        </div>
+        <button type="button" class="mv-m-close" id="mv-m-close" aria-label="暂缓关闭">✕</button>
+      </div>
+      <h3>路障挡住去路，答题破障或改用破障重锤</h3>
+      <p class="mv-q-text">${escHtml(q.q)}</p>
+      <div class="mv-opts">
+        ${realIndices.map((origIdx, i) => `
+          <button type="button" class="mv-opt" data-orig="${origIdx}">
+            <strong>${letters[i] || ''}.</strong> ${escHtml(q.options[origIdx])}
+          </button>
+        `).join('')}
+        <button type="button" class="mv-opt ljq-idk-btn" data-orig="${q.idkIndex}">
+          <span><strong>D.</strong> ${escHtml(q.options[q.idkIndex] || '我不知道 / 谁在乎')}</span>
+          <span class="ljq-idk-tag">🎲 命运轮盘</span>
+        </button>
+      </div>
+    `;
+    modalEl.hidden = false;
+    document.getElementById('mv-m-close')?.addEventListener('click', () => { modalEl.hidden = true; });
+    let answered = false;
+    modalEl.querySelectorAll('.mv-opt').forEach(btn => {
+      btn.onclick = () => {
+        if (answered) return;
+        answered = true;
+        const origIdx = Number(btn.dataset.orig);
+        const finish = (ok) => {
+          modalEl.hidden = true;
+          if (ok) {
+            state.barriers[bar.id] = true;
+            sfxGoldBuild();
+            showToast(`🚧 路障拆除！${q.roast || `原来他${q.fact}`}`, 'gold', 3600);
+          } else {
+            takeDamage(1, 'barricade-wrong', `🚧 破障失败 -1 ❤️！${q.roast || `其实他${q.fact}。`}`, bar.tile, true);
+          }
+          renderHudAndDock();
+        };
+        if (origIdx === q.idkIndex) {
+          modalEl.hidden = true;
+          const locked = !!state.luckLock;
+          if (locked) state.luckLock = false;
+          if (window.LJQuizCore && typeof window.LJQuizCore.rollRoulette === 'function') {
+            window.LJQuizCore.rollRoulette({
+              forceKind: locked ? 'buff' : undefined,
+              onComplete(res) {
+                quizSession.record(q, q.idkIndex, res);
+                finish(res.kind === 'buff' || res.kind === 'neutral');
+              },
+            });
+          } else {
+            quizSession.record(q, q.idkIndex, { kind: 'neutral' });
+            finish(true);
+          }
+          return;
+        }
+        const rec = quizSession.record(q, origIdx);
+        finish(!!(rec && rec.isRight));
+      };
+    });
+  }
+
+  function applyChanceEvent(t) {
+    const lucky = [
+      {
+        title: '🐱 蓝猫开道',
+        desc: '免费前移，直达下一蓝图石碑。',
+        run() {
+          const mark = nextLandmark(t, state);
+          state.pos = { x: mark.tile[0], y: mark.tile[1], z: mark.tile[2] };
+          state.drawPos = { ...state.pos };
+          if (mark.kind === 'stele' && mark.bp && !state.bp[mark.bp.id]) openBlueprintModal(mark.bp);
+        },
+      },
+      {
+        title: '🎁 捡到随机道具卡',
+        desc: '道具栏多了一张大富翁战术卡。',
+        run() { grantRandomItem(); },
+      },
+      {
+        title: '❤️ 烤红薯回血 +1',
+        desc: '街头烤红薯暖心回血。',
+        run() {
+          if (state.hp < MAX_HP) state.hp += 1;
+          spawnFloatText(state.pos.x, state.pos.y, state.pos.z, '+1 ❤️', '#6ef5b8');
+        },
+      },
+    ];
+    const spicy = [
+      {
+        title: '🚧 堵车绕 1 格',
+        desc: '前方临时封路，只好退回 1 格。',
+        run() {
+          const tNow = TOWERS[towerIdx];
+          const { map: nodes, topo } = getWalkableNodes(tNow, state);
+          const adj = buildAdjacency(nodes, topo.edges);
+          const here = keyOf(state.pos.x, state.pos.y, state.pos.z);
+          const nbs = adj.get(here) || [];
+          if (nbs.length) {
+            const back = nodes.get(nbs[0]);
+            state.pos = { x: back.x, y: back.y, z: back.z };
+            state.drawPos = { ...state.pos };
+          }
+        },
+      },
+      {
+        title: '💬 微信慢回',
+        desc: '若无护盾，小震 1 下并可能掉血。',
+        run() {
+          state.shake = 0.7;
+          takeDamage(1, 'chance-wechat', '💬 微信慢回小震一下！', [state.pos.x, state.pos.y, state.pos.z], true);
+        },
+      },
+    ];
+    const forceLucky = !!state.luckLock;
+    if (forceLucky) state.luckLock = false;
+    const pool = forceLucky || Math.random() < 0.58 ? lucky : spicy;
+    return { event: pool[Math.floor(Math.random() * pool.length)], forceLucky };
+  }
+
+  function openChanceModal(chance) {
+    if (!chance || state.chanceUsed[chance.id] || state.summitTriggered || state.defeat) return;
+    state.chanceUsed[chance.id] = true;
+    state.pathQueue = [];
+    const t = TOWERS[towerIdx];
+    const rolled = applyChanceEvent(t);
+    modalEl.innerHTML = `
+      <div class="mv-chance-card">
+        <div class="mv-m-kicker">🎲 命运机会格 ${rolled.forceLucky ? '· 遥控骰锁定欧皇' : ''}</div>
+        <h3>${escHtml(rolled.event.title)}</h3>
+        <p class="mv-q-text">${escHtml(rolled.event.desc)}</p>
+        <button type="button" class="mv-mech-btn" id="mv-chance-ok">收下这张机会卡</button>
+      </div>
+    `;
+    modalEl.hidden = false;
+    document.getElementById('mv-chance-ok')?.addEventListener('click', () => {
+      modalEl.hidden = true;
+      rolled.event.run();
+      renderHudAndDock();
+    });
+  }
+
+  function handleLandingExtras(t) {
+    const bar = (t.barricades || []).find(b => b.tile[0] === state.pos.x && b.tile[1] === state.pos.y && b.tile[2] === state.pos.z);
+    if (bar && !state.barriers[bar.id]) {
+      state.pathQueue = [];
+      openBarricadeModal(bar);
+      return true;
+    }
+    const chance = (t.chances || []).find(c => c.tile[0] === state.pos.x && c.tile[1] === state.pos.y && c.tile[2] === state.pos.z);
+    if (chance && !state.chanceUsed[chance.id]) {
+      openChanceModal(chance);
+      return true;
+    }
+    return false;
   }
 
   // =========================================================================
@@ -1379,7 +1773,7 @@
     modalEl.innerHTML = `
       <div class="mv-modal-head">
         <div class="mv-m-kicker-group">
-          <span class="mv-m-kicker">📐 蓝图 ${bp.num}/4 · ${escHtml(bp.shortTitle)}</span>
+          <span class="mv-m-kicker">📐 蓝图 ${bp.num}/6 · ${escHtml(bp.shortTitle)}</span>
           ${diffPillHtml}
         </div>
         <button type="button" class="mv-m-close" id="mv-m-close" aria-label="暂缓关闭">✕</button>
@@ -1416,10 +1810,13 @@
         if (origIdx === q.idkIndex) {
           modalEl.hidden = true;
           if (window.LJQuizCore && typeof window.LJQuizCore.rollRoulette === 'function') {
+            const locked = !!state.luckLock;
+            if (locked) state.luckLock = false;
             window.LJQuizCore.rollRoulette({
+              forceKind: locked ? 'buff' : undefined,
               gameEffects: {
                 buff: {
-                  title: '蓝猫借道 · 天降光桥！',
+                  title: locked ? '命运遥控骰 · 欧皇锁定！' : '蓝猫借道 · 天降光桥！',
                   desc: '8.7kg 蓝猫用肚皮架起彩桥，无损直通捷径并回复 1 格精力！',
                 },
                 neutral: {
@@ -1472,11 +1869,12 @@
       state.shutterFlash = 1.0;
       bp.ghostTiles.forEach(([gx, gy, gz]) => spawnParticles(gx, gy, gz, '#f7d568', 22, 95));
       if (bp.isIllusionBp) {
-        spawnParticles(1, 2, 2, '#5ceeff', 24, 95);
-        spawnParticles(-2, 2, 3, '#ffe27a', 24, 95);
+        spawnParticles(bp.stele[0], bp.stele[1], bp.stele[2], '#5ceeff', 24, 95);
+        spawnParticles(t.goal[0], t.goal[1], t.goal[2], '#ffe27a', 24, 95);
       }
+      const dropped = grantRandomItem();
       // Hard blueprint bonus: Restore +1 Heart (up to MAX_HP) & Grant Blue Cat Shield!
-      let bonusText = '';
+      let bonusText = ` · 掉落道具 ${dropped.icon}${dropped.name}`;
       if (q.difficulty === 'hard') {
         if (state.hp < MAX_HP) {
           state.hp = Math.min(MAX_HP, state.hp + 1);
@@ -1484,7 +1882,7 @@
         }
         state.catShield += 1;
         spawnShockwave(state.pos.x, state.pos.y, state.pos.z, '#70ebff');
-        bonusText = ' · 🔥高难奖励：+1 ❤️ & 蓝猫护身光环！';
+        bonusText += ' · 🔥高难奖励：+1 ❤️ & 蓝猫护身光环！';
       }
       showToast(`✨ 鎏金光桥凝结！${q.roast || `原来他${q.fact}`}${bonusText}`, 'gold', 5200);
       renderHudAndDock();
@@ -1496,7 +1894,7 @@
         'quiz-wrong',
         `💥 答错 -1 ❤️！${q.roast || `其实他${q.fact}。`} 直通桥崩塌，被迫踏上危岩绕行道！`,
         bp.stele,
-        false // Quiz wrong directly deals 1 Heart damage; Cat Shield saves crumbling/cliff steps!
+        true
       );
       if (!died) renderHudAndDock();
     }
@@ -1534,7 +1932,7 @@
         'roulette-penalty',
         `🌪️ 山风吹垮石桥 -1 ❤️！被迫踏上漫长危岩绕行道（冷知识：他${q.fact}）`,
         bp.stele,
-        false
+        true
       );
       if (!died) renderHudAndDock();
     }
@@ -1545,6 +1943,10 @@
   // =========================================================================
   function triggerSummitVictory() {
     const t = TOWERS[towerIdx];
+    if (getSolvedBpCount(t, state) < 6) {
+      showToast('📐 还没答完 6 座蓝图石碑，塔顶明信片尚未显影！', 'calm', 2800);
+      return;
+    }
     state.summitTriggered = true;
     state.beamAlpha = 1;
     state.catCelebrate = 2.6;
@@ -1582,17 +1984,21 @@
     if (misalignedRot) {
       return { text: `⚠️ 悬崖桥未对齐：请点「${misalignedRot.label}」接通悬崖，切勿强行踏空！`, warn: true };
     }
+    const standingBar = (t.barricades || []).find(b => !st.barriers[b.id] && b.tile[0] === st.pos.x && b.tile[1] === st.pos.y && b.tile[2] === st.pos.z);
+    if (standingBar) {
+      return { text: '🚧 周一加急路障挡路！答题破障，或点道具栏「破障重锤」。', warn: true };
+    }
     if (nextBp) {
       const sk = keyOf(...nextBp.stele);
       if (st.pos.x === nextBp.stele[0] && st.pos.y === nextBp.stele[1] && st.pos.z === nextBp.stele[2]) {
-        return { text: `📐 已抵达蓝图 ${nextBp.num}/4，点击「答蓝图」造桥！（答错会 -1 ❤️ 绕远路）`, warn: false };
+        return { text: `📐 已抵达蓝图 ${nextBp.num}/6，点击「答蓝图」造桥！（答错会 -1 ❤️ 绕远路）`, warn: false };
       }
       if (!reach.has(sk) && topo.lifts.length) {
         return { text: '🏗️ 走上悬崖升降梯并点击升降按钮，跨过断崖继续前进！', warn: true };
       }
-      return { text: `👆 引导阿蓝前往蓝图 ${nextBp.num}/4「${nextBp.shortTitle}」（避开闪红危岩）`, warn: false };
+      return { text: `👆 引导阿蓝前往蓝图 ${nextBp.num}/6「${nextBp.shortTitle}」（避开闪红危岩）`, warn: false };
     }
-    return { text: `🏛️ 4 座蓝图已全线贯通！快登顶「${t.summitLabel}」解锁实拍明信片！`, warn: false };
+    return { text: `🏛️ 6 座蓝图已全线贯通！快登顶「${t.summitLabel}」解锁实拍明信片！`, warn: false };
   }
 
   function stepOneTileTowardGoal() {
@@ -1609,6 +2015,18 @@
       state.pathQueue = [p[0]];
       state.pendingBpId = (p.length === 1 && nextBp) ? nextBp.id : null;
       return;
+    }
+    const bar = (t.barricades || []).find(b => !state.barriers[b.id]);
+    if (bar) {
+      if (state.pos.x === bar.tile[0] && state.pos.y === bar.tile[1] && state.pos.z === bar.tile[2]) {
+        openBarricadeModal(bar);
+        return;
+      }
+      const bpPath = findPath(t, state, keyOf(...bar.tile));
+      if (bpPath && bpPath.length) {
+        state.pathQueue = [bpPath[0]];
+        return;
+      }
     }
     // Check if there is an active lift we can step toward
     const topo = t.buildTopology(state);
@@ -1633,9 +2051,9 @@
   function renderChapters() {
     document.getElementById('mv-chapters').innerHTML = TOWERS.map((t, i) => {
       const rec = saveDb[t.id];
-      const isPerfect = rec?.cleared && rec.bestGold === 4;
+      const isPerfect = rec?.cleared && rec.bestGold === 6;
       const isDone = !!rec?.cleared;
-      const badge = isPerfect ? '👑 4/4' : isDone ? `✓ ${rec.bestGold}/4` : `0${i + 1}`;
+      const badge = isPerfect ? '👑 6/6' : isDone ? `✓ ${rec.bestGold}/6` : `0${i + 1}`;
       return `
         <button type="button" class="mv-chap ${i === towerIdx ? 'is-active' : ''} ${isPerfect ? 'is-perfect' : isDone ? 'is-done' : ''}" data-tidx="${i}">
           <div class="mv-chap-meta">
@@ -1669,7 +2087,7 @@
     shieldPill.hidden = state.catShield <= 0;
     if (state.catShield > 0) shieldPill.textContent = `🐱 护盾×${state.catShield}`;
 
-    document.getElementById('mv-bp-pill').textContent = `📐 蓝图 ${solvedCount}/4`;
+    document.getElementById('mv-bp-pill').textContent = `📐 蓝图 ${solvedCount}/6`;
     document.getElementById('mv-step-pill').textContent = `👣 ${state.stepCount}步`;
 
     // 2. Concise 1-line guide + 4-Blueprint mini chips
@@ -1687,6 +2105,20 @@
       return `<span class="mv-bp-chip ${cls}">${icon} ${b.num}</span>`;
     }).join('');
 
+    const itemBar = document.getElementById('mv-item-bar');
+    if (itemBar) {
+      itemBar.innerHTML = Object.values(ITEM_DEFS).map(def => {
+        const n = state.items[def.id] || 0;
+        const locked = def.id === 'dice' && state.luckLock ? ' is-armed' : '';
+        return `<button type="button" class="mv-item-btn${n ? '' : ' is-empty'}${locked}" data-item="${def.id}" title="${escHtml(def.hint)}" ${n || (def.id === 'dice' && state.luckLock) ? '' : 'disabled'}>
+          <span class="mv-item-ico">${def.icon}</span>
+          <span class="mv-item-name">${def.name}</span>
+          <span class="mv-item-count">${def.id === 'dice' && state.luckLock ? '锁定' : `×${n}`}</span>
+        </button>`;
+      }).join('');
+      itemBar.querySelectorAll('[data-item]').forEach(b => { b.onclick = () => useItem(b.dataset.item); });
+    }
+
     // 3. Touch-Friendly Action Buttons
     const btns = [];
     if (!state.summitTriggered && !state.defeat) {
@@ -1694,7 +2126,7 @@
         const steleKey = keyOf(...nextBp.stele);
         const onStele = state.pos.x === nextBp.stele[0] && state.pos.y === nextBp.stele[1] && state.pos.z === nextBp.stele[2];
         if (onStele || reach.has(steleKey)) {
-          btns.push(`<button type="button" class="mv-mech-btn is-blueprint${hintGlow ? ' is-hint-glow' : ''}" data-open-bp="${nextBp.id}">📐 ${onStele ? `答蓝图${nextBp.num}/4 · ${nextBp.shortTitle}` : `前往蓝图${nextBp.num}/4`}</button>`);
+          btns.push(`<button type="button" class="mv-mech-btn is-blueprint${hintGlow ? ' is-hint-glow' : ''}" data-open-bp="${nextBp.id}">📐 ${onStele ? `答蓝图${nextBp.num}/6 · ${nextBp.shortTitle}` : `前往蓝图${nextBp.num}/6`}</button>`);
         }
       }
 
@@ -1756,9 +2188,23 @@
       state.pendingBpId = bp.id;
       hintGlow = false;
       renderHudAndDock();
-    } else {
-      showToast('⚙️ 请先旋转黄铜悬崖桥或操作升降梯接通道路！', 'detour', 2800);
+      return;
     }
+    const bar = (t.barricades || []).find(b => !state.barriers[b.id]);
+    if (bar) {
+      if (state.pos.x === bar.tile[0] && state.pos.y === bar.tile[1] && state.pos.z === bar.tile[2]) {
+        openBarricadeModal(bar);
+        return;
+      }
+      const bpPath = findPath(t, state, keyOf(...bar.tile));
+      if (bpPath && bpPath.length) {
+        state.pathQueue = bpPath;
+        hintGlow = false;
+        renderHudAndDock();
+        return;
+      }
+    }
+    showToast('⚙️ 请先旋转黄铜悬崖桥或操作升降梯接通道路！', 'detour', 2800);
   }
 
   // =========================================================================
@@ -2107,6 +2553,10 @@
       }
     } else if (opts.kind === 'goal') {
       drawSummitLandmark(TOWERS[towerIdx], sx, sy, tw, th, zh);
+    } else if (opts.kind === 'chance' || opts.kind === 'barricade') {
+      ctx.font = `800 ${Math.round(Math.max(12, tw * 0.42))}px sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.fillText(opts.kind === 'chance' ? '🎲' : '🚧', sx, sy - zh * 0.18);
     }
 
     ctx.restore();
@@ -2603,7 +3053,7 @@
     const topo = t.buildTopology(state);
 
     // 1. Decay timers & smooth mechanism visuals
-    ['bp1', 'bp2', 'bp3', 'bp4'].forEach(k => {
+    BP_IDS.forEach(k => {
       if (state.bp[k] && state.buildAnim[k] < 1) {
         state.buildAnim[k] = Math.min(1, state.buildAnim[k] + dt * 1.5);
       }
@@ -2688,14 +3138,15 @@
           }
 
           if (!state.defeat) {
-            if (!state.pathQueue.length) {
+            const blocked = handleLandingExtras(t);
+            if (!blocked && !state.pathQueue.length) {
               const bpHere = t.blueprints.find(b => b.stele[0] === state.pos.x && b.stele[1] === state.pos.y && b.stele[2] === state.pos.z);
               if (bpHere && !state.bp[bpHere.id]) {
                 state.pendingBpId = null;
                 openBlueprintModal(bpHere);
               }
             }
-            if (state.pos.x === t.goal[0] && state.pos.y === t.goal[1] && state.pos.z === t.goal[2]) {
+            if (!blocked && state.pos.x === t.goal[0] && state.pos.y === t.goal[1] && state.pos.z === t.goal[2]) {
               triggerSummitVictory();
             }
             renderHudAndDock();
@@ -2767,6 +3218,9 @@
       const k = keyOf(x, y, z);
       const isGoal = x === t.goal[0] && y === t.goal[1] && z === t.goal[2];
       const bp = t.blueprints.find(b => b.stele[0] === x && b.stele[1] === y && b.stele[2] === z);
+      const chance = (t.chances || []).find(c => c.tile[0] === x && c.tile[1] === y && c.tile[2] === z);
+      const bar = (t.barricades || []).find(b => b.tile[0] === x && b.tile[1] === y && b.tile[2] === z);
+      const barOpen = bar && state.barriers[bar.id];
       // Hide stone under Alan during Cliff-Fall Defeat so it visibly snapped away!
       if (state.defeat && state.defeat.origin.x === x && state.defeat.origin.y === y && state.defeat.origin.z === z && state.defeat.t > 0.06) {
         return;
@@ -2774,7 +3228,7 @@
       drawList.push({
         depth: (x + y) * 100 + z + 0.2,
         draw: () => drawIsoBlock(x, y, z, pal, {
-          kind: isGoal ? 'goal' : bp ? 'stele' : 'stone',
+          kind: isGoal ? 'goal' : bp ? 'stele' : chance ? 'chance' : (bar && !barOpen) ? 'barricade' : 'stone',
           bpStatus: bp ? state.bp[bp.id] : null,
           isHardBp: bp ? bp.difficulty === 'hard' : false,
           reachable: !state.defeat && reach.has(k) && !isGoal,
@@ -3106,6 +3560,12 @@
     if (bestNode.kind === 'stele' && bestNode.meta && !state.bp[bestNode.meta.id]
       && state.pos.x === bestNode.x && state.pos.y === bestNode.y && state.pos.z === bestNode.z) {
       openBlueprintModal(bestNode.meta);
+      return;
+    }
+
+    if (bestNode.kind === 'barricade' && bestNode.meta
+      && state.pos.x === bestNode.x && state.pos.y === bestNode.y && state.pos.z === bestNode.z) {
+      openBarricadeModal(bestNode.meta);
       return;
     }
 

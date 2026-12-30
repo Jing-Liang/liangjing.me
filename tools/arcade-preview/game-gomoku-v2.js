@@ -9,6 +9,7 @@
   const DIRS = [[1, 0], [0, 1], [1, 1], [1, -1]];
   const BOSS_MAX_CHARGE = 3;
   const MAX_HAND = 5;
+  const FREE_UNDO_MAX = 3;
 
   const gx = i => i % N;
   const gy = i => Math.floor(i / N);
@@ -301,7 +302,7 @@
     `;
   }
 
-  // ===== MOUNT CLEAN, DECLUTTERED V6 DOM =====
+  // ===== MOUNT CLEAN, DECLUTTERED V8 DOM =====
   host.innerHTML = `
     <div id="g5-root" class="g5-root">
       <!-- Pulsing RED ALERT Telegraph Banner (ONLY visible when Alan is at 2/3, 3/3, or Shielded!) -->
@@ -358,13 +359,16 @@
             </div>
           </div>
 
-          <!-- Touch 2-Tap Confirm Bar -->
-          <div id="g5-confirm-bar" class="g5-confirm-bar" hidden>
-            <span id="g5-confirm-txt"></span>
-            <div class="g5-confirm-btns">
-              <button type="button" id="g5-confirm-ok" class="g5-confirm-ok">✓ 确认落子</button>
-              <button type="button" id="g5-confirm-no" class="g5-confirm-no" aria-label="取消预览">✕</button>
+          <!-- Board-adjacent action strip: giant quiz CTA + free undo -->
+          <div id="g5-action-strip" class="g5-action-strip">
+            <div class="g5-quiz-wrap">
+              <button type="button" id="g5-quiz-btn" class="g5-quiz-cta">
+                <span id="g5-quiz-cta-main">📚 答题抽技能</span>
+                <span id="g5-quiz-cta-sub" class="g5-quiz-cta-sub">答对拿神卡反制阿蓝 · 高难抽 SSR</span>
+              </button>
+              <span id="g5-quiz-bubble" class="g5-quiz-bubble" hidden></span>
             </div>
+            <button type="button" id="g5-free-undo-btn" class="g5-free-undo" title="每局免费悔棋 3 次">↩️ 悔棋 (剩3)</button>
           </div>
         </div>
 
@@ -405,11 +409,6 @@
 
         <!-- Player Skill Dock (Flush right beside board!) -->
         <div role="region" class="g5-player-card" aria-label="我方技能卡槽">
-          <button type="button" id="g5-quiz-btn" class="g5-quiz-cta">
-            <span id="g5-quiz-cta-main">📚 答题抽技能</span>
-            <span id="g5-quiz-cta-sub" class="g5-quiz-cta-sub">每回合1次</span>
-          </button>
-
           <div class="g5-hand-head">
             <span id="g5-hand-count">我方技能卡 (1/5)</span>
             <span id="g5-shield-pill" class="g5-shield-pill" hidden>🛡️ 金身屏障中</span>
@@ -420,7 +419,7 @@
 
         <!-- Compact 1-Line Combat Status + Icon Controls -->
         <div class="g5-footer-bar">
-          <span id="g5-status" class="g5-status-line">点交叉点落黑子，每回合可答题抽技能反制阿蓝！</span>
+          <span id="g5-status" class="g5-status-line">单击交叉点立刻落黑子，答题抽技能反制阿蓝！</span>
           <div class="g5-footer-btns">
             <button type="button" id="g5-report-btn" class="g5-ico-btn is-report" hidden>📋 战报</button>
             <button type="button" id="g5-sfx-btn" class="g5-ico-btn is-on" title="开关音效" aria-label="开关音效">🔊</button>
@@ -472,6 +471,8 @@
   let doubleRemaining = 0;               // 0 = normal, 2 = 1st of 2, 1 = 2nd of 2
   let goldenBarrier = false;             // 1-turn personal barrier deflecting Alan's next Boss Skill
   let quizUsedThisTurn = false;
+  let turnsWithoutQuiz = 0;              // consecutive player turns without answering quiz
+  let freeUndosLeft = FREE_UNDO_MAX;     // independent free undos, reset each match
   let lastMove = -1;
   let winLine = [];
 
@@ -495,12 +496,13 @@
   let activeVfx = [];
   let vfxSeq = 1;
 
-  // Pointer & touch preview state
+  // Pointer hover / tap state (single-click placement; no 2-tap confirm)
   let previewIdx = -1;
   let hoverIdx = -1;
-  let pointerDragging = false;
-  let dragStartIdx = -1;
-  let dragMoved = false;
+  let pointerPressIdx = -1;
+  let pointerPressX = 0;
+  let pointerPressY = 0;
+  let pointerMoved = false;
 
   let pendingTimers = [];
   function clearTimers() {
@@ -667,7 +669,7 @@
     setTimeout(() => el.remove(), 1020);
   }
 
-  // ===== SNAPSHOT FOR UNDO =====
+  // ===== SNAPSHOT FOR UNDO (taken at the start of every player turn) =====
   function saveSnapshot() {
     history.push({
       board: new Int8Array(board),
@@ -689,8 +691,68 @@
       recentBossEffect: recentBossEffect ? { ...recentBossEffect } : null,
       round,
       moves,
+      hand: [...hand],
+      quizUsedThisTurn,
+      turnsWithoutQuiz,
+      doubleRemaining,
+      mySkills,
+      aiSkills,
     });
-    if (history.length > 20) history.shift();
+    if (history.length > 24) history.shift();
+  }
+
+  function canUndoLastRound() {
+    return myTurn && !gameOver && history.length >= 2;
+  }
+
+  function restoreSnapshot(prev) {
+    board = new Int8Array(prev.board);
+    shieldedStones = new Map(prev.shieldedStones);
+    playerMoveOrder = [...prev.playerMoveOrder];
+    catSealOrigin = prev.catSealOrigin;
+    catSealTurns = prev.catSealTurns;
+    protocolLockIdx = prev.protocolLockIdx;
+    protocolLockTurns = prev.protocolLockTurns;
+    bossCharge = prev.bossCharge;
+    bossSkillBag = [...prev.bossSkillBag];
+    bossNextSkill = prev.bossNextSkill;
+    lastBossSkillId = prev.lastBossSkillId;
+    bossTargetStone = prev.bossTargetStone ? { ...prev.bossTargetStone } : null;
+    goldenBarrier = prev.goldenBarrier;
+    lastMove = prev.lastMove;
+    recentAiMoves = prev.recentAiMoves ? prev.recentAiMoves.map(m => ({ ...m })) : [];
+    recentPlayerMoves = prev.recentPlayerMoves ? prev.recentPlayerMoves.map(m => ({ ...m })) : [];
+    recentBossEffect = prev.recentBossEffect ? { ...prev.recentBossEffect } : null;
+    round = prev.round;
+    moves = prev.moves;
+    hand = prev.hand ? [...prev.hand] : hand;
+    quizUsedThisTurn = Boolean(prev.quizUsedThisTurn);
+    turnsWithoutQuiz = Number(prev.turnsWithoutQuiz) || 0;
+    doubleRemaining = Number(prev.doubleRemaining) || 0;
+    mySkills = Number(prev.mySkills) || 0;
+    aiSkills = Number(prev.aiSkills) || 0;
+    myTurn = true;
+    gameOver = false;
+    lastResult = null;
+    activeCardIdx = -1;
+    previewIdx = -1;
+    hoverIdx = -1;
+    winLine = [];
+    lastFilledOrb = -1;
+    activeVfx = [];
+    clearActionToast();
+    const floatLayer = $('g5-float-layer');
+    if (floatLayer) floatLayer.innerHTML = '';
+    const cutin = $('g5-cutin');
+    if (cutin) cutin.classList.remove('show');
+  }
+
+  function undoLastRound() {
+    if (!canUndoLastRound()) return false;
+    clearTimers();
+    history.pop();
+    restoreSnapshot(history[history.length - 1]);
+    return true;
   }
 
   // ===== WIN & BOARD CHECKS =====
@@ -1279,7 +1341,7 @@
   function isPlayerSkillUsable(sk) {
     if (!myTurn || gameOver) return false;
     if (sk.id === 'convert' || sk.id === 'blast') return countStones(2) > 0;
-    if (sk.id === 'undo') return history.length > 0;
+    if (sk.id === 'undo') return history.length >= 2;
     if (sk.id === 'double') return doubleRemaining === 0;
     if (sk.id === 'interrupt') return bossCharge > 0;
     if (sk.id === 'ssr_supreme') return bossCharge > 0 || doubleRemaining === 0;
@@ -1295,12 +1357,12 @@
       if (seal === 'cat') return { ok: false, reason: `🐱 8.7kg 蓝猫镇盘中！这 2×2 共 4 格剩 ${catSealTurns} 回合不可落子。` };
       if (seal === '3gpp') return { ok: false, reason: `🔒 3GPP 协议封锁中！${coordLabel(idx)} 剩 ${protocolLockTurns} 回合不可落子。` };
       if (board[idx] !== 0) return { ok: false, reason: '该交叉点已有棋子，请选择空白交叉点。' };
-      return { ok: true, label: doubleRemaining === 1 ? '确认第2子' : '确认落子' };
+      return { ok: true, label: doubleRemaining === 1 ? '落下第2子' : '落黑子' };
     }
 
     if (sk.mode === 'enemy') {
       if (board[idx] !== 2) return { ok: false, reason: `【${sk.name}】请选择棋盘上高亮的阿蓝白子！` };
-      return { ok: true, label: sk.id === 'convert' ? '确认白变黑' : '确认震飞' };
+      return { ok: true, label: sk.id === 'convert' ? '白变黑' : '震飞白子' };
     }
 
     if (sk.mode === 'shield') {
@@ -1773,15 +1835,37 @@
 
   function renderPlayerPanel() {
     const canQuiz = myTurn && !gameOver && !quizUsedThisTurn;
-    const isUrgent = canQuiz && bossCharge >= 2 && !goldenBarrier;
+    const chargeNudge = canQuiz && bossCharge >= 2 && !goldenBarrier;
+    const emptyHandNudge = canQuiz && hand.length === 0 && turnsWithoutQuiz >= 2;
+    const isUrgent = chargeNudge || emptyHandNudge;
 
     const qBtn = $('g5-quiz-btn');
     qBtn.disabled = !canQuiz;
     qBtn.classList.toggle('is-urgent', isUrgent);
-    $('g5-quiz-cta-main').textContent = isUrgent ? '⚡ 答题破招 / 抽盾' : '📚 答题抽技能';
+    qBtn.classList.toggle('is-nudge', isUrgent);
+    $('g5-quiz-cta-main').textContent = '📚 答题抽技能';
     $('g5-quiz-cta-sub').textContent = canQuiz
-      ? (isUrgent ? '高危必答！' : '高难抽SSR')
+      ? '答对拿神卡反制阿蓝 · 高难抽 SSR'
       : (gameOver ? '对局结束' : (quizUsedThisTurn ? '本回合已答' : '阿蓝行动中'));
+
+    const bubble = $('g5-quiz-bubble');
+    if (isUrgent) {
+      bubble.hidden = false;
+      bubble.textContent = chargeNudge
+        ? '⚠️ 下回合必放大招！快答题抽盾'
+        : '📚 手牌空了，快答题抽卡！';
+    } else {
+      bubble.hidden = true;
+      bubble.textContent = '';
+    }
+
+    const undoBtn = $('g5-free-undo-btn');
+    const canFreeUndo = canUndoLastRound() && freeUndosLeft > 0;
+    undoBtn.disabled = !canFreeUndo;
+    undoBtn.textContent = `↩️ 悔棋 (剩${freeUndosLeft})`;
+    undoBtn.title = freeUndosLeft > 0
+      ? `每局免费悔棋，还剩 ${freeUndosLeft} 次`
+      : '本局免费悔棋次数已用完';
 
     $('g5-hand-count').textContent = `我方技能卡 (${hand.length}/${MAX_HAND})`;
     $('g5-shield-pill').hidden = !goldenBarrier;
@@ -1850,22 +1934,6 @@
     } else {
       aBar.hidden = true;
       aCancel.hidden = true;
-    }
-
-    // Touch preview confirm bar
-    const cBar = $('g5-confirm-bar');
-    if (previewIdx >= 0 && myTurn && !gameOver) {
-      const v = validateCellAction(previewIdx);
-      if (v.ok) {
-        cBar.hidden = false;
-        const label = sk ? `${sk.icon} ${sk.name}` : (doubleRemaining === 1 ? '连落第2子' : '落黑子');
-        $('g5-confirm-txt').textContent = `${label}：${coordLabel(previewIdx)}（再点该点或确认）`;
-        $('g5-confirm-ok').textContent = `✓ ${v.label}`;
-      } else {
-        cBar.hidden = true;
-      }
-    } else {
-      cBar.hidden = true;
     }
 
     $('g5-report-btn').hidden = !gameOver;
@@ -1964,32 +2032,14 @@
 
     // 4. Instant: ⏪ 悔棋重来
     if (sk.mode === 'instant_undo') {
-      if (!history.length) return;
+      if (!canUndoLastRound()) return;
       hand.splice(idx, 1);
-      mySkills++;
       activeCardIdx = -1;
       previewIdx = -1;
-      doubleRemaining = 0;
-      const prev = history.pop();
-      board = prev.board;
-      shieldedStones = prev.shieldedStones;
-      playerMoveOrder = prev.playerMoveOrder;
-      catSealOrigin = prev.catSealOrigin;
-      catSealTurns = prev.catSealTurns;
-      protocolLockIdx = prev.protocolLockIdx;
-      protocolLockTurns = prev.protocolLockTurns;
-      bossCharge = prev.bossCharge;
-      bossSkillBag = prev.bossSkillBag;
-      bossNextSkill = prev.bossNextSkill;
-      lastBossSkillId = prev.lastBossSkillId;
-      bossTargetStone = prev.bossTargetStone ? { ...prev.bossTargetStone } : null;
-      goldenBarrier = prev.goldenBarrier;
-      lastMove = prev.lastMove;
-      recentAiMoves = prev.recentAiMoves ? prev.recentAiMoves.map(m => ({ ...m })) : [];
-      recentPlayerMoves = prev.recentPlayerMoves ? prev.recentPlayerMoves.map(m => ({ ...m })) : [];
-      recentBossEffect = prev.recentBossEffect ? { ...prev.recentBossEffect } : null;
-      round = prev.round;
-      moves = prev.moves;
+      if (!undoLastRound()) return;
+      const undoCardIdx = hand.findIndex(card => card.id === 'undo');
+      if (undoCardIdx >= 0) hand.splice(undoCardIdx, 1);
+      mySkills++;
       SFX.undo();
       showCenterCutIn('PLAYER SKILL', '⏪ 悔棋重来！', '已撤回上一回合双方落子与阿蓝大招局势！', 'player', 1080);
       showActionToast('✅ 已发动【⏪ 悔棋重来】：已撤回上一回合双方落子与阿蓝大招状态！', 'confirm', 3400);
@@ -2039,7 +2089,6 @@
       // 🔄 白变黑 (Consumes your stone placement for this turn — balanced net +2 swing without double-action cheese!)
       if (sk.id === 'convert') {
         if (doubleRemaining !== 1) {
-          saveSnapshot();
           recentAiMoves = [];
           recentBossEffect = null;
           recentPlayerMoves = [];
@@ -2163,7 +2212,6 @@
 
     // Normal black stone placement (clears previous turn's Alan ① ② / boss-effect badges!)
     if (doubleRemaining !== 1) {
-      saveSnapshot();
       recentAiMoves = [];
       recentBossEffect = null;
       recentPlayerMoves = [];
@@ -2587,8 +2635,11 @@
 
     round++;
     myTurn = true;
+    if (quizUsedThisTurn) turnsWithoutQuiz = 0;
+    else turnsWithoutQuiz++;
     quizUsedThisTurn = false;
     doubleRemaining = 0;
+    saveSnapshot();
 
     if (bossCharge >= 2 && !goldenBarrier) {
       if (bossTargetStone && board[bossTargetStone.idx] === 1 && !shieldedStones.has(bossTargetStone.idx)) {
@@ -2802,6 +2853,7 @@
       btn.onclick = () => {
         const origIdx = Number(btn.dataset.oidx);
         quizUsedThisTurn = true;
+        turnsWithoutQuiz = 0;
 
         // Option D: 我不知道 / 谁在乎 -> LJQuizCore Random Roulette!
         if (origIdx === q.idkIndex) {
@@ -3098,12 +3150,6 @@
   }
 
   // ===== EXACT POINTER / TOUCH COORDINATE SNAPPING ON 13x13 SVG =====
-  function shouldUseConfirmMode(ev) {
-    if (ev && ev.pointerType === 'touch') return true;
-    if (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) return true;
-    return window.innerWidth <= 859;
-  }
-
   function getBoardIndexFromClient(clientX, clientY) {
     const svg = $('g5-svg');
     const rect = svg.getBoundingClientRect();
@@ -3123,34 +3169,28 @@
       if (ev.pointerType === 'mouse' && ev.button !== 0) return;
       const idx = getBoardIndexFromClient(ev.clientX, ev.clientY);
       if (idx < 0) return;
-
-      if (shouldUseConfirmMode(ev)) {
+      pointerPressIdx = idx;
+      pointerPressX = ev.clientX;
+      pointerPressY = ev.clientY;
+      pointerMoved = false;
+      if (ev.pointerType !== 'mouse') {
         ev.preventDefault();
-        pointerDragging = true;
-        dragStartIdx = idx;
-        dragMoved = false;
         try { svg.setPointerCapture(ev.pointerId); } catch {}
-        if (previewIdx !== idx) {
-          hoverIdx = idx;
-          renderBoardSvg();
-        }
-      } else {
-        executeAt(idx);
       }
+      hoverIdx = idx;
+      renderBoardSvg();
     });
 
     svg.addEventListener('pointermove', ev => {
       if (!myTurn || gameOver) return;
       const idx = getBoardIndexFromClient(ev.clientX, ev.clientY);
-      if (pointerDragging) {
-        ev.preventDefault();
-        if (idx !== dragStartIdx) dragMoved = true;
-        if (idx !== previewIdx) {
-          previewIdx = idx;
-          hoverIdx = -1;
-          renderAll();
-        }
-      } else if (ev.pointerType === 'mouse' && !shouldUseConfirmMode(ev)) {
+      if (pointerPressIdx >= 0) {
+        const dx = ev.clientX - pointerPressX;
+        const dy = ev.clientY - pointerPressY;
+        if ((dx * dx + dy * dy) > 144) pointerMoved = true;
+        if (ev.pointerType !== 'mouse') ev.preventDefault();
+      }
+      if (ev.pointerType === 'mouse' || pointerPressIdx >= 0) {
         if (idx !== hoverIdx) {
           hoverIdx = idx;
           renderBoardSvg();
@@ -3158,51 +3198,33 @@
       }
     });
 
-    function finishTouchPointer(ev) {
-      if (!pointerDragging) return;
-      pointerDragging = false;
-      hoverIdx = -1;
+    svg.addEventListener('pointerup', ev => {
+      if (pointerPressIdx < 0) return;
+      const moved = pointerMoved;
+      pointerPressIdx = -1;
+      pointerMoved = false;
       try { svg.releasePointerCapture(ev.pointerId); } catch {}
       const idx = getBoardIndexFromClient(ev.clientX, ev.clientY);
-      if (idx < 0) return;
-
-      const v = validateCellAction(idx);
-      if (!v.ok) {
-        previewIdx = -1;
-        if (v.reason) setStatus(v.reason);
-        renderAll();
+      if (moved) {
+        hoverIdx = ev.pointerType === 'mouse' ? idx : -1;
+        renderBoardSvg();
         return;
       }
-
-      if (!dragMoved && previewIdx === idx) {
-        executeAt(idx);
-      } else {
-        previewIdx = idx;
-        SFX.preview();
-        renderAll();
-      }
-    }
-
-    svg.addEventListener('pointerup', finishTouchPointer);
+      hoverIdx = ev.pointerType === 'mouse' ? idx : -1;
+      if (idx >= 0) executeAt(idx);
+    });
     svg.addEventListener('pointercancel', () => {
-      pointerDragging = false;
+      pointerPressIdx = -1;
+      pointerMoved = false;
       hoverIdx = -1;
       renderBoardSvg();
     });
     svg.addEventListener('pointerleave', () => {
-      if (!pointerDragging) {
+      if (pointerPressIdx < 0) {
         hoverIdx = -1;
         renderBoardSvg();
       }
     });
-
-    $('g5-confirm-ok').onclick = () => {
-      if (previewIdx >= 0) executeAt(previewIdx);
-    };
-    $('g5-confirm-no').onclick = () => {
-      previewIdx = -1;
-      renderAll();
-    };
   }
 
   // ===== START / RESET MATCH =====
@@ -3231,6 +3253,8 @@
     doubleRemaining = 0;
     goldenBarrier = false;
     quizUsedThisTurn = false;
+    turnsWithoutQuiz = 0;
+    freeUndosLeft = FREE_UNDO_MAX;
     activeCardIdx = -1;
     lastMove = -1;
     recentAiMoves = [];
@@ -3240,6 +3264,8 @@
     winLine = [];
     previewIdx = -1;
     hoverIdx = -1;
+    pointerPressIdx = -1;
+    pointerMoved = false;
 
     // Alan starts at 1/3 Charge so his first 2/3 Red Alert triggers after Turn 1 and first Boss Ult fires on Turn 2!
     bossCharge = 1;
@@ -3252,13 +3278,33 @@
 
     // Give player 1 starter Shield card so the right-side skill dock is immediately tactile & ready for Turn-2 counterplay!
     hand = [SKILLS.shield];
+    saveSnapshot();
 
-    setStatus('落黑子开局！阿蓝每回合蓄力 +1，满 3 格必放强力大招！');
+    setStatus('单击交叉点立刻落黑子！阿蓝每回合蓄力 +1，满 3 格必放强力大招！');
+    renderAll();
+  }
+
+  function onFreeUndoClick() {
+    if (!myTurn || gameOver) return;
+    if (freeUndosLeft <= 0) {
+      setStatus('本局免费悔棋次数已用完。');
+      return;
+    }
+    if (!canUndoLastRound()) {
+      setStatus('还没有可撤销的上一步。');
+      return;
+    }
+    if (!undoLastRound()) return;
+    freeUndosLeft--;
+    SFX.undo();
+    showActionToast(`↩️ 免费悔棋成功！已撤回上一步与阿蓝回应，还剩 ${freeUndosLeft} 次`, 'confirm', 3200);
+    setStatus(`↩️ 免费悔棋成功！棋盘、蓄力、标靶与手牌已恢复，还剩 ${freeUndosLeft} 次。`);
     renderAll();
   }
 
   // ===== BIND CONTROLS =====
   $('g5-quiz-btn').onclick = openQuizModal;
+  $('g5-free-undo-btn').onclick = onFreeUndoClick;
   $('g5-restart-btn').onclick = startGame;
   $('g5-report-btn').onclick = showTornResultModal;
   $('g5-target-cancel').onclick = () => {

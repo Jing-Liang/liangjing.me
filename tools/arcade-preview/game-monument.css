@@ -1,4 +1,4 @@
-/* ===== 《光影建筑师 · 记忆之塔》 V3 — Survival Risk, Outer-Cliff Detours & Cliff-Fall Defeat =====
+/* ===== 《光影建筑师 · 记忆之塔》 V4 — Monopoly Expedition, 6 Blueprints, Chance & Item Cards =====
    Strictly scoped under .mv-* | Decluttered Mobile-First (390px) & Desktop (1440px) */
 
 .mv-root {
@@ -453,6 +453,64 @@
   color: #8f2328;
 }
 
+.mv-item-bar {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.mv-item-btn {
+  appearance: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  min-height: 52px;
+  padding: 6px 4px;
+  border-radius: 12px;
+  border: 1.5px solid #d7c39a;
+  background: linear-gradient(180deg, #fffaf0 0%, #f6e7c4 100%);
+  color: #3d2a10;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.mv-item-btn.is-empty {
+  opacity: 0.48;
+  cursor: not-allowed;
+}
+
+.mv-item-btn.is-armed {
+  border-color: #c9891d;
+  box-shadow: 0 0 0 2px rgba(232, 176, 64, 0.35);
+}
+
+.mv-item-ico {
+  font-size: 16px;
+  line-height: 1;
+}
+
+.mv-item-name {
+  font-size: 10.5px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.mv-item-count {
+  font-size: 10px;
+  font-weight: 700;
+  color: #7a5a22;
+}
+
+.mv-chance-card {
+  text-align: center;
+}
+
+.mv-chance-card h3 {
+  margin-top: 6px;
+}
+
 /* Blueprint Architectural Quiz Modal (Integrated with LJQuizCore Diff Pill & Option D) */
 .mv-modal {
   position: absolute;
@@ -709,6 +767,19 @@
   .mv-bp-chip {
     font-size: 10px;
     padding: 2px 7px;
+  }
+
+  .mv-item-bar {
+    gap: 5px;
+  }
+
+  .mv-item-btn {
+    min-height: 48px;
+    padding: 5px 2px;
+  }
+
+  .mv-item-name {
+    font-size: 10px;
   }
 
   .mv-bp-stakes {

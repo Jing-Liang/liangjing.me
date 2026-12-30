@@ -11,6 +11,8 @@
   const MAX_RAISE_STEPS = 2;
   const SHIELD_ABSORB = 2;
   const BASE_QUIZ_ATTEMPTS = 3;
+  const BASE_BUST_CAP = 21;
+  const MAX_BLESSING_LEVEL = 2;
 
   const suits = ['♠', '♥', '♦', '♣'];
   const ranks = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
@@ -88,6 +90,17 @@
     { id: 'chip_vault', icon: '🪙', tag: '赢局回筹', name: '暗袋返筹', desc: '每赢下一小局自动额外回复 +1 枚筹码（最高叠至 12 枚）。' },
     { id: 'blackjack_crit', icon: '👑', tag: '21点暴击', name: '21 点宗师', desc: '基础点数恰好凑出 21 点并胜出时，额外暴击 +1 筹码。' },
   ];
+
+  const blessingLv2Desc = {
+    seven_lib: '强效：刚好凑满上限或手中有 7 时，结算额外 +12 分（绝不爆牌）。',
+    crimson_form: '强效：每抽到 1 张红牌（♥/♦），上限 +2 且额外 +3 分。',
+    black_humor: '强效：每抽到 1 张黑牌（♠/♣），上限 +2 且额外 +3 分。',
+    cat_cap: '强效：你的基础爆牌上限永久 +5。',
+    rose_reef: '强效：每轮往阿蓝牌堆顶藏 2 张 10 点废牌。',
+    ace: '强效：手中有 A 时，落败自动抵挡 3 枚筹码伤害。',
+    chip_vault: '强效：每赢下一小局自动额外回复 +2 枚筹码（最高叠至 12 枚）。',
+    blackjack_crit: '强效：基础点数恰好凑出 21 点并胜出时，额外暴击 +2 筹码。',
+  };
 
   const fallbackQuestions = [
     {
@@ -274,6 +287,39 @@
     return cards.map(c => `${c.suit}${c.rank}`).join(' + ');
   }
 
+  function blessingLv(id) {
+    return match && match.blessing && match.blessing.id === id ? match.blessing.level : 0;
+  }
+
+  function hasBlessing(id) {
+    return blessingLv(id) > 0;
+  }
+
+  function blessingPower(id, lv1, lv2) {
+    const lv = blessingLv(id);
+    if (lv >= 2) return lv2;
+    if (lv === 1) return lv1;
+    return 0;
+  }
+
+  function equippedBlessing() {
+    if (!match || !match.blessing) return null;
+    return blessings.find(item => item.id === match.blessing.id) || null;
+  }
+
+  function capBoostAmount(evalObj) {
+    return Math.max(0, (evalObj && evalObj.cap ? evalObj.cap : BASE_BUST_CAP) - BASE_BUST_CAP);
+  }
+
+  function isDealerSerious() {
+    if (!match) return false;
+    return match.dealer <= 6 || (match.player - match.dealer) >= 2;
+  }
+
+  function peekDealerReef() {
+    return round && round.dealerReefs && round.dealerReefs.length ? round.dealerReefs[0] : null;
+  }
+
   function handValue(cards, limit) {
     let total = 0;
     let aces = 0;
@@ -296,7 +342,7 @@
     const blackCount = cards.length - redCount;
     const ruleId = round.rule.id;
 
-    let cap = ruleId === 'cap24' ? 24 : 21;
+    let cap = ruleId === 'cap24' ? 24 : BASE_BUST_CAP;
     if (ruleId === 'crimson') cap += redCount * 2;
 
     let blessingCapBonus = 0;
@@ -304,20 +350,25 @@
     let eggCapBonus = 0;
 
     if (isPlayer) {
-      if (match.blessings.has('cat_cap')) {
-        cap += 3;
-        blessingCapBonus += 3;
-        blessingCapParts.push('蓝猫+3');
+      const catCap = blessingPower('cat_cap', 3, 5);
+      if (catCap) {
+        cap += catCap;
+        blessingCapBonus += catCap;
+        blessingCapParts.push(`蓝猫+${catCap}`);
       }
-      if (match.blessings.has('crimson_form') && redCount > 0) {
-        cap += redCount;
-        blessingCapBonus += redCount;
-        blessingCapParts.push(`绯色限+${redCount}`);
+      const crimsonCapEach = blessingPower('crimson_form', 1, 2);
+      if (crimsonCapEach && redCount > 0) {
+        const add = redCount * crimsonCapEach;
+        cap += add;
+        blessingCapBonus += add;
+        blessingCapParts.push(`绯色限+${add}`);
       }
-      if (match.blessings.has('black_humor') && blackCount > 0) {
-        cap += blackCount;
-        blessingCapBonus += blackCount;
-        blessingCapParts.push(`幽默限+${blackCount}`);
+      const humorCapEach = blessingPower('black_humor', 1, 2);
+      if (humorCapEach && blackCount > 0) {
+        const add = blackCount * humorCapEach;
+        cap += add;
+        blessingCapBonus += add;
+        blessingCapParts.push(`幽默限+${add}`);
       }
       if (round.eggCapBonus > 0) {
         cap += round.eggCapBonus;
@@ -389,46 +440,65 @@
         });
       }
       if (isPlayer) {
-        if (match.blessings.has('crimson_form') && redCount > 0) {
-          blessingBonus += redCount * 2;
-          blessingBonusParts.push(`绯色+${redCount * 2}`);
+        const crimsonScoreEach = blessingPower('crimson_form', 2, 3);
+        if (crimsonScoreEach && redCount > 0) {
+          blessingBonus += redCount * crimsonScoreEach;
+          blessingBonusParts.push(`绯色+${redCount * crimsonScoreEach}`);
         }
-        if (match.blessings.has('black_humor') && blackCount > 0) {
-          blessingBonus += blackCount * 2;
-          blessingBonusParts.push(`幽默+${blackCount * 2}`);
+        const humorScoreEach = blessingPower('black_humor', 2, 3);
+        if (humorScoreEach && blackCount > 0) {
+          blessingBonus += blackCount * humorScoreEach;
+          blessingBonusParts.push(`幽默+${blackCount * humorScoreEach}`);
         }
-        if (match.blessings.has('seven_lib') && (base === cap || sevenCount > 0)) {
+        const sevenLibBonus = blessingPower('seven_lib', 8, 12);
+        if (sevenLibBonus && (base === cap || sevenCount > 0)) {
           sevenLibActive = true;
-          blessingBonus += 8;
-          blessingBonusParts.push('7解放+8');
+          blessingBonus += sevenLibBonus;
+          blessingBonusParts.push(`7解放+${sevenLibBonus}`);
         }
       }
     }
 
     if (isPlayer) {
-      if (match.blessings.has('crimson_form') && redCount > 0) {
+      const crimsonCapEach = blessingPower('crimson_form', 1, 2);
+      const crimsonScoreEach = blessingPower('crimson_form', 2, 3);
+      if (crimsonCapEach && redCount > 0) {
         cards.forEach((c, idx) => {
-          if (isRed(c)) addBlessingCardTag(idx, busted ? '❤️限+1' : '❤️绯色+2');
+          if (isRed(c)) addBlessingCardTag(idx, busted ? `❤️限+${crimsonCapEach}` : `❤️绯色+${crimsonScoreEach}`);
         });
       }
-      if (match.blessings.has('black_humor') && blackCount > 0) {
+      const humorCapEach = blessingPower('black_humor', 1, 2);
+      const humorScoreEach = blessingPower('black_humor', 2, 3);
+      if (humorCapEach && blackCount > 0) {
         cards.forEach((c, idx) => {
-          if (!isRed(c)) addBlessingCardTag(idx, busted ? '♠️限+1' : '♠️幽默+2');
+          if (!isRed(c)) addBlessingCardTag(idx, busted ? `♠️限+${humorCapEach}` : `♠️幽默+${humorScoreEach}`);
         });
       }
       if (sevenLibActive) {
+        const sevenLibBonus = blessingPower('seven_lib', 8, 12);
         if (sevenCount > 0) {
           cards.forEach((c, idx) => {
-            if (c.rank === '7') addBlessingCardTag(idx, '🍀7解放+8');
+            if (c.rank === '7') addBlessingCardTag(idx, `🍀7解放+${sevenLibBonus}`);
           });
         } else if (cards.length > 0) {
-          addBlessingCardTag(cards.length - 1, '🍀满限+8');
+          addBlessingCardTag(cards.length - 1, `🍀满限+${sevenLibBonus}`);
         }
       }
-      if (match.blessings.has('ace') && hasAce) {
+      if (hasBlessing('ace') && hasAce) {
         cards.forEach((c, idx) => {
           if (c.rank === 'A' || idx === minAceIdx) addBlessingCardTag(idx, '🃏王牌护甲');
         });
+      }
+    }
+
+    if (isPlayer && round.suppressPlayerBonus) {
+      if (blessingBonus > 0) {
+        blessingBonus = 0;
+        blessingBonusParts.length = 0;
+        sevenLibActive = false;
+      } else if (lawBonus > 0) {
+        lawBonus = 0;
+        lawBonusParts.length = 0;
       }
     }
 
@@ -569,13 +639,13 @@
   }
 
   function drawDealer() {
-    if (round.dealerReef) {
-      const card = round.dealerReef;
+    if (round.dealerReefs && round.dealerReefs.length) {
+      const card = round.dealerReefs.shift();
       card.reefSabotage = true;
-      round.dealerReef = null;
       round.dealer.push(card);
       round.reefTriggered = card;
       round.reefDeliveredCard = card;
+      round.reefDeliveredCards = [...(round.reefDeliveredCards || []), card];
       return card;
     }
     return draw(round.dealer);
@@ -661,7 +731,9 @@
       wins: 0,
       losses: 0,
       ties: 0,
-      blessings: new Set(),
+      blessing: null,
+      dealerSkillsUsed: 0,
+      dealerSkillBudget: 2,
       ruleQueue: shuffle(witchRules),
       inventory: [],
       comebackNext: false,
@@ -678,7 +750,8 @@
     rewardList = [];
     pendingEggToast = null;
     match.roundNo += 1;
-    const boss = shuffle(['pressure', 'ice', null])[0];
+    const seriousNow = isDealerSerious();
+    const boss = seriousNow ? shuffle(['pressure', 'ice'])[0] : shuffle(['pressure', 'ice', null])[0];
     const rule = nextRule();
     const comebackActive = Boolean(match.comebackNext);
     match.comebackNext = false;
@@ -713,15 +786,23 @@
       attempts: 0,
       maxAttempts: BASE_QUIZ_ATTEMPTS + (comebackActive ? 1 : 0),
       comebackActive,
-      dealerReef: null,
+      dealerReefs: [],
       reefTriggered: null,
       reefDeliveredCard: null,
+      reefDeliveredCards: [],
+      suppressPlayerBonus: false,
+      dealerSkillUsedThisRound: '',
+      dealerSkillBanner: '',
+      dealerRiskRoll: Math.random(),
+      seriousMode: seriousNow,
       blessingChoices: [],
       blessingFlashUntil: {},
       blessingEvents: { aceBlocked: 0, chipVaultGained: 0, bjCritBonus: 0 },
       speech: comebackActive
         ? '逆风反击局来了！本轮送你额外 1 次答题机会，看清牌面反杀！'
-        : '全员明牌，看清我的每一张牌再决定——敢加注吗？',
+        : (seriousNow
+          ? '筹码见紧，我认真了。全员明牌，看你怎么拆我的追分！'
+          : '全员明牌，看清我的每一张牌再决定——敢加注吗？'),
       status: comebackActive
         ? '逆风反击局：本轮可答 4 题抽王牌，也可随时加注抢分！'
         : '你的回合：要牌、停牌、随时加注，或答题抽王牌卡',
@@ -744,9 +825,13 @@
     draw(round.player);
     draw(round.dealer);
 
-    if (match.blessings.has('rose_reef')) {
-      const reefIdx = round.deck.findIndex(card => card.value === 10);
-      if (reefIdx >= 0) [round.dealerReef] = round.deck.splice(reefIdx, 1);
+    if (hasBlessing('rose_reef')) {
+      const plantCount = blessingLv('rose_reef') >= 2 ? 2 : 1;
+      for (let n = 0; n < plantCount; n++) {
+        const reefIdx = round.deck.findIndex(card => card.value === 10);
+        if (reefIdx < 0) break;
+        round.dealerReefs.push(round.deck.splice(reefIdx, 1)[0]);
+      }
     }
 
     const pEval = evaluateHand('player');
@@ -759,25 +844,31 @@
       openingBlessingIds.push(id);
       openingNotesById.set(id, note);
     };
-    if (match.blessings.has('cat_cap')) {
-      recordOpening('cat_cap', `爆牌上限 ${pEval.cap - 3}→${pEval.cap} (+3)`);
+    if (hasBlessing('cat_cap')) {
+      const catCap = blessingPower('cat_cap', 3, 5);
+      recordOpening('cat_cap', `爆牌上限 ${pEval.cap - catCap}→${pEval.cap} (+${catCap})`);
     }
-    if (match.blessings.has('crimson_form') && pEval.redCount > 0) {
-      recordOpening('crimson_form', `红牌×${pEval.redCount}（上限+${pEval.redCount}·总分+${pEval.redCount * 2}）`);
+    if (hasBlessing('crimson_form') && pEval.redCount > 0) {
+      const capEach = blessingPower('crimson_form', 1, 2);
+      const scoreEach = blessingPower('crimson_form', 2, 3);
+      recordOpening('crimson_form', `红牌×${pEval.redCount}（上限+${pEval.redCount * capEach}·总分+${pEval.redCount * scoreEach}）`);
     }
-    if (match.blessings.has('black_humor') && pEval.blackCount > 0) {
-      recordOpening('black_humor', `黑牌×${pEval.blackCount}（上限+${pEval.blackCount}·总分+${pEval.blackCount * 2}）`);
+    if (hasBlessing('black_humor') && pEval.blackCount > 0) {
+      const capEach = blessingPower('black_humor', 1, 2);
+      const scoreEach = blessingPower('black_humor', 2, 3);
+      recordOpening('black_humor', `黑牌×${pEval.blackCount}（上限+${pEval.blackCount * capEach}·总分+${pEval.blackCount * scoreEach}）`);
     }
-    if (match.blessings.has('seven_lib') && pEval.sevenLibActive) {
-      recordOpening('seven_lib', '7 的解放触发（+8 分）');
+    if (hasBlessing('seven_lib') && pEval.sevenLibActive) {
+      recordOpening('seven_lib', `7 的解放触发（+${blessingPower('seven_lib', 8, 12)} 分）`);
     }
-    if (match.blessings.has('ace') && pEval.hasAce) {
-      recordOpening('ace', '王牌护甲就绪（免伤 -2 筹）');
+    if (hasBlessing('ace') && pEval.hasAce) {
+      recordOpening('ace', `王牌护甲就绪（免伤 -${blessingPower('ace', 2, 3)} 筹）`);
     }
-    if (match.blessings.has('rose_reef') && round.dealerReef) {
-      recordOpening('rose_reef', `已埋伏 ${round.dealerReef.suit}${round.dealerReef.rank}（10 点废牌）给阿蓝`);
+    if (hasBlessing('rose_reef') && peekDealerReef()) {
+      const planted = round.dealerReefs.map(card => `${card.suit}${card.rank}`).join('、');
+      recordOpening('rose_reef', `已埋伏 ${planted}（10 点废牌）给阿蓝`);
     }
-    if (match.blessings.has('blackjack_crit') && !pEval.busted && pEval.base === 21) {
+    if (hasBlessing('blackjack_crit') && !pEval.busted && pEval.base === 21) {
       recordOpening('blackjack_crit', '起手恰好 21 点（胜出暴击 +1 筹）');
     }
 
@@ -829,7 +920,11 @@
           const detail = ownNote
             ? `立刻生效：${ownNote}${otherNotes.length ? ` ｜ 同时：${otherNotes.join(' · ')}` : ''}`
             : picked.desc;
-          triggerBlessingVfx(preFlashIds, `🌟 常驻祝福携带：【${picked.icon} ${picked.name}】`, detail);
+          const lv = blessingLv(picked.id);
+          const carryTitle = opts.upgradedBlessing
+            ? `🌟 核心祝福升阶：【${picked.icon} ${picked.name} · Lv.${lv}】`
+            : `🌟 常驻祝福携带：【${picked.icon} ${picked.name} · Lv.${lv}】`;
+          triggerBlessingVfx(preFlashIds, carryTitle, detail);
         }
       } else if (openingBlessingIds.length) {
         const names = openingBlessingIds
@@ -883,35 +978,40 @@
   }
 
   function checkBlessingTriggerOnDraw(prevEval, nextEval, card) {
-    if (!match.blessings.size || !card) return;
+    if (!match.blessing || !card) return;
     const ids = [];
     const details = [];
 
-    if (match.blessings.has('crimson_form') && nextEval.redCount > prevEval.redCount) {
+    if (hasBlessing('crimson_form') && nextEval.redCount > prevEval.redCount) {
+      const capEach = blessingPower('crimson_form', 1, 2);
+      const scoreEach = blessingPower('crimson_form', 2, 3);
       ids.push('crimson_form');
       details.push(nextEval.busted
-        ? `红牌 ${card.suit}${card.rank} 上限 +1（→${nextEval.cap}）`
-        : `红牌 ${card.suit}${card.rank} → 上限 +1（→${nextEval.cap}）· 总分 +2`);
+        ? `红牌 ${card.suit}${card.rank} 上限 +${capEach}（→${nextEval.cap}）`
+        : `红牌 ${card.suit}${card.rank} → 上限 +${capEach}（→${nextEval.cap}）· 总分 +${scoreEach}`);
     }
-    if (match.blessings.has('black_humor') && nextEval.blackCount > prevEval.blackCount) {
+    if (hasBlessing('black_humor') && nextEval.blackCount > prevEval.blackCount) {
+      const capEach = blessingPower('black_humor', 1, 2);
+      const scoreEach = blessingPower('black_humor', 2, 3);
       ids.push('black_humor');
       details.push(nextEval.busted
-        ? `黑牌 ${card.suit}${card.rank} 上限 +1（→${nextEval.cap}）`
-        : `黑牌 ${card.suit}${card.rank} → 上限 +1（→${nextEval.cap}）· 总分 +2`);
+        ? `黑牌 ${card.suit}${card.rank} 上限 +${capEach}（→${nextEval.cap}）`
+        : `黑牌 ${card.suit}${card.rank} → 上限 +${capEach}（→${nextEval.cap}）· 总分 +${scoreEach}`);
     }
-    if (match.blessings.has('seven_lib') && nextEval.sevenLibActive && !prevEval.sevenLibActive) {
+    if (hasBlessing('seven_lib') && nextEval.sevenLibActive && !prevEval.sevenLibActive) {
+      const sevenLibBonus = blessingPower('seven_lib', 8, 12);
       ids.push('seven_lib');
       details.push(card.rank === '7'
-        ? `摸到 ${card.suit}7 解放 → 总分 +8 分！`
-        : `刚好凑满上限 ${nextEval.cap} 解放 → 总分 +8 分！`);
+        ? `摸到 ${card.suit}7 解放 → 总分 +${sevenLibBonus} 分！`
+        : `刚好凑满上限 ${nextEval.cap} 解放 → 总分 +${sevenLibBonus} 分！`);
     }
-    if (match.blessings.has('ace') && nextEval.hasAce && !prevEval.hasAce) {
+    if (hasBlessing('ace') && nextEval.hasAce && !prevEval.hasAce) {
       ids.push('ace');
-      details.push(`摸到王牌 ${card.suit}${card.rank} → 落败免伤 -2 筹护盾就绪！`);
+      details.push(`摸到王牌 ${card.suit}${card.rank} → 落败免伤 -${blessingPower('ace', 2, 3)} 筹护盾就绪！`);
     }
-    if (match.blessings.has('blackjack_crit') && !nextEval.busted && nextEval.base === 21 && prevEval.base !== 21) {
+    if (hasBlessing('blackjack_crit') && !nextEval.busted && nextEval.base === 21 && prevEval.base !== 21) {
       ids.push('blackjack_crit');
-      details.push('基础点数恰好 21 点 → 停牌胜出额外暴击 +1 筹！');
+      details.push(`基础点数恰好 21 点 → 停牌胜出额外暴击 +${blessingPower('blackjack_crit', 1, 2)} 筹！`);
     }
 
     if (!ids.length) return;
@@ -935,7 +1035,7 @@
         round.dealerSkipDraws -= 1;
         round.speech = '刚想补牌加压，回微信走了神……手滑少补一张！';
         triggerVfx('blessing', '💬 名场面彩蛋 · 已读不回生效！', '阿蓝补牌加压时手滑，少补了一张牌！');
-      } else if (!blockedBy16 && prevDealer.base <= prevDealer.cap - 5 && (round.dealerReef || round.deck.length)) {
+      } else if (!blockedBy16 && prevDealer.base <= prevDealer.cap - 5 && (peekDealerReef() || round.deck.length)) {
         const card = drawDealer();
         const after = evaluateHand('dealer');
         const reefCard = round.reefTriggered;
@@ -1183,13 +1283,103 @@
     announce('你已停牌，轮到阿蓝逐张明牌结算…');
     tone('tick');
     render();
-    scheduleDealer(440);
+    scheduleDealer(dealerPace());
   }
 
-  function scheduleDealer(delay = 440) {
+  function dealerPace() {
+    return (round.seriousMode || isDealerSerious()) ? 280 : 440;
+  }
+
+  function scheduleDealer(delay = dealerPace()) {
     clearTimeout(dealerTimer);
     if (!active || round.phase !== 'dealer') return;
     dealerTimer = window.setTimeout(dealerStep, delay);
+  }
+
+  function dealerShouldDraw(dealer, player) {
+    if (dealer.busted || dealer.base >= dealer.cap) return false;
+    const room = dealer.cap - dealer.base;
+    const serious = round.seriousMode || isDealerSerious();
+    const playerScore = player.busted ? -1 : player.score;
+    const behind = playerScore > dealer.score;
+    const tied = playerScore === dealer.score;
+
+    if (behind) {
+      if (room >= 4) return true;
+      if (room >= 2) return serious || round.dealerRiskRoll < 0.55;
+      return room >= 1 && round.dealerRiskRoll < (serious ? 0.36 : 0.18);
+    }
+    if (tied) {
+      const standLine = dealer.cap > BASE_BUST_CAP ? Math.max(17, dealer.cap - 4) : (serious ? 18 : 17);
+      return dealer.base < standLine && room >= 3;
+    }
+    return dealer.base < 16 && room >= 6;
+  }
+
+  function maybeCastDealerSkill(dealer, player) {
+    if (round.dealerSkillUsedThisRound) return false;
+    if (match.dealerSkillsUsed >= match.dealerSkillBudget) return false;
+    if (!(round.seriousMode || isDealerSerious())) return false;
+    if (player.busted || dealer.busted) return false;
+    if (dealer.score >= player.score) return false;
+
+    const last = round.dealer[round.dealer.length - 1];
+    const canRedraw = Boolean(last && last.value <= 6 && (peekDealerReef() || round.deck.length) && !round.frozen);
+    const canSuppress = player.bonus > 0 && !round.suppressPlayerBonus;
+    let skill = '';
+    if (canRedraw && (match.dealerSkillsUsed === 0 || !canSuppress)) skill = 'redraw';
+    else if (canSuppress) skill = 'suppress';
+    else if (canRedraw) skill = 'redraw';
+    if (!skill) return false;
+
+    match.dealerSkillsUsed += 1;
+    round.dealerSkillUsedThisRound = skill;
+    round.seriousMode = true;
+
+    if (skill === 'redraw') {
+      const old = round.dealer.pop();
+      round.deck.push(old);
+      const card = drawDealer();
+      if (!card) {
+        round.dealer.push(round.deck.pop());
+        match.dealerSkillsUsed -= 1;
+        round.dealerSkillUsedThisRound = '';
+        return false;
+      }
+      const after = evaluateHand('dealer');
+      round.freshDealerIdx = round.dealer.length - 1;
+      round.dealerDelta = {
+        from: dealer.score,
+        to: after.busted ? after.base : after.score,
+        card,
+        busted: after.busted,
+      };
+      round.dealerSkillBanner = '🔄 裁判换底';
+      round.dealerActionNote = `🔄 裁判换底！阿蓝重抽最后一张小牌 ${old.suit}${old.rank} → ${card.suit}${card.rank}（${dealer.score} → ${after.busted ? after.base : after.score}${after.busted ? ' 爆牌' : ''}）`;
+      round.speech = '前裁判换底！这张小牌我不要了！';
+      announce(round.dealerActionNote);
+      triggerVfx('penalty', '🔄 荷官技 · 裁判换底！', `阿蓝重抽最后一张小牌 ${old.suit}${old.rank}，换成 ${card.suit}${card.rank}！`);
+      tone('skill');
+      render();
+      if (after.busted) {
+        dealerTimer = window.setTimeout(() => settle('win', '阿蓝爆牌'), 640);
+      } else {
+        scheduleDealer(dealerPace());
+      }
+      return true;
+    }
+
+    round.suppressPlayerBonus = true;
+    const afterPlayer = evaluateHand('player');
+    round.dealerSkillBanner = '🧊 微信已读不回';
+    round.dealerActionNote = `🧊 微信已读不回！本轮压制你 1 次额外点加成（${player.score} → ${afterPlayer.score}）`;
+    round.speech = '已读不回。你那点额外加分，这轮先压住。';
+    announce(round.dealerActionNote);
+    triggerVfx('penalty', '🧊 荷官技 · 微信已读不回！', `本轮压制你 1 次额外点加成（${player.score} → ${afterPlayer.score}）！`);
+    tone('lose');
+    render();
+    scheduleDealer(dealerPace());
+    return true;
   }
 
   function dealerStep() {
@@ -1204,13 +1394,12 @@
       return;
     }
 
+    if (maybeCastDealerSkill(dealer, player)) return;
+
     const blockedByFreeze = round.frozen;
     const blockedByLaw16 = round.rule.id === 'dealer_stop16' && dealer.base >= 16;
-    const canDraw = !blockedByFreeze && !blockedByLaw16 && Boolean(round.dealerReef || round.deck.length);
-    const shouldDraw = dealer.base < dealer.cap && (
-      dealer.score < player.score ||
-      (dealer.score === player.score && dealer.base < 17)
-    );
+    const canDraw = !blockedByFreeze && !blockedByLaw16 && Boolean(peekDealerReef() || round.deck.length);
+    const shouldDraw = dealerShouldDraw(dealer, player);
 
     if (canDraw && shouldDraw && round.dealerSkipDraws > 0) {
       round.dealerSkipDraws -= 1;
@@ -1260,7 +1449,7 @@
         // Let the user clearly see the busting card & delta badge before settling!
         dealerTimer = window.setTimeout(() => settle('win', '阿蓝爆牌'), 620);
       } else {
-        scheduleDealer(460);
+        scheduleDealer(dealerPace());
       }
       return;
     }
@@ -1343,12 +1532,13 @@
         rawDamage += 1;
         notes.push('👑 天然 21 点暴击：额外 +1 筹码');
       }
-      if (match.blessings.has('blackjack_crit') && player.base === 21) {
-        rawDamage += 1;
-        round.blessingEvents.bjCritBonus = 1;
+      if (hasBlessing('blackjack_crit') && player.base === 21) {
+        const crit = blessingPower('blackjack_crit', 1, 2);
+        rawDamage += crit;
+        round.blessingEvents.bjCritBonus = crit;
         settledBlessingIds.push('blackjack_crit');
-        settledBlessingDetails.push('恰好 21 点胜出 → 暴击 +1 筹码');
-        notes.push('👑 【21 点宗师】祝福：额外 +1 筹码');
+        settledBlessingDetails.push(`恰好 21 点胜出 → 暴击 +${crit} 筹码`);
+        notes.push(`👑 【21 点宗师】祝福：额外 +${crit} 筹码`);
       }
 
       let blocks = 0;
@@ -1367,14 +1557,15 @@
       match.dealer -= damage;
       dealerShielded = blocks > 0 && damage === 0;
 
-      if (match.blessings.has('chip_vault') && match.player < MAX_CHIPS_CAP) {
+      if (hasBlessing('chip_vault') && match.player < MAX_CHIPS_CAP) {
+        const vault = blessingPower('chip_vault', 1, 2);
         const beforeVault = match.player;
-        match.player = Math.min(MAX_CHIPS_CAP, match.player + 1);
+        match.player = Math.min(MAX_CHIPS_CAP, match.player + vault);
         round.blessingEvents.chipVaultGained = match.player - beforeVault;
         if (round.blessingEvents.chipVaultGained > 0) {
           settledBlessingIds.push('chip_vault');
           settledBlessingDetails.push(`赢局自动返筹 +${round.blessingEvents.chipVaultGained}（${beforeVault} → ${match.player} 筹）`);
-          notes.push('🪙 【暗袋返筹】赢局回复 +1 筹码');
+          notes.push(`🪙 【暗袋返筹】赢局回复 +${round.blessingEvents.chipVaultGained} 筹码`);
         }
       }
 
@@ -1403,12 +1594,13 @@
         blocks += SHIELD_ABSORB;
         notes.push(`🛡️ 你触发【同色免伤】抵消 ${SHIELD_ABSORB} 筹伤害`);
       }
-      if (match.blessings.has('ace') && player.hasAce) {
-        blocks += SHIELD_ABSORB;
-        round.blessingEvents.aceBlocked = Math.min(SHIELD_ABSORB, rawDamage);
+      if (hasBlessing('ace') && player.hasAce) {
+        const aceAbsorb = blessingPower('ace', 2, 3);
+        blocks += aceAbsorb;
+        round.blessingEvents.aceBlocked = Math.min(aceAbsorb, rawDamage);
         settledBlessingIds.push('ace');
         settledBlessingDetails.push(`手中有 A 免伤挡下 -${round.blessingEvents.aceBlocked} 筹码伤害！`);
-        notes.push(`🃏 【王牌护甲】抵消 ${SHIELD_ABSORB} 筹伤害`);
+        notes.push(`🃏 【王牌护甲】抵消 ${aceAbsorb} 筹伤害`);
       }
 
       const blockedAmt = Math.min(rawDamage, blocks);
@@ -1431,27 +1623,37 @@
 
     // Summarize every permanent blessing that actively contributed this round
     const blessingContributions = [];
-    if (match.blessings.has('crimson_form') && player.redCount > 0) {
+    if (hasBlessing('crimson_form') && player.redCount > 0) {
+      const capEach = blessingPower('crimson_form', 1, 2);
+      const scoreEach = blessingPower('crimson_form', 2, 3);
       blessingContributions.push(player.busted
-        ? `❤️ 绯色之形 (上限+${player.redCount})`
-        : `❤️ 绯色之形 (+${player.redCount * 2} 分 · 上限+${player.redCount})`);
+        ? `❤️ 绯色之形 (上限+${player.redCount * capEach})`
+        : `❤️ 绯色之形 (+${player.redCount * scoreEach} 分 · 上限+${player.redCount * capEach})`);
     }
-    if (match.blessings.has('black_humor') && player.blackCount > 0) {
+    if (hasBlessing('black_humor') && player.blackCount > 0) {
+      const capEach = blessingPower('black_humor', 1, 2);
+      const scoreEach = blessingPower('black_humor', 2, 3);
       blessingContributions.push(player.busted
-        ? `♠️ 黑色幽默 (上限+${player.blackCount})`
-        : `♠️ 黑色幽默 (+${player.blackCount * 2} 分 · 上限+${player.blackCount})`);
+        ? `♠️ 黑色幽默 (上限+${player.blackCount * capEach})`
+        : `♠️ 黑色幽默 (+${player.blackCount * scoreEach} 分 · 上限+${player.blackCount * capEach})`);
     }
-    if (match.blessings.has('seven_lib') && player.sevenLibActive) {
-      blessingContributions.push('🍀 7 的解放 (+8 分)');
+    if (hasBlessing('seven_lib') && player.sevenLibActive) {
+      blessingContributions.push(`🍀 7 的解放 (+${blessingPower('seven_lib', 8, 12)} 分)`);
     }
-    if (match.blessings.has('cat_cap')) {
-      blessingContributions.push(`🐾 蓝猫压秤 (上限 ${player.cap - 3}→${player.cap})`);
+    if (hasBlessing('cat_cap')) {
+      const catCap = blessingPower('cat_cap', 3, 5);
+      blessingContributions.push(`🐾 蓝猫压秤 (上限 ${player.cap - catCap}→${player.cap})`);
     }
-    if (round.reefDeliveredCard) {
+    if (round.reefDeliveredCards && round.reefDeliveredCards.length) {
+      const names = round.reefDeliveredCards.map(card => `${card.suit}${card.rank}`).join('、');
+      blessingContributions.push(
+        `🪨 玫瑰暗礁 (塞给阿蓝 ${names}${dealer.busted ? '·爆牌' : ''})`,
+      );
+    } else if (round.reefDeliveredCard) {
       blessingContributions.push(
         `🪨 玫瑰暗礁 (塞给阿蓝 ${round.reefDeliveredCard.suit}${round.reefDeliveredCard.rank}${dealer.busted ? '·爆牌' : ''})`,
       );
-    } else if (match.blessings.has('rose_reef') && round.dealerReef) {
+    } else if (hasBlessing('rose_reef') && peekDealerReef()) {
       blessingContributions.push('🪨 玫瑰暗礁 (已埋伏 10 点废牌)');
     }
     if (round.blessingEvents.aceBlocked > 0) {
@@ -1478,7 +1680,7 @@
       match.over = true;
       match.won = match.dealer <= 0;
     } else if (outcome === 'win') {
-      round.blessingChoices = shuffle(blessings.filter(b => !match.blessings.has(b.id))).slice(0, 3);
+      round.blessingChoices = buildBlessingChoices();
     } else if (outcome === 'lose') {
       match.comebackNext = true;
       notes.push('🔥 逆风反击激励：下轮答题次数 +1（可答 4 题抽王牌反杀！）');
@@ -1540,7 +1742,7 @@
         recordBucket: 'blackjack21',
         recordBucketLabel: '🃏 阿蓝的 21 点牌局',
         recordTag: won ? '击败荷官' : '遗憾惜败',
-        score: match.wins * 100 + match.player * 25 + match.blessings.size * 30 + (won ? 150 : 0),
+        score: match.wins * 100 + match.player * 25 + (match.blessing ? match.blessing.level * 30 : 0) + (won ? 150 : 0),
         outcomeLine,
         extraMetrics: [
           { label: '牌局战绩', value: `${match.wins} 胜 ${match.losses} 负${match.ties ? ` ${match.ties} 平` : ''}` },
@@ -1918,7 +2120,7 @@
 
   function buildPlayerBuffPills(player, stake) {
     const pills = [];
-    const hasAceArmor = match.blessings.has('ace') && (round.player.some(c => c.rank === 'A') || player.minAceIdx >= 0);
+    const hasAceArmor = hasBlessing('ace') && (round.player.some(c => c.rank === 'A') || player.minAceIdx >= 0);
     const totalPlayerShields = round.playerShields
       + (player.flushShield ? 1 : 0)
       + (hasAceArmor ? 1 : 0);
@@ -1928,7 +2130,8 @@
       if (round.playerShields > 0) parts.push('防风衣');
       if (player.flushShield) parts.push('同色免伤');
       if (hasAceArmor) parts.push('王牌护甲');
-      const absorb = totalPlayerShields * SHIELD_ABSORB;
+      const aceAbsorb = hasAceArmor ? blessingPower('ace', 2, 3) : 0;
+      const absorb = (round.playerShields + (player.flushShield ? 1 : 0)) * SHIELD_ABSORB + aceAbsorb;
       pills.push(`<span class="bj-buff-pill bj-buff-shield">🛡️ 护盾抵伤 -${absorb} 筹（${parts.join('+')}）</span>`);
     }
     if (player.natural21) {
@@ -1987,11 +2190,21 @@
     }
     if (round.reefDeliveredCard) {
       pills.push(`<span class="bj-buff-pill bj-buff-reef">🪨 玫瑰暗礁已触发：已塞废牌 ${round.reefDeliveredCard.suit}${round.reefDeliveredCard.rank}</span>`);
-    } else if (round.dealerReef) {
-      pills.push(`<span class="bj-buff-pill bj-buff-reef">🪨 玫瑰暗礁埋伏中：下张必摸 10 点 (${round.dealerReef.suit}${round.dealerReef.rank})</span>`);
+    } else if (peekDealerReef()) {
+      const reef = peekDealerReef();
+      pills.push(`<span class="bj-buff-pill bj-buff-reef">🪨 玫瑰暗礁埋伏中：下张必摸 10 点 (${reef.suit}${reef.rank}${round.dealerReefs.length > 1 ? ` · 余${round.dealerReefs.length}` : ''})</span>`);
     }
     if (round.dealerAdvantage > 0) {
       pills.push(`<span class="bj-buff-pill bj-buff-warn">📈 答错增益：阿蓝上限 +${round.dealerAdvantage}</span>`);
+    }
+    if (round.seriousMode || isDealerSerious()) {
+      pills.push(`<span class="bj-buff-pill bj-buff-fire">🔥 荷官认真模式 · 蓄力加快</span>`);
+    }
+    if (round.dealerSkillBanner) {
+      pills.push(`<span class="bj-buff-pill bj-buff-warn">${escapeHtml(round.dealerSkillBanner)} 已发动</span>`);
+    }
+    if (round.suppressPlayerBonus) {
+      pills.push(`<span class="bj-buff-pill bj-buff-cyan">🧊 已压制玩家额外点加成</span>`);
     }
     if (!round.frozen && round.boss && !round.bossUsed && round.phase === 'player') {
       pills.push(`<span class="bj-buff-pill bj-buff-amber">⚠️ 荷官蓄力：${bossMoves[round.boss].name}</span>`);
@@ -2010,8 +2223,8 @@
           isHot: true,
           stateBadge: '⚡ 生效中',
           shortBadge: '⚡生效',
-          shortLive: `上限 ${player.cap}（永久+3）`,
-          liveText: `爆牌上限 ${player.cap - 3} → ${player.cap}（永久 +3）`,
+          shortLive: `上限 ${player.cap}（永久+${blessingPower('cat_cap', 3, 5)}）`,
+          liveText: `爆牌上限 ${player.cap - blessingPower('cat_cap', 3, 5)} → ${player.cap}（永久 +${blessingPower('cat_cap', 3, 5)}）`,
         };
       case 'crimson_form':
         if (player.redCount > 0) {
@@ -2119,13 +2332,14 @@
             liveText: `已塞给阿蓝 ${round.reefDeliveredCard.suit}${round.reefDeliveredCard.rank}（10 点废牌）${dealer.busted ? ' → 塞爆！' : ''}`,
           };
         }
-        if (round.dealerReef) {
+        if (peekDealerReef()) {
+          const reef = peekDealerReef();
           return {
             isHot: true,
             stateBadge: '⚡ 已埋伏',
             shortBadge: '已埋伏',
-            shortLive: `下张塞 ${round.dealerReef.suit}${round.dealerReef.rank}(10点)`,
-            liveText: `阿蓝下张补牌必摸 ${round.dealerReef.suit}${round.dealerReef.rank}（10 点废牌）`,
+            shortLive: `下张塞 ${reef.suit}${reef.rank}(10点)`,
+            liveText: `阿蓝下张补牌必摸 ${reef.suit}${reef.rank}（10 点废牌${round.dealerReefs.length > 1 ? ` · 余 ${round.dealerReefs.length} 张` : ''}）`,
           };
         }
         return {
@@ -2192,14 +2406,52 @@
     }
   }
 
+  function buildBlessingChoices() {
+    const current = match.blessing;
+    if (!current) {
+      return shuffle(blessings).slice(0, 3).map(item => ({ ...item, choiceKind: 'equip' }));
+    }
+    const others = shuffle(blessings.filter(item => item.id !== current.id));
+    if (current.level < MAX_BLESSING_LEVEL) {
+      const cur = blessings.find(item => item.id === current.id);
+      return [
+        {
+          ...cur,
+          choiceKind: 'upgrade',
+          tag: '升阶',
+          name: `${cur.name} · Lv.2`,
+          desc: blessingLv2Desc[cur.id] || cur.desc,
+        },
+        ...others.slice(0, 2).map(item => ({ ...item, choiceKind: 'replace' })),
+      ];
+    }
+    return others.slice(0, 3).map(item => ({ ...item, choiceKind: 'replace' }));
+  }
+
+  function scoreFracMarkup(evalObj) {
+    const shown = evalObj.busted ? evalObj.base : evalObj.score;
+    const boost = capBoostAmount(evalObj);
+    return `<div class="bj-score-frac" aria-label="${shown} 点，上限 ${evalObj.cap}">
+      <span class="bj-score-num">${shown}</span>
+      <span class="bj-score-div">/</span>
+      <span class="bj-score-cap${boost > 0 ? ' is-boosted' : ''}">${evalObj.cap}</span>
+    </div>`;
+  }
+
+  function capBoostPillMarkup(evalObj) {
+    const boost = capBoostAmount(evalObj);
+    if (boost <= 0) return '';
+    return `<span class="bj-cap-boost-pill">+${boost} 上限</span>`;
+  }
+
   function blessingsRelicMarkup(player, dealer, settled) {
-    const owned = blessings.filter(b => match.blessings.has(b.id));
+    const owned = blessings.filter(b => hasBlessing(b.id));
     if (!owned.length) {
       return `
         <div class="bj-blessings is-empty" aria-label="常驻巫术祝福">
-          <b>🌟 常驻祝福</b>
-          <span class="bj-bless-hint-full">赢一小局后 3 选 1 永久携带（整局叠加生效 · 实时亮卡提示）</span>
-          <span class="bj-bless-hint-short">赢小局 3 选 1 永久叠加</span>
+          <b>🌟 常驻祝福槽（0/1）</b>
+          <span class="bj-bless-hint-full">赢一小局后 3 选 1，最多装备 1 枚核心祝福（可换装或升阶）</span>
+          <span class="bj-bless-hint-short">赢小局 3 选 1 · 单槽装备</span>
         </div>
       `;
     }
@@ -2218,12 +2470,14 @@
         state.isHot ? 'is-hot' : 'is-standby',
         justTriggered ? 'is-just-triggered' : '',
       ].filter(Boolean).join(' ');
+      const lv = blessingLv(b.id);
+      const liveDesc = lv >= 2 ? (blessingLv2Desc[b.id] || b.desc) : b.desc;
       return `
-        <div class="${cls}" data-blessing-id="${b.id}" title="${escapeHtml(b.desc)}">
+        <div class="${cls}" data-blessing-id="${b.id}" title="${escapeHtml(liveDesc)}">
           <div class="bj-relic-head">
             <span class="bj-relic-ident">
               <span class="bj-relic-icon" aria-hidden="true">${b.icon}</span>
-              <strong class="bj-relic-name">${escapeHtml(b.name)}</strong>
+              <strong class="bj-relic-name">${escapeHtml(b.name)} · Lv.${lv}</strong>
             </span>
             <span class="bj-relic-state${state.isHot ? ' is-hot' : ''}">
               ${state.isHot ? '<i class="bj-pulse-dot" aria-hidden="true"></i>' : ''}<span class="bj-relic-badge-full">${escapeHtml(state.stateBadge)}</span><span class="bj-relic-badge-short">${escapeHtml(state.shortBadge || state.stateBadge)}</span>
@@ -2239,10 +2493,10 @@
       <div class="bj-blessings has-relics" aria-label="常驻巫术祝福圣物栏">
         <div class="bj-blessings-head">
           <div class="bj-blessings-title">
-            <b>🌟 常驻巫术祝福</b>
-            <span class="bj-bless-counter${hotCount > 0 ? ' is-hot' : ''}">${hotCount > 0 ? `⚡ ${hotCount}/${owned.length} 生效中` : `${owned.length} 项已携带`}</span>
+            <b>🌟 常驻祝福槽（1/1 · 可替换或升阶）</b>
+            <span class="bj-bless-counter${hotCount > 0 ? ' is-hot' : ''}">${hotCount > 0 ? `⚡ Lv.${match.blessing.level} 生效中` : `Lv.${match.blessing.level} 已装备`}</span>
           </div>
-          <span class="bj-bless-sub">整局永久叠乘</span>
+          <span class="bj-bless-sub">单槽核心祝福</span>
         </div>
         <div class="bj-relic-grid">${relicCardsHtml}</div>
       </div>
@@ -2262,7 +2516,7 @@
     if (evalObj.lawBonus > 0 || evalObj.bonus > 0) {
       return `<strong>${evalObj.score} 分</strong> <small>(牌面 ${evalObj.base} + 法则 +${evalObj.bonus})</small>`;
     }
-    return `<strong>${evalObj.score} 点</strong>`;
+    return `<strong>${evalObj.score} / ${evalObj.cap}</strong>`;
   }
 
   function showdownMarkup() {
@@ -2365,18 +2619,18 @@
     const playerBuffs = buildPlayerBuffPills(player, stake);
 
     const dealerPill = dealer.busted
-      ? `<small class="bj-score-pill bj-pill-bust">已爆牌 · 上限 ${dealer.cap}</small>`
+      ? `<small class="bj-score-pill bj-pill-bust">已爆牌</small>`
       : dealer.bonus > 0
         ? `<small class="bj-score-pill bj-pill-bonus">牌面 ${dealer.base} + 法则 +${dealer.bonus} = ${dealer.score}</small>`
         : dealer.natural21
           ? `<small class="bj-score-pill bj-pill-bonus">👑 天然 21 · 暴击 +1 筹</small>`
           : dealer.aces
             ? `<small class="bj-score-pill">${dealer.soft ? '软点 · A=11' : '硬点 · A=1'}</small>`
-            : `<small class="bj-score-pill">上限 ${dealer.cap}</small>`;
+            : '';
 
     let playerScoreMetaHtml = '';
     if (player.busted) {
-      playerScoreMetaHtml = `<small class="bj-pill-bust">已爆牌 · 上限 ${player.cap}${player.blessingCapBonus > 0 ? `（含祝福+${player.blessingCapBonus}）` : ''}</small>`;
+      playerScoreMetaHtml = `<small class="bj-pill-bust">已爆牌${player.blessingCapBonus > 0 ? ` · 含祝福上限+${player.blessingCapBonus}` : ''}</small>`;
     } else if (player.bonus > 0) {
       const formulaText = player.blessingBonus > 0 && player.lawBonus > 0
         ? `牌面 ${player.base} + 祝福 +${player.blessingBonus} + 法则 +${player.lawBonus} = ${player.score}`
@@ -2386,7 +2640,7 @@
       const subParts = [...player.blessingBonusParts, ...player.lawBonusParts];
       const critNote = player.natural21
         ? '<small class="bj-pill-bonus">👑 天然 21 · 暴击 +1 筹</small>'
-        : (match.blessings.has('blackjack_crit') && player.base === 21
+        : (hasBlessing('blackjack_crit') && player.base === 21
           ? '<small class="bj-pill-bonus">👑 21点宗师 · 暴击 +1 筹</small>'
           : '');
       playerScoreMetaHtml = `
@@ -2396,14 +2650,10 @@
       `;
     } else if (player.natural21) {
       playerScoreMetaHtml = `<small class="bj-pill-bonus">👑 天然 21 · 暴击 +1 筹</small>`;
-    } else if (match.blessings.has('blackjack_crit') && player.base === 21) {
+    } else if (hasBlessing('blackjack_crit') && player.base === 21) {
       playerScoreMetaHtml = `<small class="bj-pill-bonus">👑 21点宗师 · 暴击 +1 筹</small>`;
-    } else if (player.blessingCapBonus > 0) {
-      playerScoreMetaHtml = `<small class="bj-pill-cap-blessing">🌟 上限 ${player.cap}（祝福 +${player.blessingCapBonus}）</small>`;
     } else if (player.aces) {
       playerScoreMetaHtml = `<small>${player.soft ? '软点 · A 计 11' : '硬点 · A 计 1'}</small>`;
-    } else {
-      playerScoreMetaHtml = `<small>上限 ${player.cap}</small>`;
     }
 
     const dealerDeltaHtml = round.dealerDelta
@@ -2452,9 +2702,9 @@
       : `
         <div class="bj-mid">
           <div class="bj-mid-desktop">
-            <div class="bj-meter${railCapBoosted ? ' is-blessing-cap' : ''}${round.skillHighlight.stat === 'cap' ? ' bj-stat-flash' : ''}">
-              <span>你的爆牌上限${player.blessingCapBonus > 0 ? ' 🌟' : (player.eggCapBonus > 0 ? ' 🐱' : '')}</span>
-              <strong>${player.cap}${player.blessingCapBonus > 0 ? `<small class="bj-cap-boost"> +${player.blessingCapBonus}祝福</small>` : ''}${player.eggCapBonus > 0 ? `<small class="bj-cap-boost"> +${player.eggCapBonus}彩蛋</small>` : ''}</strong>
+            <div class="bj-meter${(capBoostAmount(player) > 0 || capBoostAmount(dealer) > 0) ? ' is-blessing-cap' : ''}${round.skillHighlight.stat === 'cap' ? ' bj-stat-flash' : ''}">
+              <span>爆牌上限 你 / 阿蓝</span>
+              <strong>${player.cap}<small> / ${dealer.cap}</small></strong>
             </div>
             <div class="bj-meter">
               <span>牌堆剩余</span>
@@ -2472,7 +2722,7 @@
           <div class="bj-mid-mobile${stakeHot ? ' is-hot' : ''}${round.skillHighlight.stat === 'stake' || round.skillHighlight.stat === 'cap' || round.skillHighlight.stat === 'peek' ? ' bj-stat-flash' : ''}" aria-label="牌局核心参数">
             <span class="bj-rail-item is-stake${stakeHot ? ' is-boosted' : ''}">💰 赌注 <b>${stake}筹</b>${round.skillBonusDamage ? `<em class="bj-rail-extra">+${round.skillBonusDamage}</em>` : ''}</span>
             <span class="bj-rail-sep" aria-hidden="true">|</span>
-            <span class="bj-rail-item${railCapBoosted ? ' is-cap-boost' : ''}">上限 <b>${player.cap}</b>${player.blessingCapBonus > 0 ? '🌟' : ''}${player.eggCapBonus > 0 ? '🐱' : ''}</span>
+            <span class="bj-rail-item${(capBoostAmount(player) > 0 || capBoostAmount(dealer) > 0) ? ' is-cap-boost' : ''}">上限 <b>${player.cap}</b>/<b>${dealer.cap}</b></span>
             <span class="bj-rail-sep" aria-hidden="true">|</span>
             <span class="bj-rail-item">余牌 <b>${round.deck.length}</b></span>
             ${railPeekInline}
@@ -2515,6 +2765,8 @@
         ` : ''}
       </div>
 
+      ${round.dealerSkillBanner ? `<div class="bj-dealer-skill-banner" role="status">${escapeHtml(round.dealerSkillBanner)} · 阿蓝翻盘荷官技发动！</div>` : ''}
+
       <div class="bj-pot-bar${stakeHot ? ' is-boosted' : ''}${round.skillHighlight.stat === 'stake' ? ' bj-stat-flash' : ''}" aria-label="本轮赌注">
         <span class="bj-pot-pill${stakeHot ? ' is-boosted' : ''}">
           💰 本轮赌注：<strong>${stake} 筹码${stake > BASE_STAKE ? '！' : ''}</strong>${stakeBreakdown ? `<small>${stakeBreakdown}</small>` : ''}
@@ -2531,13 +2783,16 @@
           ${chips('dealer', match.dealer)}
         </div>
         ${dealerBuffs.length ? `<div class="bj-buff-strip bj-buff-dealer" aria-label="阿蓝当前生效效果">${dealerBuffs.join('')}</div>` : ''}
-        <div class="bj-dealer-hand">
+          <div class="bj-dealer-hand">
           <ul class="bj-cards${cardsDensityClass(round.dealer)}" aria-label="阿蓝的手牌">${dealerCards}</ul>
-          <div class="bj-dealer-score${dealer.busted ? ' bj-busted' : ''}${!dealer.busted && (dealer.bonus > 0 || dealer.natural21) ? ' bj-has-bonus' : ''}${settling ? ' bj-score-live' : ''}">
-            <div class="bj-score-label">${dealer.bonus > 0 && !dealer.busted ? '阿蓝总分' : '阿蓝点数'}</div>
-            <div class="bj-score-small">${dealer.busted ? dealer.base : dealer.score}</div>
-            ${dealerDeltaHtml}
-            ${dealerPill}
+          <div class="bj-score-cluster">
+            <div class="bj-dealer-score${dealer.busted ? ' bj-busted' : ''}${!dealer.busted && (dealer.bonus > 0 || dealer.natural21) ? ' bj-has-bonus' : ''}${settling ? ' bj-score-live' : ''}${capBoostAmount(dealer) > 0 ? ' is-cap-boosted' : ''}">
+              <div class="bj-score-label">${dealer.bonus > 0 && !dealer.busted ? '阿蓝总分' : '阿蓝点数'}</div>
+              ${scoreFracMarkup(dealer)}
+              ${dealerDeltaHtml}
+              ${dealerPill}
+            </div>
+            ${capBoostPillMarkup(dealer)}
           </div>
         </div>
         <div class="bj-dealer-speech${settling && round.dealerActionNote ? ' is-live' : ' is-idle-quote'}">
@@ -2560,10 +2815,13 @@
         ${playerBuffs.length ? `<div class="bj-buff-strip bj-buff-player${round.skillHighlight.stat === 'playerBuff' ? ' bj-stat-flash' : ''}" aria-label="你当前生效效果">${playerBuffs.join('')}</div>` : ''}
         <div class="bj-player-hand">
           <ul class="bj-cards${cardsDensityClass(round.player)}" aria-label="你的手牌">${playerCards}</ul>
-          <div class="bj-total${player.busted ? ' bj-busted' : ''}${!player.busted && (player.bonus > 0 || player.natural21 || player.blessingCapBonus > 0 || player.eggCapBonus > 0) ? ' bj-has-bonus' : ''}${!player.busted && player.blessingBonus > 0 ? ' bj-has-blessing-bonus' : ''}${round.skillHighlight.stat === 'playerScore' ? ' bj-stat-flash' : ''}">
-            <div class="bj-score-label">${player.bonus > 0 && !player.busted ? '你的总分' : '你的点数'}</div>
-            <strong>${player.busted ? player.base : player.score}</strong>
-            ${playerScoreMetaHtml}
+          <div class="bj-score-cluster">
+            <div class="bj-total${player.busted ? ' bj-busted' : ''}${!player.busted && (player.bonus > 0 || player.natural21 || player.blessingCapBonus > 0 || player.eggCapBonus > 0) ? ' bj-has-bonus' : ''}${!player.busted && player.blessingBonus > 0 ? ' bj-has-blessing-bonus' : ''}${round.skillHighlight.stat === 'playerScore' ? ' bj-stat-flash' : ''}${capBoostAmount(player) > 0 ? ' is-cap-boosted' : ''}">
+              <div class="bj-score-label">${player.bonus > 0 && !player.busted ? '你的总分' : '你的点数'}</div>
+              ${scoreFracMarkup(player)}
+              ${playerScoreMetaHtml}
+            </div>
+            ${capBoostPillMarkup(player)}
           </div>
         </div>
 
@@ -2603,7 +2861,7 @@
           <h3 id="bj-dialog-title">🃏 阿蓝的 21 点 · 玩法速览</h3>
           <ol class="bj-rule-list">
             <li><span class="bj-rule-num">1</span><div><strong>10 枚大筹码 · 自由加注 & 天然 21 暴击</strong><p>双方各持 <b>10 枚筹码</b>，基础每轮 <b>2 筹</b>，出牌阶段可随时点击「<b>🔥 加注 +1</b>」（最多 +2）；起手<b>天然 21 点</b>胜出自动追加 <b>+1 暴击筹码</b>！</p></div></li>
-            <li><span class="bj-rule-num">2</span><div><strong>全员明牌 + 巫术法则 & 多重永久祝福</strong><p>双方全程明牌、停牌后逐张摊牌对比；每轮亮起 1 条巫术法则（如 <b>双倍筹码局 / 24 点上限 / 同色抵伤 / 阿蓝 16 点必停</b>），赢一小局 3 选 1 叠加多项永久祝福，输小局下轮送额外答题反杀！</p></div></li>
+            <li><span class="bj-rule-num">2</span><div><strong>全员明牌 + 巫术法则 & 单槽核心祝福</strong><p>双方全程明牌、点数框直接显示「点数 / 上限」；每轮亮起 1 条巫术法则。赢一小局 3 选 1，常驻祝福槽最多装备 1 枚，可替换或升到 Lv.2。阿蓝会按明牌追分，落后时进入认真模式。输小局下轮送额外答题反杀！</p></div></li>
             <li><span class="bj-rule-num">3</span><div><strong>⚡ 72 题库抽王牌（含命运轮盘）</strong><p>答对<b>高难题 🔥</b>直接连拿 <b>2 张王牌卡（必出 UR/SSR）</b>！不会答也能选「我不知道 / 谁在乎」转动随机命运轮盘！</p></div></li>
           </ol>
           <p class="bj-rule-foot">双方各持 10 枚筹码 · 基础每轮 2 筹，可随时加注 · A 自动计 1/11 · 巫术加分绝不爆牌</p>
@@ -2696,14 +2954,27 @@
             ? skillMarkup(skills.find(skill => skill.id === id), 'skill-' + index) : '').join('')}</div>
           <div class="bj-dialog-actions">${control('give-up', '不抢救 · 接受爆牌')}</div>`;
 
-      case 'blessing':
+      case 'blessing': {
+        const slotLabel = match.blessing
+          ? '常驻祝福槽（1/1 · 可替换或升阶）'
+          : '常驻祝福槽（0/1 · 装备 1 枚核心祝福）';
         return `
-          <div class="bj-eyebrow">🌟 小局获胜 · 巫术祝福三选一</div>
-          <h3 id="bj-dialog-title">挑选 1 项常驻巫术祝福</h3>
-          <p>祝福将化作常驻圣物卡持续生效至本场结束，实时加分、提上限或干扰阿蓝！</p>
-          <div class="bj-blessing-grid">${round.blessingChoices.map(blessing => control('bless-' + blessing.id,
-            `<div class="bj-bchoice-top"><span aria-hidden="true">${blessing.icon}</span><em class="bj-bchoice-tag">${escapeHtml(blessing.tag || '常驻')}</em></div><strong>${blessing.name}</strong><small>${blessing.desc}</small>`,
-            'bj-blessing-choice')).join('')}</div>`;
+          <div class="bj-eyebrow">🌟 小局获胜 · ${slotLabel}</div>
+          <h3 id="bj-dialog-title">${match.blessing ? '替换或升阶当前核心祝福' : '挑选 1 枚核心巫术祝福'}</h3>
+          <p>${match.blessing
+            ? (match.blessing.level < MAX_BLESSING_LEVEL
+              ? '当前已装备 1 枚。可选「升级当前祝福」到 Lv.2，或点另外 2 枚全新祝福直接替换。'
+              : '当前祝福已是 Lv.2。点任意全新祝福即可替换当前装备。')
+            : '祝福槽最多装备 1 枚，避免无限叠加。选中后立即生效。'}</p>
+          <div class="bj-blessing-grid">${round.blessingChoices.map(blessing => {
+            const action = blessing.choiceKind === 'upgrade' ? `bless-upgrade-${blessing.id}` : `bless-${blessing.id}`;
+            const tag = blessing.choiceKind === 'upgrade' ? '升阶 Lv.2' : (blessing.choiceKind === 'replace' ? '替换装备' : (blessing.tag || '常驻'));
+            const extra = blessing.choiceKind === 'upgrade' ? ' is-upgrade' : (blessing.choiceKind === 'replace' ? ' is-replace' : '');
+            return control(action,
+              `<div class="bj-bchoice-top"><span aria-hidden="true">${blessing.icon}</span><em class="bj-bchoice-tag">${escapeHtml(tag)}</em></div><strong>${blessing.name}</strong><small>${blessing.desc}</small>`,
+              `bj-blessing-choice${extra}`);
+          }).join('')}</div>`;
+      }
 
       case 'fallback-end':
         return `
@@ -2795,9 +3066,17 @@
       answer(Number(action.slice(7)));
       return;
     }
+    if (modal === 'blessing' && action.startsWith('bless-upgrade-')) {
+      const blessId = action.slice('bless-upgrade-'.length);
+      if (match.blessing && match.blessing.id === blessId && match.blessing.level < MAX_BLESSING_LEVEL) {
+        match.blessing.level = MAX_BLESSING_LEVEL;
+        startRound({ newlyPickedBlessingId: blessId, upgradedBlessing: true });
+      }
+      return;
+    }
     if (modal === 'blessing' && action.startsWith('bless-')) {
       const blessId = action.slice(6);
-      match.blessings.add(blessId);
+      match.blessing = { id: blessId, level: 1 };
       startRound({ newlyPickedBlessingId: blessId });
       return;
     }

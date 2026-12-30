@@ -1,4 +1,4 @@
-/* ===== 《阿蓝的 21 点牌局》 V6 · Balanced Single-Screen Mobile UX, Signature Eggs & Glowing Relics =====
+/* ===== 《阿蓝的 21 点牌局》 V7 · Score/Cap Merge, Single Blessing Slot & Dealer Tension =====
    Strictly scoped under .bj-* (zero global pollution) */
 
 .bj-game {
@@ -1084,6 +1084,106 @@ body:not(.in-game-mode) .bj-game {
   color: var(--bj-gold-hi);
   text-align: right;
   min-width: 52px;
+}
+
+.bj-score-cluster {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 5px;
+  flex: 0 0 auto;
+  min-width: 0;
+}
+
+.bj-score-frac {
+  display: inline-flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 3px;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.bj-score-num {
+  font-family: Georgia, "Songti SC", serif;
+  font-weight: 900;
+  color: #fff6dc;
+}
+
+.bj-score-div {
+  font-family: Georgia, "Songti SC", serif;
+  font-weight: 800;
+  color: rgba(250, 229, 168, 0.72);
+}
+
+.bj-score-cap {
+  font-family: Georgia, "Songti SC", serif;
+  font-weight: 900;
+  color: var(--bj-gold-hi);
+}
+
+.bj-score-cap.is-boosted {
+  color: #ffe566;
+  text-shadow: 0 0 12px rgba(255, 214, 80, 0.85), 0 0 22px rgba(250, 204, 21, 0.55);
+  animation: bj-cap-pulse 1.15s ease-in-out infinite;
+}
+
+@keyframes bj-cap-pulse {
+  0%, 100% { transform: scale(1); filter: brightness(1); }
+  50% { transform: scale(1.12); filter: brightness(1.25); }
+}
+
+.bj-cap-boost-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: 0.02em;
+  color: #2a0d02;
+  background: linear-gradient(135deg, #ffd27a 0%, #f59e0b 42%, #ef4444 100%);
+  border: 1.5px solid #fff3c4;
+  box-shadow: 0 0 16px rgba(251, 146, 60, 0.62), 0 0 10px rgba(239, 68, 68, 0.38);
+  animation: bj-pill-pop 0.28s cubic-bezier(0.22, 1.32, 0.36, 1);
+  white-space: nowrap;
+}
+
+.bj-dealer-score .bj-score-num { font-size: 28px; }
+.bj-dealer-score .bj-score-div,
+.bj-dealer-score .bj-score-cap { font-size: 20px; }
+.bj-total .bj-score-num { font-size: 34px; }
+.bj-total .bj-score-div,
+.bj-total .bj-score-cap { font-size: 22px; }
+
+.bj-dealer-score.is-cap-boosted,
+.bj-total.is-cap-boosted {
+  border-color: #ffe285;
+  box-shadow: 0 0 22px rgba(250, 204, 21, 0.34), inset 0 1px 0 rgba(255, 248, 216, 0.22);
+}
+
+.bj-dealer-skill-banner {
+  padding: 8px 12px;
+  border-radius: 12px;
+  text-align: center;
+  font-size: 16px;
+  font-weight: 900;
+  letter-spacing: 0.03em;
+  color: #fff7ed;
+  background: linear-gradient(135deg, rgba(185, 28, 28, 0.92), rgba(146, 64, 14, 0.94));
+  border: 2px solid #fdba74;
+  box-shadow: 0 0 24px rgba(251, 146, 60, 0.42);
+  animation: bj-pill-pop 0.3s cubic-bezier(0.22, 1.32, 0.36, 1);
+}
+
+.bj-blessing-choice.is-upgrade {
+  border-color: #fde047;
+  box-shadow: 0 0 18px rgba(250, 204, 21, 0.32);
+}
+
+.bj-blessing-choice.is-replace {
+  border-color: rgba(251, 146, 60, 0.7);
 }
 
 .bj-delta-badge {
@@ -2663,7 +2763,7 @@ button.bj-skill:disabled {
   .bj-vfx-detail { font-size: 12px; }
 }
 
-/* ===== V6 Balanced Single-Screen Mobile Portrait (<= 640px, 390x844 Above-the-Fold) ===== */
+/* ===== V7 Balanced Single-Screen Mobile Portrait (<= 640px, 390x844 Above-the-Fold) ===== */
 @media (max-width: 640px) {
   body:not(.in-game-mode) .bj-game {
     padding: 6px 6px 8px;
@@ -3033,14 +3133,22 @@ button.bj-skill:disabled {
     bottom: -8px;
   }
 
+  .bj-score-cluster {
+    gap: 3px;
+  }
+
   .bj-dealer-score {
     flex: 0 0 auto;
-    min-width: 72px;
-    max-width: 118px;
+    min-width: 92px;
+    max-width: 128px;
     padding: 5px 7px;
     border-radius: 10px;
     gap: 2px;
   }
+
+  .bj-dealer-score .bj-score-num { font-size: 20px; }
+  .bj-dealer-score .bj-score-div,
+  .bj-dealer-score .bj-score-cap { font-size: 14px; }
 
   .bj-score-label {
     font-size: 9.5px;
@@ -3078,10 +3186,24 @@ button.bj-skill:disabled {
 
   .bj-total {
     flex: 0 0 auto;
-    min-width: 78px;
-    max-width: 146px;
+    min-width: 96px;
+    max-width: 156px;
     padding: 5px 8px;
     border-radius: 11px;
+  }
+
+  .bj-total .bj-score-num { font-size: 24px; }
+  .bj-total .bj-score-div,
+  .bj-total .bj-score-cap { font-size: 16px; }
+
+  .bj-cap-boost-pill {
+    font-size: 10px;
+    padding: 2px 7px;
+  }
+
+  .bj-dealer-skill-banner {
+    font-size: 13px;
+    padding: 6px 8px;
   }
 
   .bj-total strong {

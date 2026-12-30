@@ -5,16 +5,17 @@
   if (!host) return;
 
   // ==========================================================================
-  // 1. Constants, 3 Branching Firepower Routes, 10-Tier Arsenal & Archetypes (V7)
+  // 1. Constants, 3 Branching Firepower Routes, 10-Tier Arsenal & Archetypes (V8)
   // ==========================================================================
   const LANE_CENTERS = [-0.66, 0, 0.66];
   const LANE_BOUNDS = [-1.0, -1 / 3, 1 / 3, 1.0];
   const SQUAD_Z = 0.805;
   const TRIVIA_SPAWN_Z = 0.04;
   const TRIVIA_RESOLVE_Z = 0.84;
-  const BULLET_TIME_DURATION = 2.8;
-  const BULLET_TIME_SCALE = 0.30;
-  const BULLET_TIME_RAMP_RATE = 3.5; // Smooth ~0.20s recovery from 0.30 -> 1.00
+  const BULLET_TIME_DURATION = 1.35;
+  const BULLET_TIME_SCALE = 0.42;
+  const BULLET_TIME_RAMP_RATE = 3.5; // Smooth ~0.17s recovery from 0.42 -> 1.00
+  const GATE_SPRINT_MULT = 2.2; // Read-and-rush: activeGate vz × 2.2
   const FUNNEL_Z = 0.54;
   const MAX_HP = 5;
   const MAX_SHIELD = 100;
@@ -684,6 +685,13 @@
     tone(220, 560, 0.14, 'triangle', 0.046);
   }
 
+  function sfxGateSprint() {
+    // Light, snappy whoosh when the player commits to a full-speed gate rush
+    tone(280, 920, 0.11, 'triangle', 0.058);
+    tone(640, 1280, 0.09, 'sine', 0.042, 0.04);
+    noiseBurst(0.12, 0.032, 1800, 'highpass', 0.01);
+  }
+
   function sfxPlayerHurt() {
     tone(165, 64, 0.22, 'sawtooth', 0.09);
     noiseBurst(0.16, 0.075, 440, 'lowpass');
@@ -772,7 +780,7 @@
 
         <div class="br-overlay" id="br-start-overlay">
           <div class="br-card">
-            <span class="br-kicker">BRIDGE RUSH V7 · 悬空题牌 × 战术慢放</span>
+            <span class="br-kicker">BRIDGE RUSH V8 · 悬空题牌 × 读完秒冲</span>
             <h2>🚀 打完这波就下班</h2>
             <p class="br-sub">射蓝红门扩军，答阿蓝真相门跳阶，<strong>答错零扣分</strong>！选一条开局火力路线：</p>
             <div class="br-route-grid" id="br-route-grid" role="radiogroup" aria-label="选择开局火力路线">
@@ -794,7 +802,7 @@
             </div>
             <div class="br-route-desc" id="br-route-desc">${ROUTES.swarm.desc}</div>
             <button type="button" class="br-fire-btn" id="br-start-btn">🚀 准点开火</button>
-            <div class="br-key-hint">滑屏 / 点切道键 · 键盘 ←→、1/2/3、4 触发命运轮盘</div>
+            <div class="br-key-hint">滑屏 / 点切道键 · 再点当前道或空格秒冲 · 4 命运轮盘</div>
           </div>
         </div>
 
@@ -950,7 +958,7 @@
   }
 
   // ==========================================================================
-  // 5. Quiz Session & Game State (V7)
+  // 5. Quiz Session & Game State (V8)
   // ==========================================================================
   let quizSession = null;
   function ensureSession() {
@@ -977,8 +985,9 @@
   let time = 0;
   let uiTime = 0;
   let scrollOffset = 0;
-  let bulletTimeTimer = 0; // Tactical slow-mo remaining seconds (0 .. 2.8)
-  let timeScale = 1.0;     // World simulation scale (0.30 .. 1.0)
+  let bulletTimeTimer = 0; // Tactical slow-mo remaining seconds (0 .. 1.35)
+  let timeScale = 1.0;     // World simulation scale (0.42 .. 1.0)
+  let gateSprintMode = false; // Read-and-rush: 2.2x gate approach until resolve
   let prevCabinetBt = false;
   let midQuizMode = '';
   let lastBtLabel = '';
@@ -1175,7 +1184,7 @@
     if (!show) {
       if (!midQuizEl.hidden) {
         midQuizEl.hidden = true;
-        midQuizEl.classList.remove('is-bullet-time', 'is-hard', 'is-shield-break');
+        midQuizEl.classList.remove('is-bullet-time', 'is-hard', 'is-shield-break', 'is-sprint');
       }
       midQuizMode = '';
       lastBtLabel = '';
@@ -1187,7 +1196,8 @@
     const isShieldBreakGate = !!(activeGate.bossGate && boss && !boss.dead && boss.phase === 2 && boss.shieldHp > 0);
     const egg = getSignatureEggSafe(q);
     const key = `mq_${q.id}_${activeGate.bossGate ? 1 : 0}_${isShieldBreakGate ? 1 : 0}`;
-    const isBt = bulletTimeTimer > 0.01;
+    const isBt = bulletTimeTimer > 0.01 && !gateSprintMode;
+    const isSprint = !!gateSprintMode;
 
     if (midQuizMode !== key || force) {
       midQuizMode = key;
@@ -1208,6 +1218,7 @@
           <span class="br-mq-bt-pill" id="br-mq-bt-pill">⏱ 慢放读题</span>
         </div>
         <div class="br-mq-text">${escapeHtml(q.shortQ || q.q)}</div>
+        <button type="button" class="br-mq-sprint-btn" id="br-mq-sprint-btn">⚡ 立即冲门</button>
         <div class="br-mq-timer-bar"><div class="br-mq-timer-fill" id="br-mq-timer-fill"></div></div>
         <span class="br-mq-chevron" aria-hidden="true"></span>
       `;
@@ -1217,6 +1228,7 @@
     }
 
     midQuizEl.classList.toggle('is-bullet-time', isBt);
+    midQuizEl.classList.toggle('is-sprint', isSprint);
 
     // Dynamically track the approaching 3 option doors directly above them, clamped in golden band (~14% -> 24%..38%)
     const visZ = getGateVisualZ(activeGate);
@@ -1232,11 +1244,18 @@
     midQuizEl.style.top = `${Math.round(cardTop)}px`;
     lastMidQuizBottomY = cardTop + cardH;
 
-    // Update live bullet-time badge & bottom approach timer bar
+    // Update live bullet-time / sprint badge & bottom approach timer bar
     const btPill = midQuizEl.querySelector('#br-mq-bt-pill');
     if (btPill) {
-      btPill.classList.toggle('is-live', isBt);
-      if (isBt) {
+      btPill.classList.toggle('is-live', isBt || isSprint);
+      btPill.classList.toggle('is-sprint', isSprint);
+      if (isSprint) {
+        const lbl = '⚡ 全速冲门！';
+        if (lbl !== lastBtLabel) {
+          lastBtLabel = lbl;
+          btPill.textContent = lbl;
+        }
+      } else if (isBt) {
         const lbl = `⏱ 慢放读题 ${bulletTimeTimer.toFixed(1)}s`;
         if (lbl !== lastBtLabel) {
           lastBtLabel = lbl;
@@ -1245,12 +1264,20 @@
       }
     }
 
+    const sprintBtn = midQuizEl.querySelector('#br-mq-sprint-btn');
+    if (sprintBtn) {
+      sprintBtn.disabled = isSprint;
+      sprintBtn.classList.toggle('is-sprinting', isSprint);
+      sprintBtn.textContent = isSprint ? '⚡ 全速冲门！' : '⚡ 立即冲门';
+    }
+
     const prog = clamp((TRIVIA_RESOLVE_Z - activeGate.z) / (TRIVIA_RESOLVE_Z - TRIVIA_SPAWN_Z), 0, 1);
     const fill = midQuizEl.querySelector('#br-mq-timer-fill');
     if (fill) {
       fill.style.width = `${(prog * 100).toFixed(1)}%`;
       fill.classList.toggle('is-bt', isBt);
-      fill.classList.toggle('is-urgent', prog < 0.22);
+      fill.classList.toggle('is-sprint', isSprint);
+      fill.classList.toggle('is-urgent', prog < 0.22 && !isSprint);
     }
   }
 
@@ -1901,7 +1928,7 @@
 
     activeGate = {
       z: TRIVIA_SPAWN_Z,
-      vz: isBossGate ? 0.114 : 0.112,
+      vz: isBossGate ? 0.158 : 0.155,
       age: 0,
       q,
       lanes,
@@ -1910,7 +1937,8 @@
       bossGate: isBossGate,
     };
 
-    // Plan 2: Automatically trigger 2.8s Tactical Bullet-Time (0.30x slow-mo) for calm reading!
+    // V8: Crisp 1.35s Tactical Bullet-Time (0.42x) + faster gate vz → ~5.6–6.0s read window
+    gateSprintMode = false;
     bulletTimeTimer = BULLET_TIME_DURATION;
     timeScale = BULLET_TIME_SCALE;
     setCabinetBulletTimeClass(true);
@@ -2104,6 +2132,7 @@
     if (!g || g.resolved) return;
     g.resolved = true;
     bulletTimeTimer = 0;
+    gateSprintMode = false;
     setCabinetBulletTimeClass(false);
     syncGateControls(null);
     syncMidQuizBanner(true);
@@ -2168,6 +2197,7 @@
 
       activeGate = null;
       bulletTimeTimer = 0;
+      gateSprintMode = false;
       timeScale = Math.max(timeScale, 0.48); // Snappy smooth ramp back to 1.0x (~0.15s)
       nextGateTimer = inBoss ? 7.5 : 5.6;
       roulettePaused = false;
@@ -2213,7 +2243,8 @@
 
     g.resolved = true;
     const wasSlowMo = bulletTimeTimer > 0 || timeScale < 0.92;
-    bulletTimeTimer = 0; // End bullet-time immediately; timeScale smoothly ramps to 1.0 over ~0.2s!
+    bulletTimeTimer = 0; // End bullet-time immediately; timeScale smoothly ramps to 1.0 over ~0.17s!
+    gateSprintMode = false;
     syncGateControls(null);
     syncMidQuizBanner(true);
     if (wasSlowMo) sfxBulletTimeResume();
@@ -2639,6 +2670,7 @@
     shootGates = [];
     activeGate = null;
     bulletTimeTimer = 0;
+    gateSprintMode = false;
     setCabinetBulletTimeClass(false);
     syncGateControls(null);
     syncMidQuizBanner(true);
@@ -2742,6 +2774,7 @@
     keys.right = false;
     activeGate = null;
     bulletTimeTimer = 0;
+    gateSprintMode = false;
     timeScale = 1.0;
     setCabinetBulletTimeClass(false);
     syncGateControls(null);
@@ -2845,6 +2878,7 @@
     grenadeStrikes = [];
     activeGate = null;
     bulletTimeTimer = 0;
+    gateSprintMode = false;
     timeScale = 1.0;
     midQuizMode = '';
     lastBtLabel = '';
@@ -3053,8 +3087,8 @@
     if (userPaused || roulettePaused) return;
     uiTime += dt;
 
-    // Plan 2: Tactical Bullet-Time clock (runs on real dt, smoothly ramps back to 1.0x over ~0.20s)
-    if (state === 'playing' && activeGate && !activeGate.resolved && bulletTimeTimer > 0) {
+    // V8: Tactical Bullet-Time clock (runs on real dt, smoothly ramps back to 1.0x over ~0.17s)
+    if (state === 'playing' && activeGate && !activeGate.resolved && bulletTimeTimer > 0 && !gateSprintMode) {
       bulletTimeTimer = Math.max(0, bulletTimeTimer - dt);
       timeScale = BULLET_TIME_SCALE;
       if (bulletTimeTimer === 0) {
@@ -3399,10 +3433,11 @@
       }
     }
 
-    // 4. Active Trivia Gate Movement (slowed by simDt during 2.8s Bullet-Time -> ~9.1s total read time!)
+    // 4. Active Trivia Gate Movement (V8: 1.35s BT + vz 0.155/0.158 → ~5.6–6.0s; sprint = 2.2x)
     if (activeGate && !activeGate.resolved) {
       activeGate.age = (activeGate.age || 0) + dt;
-      activeGate.z += activeGate.vz * simDt;
+      const sprintMult = gateSprintMode ? GATE_SPRINT_MULT : 1;
+      activeGate.z += activeGate.vz * sprintMult * simDt;
       if (activeGate.z >= TRIVIA_RESOLVE_Z) {
         resolveQuizGate(activeGate);
         if (roulettePaused) return;
@@ -6305,11 +6340,32 @@
     return clamp((lx - rect.width * 0.5) / Math.max(40, hw), -0.76, 0.76);
   }
 
+  function tryGateSprint() {
+    if (state !== 'playing' || userPaused || roulettePaused) return false;
+    if (!activeGate || activeGate.resolved || gateSprintMode) return false;
+    ensureAudio();
+    bulletTimeTimer = 0;
+    gateSprintMode = true;
+    timeScale = 1.0;
+    setCabinetBulletTimeClass(false);
+    sfxGateSprint();
+    addShake(4.2);
+    triggerFlash('rgba(56, 189, 248, 1)', 0.16);
+    syncMidQuizBanner(true);
+    return true;
+  }
+
   function selectLaneQuick(laneIdx) {
     if (state !== 'playing' || userPaused || roulettePaused) return;
     ensureAudio();
     movedOnce = true;
-    targetX = LANE_CENTERS[clamp(laneIdx, 0, 2)];
+    const idx = clamp(laneIdx, 0, 2);
+    const curLane = getLaneIndex(playerX);
+    if (idx === curLane && activeGate && !activeGate.resolved) {
+      tryGateSprint();
+      return;
+    }
+    targetX = LANE_CENTERS[idx];
     sfxLaneClick();
   }
 
@@ -6377,10 +6433,31 @@
       selectLaneQuick(1);
     } else if (e.code === 'Digit3') {
       selectLaneQuick(2);
-    } else if ((e.code === 'Digit4' || e.code === 'Space') && activeGate && !activeGate.resolved) {
+    } else if (e.code === 'Digit4' && activeGate && !activeGate.resolved) {
       e.preventDefault();
       triggerOptionDRoulette(activeGate);
+    } else if (
+      (e.code === 'Space' || e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'ArrowUp')
+      && activeGate && !activeGate.resolved
+    ) {
+      e.preventDefault();
+      tryGateSprint();
     }
+  });
+
+  midQuizEl.addEventListener('pointerdown', e => {
+    const btn = e.target.closest('#br-mq-sprint-btn');
+    if (!btn) return;
+    e.preventDefault();
+    e.stopPropagation();
+    tryGateSprint();
+  });
+  midQuizEl.addEventListener('click', e => {
+    const btn = e.target.closest('#br-mq-sprint-btn');
+    if (!btn) return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (e.detail === 0) tryGateSprint();
   });
 
   window.addEventListener('keyup', e => {
@@ -6426,6 +6503,7 @@
     state = 'idle';
     activeGate = null;
     bulletTimeTimer = 0;
+    gateSprintMode = false;
     timeScale = 1.0;
     setCabinetBulletTimeClass(false);
     squadCount = getStartSquadForRoute();

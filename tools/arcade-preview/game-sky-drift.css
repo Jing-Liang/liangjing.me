@@ -1,5 +1,5 @@
 /* ==========================================================================
-   《云海漫游 · 极光进化版》 (V10) Sky Drift · Light-Wings, Shadow Storm & Boss Flight
+   《云海漫游 · 极光进化版》 (V11) Sky Drift · 90s Literary Voyage & Dawn Aurora Ceremony
    Strictly scoped under .sd-* (Mobile-First 390px + Desktop 1440px)
    ========================================================================== */
 
@@ -38,7 +38,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 7px 11px;
+  padding: 5px 9px;
   border-radius: 14px;
   background: linear-gradient(135deg, #0d172b 0%, #162544 55%, #1d2240 100%);
   border: 1.5px solid rgba(246, 211, 139, 0.34);
@@ -183,7 +183,7 @@
 
 /* ---------- 2. Tall & Gorgeous Sky Stage Shell ---------- */
 .sd-stage-shell {
-  padding: 7px;
+  padding: 5px;
   border-radius: 18px;
   background: linear-gradient(180deg, #0b1426 0%, #121f3a 100%);
   border: 1.5px solid rgba(246, 211, 139, 0.28);
@@ -193,9 +193,10 @@
 .sd-canvas-wrap {
   position: relative;
   width: 100%;
-  aspect-ratio: 16 / 9;
-  min-height: 455px;
-  max-height: 580px;
+  aspect-ratio: auto;
+  min-height: 560px;
+  height: clamp(560px, 68vh, 760px);
+  max-height: 760px;
   border-radius: 13px;
   overflow: hidden;
   border: 1.5px solid rgba(255, 240, 204, 0.24);
@@ -216,9 +217,9 @@
 /* ---------- 3. Crisp Floating In-Stage HUD ---------- */
 .sd-hud-top {
   position: absolute;
-  top: 9px;
-  left: 10px;
-  right: 10px;
+  top: 6px;
+  left: 8px;
+  right: 8px;
   z-index: 6;
   display: flex;
   align-items: center;
@@ -242,9 +243,9 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 5px 10px;
+  padding: 4px 8px;
   border-radius: 999px;
-  background: rgba(14, 22, 44, 0.78);
+  background: rgba(14, 22, 44, 0.52);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
   border: 1.2px solid rgba(254, 240, 138, 0.52);
@@ -319,7 +320,7 @@
   gap: 6px;
   padding: 5px 10px;
   border-radius: 999px;
-  background: rgba(10, 18, 38, 0.74);
+  background: rgba(10, 18, 38, 0.5);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
   border: 1.2px solid rgba(103, 232, 249, 0.44);
@@ -401,7 +402,7 @@
   gap: 6px;
   padding: 5px 10px;
   border-radius: 999px;
-  background: rgba(14, 20, 38, 0.76);
+  background: rgba(14, 20, 38, 0.5);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
   border: 1.2px solid rgba(251, 191, 36, 0.48);
@@ -585,12 +586,12 @@
   background: rgba(88, 16, 28, 0.82);
 }
 
-/* ---------- 4. Bottom HUD: Touch Joystick + 2 Active Mini-Skills + Boss Showdown ---------- */
+/* ---------- 4. Bottom HUD: Touch Joystick + 2 Active Mini-Skills + Aurora Ceremony ---------- */
 .sd-hud-bottom {
   position: absolute;
-  left: 10px;
-  right: 10px;
-  bottom: 10px;
+  left: 8px;
+  right: 8px;
+  bottom: 7px;
   z-index: 6;
   display: flex;
   align-items: flex-end;
@@ -600,13 +601,13 @@
   transition: opacity 0.22s ease;
 }
 
-.sd-hud-bottom.is-boss-flight .sd-boss-btn {
+.sd-hud-bottom.is-ceremony-flight .sd-ceremony-btn {
   display: none;
 }
 
-.sd-hud-bottom.is-boss-flight .sd-control-hint {
-  border-color: rgba(253, 224, 71, 0.5);
-  background: rgba(26, 14, 44, 0.78);
+.sd-hud-bottom.is-ceremony-flight .sd-control-hint {
+  border-color: rgba(165, 243, 252, 0.5);
+  background: rgba(10, 24, 44, 0.52);
   color: #fef9c3;
 }
 
@@ -622,10 +623,10 @@
 .sd-joystick {
   pointer-events: auto;
   position: relative;
-  width: 66px;
-  height: 66px;
+  width: 58px;
+  height: 58px;
   border-radius: 50%;
-  background: rgba(10, 18, 36, 0.44);
+  background: rgba(10, 18, 36, 0.32);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
   border: 1.5px solid rgba(255, 240, 198, 0.34);
@@ -816,54 +817,39 @@
   }
 }
 
-.sd-boss-btn {
+.sd-ceremony-btn {
   pointer-events: auto;
   appearance: none;
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 9px 16px;
-  min-height: 40px;
+  padding: 8px 14px;
+  min-height: 38px;
   border-radius: 999px;
-  border: 1.6px solid rgba(254, 202, 202, 0.72);
-  background: linear-gradient(135deg, rgba(136, 19, 55, 0.85) 0%, rgba(107, 33, 168, 0.88) 100%);
-  color: #fff7ed;
-  font-size: 13px;
+  border: 1.5px solid rgba(253, 224, 71, 0.78);
+  background: linear-gradient(135deg, rgba(14, 116, 144, 0.82) 0%, rgba(79, 70, 229, 0.78) 52%, rgba(217, 119, 6, 0.82) 100%);
+  color: #fffbeb;
+  font-size: 12.5px;
   font-weight: 800;
   letter-spacing: 0.02em;
   cursor: pointer;
-  box-shadow: 0 6px 20px rgba(159, 18, 57, 0.38);
+  box-shadow: 0 6px 18px rgba(56, 189, 248, 0.28);
   transition: transform 0.14s ease, box-shadow 0.14s ease;
   white-space: nowrap;
+  animation: sd-ceremony-pulse 1.45s ease-in-out infinite;
 }
 
-.sd-boss-btn:hover {
+.sd-ceremony-btn[hidden] {
+  display: none;
+}
+
+.sd-ceremony-btn:hover {
   transform: translateY(-2px) scale(1.03);
-  box-shadow: 0 10px 26px rgba(225, 29, 72, 0.58);
+  box-shadow: 0 10px 24px rgba(251, 191, 36, 0.42);
 }
 
-.sd-boss-btn:active {
+.sd-ceremony-btn:active {
   transform: scale(0.95);
-}
-
-.sd-boss-btn.is-locked {
-  opacity: 0.72;
-  border-color: rgba(203, 213, 225, 0.35);
-  background: rgba(15, 23, 42, 0.72);
-  color: #cbd5e1;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.24);
-}
-
-.sd-boss-btn.is-ready {
-  border-color: #fef08a;
-  background: linear-gradient(135deg, #dc2626 0%, #ea580c 50%, #ca8a04 100%);
-  animation: sd-boss-pulse 1.45s ease-in-out infinite;
-}
-
-.sd-boss-btn.is-maxed {
-  border-color: #fffbeb;
-  background: linear-gradient(135deg, #f59e0b 0%, #ec4899 48%, #6366f1 100%);
-  animation: sd-boss-pulse 1.25s ease-in-out infinite;
 }
 
 .sd-control-hint {
@@ -871,7 +857,7 @@
   text-align: center;
   padding: 5px 12px;
   border-radius: 999px;
-  background: rgba(10, 18, 34, 0.58);
+  background: rgba(10, 18, 34, 0.38);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
   border: 1px solid rgba(255, 255, 255, 0.13);
@@ -884,12 +870,12 @@
   margin-bottom: 4px;
 }
 
-@keyframes sd-boss-pulse {
+@keyframes sd-ceremony-pulse {
   0%, 100% {
-    box-shadow: 0 6px 22px rgba(234, 88, 12, 0.55), 0 0 0 0 rgba(254, 240, 138, 0.72);
+    box-shadow: 0 6px 18px rgba(56, 189, 248, 0.32), 0 0 0 0 rgba(254, 240, 138, 0.55);
   }
   50% {
-    box-shadow: 0 10px 28px rgba(234, 88, 12, 0.82), 0 0 0 10px rgba(254, 240, 138, 0);
+    box-shadow: 0 10px 24px rgba(251, 191, 36, 0.46), 0 0 0 8px rgba(254, 240, 138, 0);
   }
 }
 
@@ -1380,6 +1366,14 @@
 }
 
 /* ---------- 7. Mobile-First 390px Single-Screen Tuning ---------- */
+@media (max-width: 640px) {
+  .sd-canvas-wrap {
+    min-height: 560px;
+    height: clamp(560px, 80dvh, 740px);
+    max-height: 760px;
+  }
+}
+
 @media (max-width: 760px) {
   .sd-root {
     gap: 6px;
@@ -1435,12 +1429,12 @@
     border-radius: 14px;
   }
 
-  /* Tall gorgeous canvas fitting cleanly in 390px mobile viewport */
+  /* Tall sky canvas: keep 85%+ of the stage for flight on phones */
   .sd-canvas-wrap {
     aspect-ratio: auto;
-    min-height: 410px;
-    height: clamp(415px, 63dvh, 520px);
-    max-height: 540px;
+    min-height: 560px;
+    height: clamp(560px, 78dvh, 720px);
+    max-height: 740px;
     border-radius: 11px;
   }
 
@@ -1544,8 +1538,8 @@
   }
 
   .sd-joystick {
-    width: 54px;
-    height: 54px;
+    width: 50px;
+    height: 50px;
   }
 
   .sd-joystick-knob {
@@ -1574,9 +1568,9 @@
     font-size: 9.5px;
   }
 
-  .sd-boss-btn {
-    padding: 7px 10px;
-    min-height: 40px;
+  .sd-ceremony-btn {
+    padding: 6px 10px;
+    min-height: 38px;
     font-size: 11px;
     gap: 3px;
   }
@@ -1682,5 +1676,41 @@
   .sd-upgrade-banner {
     font-size: 11px;
     padding: 6px 9px;
+  }
+}
+
+/* Phones: keep the 80dvh sky after the 760px tablet rules */
+@media (max-width: 640px) {
+  .sd-canvas-wrap {
+    min-height: 560px;
+    height: clamp(560px, 80dvh, 760px);
+    max-height: 760px;
+  }
+
+  .sd-hud-top {
+    align-items: center;
+  }
+
+  .sd-hud-left-group {
+    flex-wrap: nowrap;
+    gap: 3px;
+  }
+
+  .sd-hud-right {
+    flex-direction: row;
+    align-items: center;
+    gap: 3px;
+  }
+
+  .sd-evo-meter,
+  .sd-city-meter {
+    padding: 3px 6px;
+    gap: 3px;
+  }
+
+  .sd-evo-track,
+  .sd-city-track {
+    width: 28px;
+    flex: 0 0 28px;
   }
 }
