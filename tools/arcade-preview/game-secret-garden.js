@@ -1,15 +1,17 @@
 /* ============================================================================
- * 《阿蓝的秘密花园》 V7 — Semantic Scenic Palette-Choice Studio
- * (景物调色搭配台 · 75–80% Storybook Gouache Modeling · Pure Matte ZERO Gold ·
- *  300% Golden Radiance + Signature Easter Eggs · Printed on Torn-Paper Card!)
- * - 4 Full 1600×900 Surprise Artworks (Blue Cat, Calgary, Kyoto, Panoramic)
- * - 8 Seamless Organic Landmark Zones per Artwork (100% Canvas Coverage)
- * - High-Precision 1000×562 Real-Object Maps Grouped into 3–4 Named Scenic Items
- *   per Zone (100.0% Pixel Coverage, ZERO Orphan Gaps!)
- * - Subtle Botanical Shading Lift ([0.82, 1.14] normalized around per-region +
- *   per-slot luminance) under Crisp 1600×900 Transparent-BG `*-lineart.png`
- *   -> 75–80% Studio Illustration Quality, Strictly MATTE with ZERO Gold Glow!
- * - Unified 72-Question Bank (window.LJQuizCore) + Signature Easter Eggs +
+ * 《阿蓝的秘密花园》 V8 — Pixel-Accurate Semantic Slot Engine & 6-Artwork Gallery
+ * (6 幅 1600×900 惊喜画卷 · 像素级景物调色搭配台 · 鎏金↔哑光水彩柔边无痕融合 ·
+ *  完区自动隐藏画布印记 · 300% 鎏金光辉 + 名场面彩蛋 · 撕纸分享卡直印原画!)
+ * - 6 Full 1600×900 Surprise Artworks (Blue Cat, Calgary, Kyoto, World Atlas,
+ *   Banff Moraine Lake, Chongqing Hongyadong)
+ * - 8 Pixel-Accurate Landmark Zones per Artwork (100.0% of 562,000 Pixels, ZERO Gaps!)
+ * - Pre-Computed 1000×562 `*-slots.png` (R = slotIdx 0..3, B = zoneIdx 0..7)
+ *   for Instant <2ms Matte Shading, Ripple Fills & Crisp Silhouette Preview!
+ * - Seamless Gold ↔ Matte Watercolor Blending via Soft Feathered `blur(3.5px)`
+ *   Alpha Mask (ZERO Harsh Cut-Lines, ZERO Polygon Gaps!) + Interior 300% Golden Radiance!
+ * - Subtle Per-Slot Botanical Shading Lift ([0.82, 1.14]) under Crisp Transparent-BG
+ *   `*-lineart.png` -> 75–80% Studio Illustration Beauty, Pure Matte ZERO Gold!
+ * - Unified 72-Question Bank (window.LJQuizCore) + 8 Signature Easter Eggs +
  *   Option D Roulette + Finished Painting Printed onto Torn-Paper Share Card!
  * ============================================================================ */
 (() => {
@@ -21,7 +23,8 @@
   const ASPECT = MW / MH;
   const PAPER_BG = '#fdfaf3';
   const GALLERY_LS_KEY = 'lj_secret_garden_v4_gallery';
-  const REGIONS_META_URL = '/arcade/art/sg-regions-meta.json';
+  const SLOTS_META_URL = '/arcade/art/sg-slots-meta.json';
+  const MASK_PAD = 12;
 
   /* --------------------------------------------------------------------------
    * Curated Storybook Matte Gouache Palette Presets (4 Tasteful Choices Each)
@@ -218,207 +221,308 @@
   };
 
   /* --------------------------------------------------------------------------
-   * Per-Zone Semantic Scenic Slot Recipes (32 Zones × 3–4 Named Scenic Items)
-   * Every one of the 12 `classifyRegionGroup` buckets maps cleanly into 1 slot
-   * => 100.0% pixel coverage with ZERO orphaned gaps across all 4 artworks!
+   * V8 Pixel-Accurate Per-Zone Slot Recipes (6 Artworks × 8 Zones = 48 Zones)
+   * Array index 0, 1, 2, 3 matches `R = 0, 1, 2, 3` in `*-slots.png` 1-to-1!
    * -------------------------------------------------------------------------- */
   const ZONE_SLOT_RECIPES = {
     // 1. 8.7kg 蓝猫的植物书房
     'bluecat:window': [
-      { id: 'frame',    label: '🪟 拱窗木框与暖墙', groups: ['warm_wood'], preset: 'wood_warm' },
-      { id: 'light',    label: '☀️ 窗外晨光玻璃',   groups: ['gold_light', 'cream'], preset: 'warm_wall' },
-      { id: 'sill',     label: '🪵 窗台梁木与花盆', groups: ['dark_wood', 'charcoal', 'cool_stone', 'terracotta', 'rose'], preset: 'wood_dark' },
-      { id: 'plants',   label: '🌿 吊篮盆栽绿叶',   groups: ['foliage', 'teal', 'blue', 'violet'], preset: 'foliage' },
+      { id: 's0', label: '☀️ 拱窗晨光玻璃',     preset: 'warm_wall' },
+      { id: 's1', label: '🌿 吊篮盆栽与绿藤',   preset: 'foliage' },
+      { id: 's2', label: '🍂 拱顶秋叶与暖墙',   preset: 'autumn_bloom' },
+      { id: 's3', label: '🪵 窗框枝干与陶盆',   preset: 'wood_dark' },
     ],
     'bluecat:skylight': [
-      { id: 'sky',      label: '🌌 星空穹顶夜幕',   groups: ['blue', 'teal', 'violet'], preset: 'sky_night' },
-      { id: 'beams',    label: '🪵 穹顶深木梁架',   groups: ['dark_wood', 'charcoal', 'cool_stone'], preset: 'wood_dark' },
-      { id: 'blooms',   label: '🍁 垂花秋叶与灯影', groups: ['warm_wood', 'gold_light', 'cream', 'rose', 'terracotta'], preset: 'autumn_bloom' },
-      { id: 'vines',    label: '🌿 穹顶攀爬绿藤',   groups: ['foliage'], preset: 'foliage' },
+      { id: 's0', label: '🌌 星空玻璃穹顶',     preset: 'sky_night' },
+      { id: 's1', label: '🌹 穹顶玫瑰花朵',     preset: 'flower' },
+      { id: 's2', label: '🌿 攀爬绿藤与叶片',   preset: 'foliage' },
+      { id: 's3', label: '🪵 木梁天花与暖墙',   preset: 'wood_warm' },
     ],
     'bluecat:postcards': [
-      { id: 'wall',     label: '☀️ 暖光书房墙面',   groups: ['gold_light'], preset: 'warm_wall' },
-      { id: 'cards',    label: '🖼️ 明信片画纸',     groups: ['cream', 'cool_stone', 'blue', 'violet'], preset: 'paper_card' },
-      { id: 'frames',   label: '🪵 墙角与画框插画', groups: ['warm_wood', 'dark_wood', 'terracotta', 'rose', 'charcoal'], preset: 'wood_warm' },
-      { id: 'ivy',      label: '🌿 墙面垂挂常春藤', groups: ['foliage', 'teal'], preset: 'foliage' },
+      { id: 's0', label: '🖼️ 四张明信片画纸',   preset: 'paper_card' },
+      { id: 's1', label: '🌿 墙面常春藤绿叶',   preset: 'foliage' },
+      { id: 's2', label: '☀️ 暖光书房壁纸',     preset: 'warm_wall' },
+      { id: 's3', label: '🌸 框边插画与花枝',   preset: 'wood_warm' },
     ],
     'bluecat:coffee_cam': [
-      { id: 'plants',   label: '🌿 盆栽植物绿叶',   groups: ['foliage', 'teal'], preset: 'foliage' },
-      { id: 'desk',     label: '🪵 木桌与复古精装书', groups: ['warm_wood', 'terracotta', 'rose'], preset: 'wood_warm' },
-      { id: 'camera',   label: '📷 复古相机与手冲壶', groups: ['dark_wood', 'charcoal', 'cool_stone', 'blue', 'violet'], preset: 'vintage_gear' },
-      { id: 'cup',      label: '☕ 咖啡杯与暖墙',   groups: ['gold_light', 'cream'], preset: 'warm_wall' },
+      { id: 's0', label: '📷 复古相机与手冲壶', preset: 'vintage_gear' },
+      { id: 's1', label: '🌿 宽叶盆栽与桌边垂藤', preset: 'foliage' },
+      { id: 's2', label: '🪵 左侧书桌抽屉与精装书', preset: 'wood_warm' },
+      { id: 's3', label: '☀️ 窗台暖光与陶土小盆', preset: 'warm_wall' },
     ],
     'bluecat:bluecat_hero': [
-      { id: 'cat',      label: '🐱 8.7kg 蓝猫毛色', groups: ['cool_stone', 'charcoal', 'blue'], preset: 'cat_fur' },
-      { id: 'wall',     label: '☀️ 暖光背景墙面',   groups: ['gold_light', 'cream'], preset: 'warm_wall' },
-      { id: 'fern',     label: '🌿 身旁蕨叶与花枝', groups: ['warm_wood', 'dark_wood', 'foliage', 'teal'], preset: 'fern_branch' },
-      { id: 'petals',   label: '🌺 山茶花瓣点缀',   groups: ['rose', 'terracotta', 'violet'], preset: 'flower' },
+      { id: 's0', label: '🐱 8.7kg 蓝猫毛色',   preset: 'cat_fur' },
+      { id: 's1', label: '🌺 环绕山茶花与蝴蝶', preset: 'flower' },
+      { id: 's2', label: '🌿 背后蕨叶与绿植',   preset: 'fern_branch' },
+      { id: 's3', label: '☀️ 暖光背景墙与画笔', preset: 'warm_wall' },
     ],
     'bluecat:desk_camellia': [
-      { id: 'desk',     label: '🪵 雕花大木书桌',   groups: ['dark_wood', 'charcoal', 'cool_stone', 'blue'], preset: 'wood_dark' },
-      { id: 'trim',     label: '🌺 桌边茶花与木纹', groups: ['warm_wood', 'gold_light', 'cream'], preset: 'wood_warm' },
-      { id: 'vines',    label: '🌿 垂坠藤蔓绿叶',   groups: ['foliage', 'teal'], preset: 'foliage' },
-      { id: 'pot',      label: '🏺 陶土花盆与抽屉', groups: ['terracotta', 'rose', 'violet'], preset: 'torii_red' },
+      { id: 's0', label: '🪵 雕花深木书桌主体', preset: 'wood_dark' },
+      { id: 's1', label: '☀️ 桌面暖木与雕花高光', preset: 'wood_warm' },
+      { id: 's2', label: '🌿 落地大蕨与桌边常春藤', preset: 'foliage' },
+      { id: 's3', label: '🏺 桌边多肉陶土花盆', preset: 'torii_red' },
     ],
     'bluecat:bookshelf_kirby': [
-      { id: 'shelf',    label: '🪵 复古木书架主体', groups: ['dark_wood', 'charcoal', 'cool_stone'], preset: 'wood_dark' },
-      { id: 'books',    label: '📚 精装书脊与黑胶', groups: ['warm_wood', 'terracotta', 'foliage', 'teal', 'blue'], preset: 'wood_warm' },
-      { id: 'lights',   label: '💡 书架暖灯与壁光', groups: ['gold_light', 'cream'], preset: 'warm_wall' },
-      { id: 'kirby',    label: '⭐ 星之卡比与粉饰', groups: ['rose', 'violet'], preset: 'kirby_pink' },
+      { id: 's0', label: '⭐ 星之卡比与暖光串灯', preset: 'kirby_pink' },
+      { id: 's1', label: '📚 彩色书脊与黑胶唱片', preset: 'wood_warm' },
+      { id: 's2', label: '🪵 复古高木书架柜体', preset: 'wood_dark' },
+      { id: 's3', label: '🌿 书架顶绿萝与暖墙', preset: 'foliage' },
     ],
     'bluecat:guitar_lights': [
-      { id: 'guitar',   label: '🎸 民谣木吉他琴身', groups: ['warm_wood', 'terracotta', 'rose'], preset: 'wood_warm' },
-      { id: 'trunk',    label: '🪵 树干与墙角木框', groups: ['dark_wood', 'charcoal', 'cool_stone', 'blue', 'violet'], preset: 'wood_dark' },
-      { id: 'vines',    label: '🌿 墙角蕨草与绿藤', groups: ['foliage', 'teal'], preset: 'foliage' },
-      { id: 'bulbs',    label: '💡 玻璃暖光灯串',   groups: ['gold_light', 'cream'], preset: 'warm_wall' },
+      { id: 's0', label: '🎸 民谣木吉他琴身',   preset: 'wood_warm' },
+      { id: 's1', label: '🌸 枝头樱粉花簇与暖灯', preset: 'flower' },
+      { id: 's2', label: '🌿 墙角攀爬绿藤',     preset: 'foliage' },
+      { id: 's3', label: '🪵 古木树枝与书房暖墙', preset: 'wood_dark' },
     ],
 
     // 2. 卡尔加里与班夫极光秘境
     'calgary:aurora': [
-      { id: 'sky',      label: '🌌 繁星极光夜空',   groups: ['blue', 'charcoal', 'cool_stone'], preset: 'sky_night' },
-      { id: 'ribbon',   label: '✨ 翠绿极光丝带',   groups: ['foliage', 'teal'], preset: 'aurora_green' },
-      { id: 'violet',   label: '🪻 紫霞玫瑰光带',   groups: ['violet', 'rose', 'terracotta'], preset: 'violet_aurora' },
-      { id: 'glow',     label: '⭐ 暖金星尘云光',   groups: ['gold_light', 'warm_wood', 'dark_wood', 'cream'], preset: 'warm_wall' },
+      { id: 's0', label: '✨ 翠绿极光丝带',     preset: 'aurora_green' },
+      { id: 's1', label: '🪻 玫瑰紫霞极光带',   preset: 'violet_aurora' },
+      { id: 's2', label: '🌌 深蓝繁星夜幕',     preset: 'sky_night' },
+      { id: 's3', label: '🏔️ 左上雪峰与冷杉梢', preset: 'stone_snow' },
     ],
     'calgary:rockies': [
-      { id: 'rock',     label: '🏔️ 落基山脉岩壁',   groups: ['cool_stone', 'charcoal', 'warm_wood', 'dark_wood', 'gold_light'], preset: 'stone_snow' },
-      { id: 'snow',     label: '❄️ 皑皑雪顶积雪',   groups: ['cream', 'rose', 'terracotta'], preset: 'snow_white' },
-      { id: 'pines',    label: '🌲 山麓针叶松林',   groups: ['foliage', 'teal'], preset: 'foliage' },
-      { id: 'mist',     label: '🌌 远山蓝雾阴影',   groups: ['blue', 'violet'], preset: 'sky_night' },
+      { id: 's0', label: '❄️ 皑皑雪顶积雪',     preset: 'snow_white' },
+      { id: 's1', label: '🏔️ 落基山脉灰岩壁',   preset: 'stone_snow' },
+      { id: 's2', label: '🌲 湖畔绵延冷杉林',   preset: 'foliage' },
+      { id: 's3', label: '🌌 山脊暮蓝远空',     preset: 'sky_night' },
     ],
     'calgary:cabin': [
-      { id: 'cabin',    label: '🏡 原木小屋主体',   groups: ['dark_wood', 'warm_wood', 'terracotta', 'rose'], preset: 'wood_warm' },
-      { id: 'pines',    label: '🌲 苍翠冷杉松林',   groups: ['foliage', 'teal'], preset: 'foliage' },
-      { id: 'roof',     label: '🪨 屋顶炊烟与山岩', groups: ['cool_stone', 'charcoal', 'blue', 'violet'], preset: 'stone_snow' },
-      { id: 'window',   label: '💡 温暖木屋窗光',   groups: ['gold_light', 'cream'], preset: 'warm_wall' },
+      { id: 's0', label: '🏡 原木小屋墙体屋顶', preset: 'wood_warm' },
+      { id: 's1', label: '💡 暖光木窗与炊烟',   preset: 'warm_wall' },
+      { id: 's2', label: '🌲 苍翠冷杉与金黄松', preset: 'foliage' },
+      { id: 's3', label: '🪨 屋旁苔石与林地',   preset: 'stone_snow' },
     ],
     'calgary:boardwalk': [
-      { id: 'wood',     label: '🪵 曲折原木栈道',   groups: ['warm_wood', 'dark_wood', 'gold_light', 'cream', 'terracotta', 'rose'], preset: 'wood_warm' },
-      { id: 'flowers',  label: '🪻 路畔野花与碎石', groups: ['cool_stone', 'blue', 'violet'], preset: 'meadow_stone' },
-      { id: 'grass',    label: '🌿 栈道青草与灌木', groups: ['foliage', 'teal'], preset: 'foliage' },
-      { id: 'shadow',   label: '🌑 栈道深木与暗石', groups: ['charcoal'], preset: 'charcoal_gear' },
+      { id: 's0', label: '🪵 曲折原木栈道与栏杆', preset: 'wood_warm' },
+      { id: 's1', label: '🪻 紫色鲁冰花与红野花', preset: 'meadow_stone' },
+      { id: 's2', label: '🌿 栈道青草与灌木丛', preset: 'foliage' },
+      { id: 's3', label: '🪨 苔藓巨石与山土',   preset: 'stone_snow' },
     ],
     'calgary:lake': [
-      { id: 'water',    label: '💎 冰川翡翠湖面',   groups: ['teal', 'blue', 'violet'], preset: 'water_teal' },
-      { id: 'reflect',  label: '🏔️ 湖中雪山倒影',   groups: ['cool_stone', 'cream', 'gold_light'], preset: 'stone_snow' },
-      { id: 'shore',    label: '🌲 湖岸远林深影',   groups: ['charcoal', 'foliage'], preset: 'pine_shadow' },
-      { id: 'reeds',    label: '🪷 岸边野花与木纹', groups: ['warm_wood', 'dark_wood', 'terracotta', 'rose'], preset: 'wood_warm' },
+      { id: 's0', label: '💎 冰川松石翡翠湖水', preset: 'water_teal' },
+      { id: 's1', label: '🏔️ 湖中雪山极光倒影', preset: 'stone_snow' },
+      { id: 's2', label: '🪷 睡莲与涟漪水花',   preset: 'flower' },
+      { id: 's3', label: '🌿 湖岸深林与暖石滩', preset: 'pine_shadow' },
     ],
     'calgary:canoe': [
-      { id: 'boat',     label: '🛶 湖心木舟与码头', groups: ['warm_wood', 'dark_wood', 'terracotta', 'rose'], preset: 'wood_warm' },
-      { id: 'water',    label: '💎 码头碧蓝湖水',   groups: ['teal', 'blue', 'violet'], preset: 'water_teal' },
-      { id: 'moss',     label: '🌿 岸边青草与苔藓', groups: ['foliage'], preset: 'foliage' },
-      { id: 'stones',   label: '🪨 鹅卵石岸与波光', groups: ['cool_stone', 'charcoal', 'gold_light', 'cream'], preset: 'stone_snow' },
+      { id: 's0', label: '🛶 湖心木舟与木栈桥', preset: 'wood_warm' },
+      { id: 's1', label: '💎 码头碧蓝湖水',     preset: 'water_teal' },
+      { id: 's2', label: '🌿 岸边青草与苔藓',   preset: 'foliage' },
+      { id: 's3', label: '🌼 鹅卵石岸与野花丛', preset: 'meadow_stone' },
     ],
     'calgary:skyline': [
-      { id: 'forest',   label: '🌲 湖岸松林剪影',   groups: ['charcoal', 'foliage', 'teal'], preset: 'pine_shadow' },
-      { id: 'towers',   label: '🏙️ 远景摩天楼群',   groups: ['cool_stone', 'blue', 'violet', 'cream'], preset: 'stone_snow' },
-      { id: 'tower',    label: '🗼 卡尔加里塔霞光', groups: ['rose', 'terracotta'], preset: 'torii_red' },
-      { id: 'citylit',  label: '🌆 城市暖金灯火',   groups: ['warm_wood', 'dark_wood', 'gold_light'], preset: 'warm_wall' },
+      { id: 's0', label: '🗼 卡尔加里塔与楼群', preset: 'wood_warm' },
+      { id: 's1', label: '🌆 暖金霞光与天际云', preset: 'warm_wall' },
+      { id: 's2', label: '🌲 右侧冷杉与坡林',   preset: 'foliage' },
+      { id: 's3', label: '🌌 暮蓝远山与暗影',   preset: 'sky_night' },
     ],
     'calgary:stage': [
-      { id: 'stage',    label: '🎸 木亭舞台与吉他', groups: ['warm_wood', 'dark_wood', 'terracotta'], preset: 'wood_warm' },
-      { id: 'bulbs',    label: '💡 舞台暖光灯笼串', groups: ['gold_light', 'cream'], preset: 'warm_wall' },
-      { id: 'vines',    label: '🌿 绕亭藤蔓与青松', groups: ['foliage', 'teal', 'cool_stone', 'charcoal', 'blue'], preset: 'foliage' },
-      { id: 'roses',    label: '🌺 亭角玫瑰与鲜花', groups: ['rose', 'violet'], preset: 'flower' },
+      { id: 's0', label: '🎸 木亭舞台与电吉他', preset: 'wood_warm' },
+      { id: 's1', label: '💡 舞台暖光灯笼串',   preset: 'warm_wall' },
+      { id: 's2', label: '🌺 亭前玫瑰与蓝野花', preset: 'flower' },
+      { id: 's3', label: '🌿 绕柱藤蔓与青草地', preset: 'foliage' },
     ],
 
     // 3. 京都与福冈夏夜鸟居花火
     'kyoto:fireworks': [
-      { id: 'sky',      label: '🌌 夏夜苍穹星雾',   groups: ['cool_stone', 'charcoal', 'violet', 'cream'], preset: 'sky_night' },
-      { id: 'indigo',   label: '🌃 靛蓝深空夜幕',   groups: ['blue', 'teal', 'foliage'], preset: 'deep_night' },
-      { id: 'goldfw',   label: '🎆 金菊花火光辉',   groups: ['gold_light', 'warm_wood', 'dark_wood'], preset: 'firework_gold' },
-      { id: 'rosefw',   label: '🌸 绯红烟火星芒',   groups: ['rose', 'terracotta'], preset: 'flower' },
+      { id: 's0', label: '🎆 鎏金菊花大烟火',   preset: 'firework_gold' },
+      { id: 's1', label: '🌸 绯红桃粉花火簇',   preset: 'flower' },
+      { id: 's2', label: '💎 翠碧流星烟火与枫叶', preset: 'aurora_green' },
+      { id: 's3', label: '🌌 深蓝繁星夏夜空',   preset: 'deep_night' },
     ],
     'kyoto:lanterns': [
-      { id: 'wisteria', label: '🪻 紫藤花瀑与暮檐', groups: ['cool_stone', 'violet', 'rose', 'terracotta', 'cream', 'charcoal'], preset: 'violet_aurora' },
-      { id: 'sky',      label: '🌌 夜空与深叶背景', groups: ['blue'], preset: 'sky_night' },
-      { id: 'lantern',  label: '🏮 暖光纸灯笼',     groups: ['gold_light', 'warm_wood', 'dark_wood'], preset: 'warm_wall' },
-      { id: 'bamboo',   label: '🌿 竹叶与翠绿枝桠', groups: ['teal', 'foliage'], preset: 'foliage' },
+      { id: 's0', label: '🏮 暖黄和风纸灯笼',   preset: 'warm_wall' },
+      { id: 's1', label: '🪻 垂瀑紫藤花串',     preset: 'violet_aurora' },
+      { id: 's2', label: '🌿 竹梢与翠绿枝叶',   preset: 'foliage' },
+      { id: 's3', label: '🌌 深靛星夜天空',     preset: 'sky_night' },
     ],
     'kyoto:pagoda': [
-      { id: 'houses',   label: '🏯 町屋木墙与五重塔', groups: ['warm_wood', 'dark_wood', 'terracotta'], preset: 'wood_warm' },
-      { id: 'tiles',    label: '🪨 瓦顶石阶与暮雾', groups: ['cool_stone', 'charcoal', 'blue', 'violet', 'cream'], preset: 'stone_snow' },
-      { id: 'lantern',  label: '🏮 檐下暖黄灯笼',   groups: ['gold_light'], preset: 'warm_wall' },
-      { id: 'sakura',   label: '🌸 樱花与古松绿植', groups: ['rose', 'foliage', 'teal'], preset: 'flower' },
+      { id: 's0', label: '🏯 町屋木墙与五重塔', preset: 'wood_warm' },
+      { id: 's1', label: '🏮 檐下暖黄街灯障子光', preset: 'warm_wall' },
+      { id: 's2', label: '🌿 翠竹古松与樱花树', preset: 'foliage' },
+      { id: 's3', label: '🪨 青瓦石桥与暮空',   preset: 'stone_snow' },
     ],
     'kyoto:koipond': [
-      { id: 'bridge',   label: '🌉 拱形石桥与岸石', groups: ['cool_stone', 'charcoal', 'cream', 'blue', 'violet'], preset: 'stone_snow' },
-      { id: 'lotus',    label: '🌿 荷叶苔藓与绿岸', groups: ['foliage'], preset: 'foliage' },
-      { id: 'pond',     label: '🌊 碧绿锦鲤池水',   groups: ['teal'], preset: 'water_teal' },
-      { id: 'koi',      label: '🎏 锦鲤红花与荷瓣', groups: ['warm_wood', 'dark_wood', 'gold_light', 'rose', 'terracotta'], preset: 'torii_red' },
+      { id: 's0', label: '🎏 锦鲤与绯红彼岸花', preset: 'torii_red' },
+      { id: 's1', label: '🌊 碧绿澄澈锦鲤池水', preset: 'water_teal' },
+      { id: 's2', label: '🌿 荷叶古松与青岸',   preset: 'foliage' },
+      { id: 's3', label: '🪨 溪畔石岸与粉绣球', preset: 'stone_snow' },
     ],
     'kyoto:torii': [
-      { id: 'torii',    label: '⛩️ 海上朱红鸟居',   groups: ['terracotta', 'rose', 'warm_wood', 'dark_wood'], preset: 'torii_red' },
-      { id: 'sea',      label: '🌊 碧蓝海面与波纹', groups: ['teal', 'cream', 'gold_light'], preset: 'water_teal' },
-      { id: 'horizon',  label: '🌌 海天暮色晚霞',   groups: ['blue', 'violet'], preset: 'sky_night' },
-      { id: 'pine',     label: '🌲 礁岸海松与远礁', groups: ['cool_stone', 'foliage', 'charcoal'], preset: 'foliage' },
+      { id: 's0', label: '⛩️ 海上朱红大鸟居',   preset: 'torii_red' },
+      { id: 's1', label: '🌊 碧蓝海面与白浪',   preset: 'water_teal' },
+      { id: 's2', label: '🌌 绯紫海天晚霞',     preset: 'violet_aurora' },
+      { id: 's3', label: '🌲 礁岸海松与暗礁',   preset: 'pine_shadow' },
     ],
     'kyoto:waves': [
-      { id: 'wave',     label: '🌊 浮世绘青蓝海浪', groups: ['teal', 'blue', 'violet'], preset: 'water_teal' },
-      { id: 'foam',     label: '☁️ 翻涌雪白浪沫',   groups: ['cream', 'gold_light', 'cool_stone', 'charcoal'], preset: 'wave_foam' },
-      { id: 'sand',     label: '🏖️ 细砂海岸与莲花', groups: ['warm_wood', 'dark_wood', 'rose', 'terracotta'], preset: 'wood_warm' },
-      { id: 'pine',     label: '🌲 岸畔海松绿植',   groups: ['foliage'], preset: 'foliage' },
+      { id: 's0', label: '🌊 浮世绘青蓝卷浪',   preset: 'water_teal' },
+      { id: 's1', label: '☁️ 翻涌雪白浪沫',     preset: 'wave_foam' },
+      { id: 's2', label: '🏖️ 细砂海岸与粉莲',   preset: 'beach_sand' },
+      { id: 's3', label: '🌲 岸畔海松与绿草',   preset: 'foliage' },
     ],
     'kyoto:eaves': [
-      { id: 'roof',     label: '🏯 青灰瓦顶与檐影', groups: ['cool_stone', 'charcoal', 'blue', 'teal'], preset: 'stone_snow' },
-      { id: 'timber',   label: '🪵 茶室木梁与窗棂', groups: ['dark_wood', 'warm_wood'], preset: 'wood_dark' },
-      { id: 'wisteria', label: '🪻 垂挂紫藤与红枫', groups: ['violet', 'terracotta', 'rose', 'foliage'], preset: 'violet_aurora' },
-      { id: 'shoji',    label: '🎐 和纸拉门与暖灯', groups: ['gold_light', 'cream'], preset: 'warm_wall' },
+      { id: 's0', label: '🍁 秋红枫叶与紫藤瀑', preset: 'maple_amber' },
+      { id: 's1', label: '🏯 青灰瓦顶与深檐',   preset: 'stone_snow' },
+      { id: 's2', label: '🪵 茶室暖木梁柱风铃', preset: 'wood_dark' },
+      { id: 's3', label: '🎐 暖光障子纸与暮空', preset: 'warm_wall' },
     ],
     'kyoto:teahouse': [
-      { id: 'deck',     label: '🍵 茶席木栏与榻榻米', groups: ['warm_wood', 'dark_wood'], preset: 'wood_warm' },
-      { id: 'hydra',    label: '💠 蓝紫绣球紫阳花', groups: ['blue', 'teal', 'violet'], preset: 'hydrangea' },
-      { id: 'leaves',   label: '🌿 花丛翠绿叶片',   groups: ['foliage', 'cool_stone', 'charcoal'], preset: 'foliage' },
-      { id: 'fan',      label: '🪭 折扇障子纸暖光', groups: ['gold_light', 'cream', 'rose', 'terracotta'], preset: 'warm_wall' },
+      { id: 's0', label: '💠 蓝紫绣球紫阳花',   preset: 'hydrangea' },
+      { id: 's1', label: '🪵 缘侧木栏与茶具折扇', preset: 'wood_warm' },
+      { id: 's2', label: '🌿 花丛翠绿大叶片',   preset: 'foliage' },
+      { id: 's3', label: '🌊 廊外海光与暖障子', preset: 'warm_wall' },
     ],
 
-    // 4. 巴黎×冰岛世界秘境画卷
+    // 4. 阿蓝的环游世界图鉴
     'panoramic:alpine': [
-      { id: 'snow',     label: '❄️ 冰岛雪峰与白雾', groups: ['cream', 'gold_light'], preset: 'snow_white' },
-      { id: 'rock',     label: '🏔️ 冰川灰岩与山体', groups: ['cool_stone', 'charcoal', 'warm_wood', 'dark_wood', 'rose', 'terracotta'], preset: 'stone_snow' },
-      { id: 'pines',    label: '🌲 极光与冷杉针叶', groups: ['foliage'], preset: 'foliage' },
-      { id: 'falls',    label: '🌊 冰河瀑布与极光蓝', groups: ['blue', 'teal', 'violet'], preset: 'water_teal' },
+      { id: 's0', label: '✨ 极光夜空与彩带',   preset: 'aurora_green' },
+      { id: 's1', label: '🏔️ 冰雪山峰与瀑布',   preset: 'stone_snow' },
+      { id: 's2', label: '🌲 山谷冷杉针叶林',   preset: 'foliage' },
+      { id: 's3', label: '📜 暖纸画卷底色',     preset: 'warm_wall' },
     ],
     'panoramic:paris': [
-      { id: 'sky',      label: '☀️ 巴黎晨曦暖空',   groups: ['gold_light'], preset: 'warm_wall' },
-      { id: 'sunset',   label: '🌸 粉橘霞云浪漫天', groups: ['rose', 'terracotta', 'violet'], preset: 'paris_rose' },
-      { id: 'clouds',   label: '✈️ 蓬松白云与纸飞机', groups: ['cream', 'cool_stone', 'blue', 'teal'], preset: 'paper_card' },
-      { id: 'tower',    label: '🗼 埃菲尔铁塔古铜', groups: ['warm_wood', 'dark_wood', 'charcoal', 'foliage'], preset: 'wood_warm' },
+      { id: 's0', label: '🗼 埃菲尔铁塔古铜塔身', preset: 'wood_dark' },
+      { id: 's1', label: '🌸 玫瑰蜜桃晚霞云团', preset: 'paris_rose' },
+      { id: 's2', label: '☁️ 晴空纸飞机与流云', preset: 'drone_cloud' },
+      { id: 's3', label: '📜 卷草边框与暖纸底', preset: 'warm_wall' },
     ],
     'panoramic:kyoto_arch': [
-      { id: 'paper',    label: '☀️ 和风暖纸背景',   groups: ['gold_light', 'cream'], preset: 'warm_wall' },
-      { id: 'maple',    label: '🍁 金秋红枫树冠',   groups: ['warm_wood', 'dark_wood', 'foliage', 'teal'], preset: 'maple_amber' },
-      { id: 'torii',    label: '⛩️ 朱红鸟居与石灯', groups: ['terracotta', 'rose', 'violet'], preset: 'torii_red' },
-      { id: 'path',     label: '🪨 石阶参道与阴影', groups: ['cool_stone', 'charcoal', 'blue'], preset: 'stone_snow' },
+      { id: 's0', label: '⛩️ 朱红鸟居与红枫叶', preset: 'torii_red' },
+      { id: 's1', label: '🌿 绿树草坪与苔藓',   preset: 'foliage' },
+      { id: 's2', label: '🪨 复古石灯笼与石道', preset: 'stone_snow' },
+      { id: 's3', label: '📜 和风暖纸背景',     preset: 'warm_wall' },
     ],
     'panoramic:cat_pillow': [
-      { id: 'cat',      label: '🐱 8.7kg 蓝猫毛色', groups: ['cool_stone', 'charcoal', 'blue'], preset: 'cat_fur' },
-      { id: 'pillow',   label: '🛏️ 刺绣花枕与书卷', groups: ['gold_light', 'cream'], preset: 'warm_wall' },
-      { id: 'vines',    label: '🌿 绕枕花枝与叶蔓', groups: ['warm_wood', 'dark_wood', 'foliage', 'teal'], preset: 'fern_branch' },
-      { id: 'petals',   label: '🌺 锦簇小红花瓣',   groups: ['rose', 'terracotta', 'violet'], preset: 'flower' },
+      { id: 's0', label: '🐱 8.7kg 蓝猫毛色',   preset: 'cat_fur' },
+      { id: 's1', label: '🛏️ 碎花靠枕与翻开书卷', preset: 'warm_wall' },
+      { id: 's2', label: '🌺 环绕粉花与绿叶藤', preset: 'flower' },
+      { id: 's3', label: '☀️ 暖光金晕纸底',     preset: 'paper_card' },
     ],
     'panoramic:drone': [
-      { id: 'bg',       label: '☀️ 暖光花卷底纸',   groups: ['gold_light'], preset: 'warm_wall' },
-      { id: 'river',    label: '🌿 小河岸草与树影', groups: ['foliage', 'teal', 'blue'], preset: 'foliage' },
-      { id: 'mill',     label: '🏡 木质风车与树干', groups: ['warm_wood', 'dark_wood', 'terracotta', 'rose'], preset: 'wood_warm' },
-      { id: 'drone',    label: '🛸 无人机与樱花云', groups: ['cream', 'cool_stone', 'charcoal', 'violet'], preset: 'drone_cloud' },
+      { id: 's0', label: '🌸 樱花枝头与粉花瓣', preset: 'flower' },
+      { id: 's1', label: '🏡 荷兰风车与樱树干', preset: 'wood_warm' },
+      { id: 's2', label: '🛸 无人机河水与青草岸', preset: 'water_teal' },
+      { id: 's3', label: '📜 浅紫晴空与纸底',   preset: 'warm_wall' },
     ],
     'panoramic:cards': [
-      { id: 'bg',       label: '🃏 扑克牌花纹底纸', groups: ['gold_light', 'foliage', 'teal'], preset: 'warm_wall' },
-      { id: 'mahjong',  label: '🀄 红中麻将玉白面', groups: ['cream', 'cool_stone', 'blue', 'violet'], preset: 'mahjong_ivory' },
-      { id: 'frames',   label: '🌺 花环装饰与牌框', groups: ['warm_wood', 'dark_wood', 'terracotta', 'rose', 'charcoal'], preset: 'wood_warm' },
+      { id: 's0', label: '🃏 扑克牌与红中麻将', preset: 'mahjong_ivory' },
+      { id: 's1', label: '🌿 蕨叶绿枝与藤蔓',   preset: 'foliage' },
+      { id: 's2', label: '🌺 珊瑚花朵与茶花瓣', preset: 'flower' },
+      { id: 's3', label: '📜 暖纸画卷底色',     preset: 'warm_wall' },
     ],
     'panoramic:music_cam': [
-      { id: 'bg',       label: '☀️ 绘本暖纸与花瓣', groups: ['gold_light', 'cream', 'rose', 'terracotta'], preset: 'warm_wall' },
-      { id: 'phones',   label: '🎧 复古皮质耳机',   groups: ['warm_wood', 'dark_wood', 'foliage', 'teal'], preset: 'wood_warm' },
-      { id: 'camera',   label: '📷 胶片相机机身',   groups: ['cool_stone', 'charcoal', 'blue', 'violet'], preset: 'charcoal_gear' },
+      { id: 's0', label: '🎧 复古皮质耳机与花枝', preset: 'wood_warm' },
+      { id: 's1', label: '📷 复古相机与热咖啡杯', preset: 'vintage_gear' },
+      { id: 's2', label: '🌿 蕨草绿叶点缀',     preset: 'foliage' },
+      { id: 's3', label: '📜 暖光纸底与蒸汽',   preset: 'warm_wall' },
     ],
     'panoramic:lighthouse': [
-      { id: 'sky',      label: '☁️ 晴朗海空与白塔', groups: ['cream', 'blue', 'violet'], preset: 'sea_sky' },
-      { id: 'sand',     label: '🏖️ 金色沙滩与暖光', groups: ['gold_light', 'warm_wood', 'dark_wood', 'rose', 'terracotta'], preset: 'beach_sand' },
-      { id: 'sea',      label: '🌊 湛蓝海岸与纸船', groups: ['teal', 'foliage'], preset: 'water_teal' },
-      { id: 'cliff',    label: '🪨 海岸礁石与灯顶', groups: ['cool_stone', 'charcoal'], preset: 'stone_snow' },
+      { id: 's0', label: '🌊 碧蓝海浪与折纸船', preset: 'water_teal' },
+      { id: 's1', label: '🗼 海岸白灯塔与红顶屋', preset: 'sea_sky' },
+      { id: 's2', label: '🌿 悬崖青草与海滨野花', preset: 'foliage' },
+      { id: 's3', label: '☁️ 晴空云朵与暖纸底', preset: 'warm_wall' },
+    ],
+
+    // 5. 班夫梦莲湖与雪峰露营
+    'banff:aurora_sky': [
+      { id: 's0', label: '✨ 翠绿极光丝带',     preset: 'aurora_green' },
+      { id: 's1', label: '🌸 粉橘晨霞天空',     preset: 'paris_rose' },
+      { id: 's2', label: '☀️ 暖金晨云高光',     preset: 'warm_wall' },
+      { id: 's3', label: '🌲 右上松梢山影',     preset: 'pine_shadow' },
+    ],
+    'banff:left_cliff': [
+      { id: 's0', label: '🏔️ 落基峭壁冷灰岩',   preset: 'stone_snow' },
+      { id: 's1', label: '🪨 暖砂碎石山坡',     preset: 'beach_sand' },
+      { id: 's2', label: '🌲 岸边冷杉松林',     preset: 'foliage' },
+      { id: 's3', label: '❄️ 山巅残雪高光',     preset: 'snow_white' },
+    ],
+    'banff:ten_peaks': [
+      { id: 's0', label: '❄️ 皑皑雪顶冰川',     preset: 'snow_white' },
+      { id: 's1', label: '🏔️ 十峰陡峭岩壁',     preset: 'stone_snow' },
+      { id: 's2', label: '🌲 山麓绵延冷杉林',   preset: 'foliage' },
+      { id: 's3', label: '☀️ 谷底暖金晨雾',     preset: 'warm_wall' },
+    ],
+    'banff:chalet_pines': [
+      { id: 's0', label: '🏡 坡上原木山屋',     preset: 'wood_warm' },
+      { id: 's1', label: '💡 暖光木窗檐影',     preset: 'warm_wall' },
+      { id: 's2', label: '🌲 苍翠冷杉密林',     preset: 'foliage' },
+      { id: 's3', label: '🪨 屋前青灰山岩',     preset: 'stone_snow' },
+    ],
+    'banff:moraine_lake': [
+      { id: 's0', label: '💎 梦莲松石湖水',     preset: 'water_teal' },
+      { id: 's1', label: '🏔️ 雪山晴空倒影',     preset: 'snow_white' },
+      { id: 's2', label: '🌲 岸边深松波影',     preset: 'pine_shadow' },
+      { id: 's3', label: '☀️ 湖心金霞反光',     preset: 'warm_wall' },
+    ],
+    'banff:red_canoes': [
+      { id: 's0', label: '🛶 朱红与暖橘独木舟', preset: 'torii_red' },
+      { id: 's1', label: '🪵 原木码头栈桥',     preset: 'wood_warm' },
+      { id: 's2', label: '🪻 紫粉鲁冰花丛',     preset: 'violet_aurora' },
+      { id: 's3', label: '🌿 绿蕨与岸边湖水',   preset: 'foliage' },
+    ],
+    'banff:camp_tent': [
+      { id: 's0', label: '⛺ 暖黄露营帐篷',     preset: 'firework_gold' },
+      { id: 's1', label: '🔥 篝火暖焰与野花',   preset: 'torii_red' },
+      { id: 's2', label: '🌿 草坡青草与松树',   preset: 'foliage' },
+      { id: 's3', label: '🪨 山径碎石与湖边',   preset: 'stone_snow' },
+    ],
+    'banff:bench_camera': [
+      { id: 's0', label: '🪵 湖畔原木长椅',     preset: 'wood_warm' },
+      { id: 's1', label: '📷 复古相机与咖啡杯', preset: 'vintage_gear' },
+      { id: 's2', label: '🌿 前景翠绿蕨叶',     preset: 'foliage' },
+      { id: 's3', label: '🪻 紫花与碎石泥径',   preset: 'meadow_stone' },
+    ],
+
+    // 6. 重庆洪崖洞与星夜轻轨
+    'chongqing:night_sky': [
+      { id: 's0', label: '🌌 深靛繁星夜幕',     preset: 'deep_night' },
+      { id: 's1', label: '🌙 新月与紫霞彩云',   preset: 'violet_aurora' },
+      { id: 's2', label: '🏙️ 远山摩天楼群',     preset: 'stone_snow' },
+      { id: 's3', label: '🏮 吊脚楼顶灯影',     preset: 'warm_wall' },
+    ],
+    'chongqing:hongyadong': [
+      { id: 's0', label: '✨ 璀璨暖金吊脚楼灯火', preset: 'firework_gold' },
+      { id: 's1', label: '🏮 朱红灯笼与飞檐暗瓦', preset: 'torii_red' },
+      { id: 's2', label: '🪵 吊脚木柱与栈道',   preset: 'wood_dark' },
+      { id: 's3', label: '🌊 江边倒影与青崖',   preset: 'water_teal' },
+    ],
+    'chongqing:monorail': [
+      { id: 's0', label: '🚝 银金穿楼轻轨列车', preset: 'drone_cloud' },
+      { id: 's1', label: '🏢 暖灯山城居民楼',   preset: 'wood_warm' },
+      { id: 's2', label: '🌿 青翠山崖绿植',     preset: 'foliage' },
+      { id: 's3', label: '🌌 暮蓝远空与高架柱', preset: 'sky_night' },
+    ],
+    'chongqing:qiansimen_bridge': [
+      { id: 's0', label: '🌉 朱红千厮门斜拉桥', preset: 'torii_red' },
+      { id: 's1', label: '🌌 青灰远山与雾空',   preset: 'stone_snow' },
+      { id: 's2', label: '🌿 山崖绿树葱郁',     preset: 'foliage' },
+      { id: 's3', label: '💡 桥塔暖金灯光',     preset: 'warm_wall' },
+    ],
+    'chongqing:stone_stairs': [
+      { id: 's0', label: '🌳 古榕树干与浓荫',   preset: 'wood_dark' },
+      { id: 's1', label: '🪨 山城青灰石阶栏杆', preset: 'stone_snow' },
+      { id: 's2', label: '🌺 粉红山茶花丛',     preset: 'flower' },
+      { id: 's3', label: '🌿 苔藓绿叶与垂藤',   preset: 'foliage' },
+    ],
+    'chongqing:river_boat': [
+      { id: 's0', label: '🚢 灯火辉煌夜航画舫', preset: 'firework_gold' },
+      { id: 's1', label: '🌊 碧蓝嘉陵江水波',   preset: 'water_teal' },
+      { id: 's2', label: '✨ 水面金红霓虹倒影', preset: 'paris_rose' },
+      { id: 's3', label: '☁️ 远岸雾影微光',     preset: 'sea_sky' },
+    ],
+    'chongqing:tea_balcony': [
+      { id: 's0', label: '🪵 江景木栏与茶桌',   preset: 'wood_warm' },
+      { id: 's1', label: '🏮 暖光提灯与热茶壶', preset: 'firework_gold' },
+      { id: 's2', label: '📷 复古相机与青瓷杯', preset: 'vintage_gear' },
+      { id: 's3', label: '🌊 桌下江面波光',     preset: 'water_teal' },
+    ],
+    'chongqing:firefly_flora': [
+      { id: 's0', label: '✨ 夜光串灯与萤火虫', preset: 'firework_gold' },
+      { id: 's1', label: '🌿 翠绿热带蕨叶灌木', preset: 'foliage' },
+      { id: 's2', label: '🌼 素白小花与陶土盆', preset: 'beach_sand' },
+      { id: 's3', label: '🌊 栏外夜江波影',     preset: 'water_teal' },
     ],
   };
 
@@ -459,7 +563,7 @@
   };
 
   /* --------------------------------------------------------------------------
-   * Color Math, Material Classification & Fast 42-Level Shaded Gouache LUT
+   * Color Math & Fast 256-Level Botanical Shaded Gouache LUT ([0.82, 1.14])
    * -------------------------------------------------------------------------- */
   const IS_LITTLE_ENDIAN = new Uint8Array(new Uint32Array([0x01020304]).buffer)[0] === 0x04;
   const rgbCache = new Map();
@@ -493,6 +597,9 @@
     return val;
   }
 
+  const PAPER_PACKED32 = hexToPacked32(PAPER_BG, 255);
+  const WHITE_MASK32 = packRgba(255, 255, 255, 255);
+
   // Subtle Botanical Shading LUT: factor strictly clamped in [0.82, 1.14]
   // Bright highlights lift gently (+14% + soft warm paper highlight), form shadows model cleanly (-18%)
   // => 75–80% studio book illustration quality, pure player-chosen matte color, ZERO mud, ZERO gold!
@@ -512,45 +619,8 @@
     return tbl;
   }
 
-  function rgbToHsl(r, g, b) {
-    const rn = r / 255, gn = g / 255, bn = b / 255;
-    const max = Math.max(rn, gn, bn);
-    const min = Math.min(rn, gn, bn);
-    let h = 0, s = 0;
-    const l = (max + min) * 0.5;
-    if (max !== min) {
-      const d = max - min;
-      s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
-      if (max === rn) h = (gn - bn) / d + (gn < bn ? 6 : 0);
-      else if (max === gn) h = (bn - rn) / d + 2;
-      else h = (rn - gn) / d + 4;
-      h /= 6;
-    }
-    return [h * 360, s, l];
-  }
-
-  function classifyRegionGroup(hintHex) {
-    if (!hintHex) return 'cream';
-    const [r, g, b] = hexToRgb(hintHex);
-    const [h, s, l] = rgbToHsl(r, g, b);
-    if (s >= 0.14 && h >= 58 && h <= 162) return 'foliage';
-    if (s >= 0.14 && h > 162 && h <= 202) return 'teal';
-    if (s >= 0.12 && h > 202 && h <= 252) return 'blue';
-    if (s >= 0.10 && h > 252 && h <= 318) return 'violet';
-    if (s >= 0.12 && (h > 318 || h <= 16)) return l > 0.62 ? 'rose' : 'terracotta';
-    if (l >= 0.80 && s < 0.45) return 'cream';
-    if (s >= 0.16 && h > 16 && h < 58) {
-      if (l >= 0.68) return 'gold_light';
-      if (l >= 0.44) return 'warm_wood';
-      return 'dark_wood';
-    }
-    if (l < 0.44) return 'charcoal';
-    if (l < 0.68) return 'cool_stone';
-    return 'cream';
-  }
-
   /* --------------------------------------------------------------------------
-   * 4 Full Surprise Artworks with Shared-Vertex 8-Zone Seamless Topologies
+   * 6 Full Surprise Artworks with Shared-Vertex 8-Zone Seamless Topologies
    * Every interior edge is shared by exactly 2 zones => 100.0% coverage, 0 gaps!
    * -------------------------------------------------------------------------- */
   const ARTWORKS = [
@@ -562,6 +632,7 @@
       ink: '/arcade/art/sg-cat-ink.webp',
       color: '/arcade/art/sg-cat-color.webp',
       lineart: '/arcade/art/sg-cat-lineart.png',
+      slotMap: '/arcade/art/sg-cat-slots.png',
       verts: {
         TL: [0, 0],     T1: [0.22, 0],    T2: [0.73, 0],    TR: [1, 0],
         L1: [0, 0.63],  BL: [0, 1],       B1: [0.35, 1],    B2: [0.82, 1], BR: [1, 1],
@@ -571,13 +642,13 @@
         C4: [0.64, 0.77], C5: [0.83, 0.76],
       },
       zones: [
-        { id: 'window',          icon: '🪟', title: '拱形阳光花窗',   subCount: 6, anchor: [0.11, 0.34], particle: 'petal',   motif: [329.63, 440, 554.37, 659.25], loop: ['TL', 'T1', 'A1', 'C1', 'L1'] },
-        { id: 'skylight',        icon: '🌌', title: '星空穹顶花藤',   subCount: 6, anchor: [0.49, 0.12], particle: 'star',    motif: [392.00, 493.88, 587.33, 783.99], loop: ['T1', 'T2', 'A4', 'A3', 'A2', 'A1'] },
-        { id: 'postcards',       icon: '🖼️', title: '水彩明信片墙',   subCount: 5, anchor: [0.30, 0.43], particle: 'gold',    motif: [293.66, 369.99, 440, 587.33], loop: ['A1', 'A2', 'C2', 'C1'] },
+        { id: 'window',          icon: '🪟', title: '拱形阳光花窗',     subCount: 6, anchor: [0.11, 0.34], particle: 'petal',   motif: [329.63, 440, 554.37, 659.25], loop: ['TL', 'T1', 'A1', 'C1', 'L1'] },
+        { id: 'skylight',        icon: '🌌', title: '星空穹顶花藤',     subCount: 6, anchor: [0.49, 0.12], particle: 'star',    motif: [392.00, 493.88, 587.33, 783.99], loop: ['T1', 'T2', 'A4', 'A3', 'A2', 'A1'] },
+        { id: 'postcards',       icon: '🖼️', title: '水彩明信片墙',     subCount: 5, anchor: [0.30, 0.43], particle: 'gold',    motif: [293.66, 369.99, 440, 587.33], loop: ['A1', 'A2', 'C2', 'C1'] },
         { id: 'coffee_cam',      icon: '☕', title: '复古相机与手冲壶', subCount: 6, anchor: [0.20, 0.78], particle: 'gold',    motif: [349.23, 440, 523.25, 698.46], loop: ['L1', 'C1', 'C2', 'C3', 'B1', 'BL'] },
-        { id: 'bluecat_hero',    icon: '🐱', title: '8.7kg 蓝猫本尊', subCount: 7, anchor: [0.50, 0.54], particle: 'gold',    motif: [440, 554.37, 659.25, 880], loop: ['A2', 'A3', 'C4', 'C3M', 'C3', 'C2'] },
-        { id: 'desk_camellia',   icon: '🌺', title: '雕花木书桌与茶花', subCount: 6, anchor: [0.60, 0.90], particle: 'petal',   motif: [329.63, 392, 493.88, 659.25], loop: ['C3', 'C3M', 'C4', 'C5', 'B2', 'B1'] },
-        { id: 'bookshelf_kirby', icon: '⭐', title: '书架与星之卡比', subCount: 6, anchor: [0.77, 0.51], particle: 'star',    motif: [369.99, 440, 587.33, 739.99], loop: ['A3', 'A4', 'A5', 'A6', 'C5', 'C4'] },
+        { id: 'bluecat_hero',    icon: '🐱', title: '8.7kg 蓝猫本尊',   subCount: 7, anchor: [0.50, 0.54], particle: 'gold',    motif: [440, 554.37, 659.25, 880], loop: ['A2', 'A3', 'C4', 'C3M', 'C3', 'C2'] },
+        { id: 'desk_camellia',   icon: '🌿', title: '雕花木桌与落地蕨', subCount: 6, anchor: [0.60, 0.90], particle: 'petal',   motif: [329.63, 392, 493.88, 659.25], loop: ['C3', 'C3M', 'C4', 'C5', 'B2', 'B1'] },
+        { id: 'bookshelf_kirby', icon: '⭐', title: '书架与星之卡比',   subCount: 6, anchor: [0.77, 0.51], particle: 'star',    motif: [369.99, 440, 587.33, 739.99], loop: ['A3', 'A4', 'A5', 'A6', 'C5', 'C4'] },
         { id: 'guitar_lights',   icon: '🎸', title: '民谣吉他与暖灯串', subCount: 7, anchor: [0.91, 0.76], particle: 'firefly', motif: [293.66, 440, 587.33, 880], loop: ['T2', 'TR', 'BR', 'B2', 'C5', 'A6', 'A5', 'A4'] },
       ],
     },
@@ -589,6 +660,7 @@
       ink: '/arcade/art/sg-calgary-ink.webp',
       color: '/arcade/art/sg-calgary-color.webp',
       lineart: '/arcade/art/sg-calgary-lineart.png',
+      slotMap: '/arcade/art/sg-calgary-slots.png',
       verts: {
         TL: [0, 0],     TR: [1, 0],
         L1: [0, 0.20],  L2: [0, 0.42],   L3: [0, 0.67],  BL: [0, 1],
@@ -599,14 +671,14 @@
         K1: [0.25, 0.66], K2: [0.47, 0.72], K3: [0.76, 0.71],
       },
       zones: [
-        { id: 'aurora',    icon: '🌌', title: '翠金极光夜空',     subCount: 7, anchor: [0.50, 0.14], particle: 'aurora',  motif: [329.63, 440, 587.33, 783.99], loop: ['TL', 'TR', 'R1', 'M3', 'M2', 'M1', 'L1'] },
-        { id: 'rockies',   icon: '🏔️', title: '雪顶落基山脉',     subCount: 6, anchor: [0.44, 0.39], particle: 'star',    motif: [293.66, 369.99, 440, 587.33], loop: ['L1', 'M1', 'M2', 'M3', 'N3', 'N2', 'N1', 'L2'] },
-        { id: 'cabin',     icon: '🏡', title: '林间发光木屋',     subCount: 5, anchor: [0.15, 0.54], particle: 'firefly', motif: [349.23, 440, 523.25, 659.25], loop: ['L2', 'N1', 'N2', 'K1', 'L3'] },
-        { id: 'boardwalk', icon: '🌿', title: '野花木栈道',       subCount: 6, anchor: [0.17, 0.83], particle: 'petal',   motif: [392.00, 493.88, 587.33, 783.99], loop: ['L3', 'K1', 'B1', 'BL'] },
-        { id: 'lake',      icon: '💎', title: '冰川翡翠镜湖',     subCount: 7, anchor: [0.47, 0.63], particle: 'aurora',  motif: [440, 554.37, 659.25, 880], loop: ['N2', 'N3', 'N4', 'K3', 'K2', 'B2', 'B1', 'K1'] },
-        { id: 'canoe',     icon: '🛶', title: '湖心木舟与码头',   subCount: 6, anchor: [0.61, 0.84], particle: 'gold',    motif: [329.63, 392, 493.88, 659.25], loop: ['K2', 'K3', 'B3', 'B2'] },
+        { id: 'aurora',    icon: '🌌', title: '翠金极光夜空',       subCount: 7, anchor: [0.50, 0.14], particle: 'aurora',  motif: [329.63, 440, 587.33, 783.99], loop: ['TL', 'TR', 'R1', 'M3', 'M2', 'M1', 'L1'] },
+        { id: 'rockies',   icon: '🏔️', title: '雪顶落基山脉',       subCount: 6, anchor: [0.44, 0.39], particle: 'star',    motif: [293.66, 369.99, 440, 587.33], loop: ['L1', 'M1', 'M2', 'M3', 'N3', 'N2', 'N1', 'L2'] },
+        { id: 'cabin',     icon: '🏡', title: '林间发光木屋',       subCount: 5, anchor: [0.15, 0.54], particle: 'firefly', motif: [349.23, 440, 523.25, 659.25], loop: ['L2', 'N1', 'N2', 'K1', 'L3'] },
+        { id: 'boardwalk', icon: '🌿', title: '野花木栈道',         subCount: 6, anchor: [0.17, 0.83], particle: 'petal',   motif: [392.00, 493.88, 587.33, 783.99], loop: ['L3', 'K1', 'B1', 'BL'] },
+        { id: 'lake',      icon: '💎', title: '冰川翡翠镜湖',       subCount: 7, anchor: [0.47, 0.63], particle: 'aurora',  motif: [440, 554.37, 659.25, 880], loop: ['N2', 'N3', 'N4', 'K3', 'K2', 'B2', 'B1', 'K1'] },
+        { id: 'canoe',     icon: '🛶', title: '湖心木舟与码头',     subCount: 6, anchor: [0.61, 0.84], particle: 'gold',    motif: [329.63, 392, 493.88, 659.25], loop: ['K2', 'K3', 'B3', 'B2'] },
         { id: 'skyline',   icon: '🗼', title: '卡尔加里远景天际线', subCount: 5, anchor: [0.85, 0.38], particle: 'star',    motif: [369.99, 440, 587.33, 739.99], loop: ['M3', 'R1', 'R2', 'N4', 'N3'] },
-        { id: 'stage',     icon: '🎸', title: '湖畔吉他灯串舞台', subCount: 6, anchor: [0.89, 0.74], particle: 'firefly', motif: [293.66, 440, 587.33, 880], loop: ['N4', 'R2', 'BR', 'B3', 'K3'] },
+        { id: 'stage',     icon: '🎸', title: '湖畔吉他灯串舞台',   subCount: 6, anchor: [0.89, 0.74], particle: 'firefly', motif: [293.66, 440, 587.33, 880], loop: ['N4', 'R2', 'BR', 'B3', 'K3'] },
       ],
     },
     {
@@ -617,6 +689,7 @@
       ink: '/arcade/art/sg-kyoto-ink.webp',
       color: '/arcade/art/sg-kyoto-color.webp',
       lineart: '/arcade/art/sg-kyoto-lineart.png',
+      slotMap: '/arcade/art/sg-kyoto-slots.png',
       verts: {
         TL: [0, 0],     T1: [0.29, 0],   T2: [0.69, 0],   TR: [1, 0],
         L1: [0, 0.26],  L2: [0, 0.65],   BL: [0, 1],
@@ -638,12 +711,13 @@
     },
     {
       id: 'panoramic',
-      icon: '🌿',
-      shortTitle: '巴黎×冰岛画卷',
-      title: '巴黎×冰岛世界秘境画卷',
+      icon: '🗺️',
+      shortTitle: '世界漫游图鉴',
+      title: '阿蓝的环游世界图鉴',
       ink: '/arcade/art/secret-garden-ink.webp',
       color: '/arcade/art/secret-garden-color.webp',
       lineart: '/arcade/art/secret-garden-lineart.png',
+      slotMap: '/arcade/art/secret-garden-slots.png',
       verts: {
         TL: [0, 0],     T1: [0.34, 0],   T2: [0.66, 0],   TR: [1, 0],
         L1: [0, 0.50],  BL: [0, 1],
@@ -664,10 +738,68 @@
         { id: 'lighthouse', icon: '🏮', title: '海岸灯塔与折纸船',   subCount: 6, anchor: [0.84, 0.75], particle: 'firefly', motif: [293.66, 440, 587.33, 880], loop: ['U4', 'R1', 'BR', 'B3', 'U7'] },
       ],
     },
+    {
+      id: 'banff',
+      icon: '🏞️',
+      shortTitle: '班夫梦莲湖',
+      title: '班夫梦莲湖与雪峰露营',
+      ink: '/arcade/art/sg-banff-ink.webp',
+      color: '/arcade/art/sg-banff-color.webp',
+      lineart: '/arcade/art/sg-banff-lineart.png',
+      slotMap: '/arcade/art/sg-banff-slots.png',
+      verts: {
+        TL: [0, 0],     T1: [0.16, 0],   TR: [1, 0],
+        L1: [0, 0.56],  L2: [0, 0.72],   BL: [0, 1],
+        R1: [1, 0.14],  R2: [1, 0.54],   R3: [1, 0.73], BR: [1, 1],
+        B1: [0.43, 1],  B2: [0.71, 1],
+        P1: [0.16, 0.18], P2: [0.34, 0.23], P3: [0.74, 0.26],
+        Q1: [0.28, 0.50], Q2: [0.45, 0.49], Q3: [0.68, 0.52],
+        K1: [0.43, 0.66], K2: [0.71, 0.73],
+      },
+      zones: [
+        { id: 'aurora_sky',   icon: '✨', title: '极光晨霞天幕',     subCount: 6, anchor: [0.52, 0.12], particle: 'aurora',  motif: [329.63, 440, 587.33, 783.99], loop: ['T1', 'TR', 'R1', 'P3', 'P2', 'P1'] },
+        { id: 'left_cliff',   icon: '🏔️', title: '落基峭壁松坡',     subCount: 6, anchor: [0.11, 0.31], particle: 'star',    motif: [293.66, 369.99, 440, 587.33], loop: ['TL', 'T1', 'P1', 'Q1', 'L1'] },
+        { id: 'ten_peaks',    icon: '❄️', title: '十峰雪山冰川',     subCount: 6, anchor: [0.47, 0.35], particle: 'star',    motif: [349.23, 440, 523.25, 698.46], loop: ['P1', 'P2', 'P3', 'Q3', 'Q2', 'Q1'] },
+        { id: 'chalet_pines', icon: '🏡', title: '山坡发光木屋',     subCount: 6, anchor: [0.86, 0.38], particle: 'firefly', motif: [329.63, 392, 493.88, 659.25], loop: ['P3', 'R1', 'R2', 'Q3'] },
+        { id: 'moraine_lake', icon: '💎', title: '梦莲翡翠镜湖',     subCount: 7, anchor: [0.35, 0.59], particle: 'aurora',  motif: [440, 554.37, 659.25, 880], loop: ['L1', 'Q1', 'Q2', 'Q3', 'K2', 'K1', 'L2'] },
+        { id: 'red_canoes',   icon: '🛶', title: '红木独木舟码头',   subCount: 6, anchor: [0.24, 0.79], particle: 'petal',   motif: [392.00, 493.88, 587.33, 783.99], loop: ['L2', 'K1', 'B1', 'BL'] },
+        { id: 'camp_tent',    icon: '⛺', title: '暖灯黄帐篷与篝火', subCount: 6, anchor: [0.73, 0.67], particle: 'firefly', motif: [369.99, 440, 587.33, 739.99], loop: ['Q3', 'R2', 'R3', 'K2', 'B2', 'B1', 'K1'] },
+        { id: 'bench_camera', icon: '📷', title: '湖畔长椅与胶片机', subCount: 5, anchor: [0.84, 0.85], particle: 'gold',    motif: [293.66, 440, 587.33, 880], loop: ['K2', 'R3', 'BR', 'B2'] },
+      ],
+    },
+    {
+      id: 'chongqing',
+      icon: '🏮',
+      shortTitle: '重庆洪崖洞',
+      title: '重庆洪崖洞与星夜轻轨',
+      ink: '/arcade/art/sg-chongqing-ink.webp',
+      color: '/arcade/art/sg-chongqing-color.webp',
+      lineart: '/arcade/art/sg-chongqing-lineart.png',
+      slotMap: '/arcade/art/sg-chongqing-slots.png',
+      verts: {
+        TL: [0, 0],     T1: [0.22, 0],   T2: [0.65, 0],   TR: [1, 0],
+        BL: [0, 1],     B1: [0.40, 1],   B2: [0.74, 1],   BR: [1, 1],
+        R1: [1, 0.36],  R2: [1, 0.62],
+        A1: [0.15, 0.24], A2: [0.26, 0.50], A3: [0.40, 0.80],
+        C1: [0.54, 0.43], C2: [0.64, 0.36], C3: [0.85, 0.40],
+        D1: [0.56, 0.62], D2: [0.86, 0.62], D3: [0.74, 0.80],
+      },
+      zones: [
+        { id: 'night_sky',        icon: '🌙', title: '新月星夜天际线',   subCount: 6, anchor: [0.44, 0.18], particle: 'star',    motif: [329.63, 440, 587.33, 783.99], loop: ['T1', 'T2', 'C2', 'C1', 'A1'] },
+        { id: 'hongyadong',       icon: '🏮', title: '洪崖洞暖灯吊脚楼', subCount: 7, anchor: [0.35, 0.49], particle: 'firefly', motif: [440, 554.37, 659.25, 880], loop: ['A1', 'C1', 'D1', 'A3', 'A2'] },
+        { id: 'monorail',         icon: '🚝', title: '穿楼轻轨与山城崖', subCount: 6, anchor: [0.83, 0.22], particle: 'gold',    motif: [369.99, 440, 587.33, 739.99], loop: ['T2', 'TR', 'R1', 'C3', 'C2'] },
+        { id: 'qiansimen_bridge', icon: '🌉', title: '千厮门朱红斜拉桥', subCount: 6, anchor: [0.69, 0.50], particle: 'gold',    motif: [293.66, 369.99, 440, 587.33], loop: ['C1', 'C2', 'C3', 'D2', 'D1'] },
+        { id: 'stone_stairs',     icon: '🌳', title: '古榕石阶与山茶花', subCount: 6, anchor: [0.15, 0.66], particle: 'petal',   motif: [349.23, 440, 523.25, 698.46], loop: ['TL', 'T1', 'A1', 'A2', 'A3', 'B1', 'BL'] },
+        { id: 'river_boat',       icon: '🚢', title: '嘉陵江夜航画舫',   subCount: 6, anchor: [0.66, 0.72], particle: 'aurora',  motif: [392.00, 493.88, 587.33, 783.99], loop: ['D1', 'D2', 'D3', 'A3'] },
+        { id: 'tea_balcony',      icon: '🍵', title: '江景茶席与复古机', subCount: 5, anchor: [0.56, 0.90], particle: 'gold',    motif: [329.63, 392, 493.88, 659.25], loop: ['A3', 'D3', 'B2', 'B1'] },
+        { id: 'firefly_flora',    icon: '✨', title: '夜灯蕨叶与萤火虫', subCount: 6, anchor: [0.90, 0.70], particle: 'firefly', motif: [293.66, 440, 587.33, 880], loop: ['C3', 'R1', 'R2', 'BR', 'B2', 'D3', 'D2'] },
+      ],
+    },
   ];
 
   /* --------------------------------------------------------------------------
    * Computational Geometry: Shared Organic Edges + Fallback Voronoi Cells
+   * (Used ONLY before `*-slots.png` finishes decoding or if fetch fails)
    * -------------------------------------------------------------------------- */
   function hashStr(str) {
     let h = 2166136261;
@@ -807,7 +939,7 @@
       const meanY = sumY / samples.length;
       z.centroid = pointInPoly(meanX, meanY, poly) ? [meanX, meanY] : z.anchor;
 
-      // Fallback Voronoi cells (ONLY used if 1000×562 region map PNG fails to fetch)
+      // Fallback Voronoi cells (ONLY used if 1000×562 slot map PNG fails to fetch)
       const K = z.subCount || 6;
       const seeds = [];
       const firstIdx = Math.floor(hashStr(`${art.id}:${z.id}:seed0`) * samples.length);
@@ -1009,7 +1141,7 @@
   }
 
   /* --------------------------------------------------------------------------
-   * Gallery Persistent Summary & Artwork Image + Shading Map Cache
+   * Gallery Persistent Summary & Artwork Image + Slot Map Cache
    * -------------------------------------------------------------------------- */
   function loadGallerySummary() {
     try { return JSON.parse(localStorage.getItem(GALLERY_LS_KEY) || '{}'); } catch { return {}; }
@@ -1021,13 +1153,13 @@
   }
 
   const imageCache = new Map();
-  let regionsMeta = null;
-  let regionsMetaFailed = false;
-  let regionsMetaPromise = null;
-  const regionMapCache = new Map();
+  let slotsMeta = null;
+  let slotsMetaFailed = false;
+  let slotsMetaPromise = null;
+  const slotMapCache = new Map();
 
   function ensureArtImages(art) {
-    const metaLineartUrl = regionsMeta && regionsMeta[art.id] && regionsMeta[art.id].lineartUrl;
+    const metaLineartUrl = slotsMeta && slotsMeta[art.id] && slotsMeta[art.id].lineartUrl;
     const lineartSrc = metaLineartUrl || art.lineart;
     if (imageCache.has(art.id)) {
       const existing = imageCache.get(art.id);
@@ -1054,6 +1186,7 @@
       if (entry.colorReady) ensureShadingMap(art);
       if (currentArtId === art.id) {
         matteCacheDirty = true;
+        goldCacheDirty = true;
         if (entry.inkReady && entry.colorReady && typeof ctx !== 'undefined' && ctx) {
           renderFrame(0.016);
         }
@@ -1070,111 +1203,30 @@
   }
 
   /* --------------------------------------------------------------------------
-   * V7 Semantic Scenic Slot Builder (3–4 Named Scenic Items per Zone, 100% Coverage)
+   * V8 Fallback Slots (ONLY if `*-slots.png` hasn't loaded or failed to fetch)
    * -------------------------------------------------------------------------- */
-  function buildZoneScenicSlots(art, zi, zRegions) {
-    const z = art.zones[zi];
-    const key = `${art.id}:${z.id}`;
-    const recipe = ZONE_SLOT_RECIPES[key];
-
-    if (recipe && recipe.length) {
-      const g2s = new Map();
-      recipe.forEach((s, si) => s.groups.forEach((g) => g2s.set(g, si)));
-      const buckets = recipe.map((s) => ({
-        id: s.id,
-        label: s.label,
-        preset: s.preset,
-        options: SCENIC_PALETTES[s.preset] || SCENIC_PALETTES.wood_warm,
-        regions: [],
-        rids: [],
-        area: 0,
-      }));
-      for (let i = 0; i < zRegions.length; i++) {
-        const reg = zRegions[i];
-        const si = g2s.has(reg.groupKey) ? g2s.get(reg.groupKey) : 0;
-        buckets[si].regions.push(reg);
-        buckets[si].rids.push(reg.id);
-        buckets[si].area += reg.area;
-      }
-      const nonEmpty = buckets.filter((b) => b.regions.length > 0);
-      if (nonEmpty.length >= 3 && nonEmpty.length <= 4) {
-        return nonEmpty;
-      }
-      // Edge-case safeguard if data ever shifts: ensure 3–4 slots covering 100%
-      if (nonEmpty.length > 4) {
-        nonEmpty.sort((a, b) => b.area - a.area);
-        const kept = nonEmpty.slice(0, 4);
-        for (let k = 4; k < nonEmpty.length; k++) {
-          kept[3].regions.push(...nonEmpty[k].regions);
-          kept[3].rids.push(...nonEmpty[k].rids);
-          kept[3].area += nonEmpty[k].area;
-        }
-        return kept;
-      }
-      if (nonEmpty.length > 0) return nonEmpty;
-    }
-
-    // Generic fallback grouping into 3–4 clusters if recipe ever missing
-    const byGroup = new Map();
-    for (let i = 0; i < zRegions.length; i++) {
-      const reg = zRegions[i];
-      if (!byGroup.has(reg.groupKey)) byGroup.set(reg.groupKey, []);
-      byGroup.get(reg.groupKey).push(reg);
-    }
-    const sorted = Array.from(byGroup.entries()).sort(
-      (a, b) => b[1].reduce((s, r) => s + r.area, 0) - a[1].reduce((s, r) => s + r.area, 0)
-    );
-    const presetsByGroup = {
-      foliage: ['🌿 植物绿叶', 'foliage'],
-      teal: ['🌊 碧水波纹', 'water_teal'],
-      blue: ['🌌 晴空夜幕', 'sky_night'],
-      violet: ['🪻 紫藤暮色', 'violet_aurora'],
-      rose: ['🌺 花瓣粉红', 'flower'],
-      terracotta: ['🧱 陶土砖红', 'torii_red'],
-      gold_light: ['☀️ 暖光墙面', 'warm_wall'],
-      warm_wood: ['🪵 暖木器物', 'wood_warm'],
-      dark_wood: ['🪵 深木结构', 'wood_dark'],
-      cream: ['☁️ 亮纸云白', 'snow_white'],
-      cool_stone: ['🪨 青灰石纹', 'stone_snow'],
-      charcoal: ['📷 暗影轮廓', 'charcoal_gear'],
-    };
-    const slots = sorted.slice(0, 4).map(([gk, regs]) => {
-      const [lbl, pr] = presetsByGroup[gk] || ['🎨 主景配色', 'wood_warm'];
-      return {
-        id: gk,
-        label: lbl,
-        preset: pr,
-        options: SCENIC_PALETTES[pr] || SCENIC_PALETTES.wood_warm,
-        regions: regs.slice(),
-        rids: regs.map((r) => r.id),
-        area: regs.reduce((s, r) => s + r.area, 0),
-      };
-    });
-    for (let k = 4; k < sorted.length; k++) {
-      const extraRegs = sorted[k][1];
-      const tgt = slots[slots.length - 1];
-      tgt.regions.push(...extraRegs);
-      tgt.rids.push(...extraRegs.map((r) => r.id));
-      tgt.area += extraRegs.reduce((s, r) => s + r.area, 0);
-    }
-    return slots;
-  }
-
   function getFallbackVoronoiSlots(art, zone) {
     const key = `${art.id}:${zone.id}`;
-    const recipe = (ZONE_SLOT_RECIPES[key] || []).slice(0, 3);
-    const k = Math.max(3, recipe.length);
+    const recipe = ZONE_SLOT_RECIPES[key] || [];
+    const zi = getZoneIndex(art, zone.id);
+    const k = Math.max(3, Math.min(4, recipe.length || 3));
     const slots = [];
     for (let i = 0; i < k; i++) {
-      const rec = recipe[i] || { id: `part_${i}`, label: `🎨 景物色块 ${i + 1}`, preset: 'wood_warm' };
+      const rec = recipe[i] || { id: `s${i}`, label: `🎨 景物色块 ${i + 1}`, preset: 'wood_warm' };
+      const sk = zi >= 0 ? (zi * 4 + i) : i;
       slots.push({
+        slotIdx: i,
+        slotKey: sk,
+        slotKeys: [sk],
         id: rec.id,
         label: rec.label,
         preset: rec.preset,
         options: SCENIC_PALETTES[rec.preset] || SCENIC_PALETTES.wood_warm,
         cellIndices: [],
-        rids: [],
-        regions: [],
+        area: 0,
+        cx: zone.anchor[0],
+        cy: zone.anchor[1],
+        bbox: [0, 0, 999, 561],
         isFallback: true,
       });
     }
@@ -1185,26 +1237,51 @@
   }
 
   function getZoneScenicSlots(art, zone) {
-    const regMap = getReadyRegionMap(art.id);
+    const slotMap = getReadySlotMap(art.id);
     const zIdx = getZoneIndex(art, zone.id);
-    if (regMap && zIdx >= 0 && regMap.zoneSlots && regMap.zoneSlots[zIdx]) {
-      return regMap.zoneSlots[zIdx];
+    if (slotMap && zIdx >= 0 && slotMap.zoneSlots && slotMap.zoneSlots[zIdx]) {
+      return slotMap.zoneSlots[zIdx];
     }
     return getFallbackVoronoiSlots(art, zone);
   }
 
+  function getZoneAnchorCentroid(art, zone, zi) {
+    const slotMap = getReadySlotMap(art.id);
+    if (slotMap && slotMap.zoneCentroids && slotMap.zoneCentroids[zi]) {
+      return slotMap.zoneCentroids[zi];
+    }
+    return zone.centroid;
+  }
+
+  function getZoneBboxNorm(art, zone, zi) {
+    const slotMap = getReadySlotMap(art.id);
+    if (slotMap && slotMap.zoneBboxes && slotMap.zoneBboxes[zi]) {
+      return slotMap.zoneBboxes[zi];
+    }
+    return zone.bbox;
+  }
+
+  function getZoneGlints(art, zone, zi) {
+    const slotMap = getReadySlotMap(art.id);
+    if (slotMap && slotMap.zoneGlints && slotMap.zoneGlints[zi] && slotMap.zoneGlints[zi].length) {
+      return slotMap.zoneGlints[zi];
+    }
+    return zone.glints;
+  }
+
   /* --------------------------------------------------------------------------
-   * Pre-Compute Subtle Botanical Shading Map (Normalized Per-Region + Per-Slot)
-   * Strictly clamped to [0.82, 1.14] around 1.0 => 75–80% Storybook Depth!
+   * Pre-Compute Per-Slot Botanical Shading Map ([0.82, 1.14] around Slot Mean)
+   * Every matte-colored semantic object retains realistic fur/leaf/wood/wave
+   * modeling -> 75–80% studio watercolor beauty, 100% pure matte, ZERO gold!
    * -------------------------------------------------------------------------- */
   function ensureShadingMap(art) {
     const imgs = imageCache.get(art.id);
-    const regMap = regionMapCache.get(art.id);
-    if (!imgs || !imgs.colorReady || !regMap || !regMap.ready || regMap.shadeLut) return;
+    const slotMap = slotMapCache.get(art.id);
+    if (!imgs || !imgs.colorReady || !slotMap || !slotMap.ready || slotMap.shadeLut) return;
 
     try {
-      const rw = regMap.w;
-      const rh = regMap.h;
+      const rw = slotMap.w;
+      const rh = slotMap.h;
       const total = rw * rh;
 
       const shCanvas = document.createElement('canvas');
@@ -1212,121 +1289,82 @@
       shCanvas.height = rh;
       const shCtx = shCanvas.getContext('2d', { willReadFrequently: true });
       shCtx.drawImage(imgs.color, 0, 0, rw, rh);
-      const imgData = shCtx.getImageData(0, 0, rw, rh);
-      const data = imgData.data;
+      const data = shCtx.getImageData(0, 0, rw, rh).data;
 
       const lum = new Float32Array(total);
-      const regLumSum = new Float64Array(regMap.maxId + 1);
-      const regLumCnt = new Int32Array(regMap.maxId + 1);
-      const regIds = regMap.regIds;
+      const slotLumSum = new Float64Array(32);
+      const slotLumCnt = new Int32Array(32);
+      const slotKeys = slotMap.slotKeys;
 
       for (let p = 0, i = 0; p < total; p++, i += 4) {
         const yv = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
         lum[p] = yv;
-        const rid = regIds[p];
-        if (rid > 0 && rid <= regMap.maxId) {
-          regLumSum[rid] += yv;
-          regLumCnt[rid]++;
-        }
+        const sk = slotKeys[p];
+        slotLumSum[sk] += yv;
+        slotLumCnt[sk]++;
       }
 
-      const regMean = new Float32Array(regMap.maxId + 1);
-      for (let rid = 1; rid <= regMap.maxId; rid++) {
-        regMean[rid] = regLumCnt[rid] > 0 ? (regLumSum[rid] / regLumCnt[rid]) : 160;
-      }
-
-      // Compute area-weighted slot mean luminance so sibling objects (e.g. cat ear vs paws,
-      // sunlit leaf vs back leaf) naturally preserve soft depth while sharing ONE chosen hue!
-      const slotMeanByRid = new Float32Array(regMap.maxId + 1);
-      for (let zi = 0; zi < regMap.zoneSlots.length; zi++) {
-        const slots = regMap.zoneSlots[zi];
-        for (let si = 0; si < slots.length; si++) {
-          const sl = slots[si];
-          let sSum = 0, sCnt = 0;
-          for (let k = 0; k < sl.rids.length; k++) {
-            const rid = sl.rids[k];
-            sSum += regLumSum[rid];
-            sCnt += regLumCnt[rid];
-          }
-          const sMean = sCnt > 0 ? (sSum / sCnt) : 160;
-          for (let k = 0; k < sl.rids.length; k++) {
-            slotMeanByRid[sl.rids[k]] = sMean;
-          }
-        }
+      const slotMean = new Float32Array(32);
+      for (let sk = 0; sk < 32; sk++) {
+        slotMean[sk] = slotLumCnt[sk] > 0 ? (slotLumSum[sk] / slotLumCnt[sk]) : 160;
       }
 
       const shadeLut = new Uint8Array(total);
-      for (let p = 0, i = 0; p < total; p++, i += 4) {
-        const rid = regIds[p];
-        const rM = (rid > 0 && rid <= regMap.maxId) ? regMean[rid] : 160;
-        const sM = (rid > 0 && rid <= regMap.maxId && slotMeanByRid[rid] > 0) ? slotMeanByRid[rid] : rM;
-        const refMean = rM * 0.58 + sM * 0.42;
-        const delta = (lum[p] - refMean) / 140;
+      for (let p = 0; p < total; p++) {
+        const sk = slotKeys[p];
+        const delta = (lum[p] - slotMean[sk]) / 140;
         const cDelta = Math.max(-0.42, Math.min(0.35, delta));
         const rawFactor = cDelta >= 0 ? (1.0 + cDelta * 0.40) : (1.0 + cDelta * 0.43);
         const factor = Math.max(0.82, Math.min(1.14, rawFactor));
         shadeLut[p] = Math.round(factor * 128);
-
-        // Keep lightweight monochrome neutral shading canvas ready for inspection / fallback
-        const gVal = Math.max(0, Math.min(255, Math.round(factor * 224)));
-        data[i] = gVal;
-        data[i + 1] = gVal;
-        data[i + 2] = gVal;
-        data[i + 3] = 255;
       }
 
-      shCtx.putImageData(imgData, 0, 0);
-      regMap.shadeLut = shadeLut;
-      regMap.shadingCanvas = shCanvas;
+      slotMap.shadeLut = shadeLut;
 
       if (currentArtId === art.id) {
         matteCacheDirty = true;
       }
     } catch {
-      // Graceful fallback to crisp flat gouache if pixel reading is ever unavailable
-      regMap.shadeLut = null;
-      regMap.shadingCanvas = null;
+      slotMap.shadeLut = null;
     }
   }
 
   /* --------------------------------------------------------------------------
-   * High-Precision 1000×562 Region Map Loader & O(1) Pixel Indexer
+   * V8 Pixel-Accurate 1000×562 `*-slots.png` Loader & Flat Typed-Array Indexer
+   * R channel = slotIdx (0..3), B channel = zoneIdx (0..7)
+   * slotKey = zi * 4 + si (0..31) — 100.0% pixel coverage, ZERO leaky flood-fill!
    * -------------------------------------------------------------------------- */
-  function loadRegionsMeta() {
-    if (regionsMetaPromise) return regionsMetaPromise;
-    regionsMetaPromise = fetch(REGIONS_META_URL)
+  function loadSlotsMeta() {
+    if (slotsMetaPromise) return slotsMetaPromise;
+    slotsMetaPromise = fetch(SLOTS_META_URL)
       .then((res) => {
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         return res.json();
       })
       .then((json) => {
-        if (!json || typeof json !== 'object') throw new Error('Invalid regions metadata');
-        regionsMeta = json;
+        if (!json || typeof json !== 'object') throw new Error('Invalid slots metadata');
+        slotsMeta = json;
         const curArt = ARTWORKS.find((a) => a.id === currentArtId);
         if (curArt) {
           ensureArtImages(curArt);
-          ensureRegionMap(curArt);
+          ensureSlotMap(curArt);
         }
         return json;
       })
       .catch(() => {
-        regionsMetaFailed = true;
-        regionMapCache.forEach((entry) => {
-          if (!entry.ready) {
-            entry.loading = false;
-            entry.failed = true;
-          }
-        });
-        if (typeof renderDock === 'function') renderDock();
+        slotsMetaFailed = true;
+        // Still allow direct art.slotMap fallback if metadata fetch ever fails
+        const curArt = ARTWORKS.find((a) => a.id === currentArtId);
+        if (curArt) ensureSlotMap(curArt);
         return null;
       });
-    return regionsMetaPromise;
+    return slotsMetaPromise;
   }
 
-  function decodeRegionMapImage(art, meta, img, entry) {
+  function decodeSlotMapImage(art, meta, img, entry) {
     try {
-      const rw = meta.w || img.naturalWidth || 1000;
-      const rh = meta.h || img.naturalHeight || 562;
+      const rw = (meta && meta.w) || img.naturalWidth || 1000;
+      const rh = (meta && meta.h) || img.naturalHeight || 562;
       const total = rw * rh;
 
       const decCanvas = document.createElement('canvas');
@@ -1337,154 +1375,298 @@
       decCtx.drawImage(img, 0, 0, rw, rh);
       const data = decCtx.getImageData(0, 0, rw, rh).data;
 
-      const regIds = new Uint16Array(total);
       const zoneIds = new Uint8Array(total);
-      let maxId = 0;
+      const slotKeys = new Uint8Array(total);
+      const slotCounts = new Int32Array(32);
+      const zoneCounts = new Int32Array(8);
+      const slotSumX = new Float64Array(32);
+      const slotSumY = new Float64Array(32);
+      const slotMinX = new Int32Array(32).fill(rw);
+      const slotMaxX = new Int32Array(32).fill(0);
+      const slotMinY = new Int32Array(32).fill(rh);
+      const slotMaxY = new Int32Array(32).fill(0);
+      const zoneSumX = new Float64Array(8);
+      const zoneSumY = new Float64Array(8);
+      const zoneMinX = new Int32Array(8).fill(rw);
+      const zoneMaxX = new Int32Array(8).fill(0);
+      const zoneMinY = new Int32Array(8).fill(rh);
+      const zoneMaxY = new Int32Array(8).fill(0);
 
-      for (let p = 0, i = 0; p < total; p++, i += 4) {
-        const rid = data[i] + (data[i + 1] << 8);
-        regIds[p] = rid;
-        zoneIds[p] = data[i + 2];
-        if (rid > maxId) maxId = rid;
-      }
-
-      const counts = new Int32Array(maxId + 1);
-      const sumX = new Float64Array(maxId + 1);
-      const sumY = new Float64Array(maxId + 1);
-      const minX = new Int32Array(maxId + 1).fill(rw);
-      const maxX = new Int32Array(maxId + 1).fill(0);
-      const minY = new Int32Array(maxId + 1).fill(rh);
-      const maxY = new Int32Array(maxId + 1).fill(0);
-
-      for (let y = 0; y < rh; y++) {
-        const rowOff = y * rw;
-        for (let x = 0; x < rw; x++) {
-          const rid = regIds[rowOff + x];
-          if (rid === 0) continue;
-          counts[rid]++;
-          sumX[rid] += x;
-          sumY[rid] += y;
-          if (x < minX[rid]) minX[rid] = x;
-          if (x > maxX[rid]) maxX[rid] = x;
-          if (y < minY[rid]) minY[rid] = y;
-          if (y > maxY[rid]) maxY[rid] = y;
-        }
-      }
-
-      const offsets = new Int32Array(maxId + 2);
-      for (let id = 1; id <= maxId; id++) {
-        offsets[id + 1] = offsets[id] + counts[id];
-      }
-      const pixelList = new Int32Array(offsets[maxId + 1]);
-      const writeCur = offsets.slice();
-
-      const borderCounts = new Int32Array(maxId + 1);
       for (let y = 0; y < rh; y++) {
         const rowOff = y * rw;
         for (let x = 0; x < rw; x++) {
           const p = rowOff + x;
-          const rid = regIds[p];
-          if (rid === 0) continue;
-          pixelList[writeCur[rid]++] = p;
-          if (
-            x === 0 || x === rw - 1 || y === 0 || y === rh - 1 ||
-            regIds[p - 1] !== rid || regIds[p + 1] !== rid ||
-            regIds[p - rw] !== rid || regIds[p + rw] !== rid
-          ) {
-            borderCounts[rid]++;
-          }
+          const i = p << 2;
+          const si = data[i] > 3 ? 3 : data[i];
+          const zi = data[i + 2] > 7 ? 7 : data[i + 2];
+          const sk = (zi << 2) | si;
+
+          zoneIds[p] = zi;
+          slotKeys[p] = sk;
+
+          slotCounts[sk]++;
+          slotSumX[sk] += x;
+          slotSumY[sk] += y;
+          if (x < slotMinX[sk]) slotMinX[sk] = x;
+          if (x > slotMaxX[sk]) slotMaxX[sk] = x;
+          if (y < slotMinY[sk]) slotMinY[sk] = y;
+          if (y > slotMaxY[sk]) slotMaxY[sk] = y;
+
+          zoneCounts[zi]++;
+          zoneSumX[zi] += x;
+          zoneSumY[zi] += y;
+          if (x < zoneMinX[zi]) zoneMinX[zi] = x;
+          if (x > zoneMaxX[zi]) zoneMaxX[zi] = x;
+          if (y < zoneMinY[zi]) zoneMinY[zi] = y;
+          if (y > zoneMaxY[zi]) zoneMaxY[zi] = y;
         }
       }
 
-      const borderOffsets = new Int32Array(maxId + 2);
-      for (let id = 1; id <= maxId; id++) {
-        borderOffsets[id + 1] = borderOffsets[id] + borderCounts[id];
-      }
-      const borderPixels = new Int32Array(borderOffsets[maxId + 1]);
-      const bCur = borderOffsets.slice();
+      // Flat prefix-sum arrays for O(1) per-slot & per-zone pixel access
+      const slotOffsets = new Int32Array(33);
+      for (let sk = 0; sk < 32; sk++) slotOffsets[sk + 1] = slotOffsets[sk] + slotCounts[sk];
+      const slotPixels = new Int32Array(total);
+      const slotWrite = slotOffsets.slice();
+
+      const zoneOffsets = new Int32Array(9);
+      for (let zi = 0; zi < 8; zi++) zoneOffsets[zi + 1] = zoneOffsets[zi] + zoneCounts[zi];
+      const zonePixels = new Int32Array(total);
+      const zoneWrite = zoneOffsets.slice();
+
+      const slotBorderCounts = new Int32Array(32);
+      const zoneBorderCounts = new Int32Array(8);
+
       for (let y = 0; y < rh; y++) {
         const rowOff = y * rw;
+        const onTop = y === 0;
+        const onBot = y === rh - 1;
         for (let x = 0; x < rw; x++) {
           const p = rowOff + x;
-          const rid = regIds[p];
-          if (rid === 0) continue;
+          const sk = slotKeys[p];
+          const zi = zoneIds[p];
+          slotPixels[slotWrite[sk]++] = p;
+          zonePixels[zoneWrite[zi]++] = p;
+
+          const onLeft = x === 0;
+          const onRight = x === rw - 1;
+
           if (
-            x === 0 || x === rw - 1 || y === 0 || y === rh - 1 ||
-            regIds[p - 1] !== rid || regIds[p + 1] !== rid ||
-            regIds[p - rw] !== rid || regIds[p + rw] !== rid
+            onLeft || onRight || onTop || onBot ||
+            slotKeys[p - 1] !== sk || slotKeys[p + 1] !== sk ||
+            slotKeys[p - rw] !== sk || slotKeys[p + rw] !== sk
           ) {
-            borderPixels[bCur[rid]++] = p;
+            slotBorderCounts[sk]++;
+          }
+
+          if (
+            onLeft || onRight || onTop || onBot ||
+            zoneIds[p - 1] !== zi || zoneIds[p + 1] !== zi ||
+            zoneIds[p - rw] !== zi || zoneIds[p + rw] !== zi
+          ) {
+            zoneBorderCounts[zi]++;
           }
         }
       }
 
-      const regionsById = new Array(maxId + 1);
-      const zones = art.zones.map(() => []);
+      const slotBorderOffsets = new Int32Array(33);
+      for (let sk = 0; sk < 32; sk++) slotBorderOffsets[sk + 1] = slotBorderOffsets[sk] + slotBorderCounts[sk];
+      const slotBorderPixels = new Int32Array(slotBorderOffsets[32]);
+      const sbWrite = slotBorderOffsets.slice();
+
+      const zoneBorderOffsets = new Int32Array(9);
+      for (let zi = 0; zi < 8; zi++) zoneBorderOffsets[zi + 1] = zoneBorderOffsets[zi] + zoneBorderCounts[zi];
+      const zoneBorderPixels = new Int32Array(zoneBorderOffsets[8]);
+      const zbWrite = zoneBorderOffsets.slice();
+
+      for (let y = 0; y < rh; y++) {
+        const rowOff = y * rw;
+        const onTop = y === 0;
+        const onBot = y === rh - 1;
+        for (let x = 0; x < rw; x++) {
+          const p = rowOff + x;
+          const sk = slotKeys[p];
+          const zi = zoneIds[p];
+          const onLeft = x === 0;
+          const onRight = x === rw - 1;
+
+          if (
+            onLeft || onRight || onTop || onBot ||
+            slotKeys[p - 1] !== sk || slotKeys[p + 1] !== sk ||
+            slotKeys[p - rw] !== sk || slotKeys[p + rw] !== sk
+          ) {
+            slotBorderPixels[sbWrite[sk]++] = p;
+          }
+
+          if (
+            onLeft || onRight || onTop || onBot ||
+            zoneIds[p - 1] !== zi || zoneIds[p + 1] !== zi ||
+            zoneIds[p - rw] !== zi || zoneIds[p + rw] !== zi
+          ) {
+            zoneBorderPixels[zbWrite[zi]++] = p;
+          }
+        }
+      }
+
+      // Build 1-to-1 semantic slots for each of the 8 zones (dropping virtually empty <200px fallback slots)
       const zoneSlots = art.zones.map(() => []);
-      const ridToSlotIdx = new Int8Array(maxId + 1).fill(-1);
-      const metaZones = Array.isArray(meta.zones) ? meta.zones : [];
+      const slotKeyToUiIdx = new Int8Array(32).fill(-1);
+      const zoneCentroids = new Array(8);
+      const zoneBboxes = new Array(8);
+      const zoneGlints = new Array(8);
+      const metaZones = (meta && Array.isArray(meta.zones)) ? meta.zones : [];
 
       for (let zi = 0; zi < art.zones.length; zi++) {
-        const list = Array.isArray(metaZones[zi]) ? metaZones[zi] : [];
-        for (let k = 0; k < list.length; k++) {
-          const item = list[k];
-          const rid = item.id;
-          if (!rid || rid > maxId || !counts[rid]) continue;
-          const area = counts[rid];
-          const dotX = Math.max(0.01, Math.min(0.99, (sumX[rid] / area + 0.5) / rw));
-          const dotY = Math.max(0.01, Math.min(0.99, (sumY[rid] / area + 0.5) / rh));
-          const hintHex = item.hint || '#7c96ad';
-          const regObj = {
-            id: rid,
-            zoneIdx: zi,
+        const z = art.zones[zi];
+        const zMeta = metaZones[zi];
+        const recipe = ZONE_SLOT_RECIPES[`${art.id}:${z.id}`] || [];
+        const kept = [];
+        const tinyKeys = [];
+
+        for (let si = 0; si < 4; si++) {
+          const sk = (zi << 2) | si;
+          const area = slotCounts[sk];
+          if (area <= 0) continue;
+          const rec = recipe[si] || { id: `s${si}`, label: `🎨 景物 ${si + 1}`, preset: 'wood_warm' };
+          const metaSlot = zMeta && Array.isArray(zMeta.slots) ? zMeta.slots[si] : null;
+          const cx = metaSlot && typeof metaSlot.cx === 'number'
+            ? metaSlot.cx
+            : Math.max(0.01, Math.min(0.99, (slotSumX[sk] / area + 0.5) / rw));
+          const cy = metaSlot && typeof metaSlot.cy === 'number'
+            ? metaSlot.cy
+            : Math.max(0.01, Math.min(0.99, (slotSumY[sk] / area + 0.5) / rh));
+          const bbox = [slotMinX[sk], slotMinY[sk], slotMaxX[sk], slotMaxY[sk]];
+
+          if (area < 200) {
+            tinyKeys.push(sk);
+            continue;
+          }
+
+          kept.push({
+            slotIdx: si,
+            slotKey: sk,
+            slotKeys: [sk],
+            id: rec.id,
+            label: rec.label,
+            preset: rec.preset,
+            options: SCENIC_PALETTES[rec.preset] || SCENIC_PALETTES.wood_warm,
             area,
-            hint: hintHex,
-            groupKey: classifyRegionGroup(hintHex),
-            bbox: [minX[rid], minY[rid], maxX[rid], maxY[rid]],
-            dotX,
-            dotY,
-          };
-          regionsById[rid] = regObj;
-          zones[zi].push(regObj);
+            cx,
+            cy,
+            bbox,
+          });
         }
-        zones[zi].sort((a, b) => b.area - a.area);
-        const slots = buildZoneScenicSlots(art, zi, zones[zi]);
-        zoneSlots[zi] = slots;
-        slots.forEach((sl, si) => {
-          for (let k = 0; k < sl.rids.length; k++) {
-            ridToSlotIdx[sl.rids[k]] = si;
+
+        // If any tiny <200px slot existed, fold its slotKey into the largest slot so 100.0% of pixels stay covered
+        if (tinyKeys.length && kept.length) {
+          let largest = kept[0];
+          for (let k = 1; k < kept.length; k++) {
+            if (kept[k].area > largest.area) largest = kept[k];
+          }
+          tinyKeys.forEach((tsk) => {
+            largest.slotKeys.push(tsk);
+            largest.area += slotCounts[tsk];
+          });
+        }
+
+        zoneSlots[zi] = kept;
+        kept.forEach((sl, uiIdx) => {
+          for (let k = 0; k < sl.slotKeys.length; k++) {
+            slotKeyToUiIdx[sl.slotKeys[k]] = uiIdx;
           }
         });
+
+        // Pixel-exact zone bbox, centroid, and interior glint stars (safely away from zone seams)
+        const zCnt = zoneCounts[zi];
+        if (zCnt > 0) {
+          zoneBboxes[zi] = {
+            minX: zoneMinX[zi] / rw,
+            maxX: (zoneMaxX[zi] + 1) / rw,
+            minY: zoneMinY[zi] / rh,
+            maxY: (zoneMaxY[zi] + 1) / rh,
+          };
+          const mx = Math.round(zoneSumX[zi] / zCnt);
+          const my = Math.round(zoneSumY[zi] / zCnt);
+          if (mx >= 0 && mx < rw && my >= 0 && my < rh && zoneIds[my * rw + mx] === zi) {
+            zoneCentroids[zi] = [(mx + 0.5) / rw, (my + 0.5) / rh];
+          } else {
+            const midP = zonePixels[zoneOffsets[zi] + (zCnt >> 1)];
+            zoneCentroids[zi] = [((midP % rw) + 0.5) / rw, (((midP / rw) | 0) + 0.5) / rh];
+          }
+
+          // Sample 6 well-spaced interior star glint coordinates strictly inside zone `zi`
+          const glints = [];
+          const zStart = zoneOffsets[zi];
+          const isDeepInterior = (p) => {
+            const x = p % rw;
+            const y = (p / rw) | 0;
+            if (x < 10 || x >= rw - 10 || y < 10 || y >= rh - 10) return false;
+            return (
+              zoneIds[p - 8] === zi && zoneIds[p + 8] === zi &&
+              zoneIds[p - 8 * rw] === zi && zoneIds[p + 8 * rw] === zi
+            );
+          };
+          for (let g = 0; g < 6; g++) {
+            let chosenP = -1;
+            for (let attempt = 0; attempt < 18; attempt++) {
+              const h = hashStr(`${art.id}:${z.id}:v8glint:${g}:${attempt}`);
+              const candP = zonePixels[zStart + Math.floor(h * zCnt)];
+              if (isDeepInterior(candP)) {
+                chosenP = candP;
+                break;
+              }
+            }
+            if (chosenP < 0) {
+              chosenP = zonePixels[zStart + Math.floor(((g + 0.5) / 6) * zCnt)];
+            }
+            glints.push({
+              nx: ((chosenP % rw) + 0.5) / rw,
+              ny: (((chosenP / rw) | 0) + 0.5) / rh,
+              size: 5.5 + ((g * 13 + zi * 7) % 6),
+              speed: 1.5 + ((g * 11 + zi * 5) % 9) * 0.14,
+              phase: zi * 1.3 + g * 1.09,
+            });
+          }
+          zoneGlints[zi] = glints;
+        } else {
+          zoneBboxes[zi] = z.bbox;
+          zoneCentroids[zi] = z.centroid;
+          zoneGlints[zi] = z.glints;
+        }
       }
 
       entry.w = rw;
       entry.h = rh;
-      entry.maxId = maxId;
-      entry.regIds = regIds;
       entry.zoneIds = zoneIds;
-      entry.offsets = offsets;
-      entry.pixelList = pixelList;
-      entry.borderOffsets = borderOffsets;
-      entry.borderPixels = borderPixels;
-      entry.regionsById = regionsById;
-      entry.zones = zones;
+      entry.slotKeys = slotKeys;
+      entry.slotOffsets = slotOffsets;
+      entry.slotPixels = slotPixels;
+      entry.slotBorderOffsets = slotBorderOffsets;
+      entry.slotBorderPixels = slotBorderPixels;
+      entry.zoneOffsets = zoneOffsets;
+      entry.zonePixels = zonePixels;
+      entry.zoneBorderOffsets = zoneBorderOffsets;
+      entry.zoneBorderPixels = zoneBorderPixels;
       entry.zoneSlots = zoneSlots;
-      entry.ridToSlotIdx = ridToSlotIdx;
+      entry.slotKeyToUiIdx = slotKeyToUiIdx;
+      entry.zoneCentroids = zoneCentroids;
+      entry.zoneBboxes = zoneBboxes;
+      entry.zoneGlints = zoneGlints;
       entry.shadeLut = null;
-      entry.shadingCanvas = null;
       entry.ready = true;
       entry.loading = false;
       entry.failed = false;
 
-      // Immediately pre-compute botanical shading map if color.webp is ready
       ensureShadingMap(art);
 
-      // Re-sync any already-selected scenic slots to real region IDs
       const st = artStates.get(art.id);
-      if (st) syncSlotSelectionsToRegions(st, entry);
+      if (st) syncSlotSelectionsToSlotColors(st, entry);
 
       if (currentArtId === art.id) {
         matteCacheDirty = true;
+        goldCacheDirty = true;
+        dimCacheKey = '';
+        zoneHoverCacheKey = '';
+        clearHoverMaskCache();
         if (typeof renderDock === 'function') renderDock();
         if (typeof ctx !== 'undefined' && ctx) renderFrame(0.016);
       }
@@ -1495,25 +1677,22 @@
     }
   }
 
-  function ensureRegionMap(art) {
-    let entry = regionMapCache.get(art.id);
+  function ensureSlotMap(art) {
+    let entry = slotMapCache.get(art.id);
     if (entry && (entry.ready || entry.loading || entry.failed)) {
       return entry;
     }
     if (!entry) {
       entry = { ready: false, loading: false, failed: false, started: false };
-      regionMapCache.set(art.id, entry);
-    }
-    if (regionsMetaFailed) {
-      entry.failed = true;
-      return entry;
+      slotMapCache.set(art.id, entry);
     }
     entry.loading = true;
 
     const startDecode = (metaRoot) => {
       if (entry.started || entry.ready || entry.failed) return;
       const meta = metaRoot && metaRoot[art.id];
-      if (!meta || !meta.mapUrl) {
+      const mapUrl = (meta && meta.slotMapUrl) || art.slotMap;
+      if (!mapUrl) {
         entry.loading = false;
         entry.failed = true;
         if (currentArtId === art.id && typeof renderDock === 'function') renderDock();
@@ -1521,25 +1700,25 @@
       }
       entry.started = true;
       const img = new Image();
-      img.onload = () => decodeRegionMapImage(art, meta, img, entry);
+      img.onload = () => decodeSlotMapImage(art, meta, img, entry);
       img.onerror = () => {
         entry.loading = false;
         entry.failed = true;
         if (currentArtId === art.id && typeof renderDock === 'function') renderDock();
       };
-      img.src = meta.mapUrl;
+      img.src = mapUrl;
     };
 
-    if (regionsMeta) {
-      startDecode(regionsMeta);
+    if (slotsMeta || slotsMetaFailed) {
+      startDecode(slotsMeta);
     } else {
-      loadRegionsMeta().then((m) => { if (m) startDecode(m); });
+      loadSlotsMeta().then((m) => startDecode(m));
     }
     return entry;
   }
 
-  function getReadyRegionMap(artId) {
-    const entry = regionMapCache.get(artId);
+  function getReadySlotMap(artId) {
+    const entry = slotMapCache.get(artId);
     return entry && entry.ready ? entry : null;
   }
 
@@ -1547,16 +1726,16 @@
     return art.zones.findIndex((z) => z.id === zoneId);
   }
 
-  function syncSlotSelectionsToRegions(st, regMap) {
+  function syncSlotSelectionsToSlotColors(st, slotMap) {
     st.art.zones.forEach((z, zi) => {
       const selMap = st.slotSelections.get(z.id);
       if (!selMap || !selMap.size) return;
-      const slots = regMap.zoneSlots[zi] || [];
+      const slots = slotMap.zoneSlots[zi] || [];
       slots.forEach((sl) => {
         const picked = selMap.get(sl.id);
         if (!picked) return;
-        for (let k = 0; k < sl.rids.length; k++) {
-          st.regionColors.set(sl.rids[k], picked.hex);
+        for (let k = 0; k < sl.slotKeys.length; k++) {
+          st.slotColors[sl.slotKeys[k]] = picked.hex;
         }
       });
     });
@@ -1578,10 +1757,10 @@
       zoneOptOrder: new Map(),
       wrongCounts: new Map(art.zones.map((z) => [z.id, 0])),
       eliminatedOpts: new Map(art.zones.map((z) => [z.id, new Set()])),
-      // V7 Semantic Scenic Palette selections: zoneId -> Map<slotId, swatch>
+      // V8 Semantic Scenic Palette selections: zoneId -> Map<slotId, swatch>
       slotSelections: new Map(art.zones.map((z) => [z.id, new Map()])),
-      // Real-object region colors (regionId -> hex) & fallback Voronoi colors
-      regionColors: new Map(),
+      // Direct O(1) slot colors indexed by slotKey (0..31) & fallback Voronoi colors
+      slotColors: new Array(32).fill(null),
       subColors: new Map(art.zones.map((z) => [z.id, new Array(z.cells.length).fill(null)])),
       zoneBloom: new Map(),
       completed: false,
@@ -1604,7 +1783,8 @@
   let manualZoomed = false;
   let hoverZoneId = null;
   let hoverSlotIdx = -1;
-  let flashSlot = null; // { artId, zoneId, slotIdx, colorHex, until }
+  let hoverSlotColorHex = null;
+  let flashSlot = null; // { artId, zoneId, slotIdx, colorHex, contourOnly, until }
   let spotlightSlotId = null;
   let spotlightTimer = null;
   let pinsHidden = false;
@@ -1630,12 +1810,13 @@
     return { scale: sc, vx: cx - halfW, vy: cy - halfH, vw, vh, cx, cy };
   }
 
-  function computeZoneFocusTransform(z, forceDetail = false) {
+  function computeZoneFocusTransform(art, z, zi, forceDetail = false) {
+    const bb = getZoneBboxNorm(art, z, zi);
     const padFrac = 0.065;
-    const x0 = Math.max(0, z.bbox.minX - (z.bbox.minX > 0.01 ? padFrac : 0));
-    const x1 = Math.min(1, z.bbox.maxX + (z.bbox.maxX < 0.99 ? padFrac : 0));
-    const y0 = Math.max(0, z.bbox.minY - (z.bbox.minY > 0.01 ? padFrac : 0));
-    const y1 = Math.min(1, z.bbox.maxY + (z.bbox.maxY < 0.99 ? padFrac : 0));
+    const x0 = Math.max(0, bb.minX - (bb.minX > 0.01 ? padFrac : 0));
+    const x1 = Math.min(1, bb.maxX + (bb.maxX < 0.99 ? padFrac : 0));
+    const y0 = Math.max(0, bb.minY - (bb.minY > 0.01 ? padFrac : 0));
+    const y1 = Math.min(1, bb.maxY + (bb.maxY < 0.99 ? padFrac : 0));
     const fitScale = Math.min(1 / Math.max(0.18, x1 - x0), 1 / Math.max(0.18, y1 - y0));
 
     if (fitScale >= 1.15) {
@@ -1648,7 +1829,11 @@
     }
 
     if (!forceDetail) {
-      return { scale: 1.28, cx: Math.max(MW * 0.39, Math.min(MW * 0.61, z.anchor[0] * MW)), cy: Math.max(MH * 0.39, Math.min(MH * 0.61, z.anchor[1] * MH)) };
+      return {
+        scale: 1.28,
+        cx: Math.max(MW * 0.39, Math.min(MW * 0.61, z.anchor[0] * MW)),
+        cy: Math.max(MH * 0.39, Math.min(MH * 0.61, z.anchor[1] * MH)),
+      };
     }
     const scale = 1.65;
     const halfW = (MW / scale) * 0.5;
@@ -1672,8 +1857,8 @@
     }
   }
 
-  function focusCameraOnZone(z, forceDetail = false) {
-    const tf = computeZoneFocusTransform(z, forceDetail);
+  function focusCameraOnZone(art, z, zi, forceDetail = false) {
+    const tf = computeZoneFocusTransform(art, z, zi, forceDetail);
     manualZoomed = tf.scale > 1.02;
     cam.tScale = tf.scale;
     cam.tCx = tf.cx;
@@ -1681,7 +1866,7 @@
   }
 
   // Live animation pools
-  let regionRipples = [];
+  let slotRipples = [];
   let cellRipples = [];
   let sunbursts = [];
   let goldWaves = [];
@@ -1690,7 +1875,7 @@
   let sparkles = [];
 
   /* --------------------------------------------------------------------------
-   * Build Clean, Lean DOM Structure (~35% Less Permanent UI Text!)
+   * Build Clean, Lean DOM Structure
    * -------------------------------------------------------------------------- */
   host.innerHTML = `
     <div class="sg-root">
@@ -1731,17 +1916,54 @@
   const zoneDotsEl = document.getElementById('sg-zone-dots');
   const dlBtn = document.getElementById('sg-dl-btn');
 
-  // Offscreen high-res (1600×900) V7 Pure Matte Storybook Compositor
+  /* --------------------------------------------------------------------------
+   * Offscreen Compositors (Pixel-Exact 1000×562 Masks + 1600×900 Layers)
+   * -------------------------------------------------------------------------- */
+  // 1. High-res 1600×900 Pure Matte Storybook Layer
   const matteCompCanvas = document.createElement('canvas');
   matteCompCanvas.width = MW; matteCompCanvas.height = MH;
   const mcCtx = matteCompCanvas.getContext('2d');
 
-  // Dynamic offscreen region pigment buffer & slot silhouette hover preview (1000×562)
-  const regionPaintCanvas = document.createElement('canvas');
-  regionPaintCanvas.width = 1000; regionPaintCanvas.height = 562;
-  const rpCtx = regionPaintCanvas.getContext('2d', { willReadFrequently: true });
-  let rpImageData = rpCtx.createImageData(1000, 562);
-  let rpBuf32 = new Uint32Array(rpImageData.data.buffer);
+  // 2. High-res 1600×900 Seamless Feathered Gold Watercolor Layer
+  const goldCompCanvas = document.createElement('canvas');
+  goldCompCanvas.width = MW; goldCompCanvas.height = MH;
+  const gcCtx = goldCompCanvas.getContext('2d');
+
+  // 3. Soft Feathered Gold Alpha Mask (`1000×562` inner + 12px border-replicated pad so outer borders never fade!)
+  const goldMaskCanvas = document.createElement('canvas');
+  goldMaskCanvas.width = 1000; goldMaskCanvas.height = 562;
+  const gmCtx = goldMaskCanvas.getContext('2d', { willReadFrequently: true });
+  let gmImageData = gmCtx.createImageData(1000, 562);
+  let gmBuf32 = new Uint32Array(gmImageData.data.buffer);
+
+  const goldMaskPadCanvas = document.createElement('canvas');
+  goldMaskPadCanvas.width = 1000 + MASK_PAD * 2;
+  goldMaskPadCanvas.height = 562 + MASK_PAD * 2;
+  const gmpCtx = goldMaskPadCanvas.getContext('2d');
+
+  const goldBlurMaskCanvas = document.createElement('canvas');
+  goldBlurMaskCanvas.width = 1000 + MASK_PAD * 2;
+  goldBlurMaskCanvas.height = 562 + MASK_PAD * 2;
+  const gbmCtx = goldBlurMaskCanvas.getContext('2d');
+
+  // 4. Dedicated Single-Zone Feathered Gold Layer for Smooth 0.7s Radial Bloom Animation
+  const goldBloomCanvas = document.createElement('canvas');
+  goldBloomCanvas.width = MW; goldBloomCanvas.height = MH;
+  const gblCtx = goldBloomCanvas.getContext('2d');
+  let goldBloomCacheKey = '';
+
+  // 5. Half-res 800×450 Interior Golden Radiance Layer (Masked strictly to Gold zones!)
+  const FX_W = 800, FX_H = 450;
+  const goldFxCanvas = document.createElement('canvas');
+  goldFxCanvas.width = FX_W; goldFxCanvas.height = FX_H;
+  const gfxCtx = goldFxCanvas.getContext('2d');
+
+  // 6. Dynamic 1000×562 Matte Pigment Buffer, Slot Silhouette Preview, Focus Dim & Hover Masks
+  const slotPaintCanvas = document.createElement('canvas');
+  slotPaintCanvas.width = 1000; slotPaintCanvas.height = 562;
+  const spCtx = slotPaintCanvas.getContext('2d', { willReadFrequently: true });
+  let spImageData = spCtx.createImageData(1000, 562);
+  let spBuf32 = new Uint32Array(spImageData.data.buffer);
 
   const hoverMaskCanvas = document.createElement('canvas');
   hoverMaskCanvas.width = 1000; hoverMaskCanvas.height = 562;
@@ -1750,17 +1972,52 @@
   let hmBuf32 = new Uint32Array(hmImageData.data.buffer);
   let hmCacheKey = '';
 
-  function ensureOffscreenRegionSize(w, h) {
-    if (regionPaintCanvas.width !== w || regionPaintCanvas.height !== h) {
-      regionPaintCanvas.width = w; regionPaintCanvas.height = h;
-      rpImageData = rpCtx.createImageData(w, h);
-      rpBuf32 = new Uint32Array(rpImageData.data.buffer);
+  const dimMaskCanvas = document.createElement('canvas');
+  dimMaskCanvas.width = 1000; dimMaskCanvas.height = 562;
+  const dmCtx = dimMaskCanvas.getContext('2d', { willReadFrequently: true });
+  let dmImageData = dmCtx.createImageData(1000, 562);
+  let dmBuf32 = new Uint32Array(dmImageData.data.buffer);
+  let dimCacheKey = '';
+
+  const zoneHoverCanvas = document.createElement('canvas');
+  zoneHoverCanvas.width = 1000; zoneHoverCanvas.height = 562;
+  const zhCtx = zoneHoverCanvas.getContext('2d', { willReadFrequently: true });
+  let zhImageData = zhCtx.createImageData(1000, 562);
+  let zhBuf32 = new Uint32Array(zhImageData.data.buffer);
+  let zoneHoverCacheKey = '';
+
+  function ensureOffscreenSlotSize(w, h) {
+    if (slotPaintCanvas.width !== w || slotPaintCanvas.height !== h) {
+      slotPaintCanvas.width = w; slotPaintCanvas.height = h;
+      spImageData = spCtx.createImageData(w, h);
+      spBuf32 = new Uint32Array(spImageData.data.buffer);
     }
     if (hoverMaskCanvas.width !== w || hoverMaskCanvas.height !== h) {
       hoverMaskCanvas.width = w; hoverMaskCanvas.height = h;
       hmImageData = hmCtx.createImageData(w, h);
       hmBuf32 = new Uint32Array(hmImageData.data.buffer);
       hmCacheKey = '';
+    }
+    if (dimMaskCanvas.width !== w || dimMaskCanvas.height !== h) {
+      dimMaskCanvas.width = w; dimMaskCanvas.height = h;
+      dmImageData = dmCtx.createImageData(w, h);
+      dmBuf32 = new Uint32Array(dmImageData.data.buffer);
+      dimCacheKey = '';
+    }
+    if (zoneHoverCanvas.width !== w || zoneHoverCanvas.height !== h) {
+      zoneHoverCanvas.width = w; zoneHoverCanvas.height = h;
+      zhImageData = zhCtx.createImageData(w, h);
+      zhBuf32 = new Uint32Array(zhImageData.data.buffer);
+      zoneHoverCacheKey = '';
+    }
+    if (goldMaskCanvas.width !== w || goldMaskCanvas.height !== h) {
+      goldMaskCanvas.width = w; goldMaskCanvas.height = h;
+      gmImageData = gmCtx.createImageData(w, h);
+      gmBuf32 = new Uint32Array(gmImageData.data.buffer);
+      goldMaskPadCanvas.width = w + MASK_PAD * 2;
+      goldMaskPadCanvas.height = h + MASK_PAD * 2;
+      goldBlurMaskCanvas.width = w + MASK_PAD * 2;
+      goldBlurMaskCanvas.height = h + MASK_PAD * 2;
     }
   }
 
@@ -1772,58 +2029,81 @@
     }
   }
 
-  function updateHoverMask(regMap, cacheKey, rids, colorHex, isFlash = false) {
-    if (!regMap || !rids || !rids.length) {
+  /* --------------------------------------------------------------------------
+   * Instant <1ms Exact Pixel Silhouette Preview (`slotPixels` + `slotBorderPixels`)
+   * -------------------------------------------------------------------------- */
+  function updateSlotHoverMask(slotMap, cacheKey, slotKeysList, colorHex, opts = {}) {
+    if (!slotMap || !slotKeysList || !slotKeysList.length) {
       clearHoverMaskCache();
       return false;
     }
     if (hmCacheKey === cacheKey) return true;
 
-    ensureOffscreenRegionSize(regMap.w, regMap.h);
+    ensureOffscreenSlotSize(slotMap.w, slotMap.h);
     hmBuf32.fill(0);
 
-    const rw = regMap.w, rh = regMap.h;
-    const pList = regMap.pixelList;
-    const bList = regMap.borderPixels;
-    const regIds = regMap.regIds;
-    const fillC32 = hexToPacked32(colorHex, isFlash ? 116 : 78);
-    const innerRimC32 = packRgba(255, 253, 245, 245);
-    const outerRimC32 = packRgba(34, 48, 60, 232);
-    const ridSet = rids.length > 1 ? new Set(rids) : null;
+    const rw = slotMap.w, rh = slotMap.h;
+    const pList = slotMap.slotPixels;
+    const pOff = slotMap.slotOffsets;
+    const bList = slotMap.slotBorderPixels;
+    const bOff = slotMap.slotBorderOffsets;
+    const sKeys = slotMap.slotKeys;
+    const isFlash = !!opts.isFlash;
+    const contourOnly = !!opts.contourOnly;
 
-    for (let idx = 0; idx < rids.length; idx++) {
-      const rid = rids[idx];
-      if (!rid || rid > regMap.maxId) continue;
-      const pStart = regMap.offsets[rid], pEnd = regMap.offsets[rid + 1];
-      for (let k = pStart; k < pEnd; k++) {
-        hmBuf32[pList[k]] = fillC32;
+    const fillC32 = hexToPacked32(colorHex, isFlash ? 114 : 84);
+    const innerRimC32 = packRgba(255, 253, 245, 250);
+    const outerRimC32 = packRgba(34, 48, 60, 238);
+    const glowRimC32 = hexToPacked32(colorHex, 215);
+    const keySet = slotKeysList.length > 1 ? new Set(slotKeysList) : null;
+    const singleSk = slotKeysList[0];
+
+    if (!contourOnly) {
+      for (let idx = 0; idx < slotKeysList.length; idx++) {
+        const sk = slotKeysList[idx];
+        const pStart = pOff[sk], pEnd = pOff[sk + 1];
+        for (let k = pStart; k < pEnd; k++) {
+          hmBuf32[pList[k]] = fillC32;
+        }
       }
     }
 
-    for (let idx = 0; idx < rids.length; idx++) {
-      const rid = rids[idx];
-      if (!rid || rid > regMap.maxId) continue;
-      const bStart = regMap.borderOffsets[rid], bEnd = regMap.borderOffsets[rid + 1];
+    for (let idx = 0; idx < slotKeysList.length; idx++) {
+      const sk = slotKeysList[idx];
+      const bStart = bOff[sk], bEnd = bOff[sk + 1];
       for (let k = bStart; k < bEnd; k++) {
         const p = bList[k];
         hmBuf32[p] = innerRimC32;
         const x = p % rw;
         const y = (p / rw) | 0;
+
         if (x > 0) {
-          const nb = regIds[p - 1];
-          if (nb !== rid && (!ridSet || !ridSet.has(nb))) hmBuf32[p - 1] = outerRimC32;
+          const nb = sKeys[p - 1];
+          if (keySet ? !keySet.has(nb) : nb !== singleSk) {
+            hmBuf32[p - 1] = outerRimC32;
+            if (x > 1 && hmBuf32[p - 2] === 0) hmBuf32[p - 2] = glowRimC32;
+          }
         }
         if (x < rw - 1) {
-          const nb = regIds[p + 1];
-          if (nb !== rid && (!ridSet || !ridSet.has(nb))) hmBuf32[p + 1] = outerRimC32;
+          const nb = sKeys[p + 1];
+          if (keySet ? !keySet.has(nb) : nb !== singleSk) {
+            hmBuf32[p + 1] = outerRimC32;
+            if (x < rw - 2 && hmBuf32[p + 2] === 0) hmBuf32[p + 2] = glowRimC32;
+          }
         }
         if (y > 0) {
-          const nb = regIds[p - rw];
-          if (nb !== rid && (!ridSet || !ridSet.has(nb))) hmBuf32[p - rw] = outerRimC32;
+          const nb = sKeys[p - rw];
+          if (keySet ? !keySet.has(nb) : nb !== singleSk) {
+            hmBuf32[p - rw] = outerRimC32;
+            if (y > 1 && hmBuf32[p - rw * 2] === 0) hmBuf32[p - rw * 2] = glowRimC32;
+          }
         }
         if (y < rh - 1) {
-          const nb = regIds[p + rw];
-          if (nb !== rid && (!ridSet || !ridSet.has(nb))) hmBuf32[p + rw] = outerRimC32;
+          const nb = sKeys[p + rw];
+          if (keySet ? !keySet.has(nb) : nb !== singleSk) {
+            hmBuf32[p + rw] = outerRimC32;
+            if (y < rh - 2 && hmBuf32[p + rw * 2] === 0) hmBuf32[p + rw * 2] = glowRimC32;
+          }
         }
       }
     }
@@ -1833,17 +2113,83 @@
     return true;
   }
 
+  function updateFocusDimMask(slotMap, artId, zi) {
+    const key = `${artId}:${zi}`;
+    if (dimCacheKey === key) return;
+    ensureOffscreenSlotSize(slotMap.w, slotMap.h);
+
+    const rw = slotMap.w, rh = slotMap.h;
+    dmBuf32.fill(packRgba(30, 26, 22, 68));
+
+    const zStart = slotMap.zoneOffsets[zi], zEnd = slotMap.zoneOffsets[zi + 1];
+    const zPixels = slotMap.zonePixels;
+    for (let k = zStart; k < zEnd; k++) {
+      dmBuf32[zPixels[k]] = 0;
+    }
+
+    // Crisp dashed drafting contour on pixel-exact zone boundary
+    const bStart = slotMap.zoneBorderOffsets[zi], bEnd = slotMap.zoneBorderOffsets[zi + 1];
+    const bPixels = slotMap.zoneBorderPixels;
+    const dashC32 = packRgba(59, 74, 84, 240);
+    const whiteC32 = packRgba(255, 253, 246, 210);
+    for (let k = bStart; k < bEnd; k++) {
+      const p = bPixels[k];
+      const x = p % rw;
+      const y = (p / rw) | 0;
+      const c32 = ((x + y) & 15) < 9 ? dashC32 : whiteC32;
+      dmBuf32[p] = c32;
+      if (x + 1 < rw && slotMap.zoneIds[p + 1] !== zi) dmBuf32[p + 1] = c32;
+      if (y + 1 < rh && slotMap.zoneIds[p + rw] !== zi) dmBuf32[p + rw] = c32;
+    }
+
+    dmCtx.putImageData(dmImageData, 0, 0);
+    dimCacheKey = key;
+  }
+
+  function updateZoneHoverMask(slotMap, artId, zi, zst, isQuizMode) {
+    const key = `${artId}:${zi}:${zst}:${isQuizMode ? 1 : 0}`;
+    if (zoneHoverCacheKey === key) return;
+    ensureOffscreenSlotSize(slotMap.w, slotMap.h);
+    zhBuf32.fill(0);
+
+    const rw = slotMap.w, rh = slotMap.h;
+    if (zst !== 'gold' && zst !== 'matte_done') {
+      const tint = isQuizMode ? packRgba(246, 200, 74, 34) : packRgba(218, 174, 72, 26);
+      const zStart = slotMap.zoneOffsets[zi], zEnd = slotMap.zoneOffsets[zi + 1];
+      const zPixels = slotMap.zonePixels;
+      for (let k = zStart; k < zEnd; k++) zhBuf32[zPixels[k]] = tint;
+    }
+
+    const isManual = zst === 'manual';
+    const strokeC32 = isManual ? packRgba(196, 116, 93, 232) : packRgba(216, 156, 36, 232);
+    const bStart = slotMap.zoneBorderOffsets[zi], bEnd = slotMap.zoneBorderOffsets[zi + 1];
+    const bPixels = slotMap.zoneBorderPixels;
+    for (let k = bStart; k < bEnd; k++) {
+      const p = bPixels[k];
+      const x = p % rw;
+      const y = (p / rw) | 0;
+      if (isManual && ((x + y) & 15) >= 9) continue;
+      zhBuf32[p] = strokeC32;
+      if (x + 1 < rw) zhBuf32[p + 1] = strokeC32;
+      if (y + 1 < rh) zhBuf32[p + rw] = strokeC32;
+    }
+
+    zhCtx.putImageData(zhImageData, 0, 0);
+    zoneHoverCacheKey = key;
+  }
+
   let matteCacheDirty = true;
+  let goldCacheDirty = true;
   let hasAnyMatteContent = false;
+  let hasAnySteadyGold = false;
   let W = 960, H = 540, DPR = Math.min(window.devicePixelRatio || 1, 2);
   let rafId = null, lastTs = 0, time = 0;
 
   /* --------------------------------------------------------------------------
-   * V7 75–80% Storybook Matte Compositor (CLEAN MATTE, ZERO MUD, ZERO GOLD!)
-   * 1. Pure #fdfaf3 paper fill inside active/done matte zone clip
-   * 2. Player's chosen gouache colors modulated pixel-by-pixel with normalized
-   *    [0.82, 1.14] botanical shading lift (fur depth, leaf folds, wood bevels!)
-   * 3. Crisp 1600×900 transparent-BG `*-lineart.png` via normal `source-over`
+   * V8 Pixel-Accurate Pure Matte Compositor (75–80% Storybook Depth, ZERO Gold!)
+   * Uses `slotPixels` + `zonePixels` from `*-slots.png` so Matte & Gold share
+   * the exact same pixel mask, with a subtle 5px bleed ONLY under adjacent Gold
+   * zones so the feathered Gold watercolor wash crossfades with ZERO white halo!
    * -------------------------------------------------------------------------- */
   function drawZoneMattePigmentFallback(targetCtx, st, z) {
     const colors = st.subColors.get(z.id);
@@ -1891,11 +2237,17 @@
   function rebuildMatteComposite(st, imgs, opts = {}) {
     const instant = !!opts.instant;
     const manualZones = [];
+    const isGoldZone = new Uint8Array(8);
+    let anyGold = false;
+
     for (let zi = 0; zi < st.art.zones.length; zi++) {
       const z = st.art.zones[zi];
       const zst = st.zoneStates.get(z.id);
       if (zst === 'manual' || zst === 'matte_done') {
         manualZones.push({ z, zi });
+      } else if (zst === 'gold') {
+        isGoldZone[zi] = 1;
+        anyGold = true;
       }
     }
 
@@ -1906,45 +2258,37 @@
       return;
     }
 
-    const clipUnion = new Path2D();
-    for (let m = 0; m < manualZones.length; m++) {
-      clipUnion.addPath(manualZones[m].z.path2d);
-    }
-
-    const regMap = getReadyRegionMap(st.art.id);
-    if (regMap && !regMap.shadeLut && imgs.colorReady) {
+    const slotMap = getReadySlotMap(st.art.id);
+    if (slotMap && !slotMap.shadeLut && imgs.colorReady) {
       ensureShadingMap(st.art);
     }
-    const shadeLut = regMap && regMap.shadeLut ? regMap.shadeLut : null;
-    let anyRegPixels = false;
 
-    if (regMap) {
-      ensureOffscreenRegionSize(regMap.w, regMap.h);
-      rpBuf32.fill(0);
+    if (slotMap) {
+      ensureOffscreenSlotSize(slotMap.w, slotMap.h);
+      spBuf32.fill(0);
 
-      const activeRipplesByRid = new Map();
-      if (!instant && regionRipples.length) {
-        for (let r = 0; r < regionRipples.length; r++) {
-          const rp = regionRipples[r];
-          if (rp.artId === st.art.id) activeRipplesByRid.set(rp.rid, rp);
+      const rw = slotMap.w, rh = slotMap.h;
+      const shadeLut = slotMap.shadeLut || null;
+      const sPixels = slotMap.slotPixels;
+      const sOff = slotMap.slotOffsets;
+      const zIds = slotMap.zoneIds;
+
+      const activeRipplesBySk = new Map();
+      if (!instant && slotRipples.length) {
+        for (let r = 0; r < slotRipples.length; r++) {
+          const rp = slotRipples[r];
+          if (rp.artId === st.art.id) activeRipplesBySk.set(rp.slotKey, rp);
         }
       }
 
-      const rw = regMap.w;
-      const pList = regMap.pixelList;
-      const offsets = regMap.offsets;
-
       for (let m = 0; m < manualZones.length; m++) {
         const zi = manualZones[m].zi;
-        const zRegions = regMap.zones[zi] || [];
-        for (let i = 0; i < zRegions.length; i++) {
-          const reg = zRegions[i];
-          const hex = st.regionColors.get(reg.id);
-          const rp = activeRipplesByRid.get(reg.id);
-          if (!hex && !rp) continue;
-          anyRegPixels = true;
-          const start = offsets[reg.id];
-          const end = offsets[reg.id + 1];
+        for (let si = 0; si < 4; si++) {
+          const sk = (zi << 2) | si;
+          const start = sOff[sk], end = sOff[sk + 1];
+          if (start >= end) continue;
+          const hex = st.slotColors[sk];
+          const rp = activeRipplesBySk.get(sk);
 
           if (rp) {
             const cx = rp.cx, cy = rp.cy, r2 = rp.r * rp.r;
@@ -1952,75 +2296,252 @@
               const newTbl = getShadedColorTable(rp.color);
               const prevTbl = rp.prevColor ? getShadedColorTable(rp.prevColor) : null;
               for (let k = start; k < end; k++) {
-                const p = pList[k];
+                const p = sPixels[k];
                 const dx = (p % rw) - cx;
                 const dy = ((p / rw) | 0) - cy;
                 const q = shadeLut[p];
-                rpBuf32[p] = (dx * dx + dy * dy <= r2) ? newTbl[q] : (prevTbl ? prevTbl[q] : 0);
+                spBuf32[p] = (dx * dx + dy * dy <= r2) ? newTbl[q] : (prevTbl ? prevTbl[q] : PAPER_PACKED32);
               }
             } else {
               const newC32 = hexToPacked32(rp.color, 255);
-              const prevC32 = rp.prevColor ? hexToPacked32(rp.prevColor, 255) : 0;
+              const prevC32 = rp.prevColor ? hexToPacked32(rp.prevColor, 255) : PAPER_PACKED32;
               for (let k = start; k < end; k++) {
-                const p = pList[k];
+                const p = sPixels[k];
                 const dx = (p % rw) - cx;
                 const dy = ((p / rw) | 0) - cy;
-                rpBuf32[p] = (dx * dx + dy * dy <= r2) ? newC32 : prevC32;
+                spBuf32[p] = (dx * dx + dy * dy <= r2) ? newC32 : prevC32;
               }
             }
-          } else if (shadeLut) {
-            const tbl = getShadedColorTable(hex);
-            for (let k = start; k < end; k++) {
-              const p = pList[k];
-              rpBuf32[p] = tbl[shadeLut[p]];
+          } else if (hex) {
+            if (shadeLut) {
+              const tbl = getShadedColorTable(hex);
+              for (let k = start; k < end; k++) {
+                const p = sPixels[k];
+                spBuf32[p] = tbl[shadeLut[p]];
+              }
+            } else {
+              const c32 = hexToPacked32(hex, 255);
+              for (let k = start; k < end; k++) spBuf32[sPixels[k]] = c32;
             }
           } else {
-            const c32 = hexToPacked32(hex, 255);
-            for (let k = start; k < end; k++) {
-              rpBuf32[pList[k]] = c32;
+            // Unpainted slot inside active manual zone stays clean #fdfaf3 paper
+            for (let k = start; k < end; k++) spBuf32[sPixels[k]] = PAPER_PACKED32;
+          }
+        }
+      }
+
+      // Seamless Gold ↔ Matte Crossfade Bleed (<0.4ms):
+      // Extend Matte edge pigment 5px strictly underneath adjacent Gold pixels so the
+      // `blur(3.5px)` feathered Gold watercolor wash crossfades 100% smoothly with ZERO white halo!
+      if (anyGold) {
+        const bPixels = slotMap.zoneBorderPixels;
+        const bOff = slotMap.zoneBorderOffsets;
+        const BLEED = 5;
+        for (let m = 0; m < manualZones.length; m++) {
+          const zi = manualZones[m].zi;
+          const bStart = bOff[zi], bEnd = bOff[zi + 1];
+          for (let k = bStart; k < bEnd; k++) {
+            const p = bPixels[k];
+            const x = p % rw;
+            const y = (p / rw) | 0;
+            const touchesGold =
+              (x > 0 && isGoldZone[zIds[p - 1]]) ||
+              (x < rw - 1 && isGoldZone[zIds[p + 1]]) ||
+              (y > 0 && isGoldZone[zIds[p - rw]]) ||
+              (y < rh - 1 && isGoldZone[zIds[p + rw]]);
+            if (!touchesGold) continue;
+            const col = spBuf32[p];
+            if (!col) continue;
+            const y0 = Math.max(0, y - BLEED);
+            const y1 = Math.min(rh - 1, y + BLEED);
+            const x0 = Math.max(0, x - BLEED);
+            const x1 = Math.min(rw - 1, x + BLEED);
+            for (let ny = y0; ny <= y1; ny++) {
+              const dy = ny - y;
+              const rowOff = ny * rw;
+              for (let nx = x0; nx <= x1; nx++) {
+                const dx = nx - x;
+                if (dx * dx + dy * dy > BLEED * BLEED) continue;
+                const q = rowOff + nx;
+                if (isGoldZone[zIds[q]] && spBuf32[q] === 0) {
+                  spBuf32[q] = col;
+                }
+              }
             }
           }
         }
       }
-    }
 
-    mcCtx.save();
-    mcCtx.clip(clipUnion);
+      spCtx.putImageData(spImageData, 0, 0);
 
-    // Step 1: Clean bright warm coloring-book paper
-    mcCtx.globalCompositeOperation = 'source-over';
-    mcCtx.fillStyle = PAPER_BG;
-    mcCtx.fillRect(0, 0, MW, MH);
+      mcCtx.save();
+      mcCtx.globalCompositeOperation = 'source-over';
+      mcCtx.imageSmoothingEnabled = true;
+      mcCtx.imageSmoothingQuality = 'high';
+      mcCtx.drawImage(slotPaintCanvas, 0, 0, MW, MH);
 
-    // Step 2: 100% Opaque Solid Gouache + Subtle Botanical Shading Lift ([0.82, 1.14])
-    if (regMap) {
-      if (anyRegPixels) {
-        rpCtx.putImageData(rpImageData, 0, 0);
-        mcCtx.save();
-        mcCtx.imageSmoothingEnabled = true;
-        mcCtx.imageSmoothingQuality = 'high';
-        mcCtx.drawImage(regionPaintCanvas, 0, 0, MW, MH);
-        mcCtx.restore();
+      // Composite crisp 1600×900 transparent-BG ink lineart strictly atop Matte pixels (ZERO gold!)
+      if (imgs.lineartReady) {
+        mcCtx.globalCompositeOperation = 'source-atop';
+        mcCtx.drawImage(imgs.lineart, 0, 0, MW, MH);
+      } else if (imgs.inkReady) {
+        mcCtx.globalCompositeOperation = 'multiply';
+        mcCtx.drawImage(imgs.ink, 0, 0, MW, MH);
+        mcCtx.globalCompositeOperation = 'destination-in';
+        mcCtx.drawImage(slotPaintCanvas, 0, 0, MW, MH);
       }
+      mcCtx.restore();
     } else {
+      // Fallback before `*-slots.png` finishes decoding
+      const clipUnion = new Path2D();
+      for (let m = 0; m < manualZones.length; m++) {
+        clipUnion.addPath(manualZones[m].z.path2d);
+      }
+      mcCtx.save();
+      mcCtx.clip(clipUnion);
+      mcCtx.globalCompositeOperation = 'source-over';
+      mcCtx.fillStyle = PAPER_BG;
+      mcCtx.fillRect(0, 0, MW, MH);
       for (let m = 0; m < manualZones.length; m++) {
         drawZoneMattePigmentFallback(mcCtx, st, manualZones[m].z);
       }
+      if (imgs.lineartReady) {
+        mcCtx.globalCompositeOperation = 'source-over';
+        mcCtx.drawImage(imgs.lineart, 0, 0, MW, MH);
+      } else if (imgs.inkReady) {
+        mcCtx.globalCompositeOperation = 'multiply';
+        mcCtx.drawImage(imgs.ink, 0, 0, MW, MH);
+      }
+      mcCtx.restore();
     }
 
-    // Step 3: Pure Transparent-BG 1600×900 Ink Lineart on Top (`source-over`, ZERO gold glow!)
-    if (imgs.lineartReady) {
-      mcCtx.globalCompositeOperation = 'source-over';
-      mcCtx.drawImage(imgs.lineart, 0, 0, MW, MH);
-    } else if (imgs.inkReady) {
-      mcCtx.globalCompositeOperation = 'multiply';
-      mcCtx.drawImage(imgs.ink, 0, 0, MW, MH);
-      mcCtx.globalCompositeOperation = 'source-over';
-    }
-
-    mcCtx.restore();
     hasAnyMatteContent = true;
     matteCacheDirty = false;
+  }
+
+  /* --------------------------------------------------------------------------
+   * V8 Seamless Feathered Gold Watercolor Compositor (`goldMaskCanvas` + `blur(3.5px)`)
+   * Eliminates harsh yellow cut-lines & polygon mismatch gaps!
+   * Border-replicated 12px pad ensures outer edges remain 100% crisp with zero alpha fade.
+   * -------------------------------------------------------------------------- */
+  function buildFeatheredMaskFromZoneIndices(art, slotMap, zoneIndices) {
+    const rw = slotMap ? slotMap.w : 1000;
+    const rh = slotMap ? slotMap.h : 562;
+    ensureOffscreenSlotSize(rw, rh);
+
+    if (slotMap) {
+      gmBuf32.fill(0);
+      const zPixels = slotMap.zonePixels;
+      const zOff = slotMap.zoneOffsets;
+      for (let i = 0; i < zoneIndices.length; i++) {
+        const zi = zoneIndices[i];
+        const start = zOff[zi], end = zOff[zi + 1];
+        for (let k = start; k < end; k++) {
+          gmBuf32[zPixels[k]] = WHITE_MASK32;
+        }
+      }
+      gmCtx.putImageData(gmImageData, 0, 0);
+    } else {
+      gmCtx.clearRect(0, 0, rw, rh);
+      gmCtx.save();
+      gmCtx.scale(rw / MW, rh / MH);
+      gmCtx.fillStyle = '#ffffff';
+      for (let i = 0; i < zoneIndices.length; i++) {
+        const z = art.zones[zoneIndices[i]];
+        if (z) gmCtx.fill(z.path2d);
+      }
+      gmCtx.restore();
+    }
+
+    // Replicate 1px outer borders into the 12px padding ring so `blur(3.5px)` never fades outer canvas edges!
+    const pw = rw + MASK_PAD * 2;
+    const ph = rh + MASK_PAD * 2;
+    gmpCtx.clearRect(0, 0, pw, ph);
+    gmpCtx.drawImage(goldMaskCanvas, MASK_PAD, MASK_PAD);
+    // Top & bottom edge strips
+    gmpCtx.drawImage(goldMaskCanvas, 0, 0, rw, 1, MASK_PAD, 0, rw, MASK_PAD);
+    gmpCtx.drawImage(goldMaskCanvas, 0, rh - 1, rw, 1, MASK_PAD, MASK_PAD + rh, rw, MASK_PAD);
+    // Left & right edge strips
+    gmpCtx.drawImage(goldMaskCanvas, 0, 0, 1, rh, 0, MASK_PAD, MASK_PAD, rh);
+    gmpCtx.drawImage(goldMaskCanvas, rw - 1, 0, 1, rh, MASK_PAD + rw, MASK_PAD, MASK_PAD, rh);
+    // 4 corners
+    gmpCtx.drawImage(goldMaskCanvas, 0, 0, 1, 1, 0, 0, MASK_PAD, MASK_PAD);
+    gmpCtx.drawImage(goldMaskCanvas, rw - 1, 0, 1, 1, MASK_PAD + rw, 0, MASK_PAD, MASK_PAD);
+    gmpCtx.drawImage(goldMaskCanvas, 0, rh - 1, 1, 1, 0, MASK_PAD + rh, MASK_PAD, MASK_PAD);
+    gmpCtx.drawImage(goldMaskCanvas, rw - 1, rh - 1, 1, 1, MASK_PAD + rw, MASK_PAD + rh, MASK_PAD, MASK_PAD);
+
+    // Apply soft hand-painted watercolor feathering (`blur(3.5px)`)
+    gbmCtx.clearRect(0, 0, pw, ph);
+    gbmCtx.save();
+    gbmCtx.filter = 'blur(3.5px)';
+    gbmCtx.drawImage(goldMaskPadCanvas, 0, 0);
+    gbmCtx.restore();
+
+    return { rw, rh };
+  }
+
+  function rebuildGoldComposite(st, imgs, opts = {}) {
+    const includeBlooming = !!opts.includeBlooming;
+    gcCtx.clearRect(0, 0, MW, MH);
+
+    if (!imgs.colorReady) {
+      hasAnySteadyGold = false;
+      goldCacheDirty = false;
+      return;
+    }
+
+    const goldIndices = [];
+    for (let zi = 0; zi < st.art.zones.length; zi++) {
+      const z = st.art.zones[zi];
+      if (st.zoneStates.get(z.id) !== 'gold') continue;
+      const bl = st.zoneBloom.get(z.id);
+      if (!includeBlooming && bl && bl.progress < 1) continue;
+      goldIndices.push(zi);
+    }
+
+    if (!goldIndices.length) {
+      hasAnySteadyGold = false;
+      goldCacheDirty = false;
+      return;
+    }
+
+    const slotMap = getReadySlotMap(st.art.id);
+    const { rw, rh } = buildFeatheredMaskFromZoneIndices(st.art, slotMap, goldIndices);
+
+    gcCtx.save();
+    gcCtx.globalCompositeOperation = 'source-over';
+    gcCtx.imageSmoothingEnabled = true;
+    gcCtx.imageSmoothingQuality = 'high';
+    gcCtx.drawImage(goldBlurMaskCanvas, MASK_PAD, MASK_PAD, rw, rh, 0, 0, MW, MH);
+    gcCtx.globalCompositeOperation = 'source-in';
+    gcCtx.drawImage(imgs.color, 0, 0, MW, MH);
+    gcCtx.restore();
+
+    hasAnySteadyGold = true;
+    goldCacheDirty = false;
+  }
+
+  function ensureGoldBloomLayer(st, imgs, zi) {
+    const key = `${st.art.id}:${zi}:${getReadySlotMap(st.art.id) ? 1 : 0}`;
+    if (goldBloomCacheKey === key) return;
+    gblCtx.clearRect(0, 0, MW, MH);
+    if (!imgs.colorReady) return;
+
+    const slotMap = getReadySlotMap(st.art.id);
+    const { rw, rh } = buildFeatheredMaskFromZoneIndices(st.art, slotMap, [zi]);
+
+    gblCtx.save();
+    gblCtx.globalCompositeOperation = 'source-over';
+    gblCtx.imageSmoothingEnabled = true;
+    gblCtx.imageSmoothingQuality = 'high';
+    gblCtx.drawImage(goldBlurMaskCanvas, MASK_PAD, MASK_PAD, rw, rh, 0, 0, MW, MH);
+    gblCtx.globalCompositeOperation = 'source-in';
+    gblCtx.drawImage(imgs.color, 0, 0, MW, MH);
+    gblCtx.restore();
+
+    // Restore `goldBlurMaskCanvas` for steady gold zones so Gold Radiance FX stays accurately masked
+    goldBloomCacheKey = key;
+    goldCacheDirty = true;
   }
 
   /* --------------------------------------------------------------------------
@@ -2109,7 +2630,6 @@
     c.shadowColor = '#f0a818';
     c.shadowBlur = 12;
 
-    // Left & right glowing gilded wings
     for (const dir of [-1, 1]) {
       c.save();
       c.scale(dir * wingScale, 1);
@@ -2129,9 +2649,11 @@
     c.restore();
   }
 
-  function triggerGoldenBloomFX(zone, isExtraRadiant = false, isFullSweep = false, withButterflies = false) {
-    const sx = zone.centroid[0] * W;
-    const sy = zone.centroid[1] * H;
+  function triggerGoldenBloomFX(zone, zi, isExtraRadiant = false, isFullSweep = false, withButterflies = false) {
+    const st = getCurState();
+    const cen = zi >= 0 ? getZoneAnchorCentroid(st.art, zone, zi) : zone.centroid;
+    const sx = cen[0] * W;
+    const sy = cen[1] * H;
 
     goldFlash = {
       x: sx, y: sy,
@@ -2194,7 +2716,6 @@
       });
     }
 
-    // Celebratory Golden Butterfly Flourish for Signature Easter Eggs & Grand Completion!
     if (withButterflies) {
       const bCount = isFullSweep ? 16 : 12;
       for (let i = 0; i < bCount; i++) {
@@ -2223,7 +2744,70 @@
   }
 
   /* --------------------------------------------------------------------------
-   * Pure 1600×900 Composite Artwork Export (Golden + Shaded Matte Combined!)
+   * Render Interior Golden Radiance (Warm Radial Sunlight + Animated Diagonal
+   * Gilded Shimmer Wave) Strictly Masked to Gold Zones — ZERO Cut-Line Strokes!
+   * -------------------------------------------------------------------------- */
+  function renderInteriorGoldRadiance(targetCtx, st, tVal, isStaticExport = false) {
+    if (!hasAnySteadyGold) return;
+    const slotMap = getReadySlotMap(st.art.id);
+    const rw = slotMap ? slotMap.w : 1000;
+    const rh = slotMap ? slotMap.h : 562;
+
+    gfxCtx.clearRect(0, 0, FX_W, FX_H);
+    gfxCtx.globalCompositeOperation = 'source-over';
+
+    // 1. Rich warm radial sunlight bloom inside each Gold zone
+    for (let zi = 0; zi < st.art.zones.length; zi++) {
+      const z = st.art.zones[zi];
+      if (st.zoneStates.get(z.id) !== 'gold') continue;
+      if (!isStaticExport) {
+        const bl = st.zoneBloom.get(z.id);
+        if (bl && bl.progress < 1) continue;
+      }
+      const tier = st.zoneGoldTier.get(z.id) || 'normal';
+      const isExtra = tier === 'hard' || tier === 'buff' || tier === 'egg';
+      const cen = getZoneAnchorCentroid(st.art, z, zi);
+      const bb = getZoneBboxNorm(st.art, z, zi);
+      const pulse = isStaticExport ? 0.65 : (0.5 + 0.5 * Math.sin(tVal * 2.1 + zi * 1.15));
+      const gx = cen[0] * FX_W;
+      const gy = cen[1] * FX_H;
+      const haloR = Math.max((bb.maxX - bb.minX) * FX_W, (bb.maxY - bb.minY) * FX_H) * (isExtra ? 0.78 : 0.64);
+      const hg = gfxCtx.createRadialGradient(gx, gy, haloR * 0.04, gx, gy, Math.max(48, haloR));
+      hg.addColorStop(0, `rgba(255, 228, 108, ${(isExtra ? 0.30 : 0.20) + pulse * 0.09})`);
+      hg.addColorStop(0.52, `rgba(244, 186, 42, ${(isExtra ? 0.14 : 0.08) + pulse * 0.05})`);
+      hg.addColorStop(1, 'rgba(244, 186, 42, 0)');
+      gfxCtx.fillStyle = hg;
+      gfxCtx.fillRect(0, 0, FX_W, FX_H);
+    }
+
+    // 2. Soft animated diagonal gilded shimmer wave gliding subtly over Gold zones
+    const sweepPos = isStaticExport ? 0.52 : ((tVal * 0.22) % 1.9 - 0.45);
+    const sx0 = (sweepPos - 0.24) * FX_W;
+    const sy0 = (sweepPos - 0.24) * FX_H;
+    const sx1 = (sweepPos + 0.24) * FX_W;
+    const sy1 = (sweepPos + 0.24) * FX_H;
+    const sg = gfxCtx.createLinearGradient(sx0, sy0, sx1, sy1);
+    sg.addColorStop(0, 'rgba(255, 246, 200, 0)');
+    sg.addColorStop(0.32, 'rgba(255, 228, 122, 0.13)');
+    sg.addColorStop(0.50, 'rgba(255, 250, 220, 0.22)');
+    sg.addColorStop(0.68, 'rgba(255, 224, 110, 0.12)');
+    sg.addColorStop(1, 'rgba(255, 246, 200, 0)');
+    gfxCtx.fillStyle = sg;
+    gfxCtx.fillRect(0, 0, FX_W, FX_H);
+
+    // 3. Mask strictly to the exact feathered Gold zone silhouette (ZERO leak onto Matte!)
+    gfxCtx.globalCompositeOperation = 'destination-in';
+    gfxCtx.drawImage(goldBlurMaskCanvas, MASK_PAD, MASK_PAD, rw, rh, 0, 0, FX_W, FX_H);
+    gfxCtx.globalCompositeOperation = 'source-over';
+
+    targetCtx.save();
+    targetCtx.globalCompositeOperation = 'screen';
+    targetCtx.drawImage(goldFxCanvas, 0, 0, MW, MH);
+    targetCtx.restore();
+  }
+
+  /* --------------------------------------------------------------------------
+   * Pure 1600×900 Composite Artwork Export (Seamless Gold + Shaded Matte!)
    * -------------------------------------------------------------------------- */
   function buildCompositeArtworkCanvas(st) {
     const imgs = ensureArtImages(st.art);
@@ -2239,46 +2823,31 @@
       g.drawImage(imgs.ink, 0, 0, MW, MH);
     }
 
-    // 1. Matte zones (Clean #fdfaf3 paper + 75–80% shaded solid gouache + crisp transparent lineart — ZERO gold!)
+    // 1. Matte zones (pixel-exact shaded gouache + 5px Gold-seam bleed + crisp lineart — ZERO gold!)
     rebuildMatteComposite(st, imgs, { instant: true });
     if (hasAnyMatteContent) {
       g.drawImage(matteCompCanvas, 0, 0, MW, MH);
     }
-    matteCacheDirty = true;
 
-    // 2. Gold zones (original luminous studio watercolor + golden rim-glow + star glints!)
-    if (imgs.colorReady) {
-      st.art.zones.forEach((z) => {
+    // 2. Seamless Feathered Gold zones (`blur(3.5px)` alpha mask, ZERO yellow cut-line stroke!)
+    rebuildGoldComposite(st, imgs, { includeBlooming: true });
+    if (hasAnySteadyGold) {
+      g.drawImage(goldCompCanvas, 0, 0, MW, MH);
+      renderInteriorGoldRadiance(g, st, 0, true);
+
+      st.art.zones.forEach((z, zi) => {
         if (st.zoneStates.get(z.id) !== 'gold') return;
         const tier = st.zoneGoldTier.get(z.id) || 'normal';
         const isExtra = tier === 'hard' || tier === 'buff' || tier === 'egg';
-
-        g.save();
-        g.clip(z.path2d);
-        g.drawImage(imgs.color, 0, 0, MW, MH);
-
-        const gx = z.centroid[0] * MW, gy = z.centroid[1] * MH;
-        const gr = isExtra ? 310 : 230;
-        const rad = g.createRadialGradient(gx, gy, 10, gx, gy, gr);
-        rad.addColorStop(0, isExtra ? 'rgba(255, 224, 96, 0.24)' : 'rgba(255, 214, 82, 0.16)');
-        rad.addColorStop(0.55, isExtra ? 'rgba(242, 182, 36, 0.11)' : 'rgba(240, 178, 36, 0.06)');
-        rad.addColorStop(1, 'rgba(240, 178, 36, 0)');
-        g.fillStyle = rad;
-        g.fillRect(0, 0, MW, MH);
-
-        g.strokeStyle = isExtra ? 'rgba(255, 216, 86, 0.56)' : 'rgba(248, 200, 68, 0.34)';
-        g.lineWidth = isExtra ? 6.5 : 4.5;
-        g.shadowColor = '#f2b824';
-        g.shadowBlur = isExtra ? 22 : 14;
-        g.stroke(z.path2d);
-        g.restore();
-
-        const starCnt = isExtra ? z.glints.length : 4;
+        const glints = getZoneGlints(st.art, z, zi);
+        const starCnt = isExtra ? glints.length : 4;
         for (let i = 0; i < starCnt; i++) {
-          const gl = z.glints[i];
+          const gl = glints[i];
           drawFourPointStar(g, gl.nx * MW, gl.ny * MH, gl.size * (isExtra ? 1.85 : 1.4), gl.phase * 0.2, '#ffe47a', isExtra ? 0.94 : 0.78, isExtra ? 14 : 9);
         }
         if (isExtra) {
+          const cen = getZoneAnchorCentroid(st.art, z, zi);
+          const gx = cen[0] * MW, gy = cen[1] * MH;
           drawFourPointStar(g, gx, gy, 18, 0, '#fff5b8', 0.95, 18);
           drawFourPointStar(g, gx - 22, gy - 14, 9, 0.4, '#ffe070', 0.88, 10);
           drawFourPointStar(g, gx + 20, gy + 12, 10, -0.3, '#ffe070', 0.88, 10);
@@ -2286,6 +2855,8 @@
       });
     }
 
+    matteCacheDirty = true;
+    goldCacheDirty = true;
     return out;
   }
 
@@ -2359,7 +2930,7 @@
 
       if (counts.gold > 0) {
         grandSweepX = 0;
-        triggerGoldenBloomFX({ centroid: [0.5, 0.5] }, true, true, true);
+        triggerGoldenBloomFX({ centroid: [0.5, 0.5] }, -1, true, true, true);
         playGoldBloomChord([293.66, 369.99, 440, 587.33, 739.99, 880], true);
       } else {
         playMatteLockStamp();
@@ -2378,18 +2949,23 @@
    * Zone Unlock Flows: 300% Gold Bloom (+ Easter Eggs) vs. Semantic Palette Studio
    * -------------------------------------------------------------------------- */
   function unlockZoneGold(st, zone, q, opts = {}) {
+    const zi = getZoneIndex(st.art, zone.id);
+    const cen = getZoneAnchorCentroid(st.art, zone, zi);
     const isHard = q && q.difficulty === 'hard';
     const viaBuff = !!opts.viaBuff;
     const egg = !viaBuff ? getSignatureEggForQ(q) : null;
     const isExtra = isHard || viaBuff || Boolean(egg);
 
+    st.zoneBloom.forEach((b) => { b.progress = 1; });
     st.zoneStates.set(zone.id, 'gold');
     st.zoneGoldTier.set(zone.id, egg ? 'egg' : (viaBuff ? 'buff' : (isHard ? 'hard' : 'normal')));
-    st.zoneBloom.set(zone.id, { progress: 0, cx: zone.centroid[0] * MW, cy: zone.centroid[1] * MH });
+    st.zoneBloom.set(zone.id, { progress: 0, cx: cen[0] * MW, cy: cen[1] * MH, zi });
     matteCacheDirty = true;
+    goldCacheDirty = true;
+    goldBloomCacheKey = '';
 
     playGoldBloomChord(zone.motif, isExtra);
-    triggerGoldenBloomFX(zone, isExtra, false, Boolean(egg));
+    triggerGoldenBloomFX(zone, zi, isExtra, false, Boolean(egg));
 
     stageWrap.classList.remove('is-gold-glow');
     void stageWrap.offsetWidth;
@@ -2418,8 +2994,9 @@
   function enterZoneManual(st, zone, q, opts = {}) {
     st.zoneStates.set(zone.id, 'manual');
     ensureArtImages(st.art);
-    ensureRegionMap(st.art);
+    ensureSlotMap(st.art);
     matteCacheDirty = true;
+    goldCacheDirty = true;
     playEnterManualSfx();
     activeZoneId = zone.id;
 
@@ -2436,20 +3013,23 @@
 
   function startManualPaletteStudio(zoneId, silentToast = false) {
     const st = getCurState();
-    const z = st.art.zones.find((x) => x.id === zoneId);
+    const zi = getZoneIndex(st.art, zoneId);
+    const z = st.art.zones[zi];
     if (!z) return;
     ensureArtImages(st.art);
-    ensureRegionMap(st.art);
+    ensureSlotMap(st.art);
     activeZoneId = z.id;
     dockMode = 'manual';
     hoverSlotIdx = -1;
+    hoverSlotColorHex = null;
     flashSlot = null;
     spotlightSlotId = null;
+    dimCacheKey = '';
     clearHoverMaskCache();
     if (st.zoneStates.get(z.id) !== 'matte_done') {
       st.zoneStates.set(z.id, 'manual');
     }
-    focusCameraOnZone(z, false);
+    focusCameraOnZone(st.art, z, zi, false);
     matteCacheDirty = true;
     renderAllUI();
     if (!silentToast) {
@@ -2462,31 +3042,32 @@
     const prevSwatch = selMap.get(slot.id) || null;
     selMap.set(slot.id, swatch);
 
-    const regMap = getReadyRegionMap(st.art.id);
-    if (regMap && !slot.isFallback && slot.rids && slot.rids.length) {
-      const ridSet = new Set(slot.rids);
-      regionRipples = regionRipples.filter((r) => !(r.artId === st.art.id && ridSet.has(r.rid)));
+    const slotMap = getReadySlotMap(st.art.id);
+    if (slotMap && !slot.isFallback && slot.slotKeys && slot.slotKeys.length) {
+      const skSet = new Set(slot.slotKeys);
+      slotRipples = slotRipples.filter((r) => !(r.artId === st.art.id && skSet.has(r.slotKey)));
 
-      for (let i = 0; i < slot.regions.length; i++) {
-        const reg = slot.regions[i];
-        const prevHex = st.regionColors.get(reg.id) || (prevSwatch ? prevSwatch.hex : null);
-        st.regionColors.set(reg.id, swatch.hex);
-        const cx = Math.max(0, Math.min(regMap.w - 1, reg.dotX * regMap.w));
-        const cy = Math.max(0, Math.min(regMap.h - 1, reg.dotY * regMap.h));
-        const [bx0, by0, bx1, by1] = reg.bbox;
-        const maxR = Math.max(
-          26,
-          Math.hypot(Math.max(cx - bx0, bx1 - cx), Math.max(cy - by0, by1 - cy)) + 6
-        );
-        regionRipples.push({
+      const cx = Math.max(0, Math.min(slotMap.w - 1, slot.cx * slotMap.w));
+      const cy = Math.max(0, Math.min(slotMap.h - 1, slot.cy * slotMap.h));
+      const [bx0, by0, bx1, by1] = slot.bbox;
+      const maxR = Math.max(
+        34,
+        Math.hypot(Math.max(cx - bx0, bx1 - cx), Math.max(cy - by0, by1 - cy)) + 10
+      );
+
+      for (let i = 0; i < slot.slotKeys.length; i++) {
+        const sk = slot.slotKeys[i];
+        const prevHex = st.slotColors[sk] || (prevSwatch ? prevSwatch.hex : null);
+        st.slotColors[sk] = swatch.hex;
+        slotRipples.push({
           artId: st.art.id,
           zoneId: zone.id,
-          rid: reg.id,
+          slotKey: sk,
           prevColor: prevHex,
           color: swatch.hex,
           cx,
           cy,
-          r: 6,
+          r: 8,
           maxR,
         });
       }
@@ -2511,8 +3092,17 @@
       });
     }
 
-    flashSlot = null;
+    // Brief crisp contour flash so the player immediately sees the exact silhouette just painted
+    flashSlot = {
+      artId: st.art.id,
+      zoneId: zone.id,
+      slotIdx,
+      colorHex: swatch.hex,
+      contourOnly: true,
+      until: time + 0.68,
+    };
     clearHoverMaskCache();
+
     const prog = getZonePaletteProgress(st, zone);
     playMatteFillPop(prog.chosen - 1);
     matteCacheDirty = true;
@@ -2525,6 +3115,7 @@
     dockMode = 'idle';
     activeZoneId = null;
     hoverSlotIdx = -1;
+    hoverSlotColorHex = null;
     flashSlot = null;
     spotlightSlotId = null;
     clearHoverMaskCache();
@@ -2540,7 +3131,8 @@
    * -------------------------------------------------------------------------- */
   function openZone(zoneId) {
     const st = getCurState();
-    const z = st.art.zones.find((x) => x.id === zoneId);
+    const zi = getZoneIndex(st.art, zoneId);
+    const z = st.art.zones[zi];
     if (!z) return;
     const zst = st.zoneStates.get(z.id);
 
@@ -2549,7 +3141,7 @@
       const tier = st.zoneGoldTier.get(z.id) || 'normal';
       const isExtra = tier !== 'normal';
       playGoldBloomChord(z.motif, isExtra);
-      triggerGoldenBloomFX(z, isExtra, false, tier === 'egg');
+      triggerGoldenBloomFX(z, zi, isExtra, false, tier === 'egg');
       showToast(
         q ? `✨ 「${z.title}」已鎏金绽放 · 原来他${q.fact}` : `✨ 「${z.title}」已鎏金绽放！`,
         false,
@@ -2592,7 +3184,7 @@
   }
 
   /* --------------------------------------------------------------------------
-   * UI Renderers (Gallery Strip, HUD, Pins, Contextual Dock)
+   * UI Renderers (6-Artwork Gallery Strip, HUD, Pins, Contextual Dock)
    * -------------------------------------------------------------------------- */
   function renderGalleryStrip() {
     const saved = loadGallerySummary();
@@ -2651,6 +3243,7 @@
     canvas.classList.toggle('is-studio-mode', dockMode === 'manual');
   }
 
+  /* V8 Upgrade 3: Auto-hide canvas pins once a zone is completed (`gold` or `matte_done`)! */
   function renderPins() {
     const st = getCurState();
     pinsEl.classList.toggle('is-hidden', pinsHidden);
@@ -2658,27 +3251,20 @@
 
     pinsEl.innerHTML = st.art.zones.map((z) => {
       const s = st.zoneStates.get(z.id);
-      const tier = st.zoneGoldTier.get(z.id);
+      if (s === 'gold' || s === 'matte_done') return '';
+
       const isSel = activeZoneId === z.id && dockMode !== 'idle';
       const cls = [
-        s === 'gold' ? 'is-gold' : '',
         s === 'retry' ? 'is-retry' : '',
         s === 'manual' ? 'is-manual' : '',
-        s === 'matte_done' ? 'is-matte-done' : '',
         isSel ? 'is-selected' : '',
       ].filter(Boolean).join(' ');
 
-      const orb = s === 'gold'
-        ? (tier === 'egg' ? '🦋' : (tier === 'hard' ? '🔥' : '✨'))
-        : s === 'matte_done' ? '🎨'
-        : s === 'manual' ? '🎨'
+      const orb = s === 'manual' ? '🎨'
         : s === 'retry' ? '💧'
         : z.icon;
 
-      const lbl = s === 'gold'
-        ? `✨ ${z.title}`
-        : s === 'matte_done' ? `🎨 ${z.title}`
-        : s === 'manual' ? `🎨 待配色 · ${z.title}`
+      const lbl = s === 'manual' ? `🎨 待配色 · ${z.title}`
         : s === 'retry' ? `剩 1 次 · ${z.title}`
         : z.title;
 
@@ -2699,20 +3285,62 @@
     });
   }
 
+  function renderZoneChipsHtml(st) {
+    return `
+      <div class="sg-zone-chips">
+        ${st.art.zones.map((z) => {
+          const s = st.zoneStates.get(z.id);
+          const tier = st.zoneGoldTier.get(z.id);
+          const cls = s === 'gold' ? 'is-gold'
+            : s === 'matte_done' ? 'is-matte-done'
+            : s === 'manual' ? 'is-manual'
+            : s === 'retry' ? 'is-retry'
+            : '';
+          const tag = s === 'gold' ? (tier === 'egg' ? '🦋' : (tier === 'hard' ? '🔥' : '✨'))
+            : s === 'matte_done' ? '🎨'
+            : s === 'manual' ? '配色'
+            : s === 'retry' ? '1/2'
+            : '';
+          return `
+            <button type="button" class="sg-zchip ${cls}" data-zid="${z.id}">
+              <span class="sg-zchip-main"><span>${z.icon}</span><span class="sg-zchip-name">${escapeHtml(z.title)}</span></span>
+              ${tag ? `<span class="sg-zchip-tag">${tag}</span>` : ''}
+            </button>
+          `;
+        }).join('')}
+      </div>
+    `;
+  }
+
+  function triggerSlotFlash(st, zone, slot, slotIdx, customHex = null) {
+    const selMap = st.slotSelections.get(zone.id);
+    const picked = selMap.get(slot.id);
+    flashSlot = {
+      artId: st.art.id,
+      zoneId: zone.id,
+      slotIdx,
+      colorHex: customHex || (picked && picked.hex) || (slot.options[0] && slot.options[0].hex) || '#769e6d',
+      contourOnly: false,
+      until: time + 0.95,
+    };
+    clearHoverMaskCache();
+  }
+
   function renderDock() {
     const st = getCurState();
     const counts = countZoneStats(st);
     dockEl.className = 'sg-dock';
 
-    // 1. V7 Semantic Scenic Palette-Choice Studio (「🎨 景物调色搭配台」)
+    // 1. V8 Pixel-Accurate Semantic Scenic Palette-Choice Studio (「🎨 景物调色搭配台」)
     if (dockMode === 'manual' && activeZoneId) {
-      const z = st.art.zones.find((x) => x.id === activeZoneId);
+      const zi = getZoneIndex(st.art, activeZoneId);
+      const z = st.art.zones[zi];
       if (!z) { dockMode = 'idle'; setCameraFullView(false); renderDock(); return; }
       dockEl.classList.add('is-manual');
 
       const isRefining = st.zoneStates.get(z.id) === 'matte_done';
-      const regEntry = ensureRegionMap(st.art);
-      const isLoading = !!(regEntry && regEntry.loading && !regEntry.ready && !regEntry.failed);
+      const slotEntry = ensureSlotMap(st.art);
+      const isLoading = !!(slotEntry && slotEntry.loading && !slotEntry.ready && !slotEntry.failed);
       const prog = getZonePaletteProgress(st, z);
       const selMap = st.slotSelections.get(z.id);
       const canFinish = isRefining || prog.allPicked;
@@ -2727,7 +3355,7 @@
         <div class="sg-studio-head">
           <div class="sg-studio-title-wrap">
             <span class="sg-matte-zone-tag">🎨 景物调色搭配台 · ${escapeHtml(z.title)}</span>
-            <span class="sg-matte-counter">${isLoading ? '正在识别景物…' : `已配 ${prog.chosen}/${prog.total}`}</span>
+            <span class="sg-matte-counter">${isLoading ? '正在载入景物蒙版…' : `已配 ${prog.chosen}/${prog.total}`}</span>
             <span class="sg-matte-nogold-pill">纯哑光 · 零金光</span>
           </div>
           <div class="sg-studio-controls">
@@ -2755,7 +3383,7 @@
                     const active = picked && picked.id === opt.id;
                     return `
                       <button type="button" class="sg-color-pill ${active ? 'is-active' : ''}"
-                        data-slot-idx="${si}" data-opt-id="${opt.id}" aria-pressed="${active}">
+                        data-slot-idx="${si}" data-opt-id="${opt.id}" data-opt-hex="${opt.hex}" aria-pressed="${active}">
                         <span class="sg-color-dot" style="background:${opt.hex}"></span>
                         <span class="sg-color-txt">${escapeHtml(opt.name)}</span>
                       </button>
@@ -2771,7 +3399,7 @@
           <span class="sg-matte-tip">${
             canFinish
               ? '✨ 景物已全配好！可继续换色微调，满意后点击落笔定色'
-              : '点击下方色块即可实时上色（点景物名可定位预览）'
+              : '悬停或点击任意景物行可实时高亮对应轮廓，点色块即时上色'
           }</span>
           <button type="button" class="sg-matte-done-btn ${canFinish ? 'is-ready' : ''}" id="sg-matte-finish" ${canFinish ? '' : 'disabled'}>
             ${finishBtnTxt}
@@ -2779,43 +3407,45 @@
         </div>
       `;
 
-      // Bind scenic row hover (desktop silhouette preview) & label click (mobile peek flash)
+      // V8 Upgrade 4: Instant pixel-silhouette preview on hover OR click of any scenic row / label / swatch
       dockEl.querySelectorAll('.sg-scenic-row').forEach((row) => {
         const si = Number(row.dataset.slotIdx);
+        const sl = prog.slots[si];
         row.addEventListener('mouseenter', () => {
           hoverSlotIdx = si;
+          hoverSlotColorHex = null;
           clearHoverMaskCache();
         });
         row.addEventListener('mouseleave', () => {
           if (hoverSlotIdx === si) {
             hoverSlotIdx = -1;
+            hoverSlotColorHex = null;
             clearHoverMaskCache();
           }
         });
-      });
-
-      dockEl.querySelectorAll('[data-peek-slot]').forEach((btn) => {
-        btn.onclick = () => {
-          const si = Number(btn.dataset.peekSlot);
-          const sl = prog.slots[si];
+        row.addEventListener('click', (e) => {
+          if (e.target.closest('.sg-color-pill')) return;
           if (!sl) return;
-          const picked = selMap.get(sl.id);
-          flashSlot = {
-            artId: st.art.id,
-            zoneId: z.id,
-            slotIdx: si,
-            colorHex: (picked && picked.hex) || (sl.options[0] && sl.options[0].hex) || '#769e6d',
-            until: time + 0.95,
-          };
-          clearHoverMaskCache();
+          triggerSlotFlash(st, z, sl, si);
           playMatteFillPop(si);
-        };
+        });
       });
 
-      // Bind color option chips -> Instant live gouache wash + shading!
       dockEl.querySelectorAll('.sg-color-pill').forEach((btn) => {
+        const si = Number(btn.dataset.slotIdx);
+        const hex = btn.dataset.optHex;
+        btn.addEventListener('mouseenter', () => {
+          hoverSlotIdx = si;
+          hoverSlotColorHex = hex || null;
+          clearHoverMaskCache();
+        });
+        btn.addEventListener('mouseleave', () => {
+          if (hoverSlotColorHex === hex) {
+            hoverSlotColorHex = null;
+            clearHoverMaskCache();
+          }
+        });
         btn.onclick = () => {
-          const si = Number(btn.dataset.slotIdx);
           const optId = btn.dataset.optId;
           const sl = prog.slots[si];
           if (!sl) return;
@@ -2828,7 +3458,7 @@
       if (zoomBtn) {
         zoomBtn.onclick = () => {
           if (manualZoomed) setCameraFullView(false);
-          else focusCameraOnZone(z, true);
+          else focusCameraOnZone(st.art, z, zi, true);
           renderDock();
         };
       }
@@ -2837,6 +3467,7 @@
         dockMode = 'idle';
         activeZoneId = null;
         hoverSlotIdx = -1;
+        hoverSlotColorHex = null;
         flashSlot = null;
         clearHoverMaskCache();
         setCameraFullView(false);
@@ -2953,14 +3584,14 @@
       return;
     }
 
-    // 3. Completed Artwork Celebration Dock
+    // 3. Completed Artwork Celebration Dock (ALWAYS retains the 8-zone chip strip below!)
     if (counts.done >= counts.total) {
       dockEl.classList.add('is-complete');
       dockEl.innerHTML = `
         <div class="sg-complete-bar">
           <div class="sg-complete-copy">
             <strong>🎉 《${escapeHtml(st.art.title)}》完稿！（鎏金 ${counts.gold} · 哑光 ${counts.matte}）</strong>
-            <span>画作已印入撕纸分享卡，也可直接下载 1600×900 原画</span>
+            <span>画作已印入撕纸分享卡，点下方 🎨 区可随时微调哑光配色</span>
           </div>
           <div class="sg-complete-actions">
             <button type="button" class="sg-act-btn is-gold" id="sg-comp-card">🏆 印到撕纸分享卡</button>
@@ -2968,10 +3599,14 @@
             <button type="button" class="sg-act-btn is-ghost" id="sg-comp-next">🖼️ 下一张</button>
           </div>
         </div>
+        ${renderZoneChipsHtml(st)}
       `;
       document.getElementById('sg-comp-card').onclick = () => openCompletionModal(st);
       document.getElementById('sg-comp-dl').onclick = downloadFullArtworkPng;
       document.getElementById('sg-comp-next').onclick = switchToNextArtwork;
+      dockEl.querySelectorAll('[data-zid]').forEach((btn) => {
+        btn.onclick = () => openZone(btn.dataset.zid);
+      });
       return;
     }
 
@@ -2981,28 +3616,7 @@
         <strong>🎨 《${escapeHtml(st.art.title)}》</strong>
         <span>答对 = 300% 鎏金 · 2次错 = 景物搭配台</span>
       </div>
-      <div class="sg-zone-chips">
-        ${st.art.zones.map((z) => {
-          const s = st.zoneStates.get(z.id);
-          const tier = st.zoneGoldTier.get(z.id);
-          const cls = s === 'gold' ? 'is-gold'
-            : s === 'matte_done' ? 'is-matte-done'
-            : s === 'manual' ? 'is-manual'
-            : s === 'retry' ? 'is-retry'
-            : '';
-          const tag = s === 'gold' ? (tier === 'egg' ? '🦋' : (tier === 'hard' ? '🔥' : '✨'))
-            : s === 'matte_done' ? '🎨'
-            : s === 'manual' ? '配色'
-            : s === 'retry' ? '1/2'
-            : '';
-          return `
-            <button type="button" class="sg-zchip ${cls}" data-zid="${z.id}">
-              <span class="sg-zchip-main"><span>${z.icon}</span><span class="sg-zchip-name">${escapeHtml(z.title)}</span></span>
-              ${tag ? `<span class="sg-zchip-tag">${tag}</span>` : ''}
-            </button>
-          `;
-        }).join('')}
-      </div>
+      ${renderZoneChipsHtml(st)}
     `;
 
     dockEl.querySelectorAll('[data-zid]').forEach((btn) => {
@@ -3106,14 +3720,14 @@
   }
 
   /* --------------------------------------------------------------------------
-   * Canvas Pointer Interactions (Zone Click + Optional Canvas-to-Row Spotlight)
+   * Canvas Pointer Interactions (Pixel-Exact Zone Hit-Test + Slot Spotlight)
    * -------------------------------------------------------------------------- */
   function findZoneAtNorm(st, nx, ny) {
-    const regMap = getReadyRegionMap(st.art.id);
-    if (regMap) {
-      const rx = Math.max(0, Math.min(regMap.w - 1, Math.floor(nx * regMap.w)));
-      const ry = Math.max(0, Math.min(regMap.h - 1, Math.floor(ny * regMap.h)));
-      const zi = regMap.zoneIds[ry * regMap.w + rx];
+    const slotMap = getReadySlotMap(st.art.id);
+    if (slotMap) {
+      const rx = Math.max(0, Math.min(slotMap.w - 1, Math.floor(nx * slotMap.w)));
+      const ry = Math.max(0, Math.min(slotMap.h - 1, Math.floor(ny * slotMap.h)));
+      const zi = slotMap.zoneIds[ry * slotMap.w + rx];
       if (zi >= 0 && zi < st.art.zones.length) return st.art.zones[zi];
     }
     for (let i = 0; i < st.art.zones.length; i++) {
@@ -3123,15 +3737,14 @@
     return null;
   }
 
-  function findSlotIndexAtNorm(regMap, zIdx, nx, ny) {
-    if (!regMap || zIdx < 0) return -1;
-    const rx = Math.max(0, Math.min(regMap.w - 1, Math.floor(nx * regMap.w)));
-    const ry = Math.max(0, Math.min(regMap.h - 1, Math.floor(ny * regMap.h)));
-    const p = ry * regMap.w + rx;
-    if (regMap.zoneIds[p] !== zIdx) return -1;
-    const rid = regMap.regIds[p];
-    if (!rid || rid > regMap.maxId) return -1;
-    return regMap.ridToSlotIdx[rid];
+  function findSlotIndexAtNorm(slotMap, zIdx, nx, ny) {
+    if (!slotMap || zIdx < 0) return -1;
+    const rx = Math.max(0, Math.min(slotMap.w - 1, Math.floor(nx * slotMap.w)));
+    const ry = Math.max(0, Math.min(slotMap.h - 1, Math.floor(ny * slotMap.h)));
+    const p = ry * slotMap.w + rx;
+    if (slotMap.zoneIds[p] !== zIdx) return -1;
+    const sk = slotMap.slotKeys[p];
+    return slotMap.slotKeyToUiIdx[sk];
   }
 
   let pointerDown = false;
@@ -3159,10 +3772,11 @@
 
     if (dockMode === 'manual' && activeZoneId) {
       const zIdx = getZoneIndex(st.art, activeZoneId);
-      const regMap = getReadyRegionMap(st.art.id);
-      const si = findSlotIndexAtNorm(regMap, zIdx, pt.nx, pt.ny);
+      const slotMap = getReadySlotMap(st.art.id);
+      const si = findSlotIndexAtNorm(slotMap, zIdx, pt.nx, pt.ny);
       if (si !== hoverSlotIdx) {
         hoverSlotIdx = si;
+        hoverSlotColorHex = null;
         clearHoverMaskCache();
       }
       hoverZoneId = null;
@@ -3188,8 +3802,8 @@
     if (dockMode === 'manual' && activeZoneId) {
       const zIdx = getZoneIndex(st.art, activeZoneId);
       const z = st.art.zones[zIdx];
-      const regMap = getReadyRegionMap(st.art.id);
-      const si = findSlotIndexAtNorm(regMap, zIdx, pt.nx, pt.ny);
+      const slotMap = getReadySlotMap(st.art.id);
+      const si = findSlotIndexAtNorm(slotMap, zIdx, pt.nx, pt.ny);
       if (si >= 0 && z) {
         const slots = getZoneScenicSlots(st.art, z);
         const sl = slots[si];
@@ -3200,16 +3814,7 @@
             spotlightSlotId = null;
             dockEl.querySelectorAll('.sg-scenic-row.is-spotlight').forEach((el) => el.classList.remove('is-spotlight'));
           }, 1200);
-          const selMap = st.slotSelections.get(z.id);
-          const picked = selMap.get(sl.id);
-          flashSlot = {
-            artId: st.art.id,
-            zoneId: z.id,
-            slotIdx: si,
-            colorHex: (picked && picked.hex) || (sl.options[0] && sl.options[0].hex) || '#769e6d',
-            until: time + 0.85,
-          };
-          clearHoverMaskCache();
+          triggerSlotFlash(st, z, sl, si);
           playMatteFillPop(si);
           dockEl.querySelectorAll('.sg-scenic-row').forEach((el) => {
             el.classList.toggle('is-spotlight', el.dataset.slotId === sl.id);
@@ -3229,6 +3834,7 @@
     hoverZoneId = null;
     if (hoverSlotIdx !== -1) {
       hoverSlotIdx = -1;
+      hoverSlotColorHex = null;
       clearHoverMaskCache();
     }
   });
@@ -3244,11 +3850,15 @@
     lastQuizNudge = '';
     hoverZoneId = null;
     hoverSlotIdx = -1;
+    hoverSlotColorHex = null;
     flashSlot = null;
     spotlightSlotId = null;
+    dimCacheKey = '';
+    zoneHoverCacheKey = '';
+    goldBloomCacheKey = '';
     clearHoverMaskCache();
     setCameraFullView(true);
-    regionRipples = [];
+    slotRipples = [];
     cellRipples = [];
     sunbursts = [];
     goldWaves = [];
@@ -3257,8 +3867,9 @@
     grandSweepX = -1;
 
     ensureArtImages(getCurArt());
-    ensureRegionMap(getCurArt());
+    ensureSlotMap(getCurArt());
     matteCacheDirty = true;
+    goldCacheDirty = true;
     renderAllUI();
     renderFrame(0.016);
   }
@@ -3285,11 +3896,15 @@
       lastQuizNudge = '';
       hoverZoneId = null;
       hoverSlotIdx = -1;
+      hoverSlotColorHex = null;
       flashSlot = null;
       spotlightSlotId = null;
+      dimCacheKey = '';
+      zoneHoverCacheKey = '';
+      goldBloomCacheKey = '';
       clearHoverMaskCache();
       setCameraFullView(true);
-      regionRipples = [];
+      slotRipples = [];
       cellRipples = [];
       sunbursts = [];
       goldWaves = [];
@@ -3297,6 +3912,7 @@
       sparkles = [];
       grandSweepX = -1;
       matteCacheDirty = true;
+      goldCacheDirty = true;
       renderAllUI();
       showToast(`↺ 已铺好全新线稿《${art.title}》，重新开始吧！`);
     } else {
@@ -3340,11 +3956,11 @@
     const st = getCurState();
     const imgs = ensureArtImages(st.art);
 
-    if (regionRipples.length) {
-      for (let i = regionRipples.length - 1; i >= 0; i--) {
-        const rp = regionRipples[i];
-        rp.r += Math.max(220, rp.maxR * 5.6) * dt;
-        if (rp.r >= rp.maxR) regionRipples.splice(i, 1);
+    if (slotRipples.length) {
+      for (let i = slotRipples.length - 1; i >= 0; i--) {
+        const rp = slotRipples[i];
+        rp.r += Math.max(240, rp.maxR * 5.8) * dt;
+        if (rp.r >= rp.maxR) slotRipples.splice(i, 1);
       }
       matteCacheDirty = true;
     }
@@ -3358,11 +3974,21 @@
       matteCacheDirty = true;
     }
 
-    st.zoneBloom.forEach((bl) => {
+    let anyBloomFinished = false;
+    const activeBlooms = [];
+    st.zoneBloom.forEach((bl, zid) => {
       if (bl.progress < 1) {
         bl.progress = Math.min(1, bl.progress + dt * 1.45);
+        if (bl.progress >= 1) {
+          anyBloomFinished = true;
+        } else {
+          activeBlooms.push({ zid, bl });
+        }
       }
     });
+    if (anyBloomFinished) {
+      goldCacheDirty = true;
+    }
 
     ctx.fillStyle = PAPER_BG;
     ctx.fillRect(0, 0, W, H);
@@ -3378,6 +4004,14 @@
 
     if (matteCacheDirty) rebuildMatteComposite(st, imgs);
 
+    // Prepare single blooming Gold layer BEFORE rebuilding steady Gold cache so `goldBlurMaskCanvas` stays synced
+    if (activeBlooms.length) {
+      for (let i = 0; i < activeBlooms.length; i++) {
+        ensureGoldBloomLayer(st, imgs, activeBlooms[i].bl.zi);
+      }
+    }
+    if (goldCacheDirty) rebuildGoldComposite(st, imgs, { includeBlooming: false });
+
     const vp = getCameraViewport();
     const wSx = W / vp.vw;
     const wSy = H / vp.vh;
@@ -3389,53 +4023,45 @@
     // 1. Base Ink Lineart across full 1600×900 canvas
     ctx.drawImage(imgs.ink, 0, 0, MW, MH);
 
-    // 2. Manual Pure Matte Layer (75–80% botanical-shaded gouache + crisp transparent-BG lineart, ZERO gold!)
+    // 2. Manual Pure Matte Layer (75–80% per-slot shaded gouache + crisp transparent-BG lineart, ZERO gold!)
     if (hasAnyMatteContent) {
       ctx.drawImage(matteCompCanvas, 0, 0, MW, MH);
     }
 
-    // 3. Gold Zones: 300% Radiant Original Watercolor + Gilded Rim + Twinkling Diamond Stars
+    // 3. Seamless Feathered Gold Watercolor Layer (`blur(3.5px)` alpha mask, ZERO yellow cut-line!)
+    if (hasAnySteadyGold) {
+      ctx.drawImage(goldCompCanvas, 0, 0, MW, MH);
+      renderInteriorGoldRadiance(ctx, st, time, false);
+    }
+
+    // 3b. Active 0.7s Expanding Radial Bloom for Newly Unlocked Gold Zone(s)
+    if (activeBlooms.length) {
+      for (let i = 0; i < activeBlooms.length; i++) {
+        const { zid, bl } = activeBlooms[i];
+        const z = st.art.zones[bl.zi];
+        if (!z || st.zoneStates.get(zid) !== 'gold') continue;
+        const bb = getZoneBboxNorm(st.art, z, bl.zi);
+        const ease = 1 - Math.pow(1 - bl.progress, 3);
+        const maxR = Math.hypot((bb.maxX - bb.minX) * MW, (bb.maxY - bb.minY) * MH) * 1.1;
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(bl.cx, bl.cy, Math.max(14, ease * maxR), 0, Math.PI * 2);
+        ctx.clip();
+        ctx.drawImage(goldBloomCanvas, 0, 0, MW, MH);
+        ctx.restore();
+      }
+    }
+
+    // 3c. Crisp 4-Point Twinkling Diamond Stars & Golden Crest Sparkles STRICTLY inside Gold Zones
     const worldStarScale = MW / 960;
     st.art.zones.forEach((z, zi) => {
       if (st.zoneStates.get(z.id) !== 'gold') return;
       const tier = st.zoneGoldTier.get(z.id) || 'normal';
       const isExtra = tier === 'hard' || tier === 'buff' || tier === 'egg';
-      const bl = st.zoneBloom.get(z.id);
-      const prog = bl ? bl.progress : 1;
-
-      ctx.save();
-      ctx.clip(z.path2d);
-
-      if (prog < 1) {
-        const ease = 1 - Math.pow(1 - prog, 3);
-        const maxR = Math.hypot((z.bbox.maxX - z.bbox.minX) * MW, (z.bbox.maxY - z.bbox.minY) * MH) * 1.05;
-        ctx.beginPath();
-        ctx.arc(bl.cx, bl.cy, Math.max(12, ease * maxR), 0, Math.PI * 2);
-        ctx.clip();
-      }
-
-      ctx.drawImage(imgs.color, 0, 0, MW, MH);
-
-      const pulse = 0.5 + 0.5 * Math.sin(time * 2.1 + zi * 1.15);
-      const gx = z.centroid[0] * MW, gy = z.centroid[1] * MH;
-      const haloR = Math.max((z.bbox.maxX - z.bbox.minX) * MW, (z.bbox.maxY - z.bbox.minY) * MH) * (isExtra ? 0.72 : 0.58);
-      const hg = ctx.createRadialGradient(gx, gy, haloR * 0.04, gx, gy, haloR);
-      hg.addColorStop(0, `rgba(255, 224, 96, ${(isExtra ? 0.22 : 0.14) + pulse * 0.08})`);
-      hg.addColorStop(0.55, `rgba(242, 182, 36, ${(isExtra ? 0.10 : 0.05) + pulse * 0.04})`);
-      hg.addColorStop(1, 'rgba(242, 182, 36, 0)');
-      ctx.fillStyle = hg;
-      ctx.fillRect(0, 0, MW, MH);
-
-      ctx.strokeStyle = `rgba(255, 212, 74, ${(isExtra ? 0.54 : 0.32) + pulse * 0.16})`;
-      ctx.lineWidth = (isExtra ? 6.5 : 4.5) / vp.scale;
-      ctx.shadowColor = '#f2b824';
-      ctx.shadowBlur = isExtra ? 24 : 15;
-      ctx.stroke(z.path2d);
-      ctx.restore();
-
-      const starCnt = isExtra ? z.glints.length : 4;
+      const glints = getZoneGlints(st.art, z, zi);
+      const starCnt = isExtra ? glints.length : 4;
       for (let i = 0; i < starCnt; i++) {
-        const gl = z.glints[i];
+        const gl = glints[i];
         const tw = Math.pow(Math.max(0, Math.sin(time * gl.speed + gl.phase)), 4);
         if (tw > 0.08) {
           const sr = gl.size * (isExtra ? 1.15 : 0.85) * (0.45 + tw * 0.85) * worldStarScale;
@@ -3444,82 +4070,96 @@
       }
 
       if (isExtra) {
-        const cx = z.centroid[0] * MW, cy = z.centroid[1] * MH;
+        const cen = getZoneAnchorCentroid(st.art, z, zi);
+        const cx = cen[0] * MW, cy = cen[1] * MH;
         const crestTw = 0.72 + 0.28 * Math.sin(time * 2.8 + zi);
         drawFourPointStar(ctx, cx, cy, (9.5 * worldStarScale) * crestTw, time * 0.18, '#fff4b0', 0.9, 15);
       }
     });
 
-    // 4. Subtle Hover / Selected Zone Highlight (Outside Manual Studio Mode)
+    // 4. Subtle Hover / Selected Zone Highlight (Outside Manual Studio Mode, Pixel-Exact!)
+    const slotMap = getReadySlotMap(st.art.id);
     if (dockMode !== 'manual') {
       const targetId = (dockMode === 'quiz' && activeZoneId) ? activeZoneId : hoverZoneId;
       if (targetId) {
-        const z = st.art.zones.find((x) => x.id === targetId);
+        const zi = getZoneIndex(st.art, targetId);
+        const z = st.art.zones[zi];
         if (z) {
           const zst = st.zoneStates.get(z.id);
-          ctx.save();
-          if (zst !== 'gold' && zst !== 'matte_done') {
-            ctx.fillStyle = dockMode === 'quiz' ? 'rgba(246, 200, 74, 0.13)' : 'rgba(218, 174, 72, 0.10)';
-            ctx.fill(z.path2d);
+          if (slotMap) {
+            updateZoneHoverMask(slotMap, st.art.id, zi, zst, dockMode === 'quiz');
+            ctx.save();
+            ctx.imageSmoothingEnabled = true;
+            ctx.drawImage(zoneHoverCanvas, 0, 0, MW, MH);
+            ctx.restore();
+          } else {
+            ctx.save();
+            if (zst !== 'gold' && zst !== 'matte_done') {
+              ctx.fillStyle = dockMode === 'quiz' ? 'rgba(246, 200, 74, 0.13)' : 'rgba(218, 174, 72, 0.10)';
+              ctx.fill(z.path2d);
+            }
+            ctx.strokeStyle = zst === 'manual' ? 'rgba(196, 116, 93, 0.9)' : 'rgba(216, 156, 36, 0.88)';
+            ctx.lineWidth = 4 / vp.scale;
+            ctx.setLineDash(zst === 'manual' ? [12 / vp.scale, 8 / vp.scale] : []);
+            ctx.stroke(z.path2d);
+            ctx.restore();
           }
-          ctx.strokeStyle = zst === 'manual' ? 'rgba(196, 116, 93, 0.9)' : 'rgba(216, 156, 36, 0.88)';
-          ctx.lineWidth = 4 / vp.scale;
-          ctx.setLineDash(zst === 'manual' ? [12 / vp.scale, 8 / vp.scale] : []);
-          ctx.stroke(z.path2d);
-          ctx.restore();
         }
       }
     }
 
-    // 5. V7 Semantic Scenic Studio Focus Dimming & Scenic-Slot Silhouette Preview (ZERO gold!)
+    // 5. V8 Pixel-Accurate Studio Focus Dimming & Exact Slot Silhouette Preview (ZERO gold!)
     if (dockMode === 'manual' && activeZoneId) {
       const zIdx = getZoneIndex(st.art, activeZoneId);
       const z = st.art.zones[zIdx];
       if (z) {
-        // Gently dim outside the active zone so eyes lock cleanly onto the focused scene
-        ctx.save();
-        const dimPath = new Path2D();
-        dimPath.rect(0, 0, MW, MH);
-        dimPath.addPath(z.path2d);
-        ctx.fillStyle = 'rgba(32, 28, 24, 0.26)';
-        ctx.fill(dimPath, 'evenodd');
-        ctx.restore();
+        if (slotMap) {
+          updateFocusDimMask(slotMap, st.art.id, zIdx);
+          ctx.save();
+          ctx.imageSmoothingEnabled = true;
+          ctx.drawImage(dimMaskCanvas, 0, 0, MW, MH);
+          ctx.restore();
+        } else {
+          ctx.save();
+          const dimPath = new Path2D();
+          dimPath.rect(0, 0, MW, MH);
+          dimPath.addPath(z.path2d);
+          ctx.fillStyle = 'rgba(32, 28, 24, 0.26)';
+          ctx.fill(dimPath, 'evenodd');
+          ctx.strokeStyle = '#3b4a54';
+          ctx.lineWidth = 4.2 / vp.scale;
+          ctx.setLineDash([12 / vp.scale, 8 / vp.scale]);
+          ctx.stroke(z.path2d);
+          ctx.restore();
+        }
 
-        const regMap = getReadyRegionMap(st.art.id);
         if (flashSlot && time > flashSlot.until) flashSlot = null;
         const activeFlash = (flashSlot && flashSlot.artId === st.art.id && flashSlot.zoneId === z.id) ? flashSlot : null;
         const showSlotIdx = hoverSlotIdx >= 0 ? hoverSlotIdx : (activeFlash ? activeFlash.slotIdx : -1);
 
-        if (regMap && showSlotIdx >= 0) {
-          const slots = regMap.zoneSlots[zIdx] || [];
+        if (slotMap && showSlotIdx >= 0) {
+          const slots = slotMap.zoneSlots[zIdx] || [];
           const sl = slots[showSlotIdx];
-          if (sl && sl.rids && sl.rids.length) {
+          if (sl && sl.slotKeys && sl.slotKeys.length) {
             const isFl = hoverSlotIdx < 0 && Boolean(activeFlash);
+            const contourOnly = isFl && Boolean(activeFlash.contourOnly);
             const selMap = st.slotSelections.get(z.id);
             const picked = selMap.get(sl.id);
             const tintHex = isFl
               ? activeFlash.colorHex
-              : ((picked && picked.hex) || (sl.options[0] && sl.options[0].hex) || '#769e6d');
-            const cacheKey = `${st.art.id}:sl:${zIdx}:${showSlotIdx}:${tintHex}:${isFl ? 1 : 0}`;
-            if (updateHoverMask(regMap, cacheKey, sl.rids, tintHex, isFl)) {
+              : (hoverSlotColorHex || (picked && picked.hex) || (sl.options[0] && sl.options[0].hex) || '#769e6d');
+            const cacheKey = `${st.art.id}:sl:${zIdx}:${showSlotIdx}:${tintHex}:${isFl ? 1 : 0}:${contourOnly ? 1 : 0}`;
+            if (updateSlotHoverMask(slotMap, cacheKey, sl.slotKeys, tintHex, { isFlash: isFl, contourOnly })) {
               ctx.save();
               ctx.imageSmoothingEnabled = true;
               ctx.globalAlpha = isFl
-                ? Math.min(1, Math.max(0.18, (activeFlash.until - time) / 0.95) * (0.72 + 0.28 * Math.sin(time * 12)))
-                : (0.82 + 0.14 * Math.sin(time * 4.8));
+                ? Math.min(1, Math.max(0.22, (activeFlash.until - time) / (contourOnly ? 0.68 : 0.95)) * (0.76 + 0.24 * Math.sin(time * 13)))
+                : (0.86 + 0.12 * Math.sin(time * 4.8));
               ctx.drawImage(hoverMaskCanvas, 0, 0, MW, MH);
               ctx.restore();
             }
           }
         }
-
-        // Crisp matte studio drafting contour around active zone
-        ctx.save();
-        ctx.strokeStyle = '#3b4a54';
-        ctx.lineWidth = 4.2 / vp.scale;
-        ctx.setLineDash([12 / vp.scale, 8 / vp.scale]);
-        ctx.stroke(z.path2d);
-        ctx.restore();
       }
     }
 
@@ -3637,13 +4277,18 @@
     }
 
     // 10. Ambient Shimmering Gold Dust STRICTLY on Gold Zones (ZERO on Matte Zones!)
-    const goldZones = st.art.zones.filter((z) => st.zoneStates.get(z.id) === 'gold');
+    const goldZones = [];
+    for (let zi = 0; zi < st.art.zones.length; zi++) {
+      const z = st.art.zones[zi];
+      if (st.zoneStates.get(z.id) === 'gold') goldZones.push({ z, zi });
+    }
     if (goldZones.length > 0 && Math.random() < 0.14 * goldZones.length) {
-      const z = goldZones[Math.floor(Math.random() * goldZones.length)];
-      const isExtra = st.zoneGoldTier.get(z.id) !== 'normal';
-      const pick = z.glints[Math.floor(Math.random() * z.glints.length)];
-      const wx = (pick.nx + (Math.random() - 0.5) * 0.06) * MW;
-      const wy = (pick.ny + (Math.random() - 0.5) * 0.06) * MH;
+      const pickZ = goldZones[Math.floor(Math.random() * goldZones.length)];
+      const isExtra = st.zoneGoldTier.get(pickZ.z.id) !== 'normal';
+      const glints = getZoneGlints(st.art, pickZ.z, pickZ.zi);
+      const pick = glints[Math.floor(Math.random() * glints.length)];
+      const wx = (pick.nx + (Math.random() - 0.5) * 0.04) * MW;
+      const wy = (pick.ny + (Math.random() - 0.5) * 0.04) * MH;
       const spX = (wx - vp.vx) * wSx;
       const spY = (wy - vp.vy) * wSy;
       if (spX >= 0 && spX <= W && spY >= 0 && spY <= H) {
@@ -3757,7 +4402,7 @@
   window.addEventListener('arcade-tab-change', (e) => {
     if (e.detail === 'secret-garden') {
       ensureArtImages(getCurArt());
-      ensureRegionMap(getCurArt());
+      ensureSlotMap(getCurArt());
       resize();
       renderAllUI();
       lastTs = performance.now();
@@ -3766,9 +4411,9 @@
   });
 
   // Initial Boot
-  loadRegionsMeta();
+  loadSlotsMeta();
   ensureArtImages(getCurArt());
-  ensureRegionMap(getCurArt());
+  ensureSlotMap(getCurArt());
   renderAllUI();
   resize();
   lastTs = performance.now();

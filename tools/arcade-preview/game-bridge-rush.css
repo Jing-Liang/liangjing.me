@@ -1,5 +1,6 @@
 /* ============================================================================
- * 《打完这波就下班 · 答案突围桥 V6》
+ * 《打完这波就下班 · 答案突围桥 V7》
+ * V7 Upgrade: Translucent Mid-Upper Floating Hologram Quiz Banner + Tactical Bullet-Time
  * 3 Branching Firepower Routes × 3-Phase Shield Boss × Signature Easter Eggs
  * Massive Enemy Hordes × Growing Allied Squad × Zero-Penalty Wrong Quiz Answers
  * Strictly scoped under .br-* · Zero 390px horizontal overflow
@@ -443,7 +444,7 @@
   background: linear-gradient(90deg, #ef4444, #f97316);
 }
 
-/* ===== 3. Vertical 3-Lane Arcade Bridge Cabinet ===== */
+/* ===== 3. Vertical 3-Lane Arcade Bridge Cabinet & Floating Hologram Quiz Card ===== */
 .br-cabinet {
   position: relative;
   width: 100%;
@@ -456,6 +457,16 @@
   box-shadow: 0 5px 0 #070b14, 0 14px 34px rgba(7, 11, 20, 0.4);
   user-select: none;
   -webkit-user-select: none;
+  transition: border-color 0.22s ease, box-shadow 0.22s ease;
+}
+
+.br-cabinet.is-bullet-time {
+  border-color: rgba(56, 189, 248, 0.85);
+  box-shadow:
+    0 5px 0 #070b14,
+    0 14px 34px rgba(7, 11, 20, 0.42),
+    0 0 22px rgba(56, 189, 248, 0.32),
+    inset 0 0 18px rgba(255, 206, 25, 0.14);
 }
 
 .br-canvas {
@@ -464,6 +475,195 @@
   height: 100%;
   touch-action: none;
   cursor: ew-resize;
+}
+
+/* Plan 1: Translucent Frosted Floating Hologram Question Card inside Canvas Stage */
+.br-mid-quiz {
+  position: absolute;
+  left: 50%;
+  top: 14%;
+  transform: translateX(-50%);
+  z-index: 12;
+  width: calc(100% - 18px);
+  max-width: 420px;
+  padding: 7px 11px 10px;
+  border-radius: 13px;
+  background: rgba(11, 19, 36, 0.56);
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
+  border: 1.5px solid rgba(255, 206, 25, 0.68);
+  box-shadow:
+    0 8px 22px rgba(4, 10, 24, 0.34),
+    0 0 18px rgba(255, 206, 25, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  overflow: visible;
+  animation: brMidQuizEnter 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.br-mid-quiz[hidden] {
+  display: none;
+}
+
+.br-mid-quiz.is-bullet-time {
+  border-color: rgba(255, 206, 25, 0.86);
+  box-shadow:
+    0 8px 24px rgba(4, 10, 24, 0.38),
+    0 0 22px rgba(56, 189, 248, 0.28),
+    0 0 10px rgba(255, 206, 25, 0.22),
+    inset 0 1px 0 rgba(186, 230, 253, 0.28);
+}
+
+.br-mid-quiz.is-hard {
+  border-color: rgba(251, 146, 60, 0.82);
+  box-shadow:
+    0 8px 24px rgba(4, 10, 24, 0.38),
+    0 0 20px rgba(249, 115, 22, 0.26),
+    inset 0 1px 0 rgba(254, 215, 170, 0.22);
+}
+
+.br-mid-quiz.is-shield-break {
+  border-color: rgba(232, 121, 249, 0.85);
+  box-shadow:
+    0 8px 24px rgba(4, 10, 24, 0.4),
+    0 0 22px rgba(192, 132, 252, 0.34),
+    inset 0 1px 0 rgba(245, 208, 254, 0.26);
+}
+
+@keyframes brMidQuizEnter {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -8px) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+  }
+}
+
+.br-mq-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-width: 0;
+}
+
+.br-mq-pills {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  overflow: hidden;
+  flex: 1 1 auto;
+}
+
+.br-mid-quiz .ljq-diff-pill {
+  padding: 1.5px 6px;
+  font-size: 10px;
+  line-height: 1.25;
+  white-space: nowrap;
+  flex: none;
+}
+
+.br-mq-bt-pill {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(14, 165, 233, 0.28);
+  border: 1px solid rgba(125, 211, 252, 0.78);
+  color: #e0f2fe;
+  font: 900 10px/1.15 ui-monospace, SFMono-Regular, Menlo, "PingFang SC", sans-serif;
+  white-space: nowrap;
+  opacity: 0;
+  visibility: hidden;
+  transform: scale(0.9);
+  transition: opacity 0.2s ease, transform 0.2s ease, visibility 0.2s ease;
+}
+
+.br-mq-bt-pill.is-live {
+  opacity: 1;
+  visibility: visible;
+  transform: scale(1);
+  box-shadow: 0 0 10px rgba(56, 189, 248, 0.42);
+  animation: brBtPillPulse 1.15s ease-in-out infinite;
+}
+
+@keyframes brBtPillPulse {
+  0%, 100% {
+    box-shadow: 0 0 8px rgba(56, 189, 248, 0.32);
+  }
+  50% {
+    box-shadow: 0 0 14px rgba(255, 206, 25, 0.56);
+  }
+}
+
+.br-mq-text {
+  font-size: 15.5px;
+  font-weight: 900;
+  color: #ffffff;
+  line-height: 1.28;
+  text-align: center;
+  letter-spacing: 0.01em;
+  text-shadow:
+    0 1.5px 5px rgba(4, 10, 24, 0.96),
+    0 0 12px rgba(7, 15, 32, 0.84);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: break-word;
+  word-break: break-word;
+}
+
+.br-mq-timer-bar {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 0;
+  height: 3.5px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.22);
+  overflow: hidden;
+}
+
+.br-mq-timer-fill {
+  height: 100%;
+  width: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #ffce19 0%, #fef08a 100%);
+  box-shadow: 0 0 8px rgba(255, 206, 25, 0.65);
+  transform-origin: left center;
+}
+
+.br-mq-timer-fill.is-bt {
+  background: linear-gradient(90deg, #38bdf8 0%, #ffce19 100%);
+  box-shadow: 0 0 10px rgba(56, 189, 248, 0.72);
+}
+
+.br-mq-timer-fill.is-urgent {
+  background: linear-gradient(90deg, #ef4444 0%, #f97316 100%);
+  box-shadow: 0 0 10px rgba(239, 68, 68, 0.72);
+}
+
+.br-mq-chevron {
+  position: absolute;
+  left: 50%;
+  top: calc(100% + 1px);
+  width: 12px;
+  height: 6px;
+  transform: translateX(-50%);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+  background: rgba(255, 206, 25, 0.86);
+  filter: drop-shadow(0 2px 5px rgba(255, 206, 25, 0.65));
 }
 
 /* ===== 4. Ergonomic One-Hand Control Deck (IDK Roulette + 3 Lane Buttons) ===== */
@@ -897,6 +1097,23 @@
     border-width: 2px;
   }
 
+  .br-mid-quiz {
+    width: calc(100% - 14px);
+    padding: 6px 9px 9px;
+    border-radius: 11px;
+    gap: 3px;
+  }
+
+  .br-mq-text {
+    font-size: 13.8px;
+    line-height: 1.24;
+  }
+
+  .br-mq-bt-pill {
+    font-size: 9.5px;
+    padding: 1.5px 6px;
+  }
+
   .br-controls {
     gap: 6px;
   }
@@ -1020,6 +1237,36 @@
 
   .br-q-text {
     font-size: 13px;
+  }
+
+  .br-mid-quiz {
+    width: calc(100% - 12px);
+    padding: 5px 8px 8px;
+  }
+
+  .br-mq-head {
+    gap: 4px;
+  }
+
+  .br-mq-pills {
+    gap: 3px;
+  }
+
+  .br-mid-quiz .ljq-diff-pill,
+  .br-mid-quiz .br-q-bonus,
+  .br-mid-quiz .br-q-egg {
+    font-size: 9px;
+    padding: 1.5px 5px;
+  }
+
+  .br-mq-bt-pill {
+    font-size: 9px;
+    padding: 1.5px 5px;
+  }
+
+  .br-mq-text {
+    font-size: 13px;
+    line-height: 1.24;
   }
 
   .br-lane-ans {

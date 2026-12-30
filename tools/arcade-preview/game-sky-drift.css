@@ -1,5 +1,5 @@
 /* ==========================================================================
-   《云海漫游 · 极光进化版》 (V9) Sky Drift · Misty Silhouettes, 15s Boss Flight
+   《云海漫游 · 极光进化版》 (V10) Sky Drift · Light-Wings, Shadow Storm & Boss Flight
    Strictly scoped under .sd-* (Mobile-First 390px + Desktop 1440px)
    ========================================================================== */
 
@@ -279,6 +279,37 @@
   box-shadow: 0 0 20px rgba(239, 68, 68, 0.85);
 }
 
+/* Flawless Glide Combo Multiplier Pill (1.0x -> 1.6x) */
+.sd-combo-pill {
+  pointer-events: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 4.5px 8px;
+  border-radius: 999px;
+  background: rgba(14, 46, 68, 0.84);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1.2px solid rgba(103, 232, 249, 0.62);
+  color: #a5f3fc;
+  font-size: 11px;
+  font-weight: 800;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  white-space: nowrap;
+  box-shadow: 0 4px 14px rgba(14, 165, 233, 0.28);
+}
+
+.sd-combo-pill[hidden] {
+  display: none;
+}
+
+.sd-combo-pill.is-max {
+  background: linear-gradient(135deg, rgba(161, 98, 7, 0.92), rgba(190, 24, 93, 0.88));
+  border-color: #fef08a;
+  color: #fffbeb;
+  box-shadow: 0 0 14px rgba(253, 224, 71, 0.55);
+}
+
 /* Starlight -> Evolution Milestone Meter Pill */
 .sd-evo-meter {
   pointer-events: auto;
@@ -448,6 +479,68 @@
   align-items: center;
   gap: 6px;
   pointer-events: auto;
+  flex-shrink: 0;
+}
+
+.sd-hud-right-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* 3 Light-Wing Energy Pill (🪶🪶🪶) */
+.sd-wing-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: rgba(12, 22, 46, 0.82);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1.2px solid rgba(253, 224, 71, 0.52);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
+  white-space: nowrap;
+  transition: border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease, transform 0.16s ease;
+}
+
+.sd-wing-icon {
+  display: inline-block;
+  font-size: 12.5px;
+  line-height: 1;
+  transition: opacity 0.22s ease, filter 0.22s ease, transform 0.22s ease;
+}
+
+.sd-wing-icon.is-lit {
+  opacity: 1;
+  filter: drop-shadow(0 0 6px rgba(254, 240, 138, 0.92));
+  transform: scale(1);
+}
+
+.sd-wing-icon.is-shattered {
+  opacity: 0.24;
+  filter: grayscale(1) brightness(0.65);
+  transform: scale(0.84) rotate(-14deg);
+}
+
+.sd-wing-pill.is-low {
+  border-color: rgba(251, 146, 60, 0.78);
+  background: rgba(67, 20, 7, 0.86);
+}
+
+.sd-wing-pill.is-critical {
+  border-color: #f87171;
+  background: rgba(92, 12, 28, 0.92);
+  animation: sd-wing-danger 1.05s ease-in-out infinite;
+}
+
+@keyframes sd-wing-danger {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(248, 113, 113, 0.7), 0 4px 14px rgba(153, 27, 27, 0.5);
+  }
+  50% {
+    box-shadow: 0 0 0 6px rgba(248, 113, 113, 0), 0 4px 18px rgba(239, 68, 68, 0.85);
+  }
 }
 
 .sd-shield-pill {
@@ -628,6 +721,12 @@
   border-color: #ffffff;
   filter: brightness(1.18);
   box-shadow: 0 0 0 2px rgba(254, 240, 138, 0.85), 0 0 22px rgba(103, 232, 249, 0.82);
+}
+
+.sd-skill-btn.is-magnet.is-risk-pull {
+  border-color: #e879f9;
+  background: linear-gradient(135deg, rgba(88, 28, 135, 0.94) 0%, rgba(159, 18, 57, 0.9) 100%);
+  box-shadow: 0 0 0 2px rgba(232, 121, 249, 0.88), 0 0 24px rgba(244, 63, 94, 0.72);
 }
 
 .sd-skill-btn.is-cooling {
@@ -1355,7 +1454,39 @@
 
   .sd-hud-left-group {
     gap: 4px;
-    max-width: calc(100% - 76px);
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .sd-hud-right {
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 3px;
+  }
+
+  .sd-hud-right-row {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+  }
+
+  .sd-wing-pill {
+    padding: 3px 6px;
+    gap: 1.5px;
+  }
+
+  .sd-wing-icon {
+    font-size: 11px;
+  }
+
+  .sd-combo-pill {
+    padding: 3px 6px;
+    font-size: 9.5px;
+  }
+
+  .sd-shield-pill {
+    padding: 3px 6px;
+    font-size: 9.5px;
   }
 
   .sd-starlight-pill {

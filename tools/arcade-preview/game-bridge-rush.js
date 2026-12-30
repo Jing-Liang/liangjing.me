@@ -5,11 +5,16 @@
   if (!host) return;
 
   // ==========================================================================
-  // 1. Constants, 3 Branching Firepower Routes, 10-Tier Arsenal & Archetypes (V6)
+  // 1. Constants, 3 Branching Firepower Routes, 10-Tier Arsenal & Archetypes (V7)
   // ==========================================================================
   const LANE_CENTERS = [-0.66, 0, 0.66];
   const LANE_BOUNDS = [-1.0, -1 / 3, 1 / 3, 1.0];
   const SQUAD_Z = 0.805;
+  const TRIVIA_SPAWN_Z = 0.04;
+  const TRIVIA_RESOLVE_Z = 0.84;
+  const BULLET_TIME_DURATION = 2.8;
+  const BULLET_TIME_SCALE = 0.30;
+  const BULLET_TIME_RAMP_RATE = 3.5; // Smooth ~0.20s recovery from 0.30 -> 1.00
   const FUNNEL_Z = 0.54;
   const MAX_HP = 5;
   const MAX_SHIELD = 100;
@@ -667,6 +672,18 @@
     tone(350, 392, 0.14, 'triangle', 0.042, 0.09);
   }
 
+  function sfxBulletTimeStart() {
+    // Sleek tactical slow-mo engagement: crystalline cue + soft sub-sweep
+    tone(587.33, 880, 0.11, 'sine', 0.052, 0);
+    tone(310, 138, 0.28, 'sine', 0.054, 0.025);
+    noiseBurst(0.18, 0.02, 680, 'lowpass', 0.02);
+  }
+
+  function sfxBulletTimeResume() {
+    // Crisp upward speed-resume cue when full tempo snaps back
+    tone(220, 560, 0.14, 'triangle', 0.046);
+  }
+
   function sfxPlayerHurt() {
     tone(165, 64, 0.22, 'sawtooth', 0.09);
     noiseBurst(0.16, 0.075, 440, 'lowpass');
@@ -748,12 +765,14 @@
 
       <div class="br-top-banner" id="br-top-banner" aria-live="polite"></div>
 
-      <div class="br-cabinet" id="br-cabinet">
+      <div class="br-cabinet br-stage" id="br-cabinet">
         <canvas class="br-canvas" id="br-canvas"></canvas>
+
+        <div class="br-mid-quiz" id="br-mid-quiz" aria-live="polite" hidden></div>
 
         <div class="br-overlay" id="br-start-overlay">
           <div class="br-card">
-            <span class="br-kicker">BRIDGE RUSH V6 · 准点下班冲锋</span>
+            <span class="br-kicker">BRIDGE RUSH V7 · 悬空题牌 × 战术慢放</span>
             <h2>🚀 打完这波就下班</h2>
             <p class="br-sub">射蓝红门扩军，答阿蓝真相门跳阶，<strong>答错零扣分</strong>！选一条开局火力路线：</p>
             <div class="br-route-grid" id="br-route-grid" role="radiogroup" aria-label="选择开局火力路线">
@@ -832,6 +851,7 @@
   const cabinetEl = host.querySelector('#br-cabinet');
   const canvas = host.querySelector('#br-canvas');
   const ctx = canvas.getContext('2d');
+  const midQuizEl = host.querySelector('#br-mid-quiz');
   const startOverlay = host.querySelector('#br-start-overlay');
   const pauseOverlay = host.querySelector('#br-pause-overlay');
   const postOverlay = host.querySelector('#br-post-overlay');
@@ -887,6 +907,7 @@
     canvas.width = Math.max(1, Math.round(W * DPR));
     canvas.height = Math.max(1, Math.round(H * DPR));
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    if (activeGate && !activeGate.resolved) syncMidQuizBanner(false);
   }
 
   function roadHalfW(z) {
@@ -929,7 +950,7 @@
   }
 
   // ==========================================================================
-  // 5. Quiz Session & Game State (V6)
+  // 5. Quiz Session & Game State (V7)
   // ==========================================================================
   let quizSession = null;
   function ensureSession() {
@@ -954,7 +975,14 @@
   let userPaused = false;
   let roulettePaused = false;
   let time = 0;
+  let uiTime = 0;
   let scrollOffset = 0;
+  let bulletTimeTimer = 0; // Tactical slow-mo remaining seconds (0 .. 2.8)
+  let timeScale = 1.0;     // World simulation scale (0.30 .. 1.0)
+  let prevCabinetBt = false;
+  let midQuizMode = '';
+  let lastBtLabel = '';
+  let lastMidQuizBottomY = 0;
   let rafId = null;
   let lastTs = 0;
 
@@ -1126,44 +1154,109 @@
     idkChipEl.textContent = live ? '命运轮盘 · 按 4' : '答题门出现时可用';
   }
 
-  function renderTopBanner(force = false) {
-    // Mode 1: Active Quiz Gate Question Banner (ABOVE bridge, never covers Canvas!)
-    if (state === 'playing' && activeGate && !activeGate.resolved) {
-      const q = activeGate.q;
-      const isShieldBreakGate = !!(activeGate.bossGate && boss && !boss.dead && boss.phase === 2 && boss.shieldHp > 0);
-      const egg = getSignatureEggSafe(q);
-      const key = `q_${q.id}_${activeGate.bossGate ? 1 : 0}_${isShieldBreakGate ? 1 : 0}`;
-      const prog = clamp((SQUAD_Z - 0.03 - activeGate.z) / (SQUAD_Z - 0.07), 0, 1);
+  function getGateVisualZ(g) {
+    if (!g) return 0.43;
+    const progress = clamp((g.z - TRIVIA_SPAWN_Z) / (TRIVIA_RESOLVE_Z - TRIVIA_SPAWN_Z), 0, 1);
+    const visStartZ = H < 460 ? 0.45 : 0.42;
+    const visEndZ = SQUAD_Z - 0.02; // 0.785 — touches squad frontline cleanly at resolution
+    return visStartZ + progress * (visEndZ - visStartZ);
+  }
 
-      if (bannerMode !== key || force) {
-        bannerMode = key;
-        topBannerEl.className = `br-top-banner is-question${q.difficulty === 'hard' ? ' is-hard' : ''}`;
-        const diffPill = window.LJQuizCore
-          ? window.LJQuizCore.renderDiffPill(q.difficulty)
-          : `<span class="ljq-diff-pill ljq-diff-medium">${escapeHtml(q.difficulty || '中级')}</span>`;
-        const bonusChip = isShieldBreakGate
-          ? `<span class="br-q-bonus">🛡️ 特攻破盾</span>`
-          : (q.difficulty === 'hard'
-            ? `<span class="br-q-bonus">${activeGate.bossGate ? '🔥 2×重炮+4人' : '🔥 跳+2阶+4人'}</span>`
-            : (activeGate.bossGate ? `<span class="br-q-bonus">✈️ 空袭+3人</span>` : `<span class="br-q-bonus">⬆️ 大升阶+3人</span>`));
-        const eggChip = egg ? `<span class="br-q-egg">${egg.icon} 彩蛋</span>` : '';
-        topBannerEl.innerHTML = `
-          <div class="br-q-top">
-            <div class="br-q-pills">${diffPill}${bonusChip}${eggChip}</div>
-            <div class="br-q-text">${escapeHtml(q.shortQ || q.q)}</div>
-          </div>
-          <div class="br-q-timer-bar"><div class="br-q-timer-fill" id="br-q-timer-fill"></div></div>
-        `;
+  function setCabinetBulletTimeClass(on) {
+    const flag = !!on;
+    if (flag !== prevCabinetBt) {
+      prevCabinetBt = flag;
+      cabinetEl.classList.toggle('is-bullet-time', flag);
+    }
+  }
+
+  function syncMidQuizBanner(force = false) {
+    const show = state === 'playing' && !userPaused && !roulettePaused && activeGate && !activeGate.resolved;
+    if (!show) {
+      if (!midQuizEl.hidden) {
+        midQuizEl.hidden = true;
+        midQuizEl.classList.remove('is-bullet-time', 'is-hard', 'is-shield-break');
       }
-      const fill = topBannerEl.querySelector('#br-q-timer-fill');
-      if (fill) {
-        fill.style.width = `${Math.round(prog * 100)}%`;
-        fill.classList.toggle('is-urgent', prog < 0.25);
-      }
+      midQuizMode = '';
+      lastBtLabel = '';
+      lastMidQuizBottomY = 0;
       return;
     }
 
-    // Mode 2: 3-Phase Boss Active Compact Status
+    const q = activeGate.q;
+    const isShieldBreakGate = !!(activeGate.bossGate && boss && !boss.dead && boss.phase === 2 && boss.shieldHp > 0);
+    const egg = getSignatureEggSafe(q);
+    const key = `mq_${q.id}_${activeGate.bossGate ? 1 : 0}_${isShieldBreakGate ? 1 : 0}`;
+    const isBt = bulletTimeTimer > 0.01;
+
+    if (midQuizMode !== key || force) {
+      midQuizMode = key;
+      lastBtLabel = '';
+      const diffPill = window.LJQuizCore
+        ? window.LJQuizCore.renderDiffPill(q.difficulty)
+        : `<span class="ljq-diff-pill ljq-diff-medium">${escapeHtml(q.difficulty || '中级')}</span>`;
+      const bonusChip = isShieldBreakGate
+        ? `<span class="br-q-bonus">🛡️ 特攻破盾</span>`
+        : (q.difficulty === 'hard'
+          ? `<span class="br-q-bonus">${activeGate.bossGate ? '🔥 2×重炮+4人' : '🔥 跳+2阶+4人'}</span>`
+          : (activeGate.bossGate ? `<span class="br-q-bonus">✈️ 空袭+3人</span>` : `<span class="br-q-bonus">⬆️ 大升阶+3人</span>`));
+      const eggChip = egg ? `<span class="br-q-egg">${egg.icon} 彩蛋</span>` : '';
+
+      midQuizEl.innerHTML = `
+        <div class="br-mq-head">
+          <div class="br-mq-pills">${diffPill}${bonusChip}${eggChip}</div>
+          <span class="br-mq-bt-pill" id="br-mq-bt-pill">⏱ 慢放读题</span>
+        </div>
+        <div class="br-mq-text">${escapeHtml(q.shortQ || q.q)}</div>
+        <div class="br-mq-timer-bar"><div class="br-mq-timer-fill" id="br-mq-timer-fill"></div></div>
+        <span class="br-mq-chevron" aria-hidden="true"></span>
+      `;
+      midQuizEl.classList.toggle('is-hard', q.difficulty === 'hard');
+      midQuizEl.classList.toggle('is-shield-break', isShieldBreakGate);
+      midQuizEl.hidden = false;
+    }
+
+    midQuizEl.classList.toggle('is-bullet-time', isBt);
+
+    // Dynamically track the approaching 3 option doors directly above them, clamped in golden band (~14% -> 24%..38%)
+    const visZ = getGateVisualZ(activeGate);
+    const doorP = worldToScreen(0, visZ);
+    const gh = 66 * doorP.s;
+    const doorTopY = doorP.y - gh * 0.88;
+    const cardH = midQuizEl.offsetHeight || (W < 400 ? 60 : 66);
+    const gap = W < 400 ? 12 : 14;
+    const idealTop = doorTopY - cardH - gap;
+    const maxTop = H * 0.38;
+    const minTop = Math.min(H * 0.14, Math.max(6, idealTop));
+    const cardTop = clamp(idealTop, minTop, maxTop);
+    midQuizEl.style.top = `${Math.round(cardTop)}px`;
+    lastMidQuizBottomY = cardTop + cardH;
+
+    // Update live bullet-time badge & bottom approach timer bar
+    const btPill = midQuizEl.querySelector('#br-mq-bt-pill');
+    if (btPill) {
+      btPill.classList.toggle('is-live', isBt);
+      if (isBt) {
+        const lbl = `⏱ 慢放读题 ${bulletTimeTimer.toFixed(1)}s`;
+        if (lbl !== lastBtLabel) {
+          lastBtLabel = lbl;
+          btPill.textContent = lbl;
+        }
+      }
+    }
+
+    const prog = clamp((TRIVIA_RESOLVE_Z - activeGate.z) / (TRIVIA_RESOLVE_Z - TRIVIA_SPAWN_Z), 0, 1);
+    const fill = midQuizEl.querySelector('#br-mq-timer-fill');
+    if (fill) {
+      fill.style.width = `${(prog * 100).toFixed(1)}%`;
+      fill.classList.toggle('is-bt', isBt);
+      fill.classList.toggle('is-urgent', prog < 0.22);
+    }
+  }
+
+  function renderTopBanner(force = false) {
+    // V7: Top HUD banner stays cleanly dedicated to Boss / Wave progress (zero duplicate question text!).
+    // Mode 1: 3-Phase Boss Active Compact Status
     if (state === 'playing' && inBoss && boss && !boss.dead) {
       const pct = Math.max(0, Math.ceil((boss.hp / boss.maxHp) * 100));
       const inShieldP2 = boss.phase === 2 && boss.shieldHp > 0;
@@ -1793,24 +1886,39 @@
     // Keep Trivia Gate lanes clean: clear high-up shootable gates & gently nudge point-blank enemies back
     shootGates = shootGates.filter(sg => sg.wz > 0.44);
     for (let i = 0; i < enemies.length; i++) {
-      if (enemies[i].wz > 0.56) {
-        enemies[i].wz = Math.max(0.36, enemies[i].wz - 0.16);
+      if (enemies[i].wz > 0.52) {
+        enemies[i].wz = Math.max(0.34, enemies[i].wz - 0.18);
       }
     }
     enemyBolts = [];
+    if (boss && !boss.dead) {
+      boss.beamTimer = Math.max(boss.beamTimer, 2.2);
+      bossBeams = bossBeams.filter(bm => bm.state === 'fire');
+    }
+    if (upgradeBadge) {
+      upgradeBadge.life = Math.min(upgradeBadge.life, 0.22);
+    }
 
     activeGate = {
-      z: 0.04,
-      vz: isBossGate ? 0.14 : 0.136,
+      z: TRIVIA_SPAWN_Z,
+      vz: isBossGate ? 0.114 : 0.112,
+      age: 0,
       q,
       lanes,
       rightLane,
       resolved: false,
       bossGate: isBossGate,
     };
+
+    // Plan 2: Automatically trigger 2.8s Tactical Bullet-Time (0.30x slow-mo) for calm reading!
+    bulletTimeTimer = BULLET_TIME_DURATION;
+    timeScale = BULLET_TIME_SCALE;
+    setCabinetBulletTimeClass(true);
+
     syncGateControls(activeGate);
+    syncMidQuizBanner(true);
     renderTopBanner(true);
-    tone(587.33, 880, 0.12, 'sine', 0.055);
+    sfxBulletTimeStart();
   }
 
   function upgradeWeaponBy(steps, reasonLabel, bonusTroopers = 0) {
@@ -1995,7 +2103,10 @@
   function triggerOptionDRoulette(g) {
     if (!g || g.resolved) return;
     g.resolved = true;
+    bulletTimeTimer = 0;
+    setCabinetBulletTimeClass(false);
     syncGateControls(null);
+    syncMidQuizBanner(true);
 
     roulettePaused = true;
     pointerActive = false;
@@ -2056,10 +2167,14 @@
       }
 
       activeGate = null;
+      bulletTimeTimer = 0;
+      timeScale = Math.max(timeScale, 0.48); // Snappy smooth ramp back to 1.0x (~0.15s)
       nextGateTimer = inBoss ? 7.5 : 5.6;
       roulettePaused = false;
       lastTs = performance.now();
+      sfxBulletTimeResume();
       syncHud();
+      syncMidQuizBanner(true);
       renderTopBanner(true);
     };
 
@@ -2097,14 +2212,18 @@
     }
 
     g.resolved = true;
+    const wasSlowMo = bulletTimeTimer > 0 || timeScale < 0.92;
+    bulletTimeTimer = 0; // End bullet-time immediately; timeScale smoothly ramps to 1.0 over ~0.2s!
     syncGateControls(null);
+    syncMidQuizBanner(true);
+    if (wasSlowMo) sfxBulletTimeResume();
 
     const chosenWx = LANE_CENTERS[pickedLane];
     const isCorrect = laneOpt && laneOpt.origIdx === g.q.answer;
     const sess = ensureSession();
     if (sess) sess.record(g.q, laneOpt ? laneOpt.origIdx : -1);
 
-    spawnParticles(chosenWx, g.z, isCorrect ? '#4ade80' : '#93c5fd', 20, 1.25, 'shard');
+    spawnParticles(chosenWx, getGateVisualZ(g), isCorrect ? '#4ade80' : '#93c5fd', 20, 1.25, 'shard');
 
     const isPhase2ShieldGate = !!(g.bossGate && boss && !boss.dead && boss.phase === 2 && boss.shieldHp > 0);
 
@@ -2166,6 +2285,7 @@
 
     activeGate = null;
     nextGateTimer = inBoss ? 7.6 : 5.6;
+    syncMidQuizBanner(true);
     renderTopBanner(true);
   }
 
@@ -2237,6 +2357,7 @@
     if (activeGate && !activeGate.resolved && activeGate.z < 0.56) {
       activeGate.bossGate = true;
       boss.phase2GateSpawned = true;
+      syncMidQuizBanner(true);
     }
 
     sfxBossShieldUp();
@@ -2517,7 +2638,10 @@
     bossBeams = [];
     shootGates = [];
     activeGate = null;
+    bulletTimeTimer = 0;
+    setCabinetBulletTimeClass(false);
     syncGateControls(null);
+    syncMidQuizBanner(true);
 
     sfxBarrelBreak();
     addShake(16);
@@ -2616,7 +2740,12 @@
     activePointerId = null;
     keys.left = false;
     keys.right = false;
+    activeGate = null;
+    bulletTimeTimer = 0;
+    timeScale = 1.0;
+    setCabinetBulletTimeClass(false);
     syncGateControls(null);
+    syncMidQuizBanner(true);
 
     if (isWin) {
       sfxVictory();
@@ -2715,6 +2844,12 @@
     shootGates = [];
     grenadeStrikes = [];
     activeGate = null;
+    bulletTimeTimer = 0;
+    timeScale = 1.0;
+    midQuizMode = '';
+    lastBtLabel = '';
+    lastMidQuizBottomY = 0;
+    setCabinetBulletTimeClass(false);
     boss = null;
     bossBeams = [];
     airstrikes = [];
@@ -2734,6 +2869,7 @@
     spawnShootableGateSet(true);
 
     syncGateControls(null);
+    syncMidQuizBanner(true);
     syncLaneButtons(true);
     syncHud(true);
     renderTopBanner(true);
@@ -2749,6 +2885,8 @@
     keys.left = false;
     keys.right = false;
     if (!userPaused) lastTs = performance.now();
+    setCabinetBulletTimeClass(!userPaused && timeScale < 0.96);
+    syncMidQuizBanner(true);
     syncHud();
   }
 
@@ -2913,12 +3051,31 @@
 
   function update(dt) {
     if (userPaused || roulettePaused) return;
-    time += dt;
-    scrollOffset = (scrollOffset + dt * (state === 'defeat' ? 0.06 : 0.96)) % 1;
+    uiTime += dt;
+
+    // Plan 2: Tactical Bullet-Time clock (runs on real dt, smoothly ramps back to 1.0x over ~0.20s)
+    if (state === 'playing' && activeGate && !activeGate.resolved && bulletTimeTimer > 0) {
+      bulletTimeTimer = Math.max(0, bulletTimeTimer - dt);
+      timeScale = BULLET_TIME_SCALE;
+      if (bulletTimeTimer === 0) {
+        sfxBulletTimeResume();
+      }
+    } else {
+      if (bulletTimeTimer > 0) bulletTimeTimer = 0;
+      if (timeScale < 1.0) {
+        timeScale = Math.min(1.0, timeScale + dt * BULLET_TIME_RAMP_RATE);
+      }
+    }
+
+    const simDt = state === 'playing' ? dt * timeScale : dt;
+    setCabinetBulletTimeClass(state === 'playing' && timeScale < 0.96);
+
+    time += simDt;
+    scrollOffset = (scrollOffset + simDt * (state === 'defeat' ? 0.06 : 0.96)) % 1;
 
     for (let i = 0; i < embers.length; i++) {
       const e = embers[i];
-      e.y -= e.vy * dt;
+      e.y -= e.vy * simDt;
       if (e.y < -0.05) {
         e.y = 1.06;
         e.edgeJitter = rand(0.015, 0.11);
@@ -3022,46 +3179,46 @@
     heavyRecoilAmt = Math.max(0, heavyRecoilAmt - dt * 7.5);
     syncLaneButtons();
 
-    // Timers & Frontline Shield Regen
-    if (invulnTimer > 0) invulnTimer = Math.max(0, invulnTimer - dt);
-    if (shieldTimer > 0) shieldTimer = Math.max(0, shieldTimer - dt);
-    if (catSmokeTimer > 0) catSmokeTimer = Math.max(0, catSmokeTimer - dt);
-    if (wechatSlowTimer > 0) wechatSlowTimer = Math.max(0, wechatSlowTimer - dt);
+    // Timers & Frontline Shield Regen (paused/slowed proportionally during Bullet-Time!)
+    if (invulnTimer > 0) invulnTimer = Math.max(0, invulnTimer - simDt);
+    if (shieldTimer > 0) shieldTimer = Math.max(0, shieldTimer - simDt);
+    if (catSmokeTimer > 0) catSmokeTimer = Math.max(0, catSmokeTimer - simDt);
+    if (wechatSlowTimer > 0) wechatSlowTimer = Math.max(0, wechatSlowTimer - simDt);
     if (colaFrenzyTimer > 0) {
-      colaFrenzyTimer = Math.max(0, colaFrenzyTimer - dt);
-      if (Math.random() < 0.48) {
+      colaFrenzyTimer = Math.max(0, colaFrenzyTimer - simDt);
+      if (Math.random() < 0.48 * timeScale) {
         spawnParticles(playerX + rand(-0.26, 0.26), SQUAD_Z + rand(-0.04, 0.04), '#fde047', 1, 0.55);
       }
       if (colaFrenzyTimer === 0) syncHud();
     }
     if (neonCritTimer > 0) {
-      neonCritTimer = Math.max(0, neonCritTimer - dt);
+      neonCritTimer = Math.max(0, neonCritTimer - simDt);
       if (neonCritTimer === 0) syncHud();
     }
     if (overdriveTimer > 0) {
-      overdriveTimer = Math.max(0, overdriveTimer - dt);
+      overdriveTimer = Math.max(0, overdriveTimer - simDt);
       if (overdriveTimer === 0) syncHud();
     }
     if (slowReloadTimer > 0) {
-      slowReloadTimer = Math.max(0, slowReloadTimer - dt);
+      slowReloadTimer = Math.max(0, slowReloadTimer - simDt);
       if (slowReloadTimer === 0) syncHud();
     }
     if (comboTimer > 0) {
-      comboTimer -= dt;
+      comboTimer -= simDt;
       if (comboTimer <= 0) {
         comboKills = 0;
         lastComboMilestone = 0;
       }
     }
     if (shieldRegenDelay > 0) {
-      shieldRegenDelay = Math.max(0, shieldRegenDelay - dt);
+      shieldRegenDelay = Math.max(0, shieldRegenDelay - simDt);
     } else if (squadShield < MAX_SHIELD && hp > 0) {
-      squadShield = Math.min(MAX_SHIELD, squadShield + 12 * dt);
+      squadShield = Math.min(MAX_SHIELD, squadShield + 12 * simDt);
     }
 
     // Update Signature Easter Egg Spectacles (8.7kg Cat Paw Slam & Runaway DJI Drone)
     if (catPawSlam) {
-      catPawSlam.timer -= dt;
+      catPawSlam.timer -= simDt;
       const elapsed = catPawSlam.maxTimer - catPawSlam.timer;
       if (!catPawSlam.impacted && elapsed >= 0.26) {
         catPawSlam.impacted = true;
@@ -3086,10 +3243,10 @@
     }
 
     if (djiDroneStrike) {
-      djiDroneStrike.timer -= dt;
-      djiDroneStrike.wx += djiDroneStrike.dir * 2.45 * dt;
+      djiDroneStrike.timer -= simDt;
+      djiDroneStrike.wx += djiDroneStrike.dir * 2.45 * simDt;
       djiDroneStrike.wz = 0.40 + Math.sin(time * 7.5) * 0.14;
-      djiDroneStrike.bombCd -= dt;
+      djiDroneStrike.bombCd -= simDt;
       if (djiDroneStrike.bombCd <= 0 && djiDroneStrike.wx > -0.92 && djiDroneStrike.wx < 0.92) {
         djiDroneStrike.bombCd = 0.14;
         applySplashDamage(djiDroneStrike.wx, djiDroneStrike.wz, 0.36, 140 + weaponLv * 24, '#38bdf8', false);
@@ -3108,22 +3265,26 @@
       }
     }
 
-    // 2. Allied Squad Firing + Heavy Platform + Wingman Drone + Apaches + Jets + 6G Orbital
+    // 2. Allied Squad Firing (~0.45x cadence during Bullet-Time for cool slow-mo tracer feel!)
     const curWep = getWeaponSpec(weaponLv);
     const isBossP3Overload = !!(boss && !boss.dead && boss.phase === 3);
     const rateMult = (1 + fireRateBonus)
       * (colaFrenzyTimer > 0 ? 2.0 : (overdriveTimer > 0 ? 1.38 : 1))
       * (isBossP3Overload ? 1.25 : 1)
       * (slowReloadTimer > 0 ? 0.86 : 1);
+    const fireScale = timeScale < 0.999
+      ? 0.45 + ((timeScale - BULLET_TIME_SCALE) / (1 - BULLET_TIME_SCALE)) * 0.55
+      : 1.0;
+    const fireDt = dt * fireScale;
 
-    trooperFireCd -= dt;
+    trooperFireCd -= fireDt;
     if (trooperFireCd <= 0) {
       fireTrooperVolley();
       trooperFireCd = 1 / (curWep.trooperRate * rateMult);
     }
 
     if (curWep.heavyDmg) {
-      heavyFireCd -= dt;
+      heavyFireCd -= fireDt;
       if (heavyFireCd <= 0) {
         fireHeavyPlatformWeapon();
         heavyFireCd = 1 / (curWep.heavyRate * rateMult);
@@ -3131,7 +3292,7 @@
     }
 
     if (curWep.hasWingman) {
-      wingmanFireCd -= dt;
+      wingmanFireCd -= fireDt;
       if (wingmanFireCd <= 0) {
         wingmanFireCd = Math.max(0.28, 0.68 / rateMult);
         fireWingmanDroneVolley(curWep.hasWingman);
@@ -3139,7 +3300,7 @@
     }
 
     if (curWep.hasApache) {
-      apacheCooldown -= dt;
+      apacheCooldown -= fireDt;
       if (apacheCooldown <= 0) {
         apacheCooldown = (overdriveTimer > 0 || isBossP3Overload) ? 0.66 : 0.86;
         fireTwinApacheMissiles(curWep.hasApache);
@@ -3147,7 +3308,7 @@
     }
 
     if (curWep.hasJets) {
-      jetAutoCooldown -= dt;
+      jetAutoCooldown -= fireDt;
       if (jetAutoCooldown <= 0) {
         jetAutoCooldown = curWep.hasJets >= 3 ? 2.45 : 2.9;
         triggerJetAirstrike(curWep.hasJets, weaponLv >= 10 ? 185 : 142, weaponLv >= 10);
@@ -3155,7 +3316,7 @@
     }
 
     if (curWep.hasOrbital) {
-      orbitalCooldown -= dt;
+      orbitalCooldown -= fireDt;
       if (orbitalCooldown <= 0) {
         orbitalCooldown = curWep.orbitalCd || 3.0;
         triggerOrbitalLaser(playerX, false);
@@ -3164,7 +3325,7 @@
 
     // 3. Steady 6-Wave Horde Campaign -> 3-Phase Mega Boss
     if (!inBoss) {
-      bossProgress = Math.min(100, bossProgress + (100 / CAMPAIGN_DURATION) * dt);
+      bossProgress = Math.min(100, bossProgress + (100 / CAMPAIGN_DURATION) * simDt);
 
       const newWave = Math.min(CAMPAIGN_WAVES, Math.floor((bossProgress / 100) * CAMPAIGN_WAVES) + 1);
       if (newWave !== wave) {
@@ -3180,7 +3341,7 @@
         spawnBoss();
       } else {
         // Massive Enemy Horde Spawner
-        nextEnemySpawn -= dt;
+        nextEnemySpawn -= simDt;
         if (nextEnemySpawn <= 0) {
           if (!activeGate || activeGate.z > 0.45) {
             spawnWaveHorde();
@@ -3191,14 +3352,14 @@
         }
 
         // Shootable Blue/Red Number Gates (between Trivia Gates!)
-        nextShootGateSpawn -= dt;
+        nextShootGateSpawn -= simDt;
         if (nextShootGateSpawn <= 0 && !activeGate && bossProgress < 94) {
           spawnShootableGateSet(false);
           nextShootGateSpawn = rand(5.2, 6.8);
         }
 
         // Shootable Red Supply Barrels / Crates
-        nextBarrelSpawn -= dt;
+        nextBarrelSpawn -= simDt;
         if (nextBarrelSpawn <= 0 && !activeGate) {
           spawnSupplyBarrel();
           nextBarrelSpawn = rand(4.6, 6.4);
@@ -3206,31 +3367,31 @@
 
         // Alan's Trivia Mega-Upgrade Gates
         if (!activeGate && bossProgress < 92) {
-          nextGateTimer -= dt;
+          nextGateTimer -= simDt;
           if (nextGateTimer <= 0) {
             spawnQuizGate(false);
           }
         }
       }
     } else {
-      dividerFade = Math.max(0, dividerFade - dt * 1.35);
-      updateBoss(dt);
+      dividerFade = Math.max(0, dividerFade - simDt * 1.35);
+      updateBoss(simDt);
       // Mid-Boss Tactical Quiz Supply Gates + Shootable Barrels!
       if (!activeGate && boss && !boss.dead && boss.wz >= boss.targetZ - 0.02) {
         // Phase 2 Guaranteed Boss Trivia Gate within 1.0s!
         if (boss.phase === 2 && !boss.phase2GateSpawned) {
-          boss.phase2GateTimer -= dt;
+          boss.phase2GateTimer -= simDt;
           if (boss.phase2GateTimer <= 0) {
             boss.phase2GateSpawned = true;
             spawnQuizGate(true);
           }
         } else {
-          nextGateTimer -= dt;
+          nextGateTimer -= simDt;
           if (nextGateTimer <= 0) {
             spawnQuizGate(true);
           }
         }
-        nextBarrelSpawn -= dt;
+        nextBarrelSpawn -= simDt;
         if (nextBarrelSpawn <= 0) {
           spawnSupplyBarrel();
           nextBarrelSpawn = rand(5.8, 7.6);
@@ -3238,10 +3399,11 @@
       }
     }
 
-    // 4. Active Trivia Gate Movement
+    // 4. Active Trivia Gate Movement (slowed by simDt during 2.8s Bullet-Time -> ~9.1s total read time!)
     if (activeGate && !activeGate.resolved) {
-      activeGate.z += activeGate.vz * dt;
-      if (activeGate.z >= SQUAD_Z - 0.03) {
+      activeGate.age = (activeGate.age || 0) + dt;
+      activeGate.z += activeGate.vz * simDt;
+      if (activeGate.z >= TRIVIA_RESOLVE_Z) {
         resolveQuizGate(activeGate);
         if (roulettePaused) return;
       }
@@ -3251,7 +3413,7 @@
     const squadReach = 0.24 + Math.min(squadCount, 18) * 0.008;
     for (let i = shootGates.length - 1; i >= 0; i--) {
       const sg = shootGates[i];
-      sg.wz += sg.vz * dt;
+      sg.wz += sg.vz * simDt;
       sg.hitFlash = Math.max(0, sg.hitFlash - dt * 9);
       sg.jiggle = Math.max(0, sg.jiggle - dt * 10);
 
@@ -3266,7 +3428,7 @@
     // 6. Delayed Grenade Barrages from Crates
     for (let i = grenadeStrikes.length - 1; i >= 0; i--) {
       const gr = grenadeStrikes[i];
-      gr.delay -= dt;
+      gr.delay -= simDt;
       if (gr.delay <= 0) {
         sfxBarrelBreak();
         applySplashDamage(gr.wx, gr.wz, 0.34, gr.dmg, '#fb923c', false);
@@ -3280,14 +3442,14 @@
       let aliveJets = 0;
       for (let j = 0; j < as.jets.length; j++) {
         const jet = as.jets[j];
-        jet.wz += jet.vz * dt;
+        jet.wz += jet.vz * simDt;
         if (jet.wz > -0.25) {
           aliveJets++;
-          if (Math.random() < 0.55) {
+          if (Math.random() < 0.55 * timeScale) {
             spawnSmokePuff(jet.wx - 0.04, jet.wz + 0.05, 1);
             spawnSmokePuff(jet.wx + 0.04, jet.wz + 0.05, 1);
           }
-          jet.bombCooldown -= dt;
+          jet.bombCooldown -= simDt;
           if (jet.bombCooldown <= 0 && jet.wz < 0.78 && jet.wz > 0.04) {
             jet.bombCooldown = 0.16;
             applySplashDamage(jet.wx + rand(-0.1, 0.1), jet.wz + 0.05, as.isMega ? 0.44 : 0.34, as.dmg, as.isMega ? '#fde047' : '#fb923c', as.isMega);
@@ -3300,8 +3462,8 @@
     // 8. 6G Orbital Beams Update
     for (let i = orbitalBeams.length - 1; i >= 0; i--) {
       const ob = orbitalBeams[i];
-      ob.life -= dt;
-      ob.tickTimer -= dt;
+      ob.life -= simDt;
+      ob.tickTimer -= simDt;
       if (ob.tickTimer <= 0) {
         ob.tickTimer = 0.11;
         const beamHalf = ob.isMega ? 0.36 : 0.25;
@@ -3327,7 +3489,7 @@
       const b = bullets[i];
 
       if (b.style === 'rocket' || b.style === 'mlrs' || b.style === 'heli_missile') {
-        if (Math.random() < 0.45) spawnSmokePuff(b.wx, b.wz + 0.02, 1);
+        if (Math.random() < 0.45 * timeScale) spawnSmokePuff(b.wx, b.wz + 0.02, 1);
       }
 
       if (b.homing) {
@@ -3348,13 +3510,13 @@
         }
         if (bestWx !== null) {
           const trackStr = b.crossLaneHoming ? 11.2 : 7.4;
-          b.vx += clamp(bestWx - b.wx, -0.78, 0.78) * trackStr * dt;
+          b.vx += clamp(bestWx - b.wx, -0.78, 0.78) * trackStr * simDt;
           b.vx = clamp(b.vx, -1.25, 1.25);
         }
       }
 
-      b.wx += b.vx * dt;
-      b.wz += b.vz * dt;
+      b.wx += b.vx * simDt;
+      b.wz += b.vz * simDt;
 
       if (b.wz < -0.06 || b.wx < -1.12 || b.wx > 1.12) {
         bullets.splice(i, 1);
@@ -3451,7 +3613,7 @@
     // 10. Barrels Update
     for (let i = barrels.length - 1; i >= 0; i--) {
       const br = barrels[i];
-      br.wz += br.vz * dt;
+      br.wz += br.vz * simDt;
       br.hitFlash = Math.max(0, br.hitFlash - dt * 8);
       br.jiggle = Math.max(0, br.jiggle - dt * 9);
       if (br.wz >= SQUAD_Z - 0.03) {
@@ -3470,7 +3632,7 @@
 
     for (let i = enemies.length - 1; i >= 0; i--) {
       const e = enemies[i];
-      e.wz += e.speed * enemyMoveMult * dt;
+      e.wz += e.speed * enemyMoveMult * simDt;
       e.hitFlash = Math.max(0, e.hitFlash - dt * 9);
       e.shieldFlash = Math.max(0, e.shieldFlash - dt * 9);
 
@@ -3486,13 +3648,13 @@
       } else {
         // Frontline Funneling: converge firmly toward your advancing squad's front line!
         const dx = playerX - e.wx;
-        const steer = (1.15 + (e.wz - FUNNEL_Z) * 4.2) * dt * enemyMoveMult;
+        const steer = (1.15 + (e.wz - FUNNEL_Z) * 4.2) * simDt * enemyMoveMult;
         e.wx = clamp(e.wx + clamp(dx, -0.95, 0.95) * steer, -0.92, 0.92);
       }
 
       // Enemy APC fires slow telegraphed red bolt
       if (e.firesBolts && e.wz > 0.14 && e.wz < 0.56 && !(activeGate && !activeGate.resolved)) {
-        e.boltTimer -= dt;
+        e.boltTimer -= simDt;
         if (e.boltTimer <= 0) {
           e.boltTimer = 2.75;
           enemyBolts.push({ wx: e.wx, wz: e.wz + 0.06, vz: 0.33 });
@@ -3520,7 +3682,7 @@
     // 12. Enemy Bolts Update (chips frontline shield rather than unfair 1-tap!)
     for (let i = enemyBolts.length - 1; i >= 0; i--) {
       const eb = enemyBolts[i];
-      eb.wz += eb.vz * dt;
+      eb.wz += eb.vz * simDt;
       if (eb.wz >= SQUAD_Z - 0.05 && eb.wz <= SQUAD_Z + 0.05 && Math.abs(eb.wx - playerX) < squadHalfW) {
         spawnParticles(eb.wx, SQUAD_Z - 0.02, '#f97316', 8, 0.9);
         enemyBolts.splice(i, 1);
@@ -3546,7 +3708,8 @@
       }
     }
 
-    updateVfx(dt);
+    updateVfx(simDt);
+    syncMidQuizBanner(false);
     renderTopBanner(false);
   }
 
@@ -3570,7 +3733,7 @@
     }
 
     // Telegraphed "全员拉会邀请" Alarm Beams (Phase 3 fires dramatic sweeping 2-lane waves!)
-    const gateNear = activeGate && activeGate.z > 0.36;
+    const gateNear = !!(activeGate && !activeGate.resolved && (bulletTimeTimer > 0 || activeGate.z > 0.24));
     boss.beamTimer -= dt;
     if (boss.beamTimer <= 0 && boss.wz >= boss.targetZ - 0.02 && !gateNear) {
       const isP3 = boss.phase === 3;
@@ -3743,6 +3906,7 @@
     drawEdgeEmbers();
     drawBlueCatSmoke();
     drawCrimsonVignette();
+    drawBulletTimeVignette();
     drawInCanvasOverlays();
 
     if (flashAlpha > 0.01 && flashColor) {
@@ -3929,12 +4093,13 @@
 
     // Forward glowing lane chevrons during Quiz Gate approach
     if (gateLive && state === 'playing') {
-      ctx.strokeStyle = 'rgba(254, 240, 138, 0.34)';
-      ctx.lineWidth = 2.4;
+      const gVisZ = getGateVisualZ(activeGate);
+      ctx.strokeStyle = 'rgba(255, 206, 25, 0.42)';
+      ctx.lineWidth = 2.6;
       ctx.lineCap = 'round';
       for (let c = 0; c < 3; c++) {
-        const cz = clamp(SQUAD_Z - 0.06 - ((c * 0.12 + (time * 0.36) % 0.12)), activeGate.z + 0.04, SQUAD_Z - 0.05);
-        if (cz <= activeGate.z + 0.05) continue;
+        const cz = clamp(SQUAD_Z - 0.06 - ((c * 0.10 + (uiTime * 0.36) % 0.10)), gVisZ + 0.03, SQUAD_Z - 0.05);
+        if (cz <= gVisZ + 0.035) continue;
         const cp = worldToScreen(LANE_CENTERS[curLane], cz);
         const cw = 14 * cp.s;
         ctx.beginPath();
@@ -4251,6 +4416,56 @@
     ctx.restore();
   }
 
+  // ===== Tactical Bullet-Time Translucent Cyan-Gold Perimeter Vignette =====
+  function drawBulletTimeVignette() {
+    if (state !== 'playing') return;
+    const rawIntensity = clamp((1 - timeScale) / (1 - BULLET_TIME_SCALE), 0, 1);
+    if (rawIntensity <= 0.01) return;
+
+    const pulse = 0.88 + 0.12 * Math.sin(uiTime * 6.5);
+    const a = rawIntensity * pulse;
+    const maxR = Math.hypot(W, H) * 0.64;
+
+    ctx.save();
+    // 1. Translucent cool-cyan & champagne-gold perimeter aura (leaves center crystal clear!)
+    const vg = ctx.createRadialGradient(W * 0.5, H * 0.52, Math.min(W, H) * 0.28, W * 0.5, H * 0.52, safeR(maxR));
+    vg.addColorStop(0, 'rgba(56, 189, 248, 0)');
+    vg.addColorStop(0.66, `rgba(14, 165, 233, ${0.14 * a})`);
+    vg.addColorStop(0.88, `rgba(56, 189, 248, ${0.26 * a})`);
+    vg.addColorStop(1, `rgba(255, 206, 25, ${0.22 * a})`);
+    ctx.fillStyle = vg;
+    ctx.fillRect(-16, -16, W + 32, H + 32);
+
+    // 2. Subtle glowing inner perimeter hairline + 4 tactical corner reticles
+    const pad = 7;
+    const arm = Math.min(22, W * 0.06);
+    ctx.strokeStyle = `rgba(125, 211, 252, ${0.62 * rawIntensity})`;
+    ctx.lineWidth = 2;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    // Top-left
+    ctx.moveTo(pad, pad + arm); ctx.lineTo(pad, pad); ctx.lineTo(pad + arm, pad);
+    // Top-right
+    ctx.moveTo(W - pad - arm, pad); ctx.lineTo(W - pad, pad); ctx.lineTo(W - pad, pad + arm);
+    // Bottom-left
+    ctx.moveTo(pad, H - pad - arm); ctx.lineTo(pad, H - pad); ctx.lineTo(pad + arm, H - pad);
+    // Bottom-right
+    ctx.moveTo(W - pad - arm, H - pad); ctx.lineTo(W - pad, H - pad); ctx.lineTo(W - pad, H - pad - arm);
+    ctx.stroke();
+
+    // Champagne-gold micro corner ticks
+    ctx.strokeStyle = `rgba(255, 206, 25, ${0.58 * a})`;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(pad + 5, pad + 5); ctx.lineTo(pad + 12, pad + 5);
+    ctx.moveTo(W - pad - 12, pad + 5); ctx.lineTo(W - pad - 5, pad + 5);
+    ctx.moveTo(pad + 5, H - pad - 5); ctx.lineTo(pad + 12, H - pad - 5);
+    ctx.moveTo(W - pad - 12, H - pad - 5); ctx.lineTo(W - pad - 5, H - pad - 5);
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
   function drawBlueCatSmoke() {
     if (catSmokeTimer <= 0.02) return;
     const a = clamp(Math.min(catSmokeTimer * 1.4, (3.4 - catSmokeTimer) * 4 + 0.2), 0, 1);
@@ -4349,90 +4564,175 @@
     }
   }
 
-  // ===== 3-Lane Alan Trivia MEGA-UPGRADE Gates (Zero Color Spoiler!) =====
+  // ===== 3-Lane Alan Trivia MEGA-UPGRADE Gates (Zero Color Spoiler + Hologram Tether!) =====
   function drawQuizGates3(g) {
     const curLane = getLaneIndex(playerX);
+    const visZ = getGateVisualZ(g);
+    const spawnAlpha = clamp((g.age || 0) / 0.22, 0, 1);
+    const isBt = bulletTimeTimer > 0.01;
+
+    // Visual hologram tether rays connecting the floating question card down to the 3 option doors!
+    if (lastMidQuizBottomY > 0 && spawnAlpha > 0.1) {
+      const topAnchorY = lastMidQuizBottomY + 2;
+      for (let l = 0; l < 3; l++) {
+        const p = worldToScreen(LANE_CENTERS[l], visZ);
+        const gh = 66 * p.s;
+        const doorTopY = p.y - gh * 0.88;
+        if (doorTopY - topAnchorY < 4) continue;
+        const isSel = l === curLane;
+        const laneTopX = W * 0.5 + (p.x - W * 0.5) * 0.64;
+
+        ctx.save();
+        ctx.globalAlpha = spawnAlpha;
+        const rayG = ctx.createLinearGradient(0, topAnchorY, 0, doorTopY);
+        if (isSel) {
+          rayG.addColorStop(0, 'rgba(255, 206, 25, 0.72)');
+          rayG.addColorStop(1, 'rgba(255, 206, 25, 0.92)');
+        } else {
+          rayG.addColorStop(0, 'rgba(125, 211, 252, 0.22)');
+          rayG.addColorStop(1, 'rgba(196, 181, 253, 0.34)');
+        }
+        ctx.strokeStyle = rayG;
+        ctx.lineWidth = isSel ? 2.4 : 1.25;
+        ctx.setLineDash(isSel ? [] : [4, 4]);
+        ctx.beginPath();
+        ctx.moveTo(laneTopX, topAnchorY);
+        ctx.lineTo(p.x, doorTopY - 3);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Glowing downward pointer chevron right above the selected option door (when clearance allows)
+        if (isSel && doorTopY - topAnchorY >= 14) {
+          const chevY = doorTopY - 5 - Math.sin(uiTime * 8) * 2.0;
+          ctx.fillStyle = '#ffce19';
+          ctx.beginPath();
+          ctx.moveTo(p.x, chevY + 4.5);
+          ctx.lineTo(p.x - 6, chevY - 3.5);
+          ctx.lineTo(p.x + 6, chevY - 3.5);
+          ctx.closePath();
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+    }
+
     for (let l = 0; l < 3; l++) {
       const opt = g.lanes[l];
-      const p = worldToScreen(LANE_CENTERS[l], g.z);
-      const gw = (p.hw * 2 / 3) * 0.91;
-      const gh = 62 * p.s;
+      const p = worldToScreen(LANE_CENTERS[l], visZ);
+      const gw = (p.hw * 2 / 3) * 0.92;
+      const gh = 66 * p.s;
       const x = p.x - gw * 0.5;
       const y = p.y - gh * 0.88;
       const isSelected = l === curLane;
       const isIdk = !!(opt && opt.isIdk);
 
       ctx.save();
-      const refG = ctx.createRadialGradient(p.x, p.y, 1, p.x, p.y, safeR(gw * 0.56));
-      refG.addColorStop(0, isSelected ? 'rgba(250, 204, 21, 0.45)' : isIdk ? 'rgba(234, 179, 8, 0.34)' : 'rgba(99, 102, 241, 0.38)');
+      ctx.globalAlpha = spawnAlpha;
+
+      // Ground reflection halo
+      const refG = ctx.createRadialGradient(p.x, p.y, 1, p.x, p.y, safeR(gw * 0.58));
+      refG.addColorStop(0, isSelected ? 'rgba(255, 206, 25, 0.52)' : isIdk ? 'rgba(234, 179, 8, 0.36)' : 'rgba(99, 102, 241, 0.42)');
       refG.addColorStop(1, 'rgba(99, 102, 241, 0)');
       ctx.fillStyle = refG;
       ctx.beginPath();
-      ctx.ellipse(p.x, p.y + 3 * p.s, safeR(gw * 0.52), safeR(11 * p.s), 0, 0, Math.PI * 2);
+      ctx.ellipse(p.x, p.y + 3 * p.s, safeR(gw * 0.54), safeR(11 * p.s), 0, 0, Math.PI * 2);
       ctx.fill();
+
+      // Synchronized outer gold glow on the aimed door
+      if (isSelected) {
+        ctx.shadowColor = 'rgba(255, 206, 25, 0.58)';
+        ctx.shadowBlur = 14;
+      }
 
       const fieldG = ctx.createLinearGradient(x, y, x, y + gh);
       if (isIdk) {
-        fieldG.addColorStop(0, 'rgba(180, 83, 9, 0.82)');
-        fieldG.addColorStop(1, 'rgba(69, 26, 3, 0.62)');
+        fieldG.addColorStop(0, 'rgba(180, 83, 9, 0.88)');
+        fieldG.addColorStop(1, 'rgba(69, 26, 3, 0.72)');
       } else {
-        fieldG.addColorStop(0, 'rgba(79, 70, 229, 0.86)');
-        fieldG.addColorStop(0.55, 'rgba(109, 40, 217, 0.76)');
-        fieldG.addColorStop(1, 'rgba(30, 27, 75, 0.65)');
+        fieldG.addColorStop(0, isSelected ? 'rgba(67, 56, 202, 0.92)' : 'rgba(55, 48, 163, 0.86)');
+        fieldG.addColorStop(0.55, isSelected ? 'rgba(109, 40, 217, 0.86)' : 'rgba(91, 33, 182, 0.78)');
+        fieldG.addColorStop(1, 'rgba(17, 24, 58, 0.76)');
       }
       ctx.fillStyle = fieldG;
-      ctx.strokeStyle = isSelected ? '#fde047' : isIdk ? '#fbbf24' : '#c4b5fd';
-      ctx.lineWidth = isSelected ? Math.max(2.6, 3.3 * p.s) : Math.max(1.6, 2.1 * p.s);
+      ctx.strokeStyle = isSelected ? '#ffce19' : isIdk ? '#fbbf24' : (isBt ? '#a5b4fc' : '#c4b5fd');
+      ctx.lineWidth = isSelected ? Math.max(2.8, 3.5 * p.s) : Math.max(1.7, 2.2 * p.s);
       if (isIdk) ctx.setLineDash([5, 3]);
       ctx.beginPath();
-      safeRoundRect(ctx, x, y, gw, gh, Math.max(6, 11 * p.s));
+      safeRoundRect(ctx, x, y, gw, gh, Math.max(7, 11 * p.s));
       ctx.fill();
       ctx.stroke();
       ctx.setLineDash([]);
+      ctx.shadowBlur = 0;
 
+      // Top luminous lip highlight
+      ctx.fillStyle = isSelected ? 'rgba(255, 206, 25, 0.88)' : 'rgba(199, 210, 254, 0.45)';
+      ctx.fillRect(x + 6, y + 1.5, Math.max(0, gw - 12), 2.2);
+
+      // Side metallic hologram posts
       ctx.fillStyle = isSelected ? '#fef08a' : '#ddd6fe';
-      ctx.fillRect(x + 2, y + 4 * p.s, 3 * p.s, gh - 8 * p.s);
-      ctx.fillRect(x + gw - 2 - 3 * p.s, y + 4 * p.s, 3 * p.s, gh - 8 * p.s);
+      ctx.fillRect(x + 2, y + 5 * p.s, 3 * p.s, gh - 10 * p.s);
+      ctx.fillRect(x + gw - 2 - 3 * p.s, y + 5 * p.s, 3 * p.s, gh - 10 * p.s);
       ctx.restore();
     }
   }
 
   function drawQuizGateLabels3(g) {
     const curLane = getLaneIndex(playerX);
+    const visZ = getGateVisualZ(g);
+    const spawnAlpha = clamp((g.age || 0) / 0.22, 0, 1);
+    const LANE_MINI_TAGS = ['◀ 左道', '● 中道', '右道 ▶'];
+
     for (let l = 0; l < 3; l++) {
       const opt = g.lanes[l];
       if (!opt) continue;
-      const p = worldToScreen(LANE_CENTERS[l], g.z);
-      const gw = (p.hw * 2 / 3) * 0.91;
-      const gh = 62 * p.s;
+      const p = worldToScreen(LANE_CENTERS[l], visZ);
+      const gw = (p.hw * 2 / 3) * 0.92;
+      const gh = 66 * p.s;
+      const x = p.x - gw * 0.5;
       const y = p.y - gh * 0.88;
       const isSelected = l === curLane;
 
       ctx.save();
-      const txt = opt.label;
-      const baseSz = txt.length > 6 ? 12.2 : txt.length > 4 ? 13.8 : 15.6;
-      const fontSize = Math.max(10.5, Math.round(baseSz * Math.max(0.84, p.s)));
-      ctx.font = `900 ${fontSize}px -apple-system, "PingFang SC", sans-serif`;
+      ctx.globalAlpha = spawnAlpha;
+
+      // Subtle high-contrast dark pill behind option text for razor-sharp readability
+      ctx.fillStyle = isSelected ? 'rgba(8, 14, 30, 0.48)' : 'rgba(8, 14, 30, 0.34)';
+      ctx.beginPath();
+      safeRoundRect(ctx, x + 5, y + gh * 0.28, Math.max(0, gw - 10), gh * 0.62, 6);
+      ctx.fill();
+
+      // Tiny crisp lane tag at top of each door
+      const tagSz = Math.max(8.5, Math.round(9.5 * Math.max(0.84, p.s)));
+      ctx.font = `900 ${tagSz}px -apple-system, "PingFang SC", sans-serif`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.lineWidth = 3.5;
-      ctx.strokeStyle = '#070b14';
+      ctx.fillStyle = isSelected ? '#ffce19' : 'rgba(226, 232, 240, 0.82)';
+      ctx.fillText(LANE_MINI_TAGS[l], p.x, y + gh * 0.16, gw - 10);
+
+      // Crisp, large, high-contrast option label
+      const txt = opt.label;
+      const baseSz = txt.length > 6 ? 13.4 : txt.length > 4 ? 15.0 : 16.8;
+      const fontSize = Math.max(11.5, Math.round(baseSz * Math.max(0.86, p.s)));
+      ctx.font = `900 ${fontSize}px -apple-system, "PingFang SC", sans-serif`;
+      ctx.lineWidth = 4.0;
+      ctx.strokeStyle = '#050a18';
       ctx.lineJoin = 'round';
 
-      if (txt.length > 6 && gw < 120) {
+      const centerY = y + gh * 0.59;
+      if (txt.length > 5 && gw < 116) {
         const mid = Math.ceil(txt.length / 2);
         const l1 = txt.slice(0, mid);
         const l2 = txt.slice(mid);
-        const cy = y + gh * 0.5;
-        ctx.strokeText(l1, p.x, cy - fontSize * 0.58, gw - 10);
+        ctx.strokeText(l1, p.x, centerY - fontSize * 0.54, gw - 12);
         ctx.fillStyle = isSelected ? '#fef08a' : '#ffffff';
-        ctx.fillText(l1, p.x, cy - fontSize * 0.58, gw - 10);
-        ctx.strokeText(l2, p.x, cy + fontSize * 0.58, gw - 10);
-        ctx.fillText(l2, p.x, cy + fontSize * 0.58, gw - 10);
+        ctx.fillText(l1, p.x, centerY - fontSize * 0.54, gw - 12);
+        ctx.strokeText(l2, p.x, centerY + fontSize * 0.54, gw - 12);
+        ctx.fillStyle = isSelected ? '#fef08a' : '#ffffff';
+        ctx.fillText(l2, p.x, centerY + fontSize * 0.54, gw - 12);
       } else {
-        ctx.strokeText(txt, p.x, y + gh * 0.52, gw - 10);
+        ctx.strokeText(txt, p.x, centerY, gw - 12);
         ctx.fillStyle = isSelected ? '#fef08a' : '#ffffff';
-        ctx.fillText(txt, p.x, y + gh * 0.52, gw - 10);
+        ctx.fillText(txt, p.x, centerY, gw - 12);
       }
       ctx.restore();
     }
@@ -5556,14 +5856,29 @@
     }
   }
 
-  // ===== Projectiles Renderer (Fast & Crisp for Big Salvos!) =====
+  // ===== Projectiles Renderer (Fast & Crisp for Big Salvos + Bullet-Time Cyan-Gold Tracers!) =====
   function drawBullets() {
+    const btTraceAlpha = state === 'playing' ? clamp((1 - timeScale) / (1 - BULLET_TIME_SCALE), 0, 1) : 0;
     for (let i = 0; i < bullets.length; i++) {
       const b = bullets[i];
       const p = worldToScreen(b.wx, b.wz);
       const sc = p.s;
 
       ctx.save();
+      if (btTraceAlpha > 0.08) {
+        const tailLen = (20 + 10 * btTraceAlpha) * sc;
+        const tg = ctx.createLinearGradient(p.x, p.y, p.x, p.y + tailLen);
+        tg.addColorStop(0, `rgba(255, 206, 25, ${0.58 * btTraceAlpha})`);
+        tg.addColorStop(0.45, `rgba(56, 189, 248, ${0.42 * btTraceAlpha})`);
+        tg.addColorStop(1, 'rgba(56, 189, 248, 0)');
+        ctx.strokeStyle = tg;
+        ctx.lineWidth = Math.max(1.8, 3.0 * sc);
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(p.x, p.y);
+        ctx.lineTo(p.x - b.vx * 12 * sc, p.y + tailLen);
+        ctx.stroke();
+      }
       if (b.style === 'neon_laser') {
         const len = 24 * sc;
         ctx.fillStyle = b.color;
@@ -5926,8 +6241,8 @@
       ctx.restore();
     }
 
-    // 4. First-move cue
-    if (state === 'playing' && !movedOnce) {
+    // 4. First-move cue (hidden while Trivia Gate is active so sightline stays 100% clean)
+    if (state === 'playing' && !movedOnce && !(activeGate && !activeGate.resolved)) {
       const cueY = Math.round(H * 0.55);
       ctx.save();
       ctx.globalAlpha = 0.78 + 0.2 * Math.sin(time * 5);
@@ -6109,8 +6424,14 @@
     pauseOverlay.hidden = true;
     startOverlay.hidden = false;
     state = 'idle';
+    activeGate = null;
+    bulletTimeTimer = 0;
+    timeScale = 1.0;
+    setCabinetBulletTimeClass(false);
     squadCount = getStartSquadForRoute();
     seedIdleBackdrop();
+    syncGateControls(null);
+    syncMidQuizBanner(true);
     syncHud();
     renderTopBanner(true);
   });
