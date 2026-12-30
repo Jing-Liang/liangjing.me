@@ -166,6 +166,7 @@
         <div class="bj-stage-wrap">
           <div class="bj-table"></div>
           <div class="bj-vfx-layer" aria-hidden="true"></div>
+          <div class="bj-finale-layer" hidden></div>
         </div>
       </div>
       <dialog class="bj-dialog ljq-dark"></dialog>
@@ -175,6 +176,7 @@
   const root = panel.querySelector('.bj-game');
   const table = root.querySelector('.bj-table');
   const vfxLayer = root.querySelector('.bj-vfx-layer');
+  const finaleLayer = root.querySelector('.bj-finale-layer');
   const dialog = root.querySelector('.bj-dialog');
   const soundButton = root.querySelector('[data-bj-action="sound"]');
   const live = root.querySelector('.bj-sr');
@@ -187,6 +189,9 @@
   let rewardList = [];
   let pendingEggToast = null;
   let dealerTimer = null;
+  let finaleTimer = null;
+  let finalePhase = '';
+  const FINALE_HOLD_MS = 1300;
   let audioContext = null;
   let active = !panel.hidden;
   let modalTrigger = '';
@@ -723,6 +728,7 @@
 
   function startMatch() {
     clearTimeout(dealerTimer);
+    clearFinaleSequence();
     ensureQuizSession(true);
     match = {
       player: START_CHIPS,
@@ -1491,6 +1497,146 @@
     settle('tie', '双方点数打平');
   }
 
+  function isFinale() {
+    return Boolean(match && match.over && round && round.phase === 'settled' && round.settlement && round.settlement.matchOver);
+  }
+
+  function finaleShownScore(evalObj) {
+    return evalObj.busted ? evalObj.base : evalObj.score;
+  }
+
+  function finaleScoreText(evalObj) {
+    const shown = finaleShownScore(evalObj);
+    return evalObj.busted ? `${shown} / ${evalObj.cap} 💥 爆牌` : `${shown} / ${evalObj.cap}`;
+  }
+
+  function buildFinaleCopy() {
+    const s = round.settlement;
+    const player = s.player;
+    const dealer = s.dealer;
+    const pShown = finaleShownScore(player);
+    const dShown = finaleShownScore(dealer);
+    if (s.won) {
+      if (dealer.busted) {
+        return {
+          title: '🏆 击败前扑克裁判',
+          cause: `终局阿蓝 ${dealer.base} / ${dealer.cap} 点爆牌，清空阿蓝筹码！`,
+        };
+      }
+      if (player.base === 21 || player.score === 21) {
+        return {
+          title: '🏆 击败前扑克裁判',
+          cause: '终局 21 点绝杀清空阿蓝筹码！',
+        };
+      }
+      return {
+        title: '🏆 击败前扑克裁判',
+        cause: `终局 ${pShown} 点压过阿蓝 ${dShown} 点，清空阿蓝筹码！`,
+      };
+    }
+    if (player.busted) {
+      return {
+        title: '💥 爆牌出局',
+        cause: `终局 ${player.base} / ${player.cap} 点爆牌，筹码归零`,
+      };
+    }
+    return {
+      title: '💔 惜败阿蓝',
+      cause: `终局 ${pShown} 点不敌阿蓝 ${dShown} 点，筹码耗尽`,
+    };
+  }
+
+  function clearFinaleSequence() {
+    clearTimeout(finaleTimer);
+    finaleTimer = null;
+    finalePhase = '';
+    if (table) {
+      table.classList.remove('is-finale', 'is-finale-lose', 'is-finale-win');
+    }
+    syncFinaleLayer();
+  }
+
+  function beginFinaleSequence() {
+    clearTimeout(finaleTimer);
+    finalePhase = 'freeze';
+    if (vfxLayer) vfxLayer.innerHTML = '';
+    const settledRound = round;
+    finaleTimer = window.setTimeout(() => {
+      if (round !== settledRound || !match || !match.over) return;
+      finalePhase = 'card';
+      render();
+    }, FINALE_HOLD_MS);
+  }
+
+  function finaleFreezeMarkup() {
+    const s = round.settlement;
+    if (!s) return '';
+    const recall = finalePhase === 'peek'
+      ? control('finale-recall', '👀 呼出终局浮卡', 'bj-finale-recall')
+      : '';
+    return `
+      <div class="bj-finale-freeze ${s.won ? 'is-win' : 'is-lose'}" role="status" aria-live="polite">
+        <span class="bj-ff-kicker">${s.won ? '🏆 终局定格' : '💀 终局定格'}</span>
+        <div class="bj-ff-scores">
+          <span class="bj-ff-side${s.player.busted ? ' is-bust' : ''}${s.won ? ' is-champ' : ''}">你 ${escapeHtml(finaleScoreText(s.player))}</span>
+          <span class="bj-ff-vs" aria-hidden="true">VS</span>
+          <span class="bj-ff-side${s.dealer.busted ? ' is-bust' : ''}${s.won ? '' : ' is-champ'}">阿蓝 ${escapeHtml(finaleScoreText(s.dealer))}</span>
+        </div>
+        ${recall}
+      </div>
+    `;
+  }
+
+  function finaleConfettiMarkup() {
+    if (!isFinale() || !match.won) return '';
+    return `<div class="bj-finale-confetti" aria-hidden="true">${Array.from({ length: 18 }, (_, i) => `<i style="--i:${i}"></i>`).join('')}</div>`;
+  }
+
+  function syncFinaleLayer() {
+    if (!finaleLayer) return;
+    if (!isFinale() || finalePhase === '' || finalePhase === 'freeze') {
+      finaleLayer.hidden = true;
+      finaleLayer.className = 'bj-finale-layer';
+      finaleLayer.innerHTML = '';
+      return;
+    }
+    if (finalePhase === 'peek') {
+      finaleLayer.hidden = true;
+      finaleLayer.className = 'bj-finale-layer';
+      finaleLayer.innerHTML = '';
+      return;
+    }
+
+    const s = round.settlement;
+    const copy = buildFinaleCopy();
+    const won = Boolean(s.won);
+    finaleLayer.hidden = false;
+    finaleLayer.className = `bj-finale-layer is-open ${won ? 'is-win' : 'is-lose'}`;
+    finaleLayer.innerHTML = `
+      <div class="bj-finale-scrim" aria-hidden="true"></div>
+      <div class="bj-finale-card ${won ? 'is-win' : 'is-lose'}" role="dialog" aria-modal="false" aria-labelledby="bj-finale-title">
+        <h3 id="bj-finale-title">${escapeHtml(copy.title)}</h3>
+        <p class="bj-finale-cause">${escapeHtml(copy.cause)}</p>
+        <div class="bj-finale-compare" aria-label="终局点数对比">
+          <div class="bj-finale-compare-side${s.player.busted ? ' is-bust' : ''}${won ? ' is-champ' : ''}">
+            <span>你</span>
+            <strong>${escapeHtml(finaleScoreText(s.player))}</strong>
+          </div>
+          <div class="bj-finale-compare-vs" aria-hidden="true">VS</div>
+          <div class="bj-finale-compare-side${s.dealer.busted ? ' is-bust' : ''}${won ? '' : ' is-champ'}">
+            <span>阿蓝</span>
+            <strong>${escapeHtml(finaleScoreText(s.dealer))}</strong>
+          </div>
+        </div>
+        <div class="bj-finale-actions">
+          ${control('finale-replay', '🔄 再来一局', 'bj-finale-btn bj-finale-replay')}
+          ${control('finale-card', '🎫 查看撕纸纪念卡', 'bj-finale-btn bj-finale-stamp')}
+        </div>
+        ${control('finale-peek', '👀 看清牌面', 'bj-finale-peek')}
+      </div>
+    `;
+  }
+
   function settle(outcome, reason) {
     clearTimeout(dealerTimer);
     round.phase = 'settled';
@@ -1709,11 +1855,16 @@
     announce(`${reason} · ${verdictText}`);
     tone(outcome === 'tie' ? 'tick' : outcome);
 
-    // CRITICAL: NEVER auto-open any blocking modal on round end OR match end!
-    // Keep the full tabletop and BOTH hands 100% visible with the Showdown Banner / Final Showdown Bar!
+    // CRITICAL: NEVER auto-open the tear-paper result card.
+    // On match end, freeze the full table first so both hands and scores stay readable.
+    if (matchOver) {
+      finalePhase = 'freeze';
+      if (vfxLayer) vfxLayer.innerHTML = '';
+    }
     show('');
+    if (matchOver) beginFinaleSequence();
 
-    if (settledBlessingIds.length) {
+    if (!matchOver && settledBlessingIds.length) {
       const matched = settledBlessingIds.map(id => blessings.find(b => b.id === id)).filter(Boolean);
       const title = matched.length === 1
         ? `🌟 常驻祝福触发：【${matched[0].icon} ${matched[0].name}】`
@@ -2016,12 +2167,19 @@
       return `<span class="${cls}"></span>`;
     }).join('');
 
+    const shattered = Boolean(match && match.over && count <= 0 && (
+      (side === 'player' && !match.won) || (side === 'dealer' && match.won)
+    ));
     const meterCls = [
       'bj-chip-meter',
       isLow ? 'is-low' : '',
       delta < 0 ? 'is-loss-flash' : '',
       delta > 0 ? 'is-gain-flash' : '',
+      shattered ? 'is-shattered' : '',
     ].filter(Boolean).join(' ');
+    const shatterHtml = shattered
+      ? `<span class="bj-chip-shatter" aria-hidden="true">${Array.from({ length: 8 }, (_, i) => `<i style="--i:${i}"></i>`).join('')}</span>`
+      : '';
 
     return `
       <div class="${meterCls}" role="img" aria-label="${count} / ${cap} 枚筹码">
@@ -2033,6 +2191,7 @@
           ${deltaHtml}
         </div>
         <div class="bj-chip-bar" aria-hidden="true">${segments}</div>
+        ${shatterHtml}
       </div>
     `;
   }
@@ -2048,6 +2207,8 @@
     if (opts.lawTag) classes.push('bj-card-law-hit');
     if (opts.skillHit) classes.push('bj-card-skill-hit');
     if (opts.freshDealer) classes.push('bj-card-fresh');
+    if (opts.finaleBust) classes.push('bj-card-finale-bust');
+    if (opts.finaleWin) classes.push('bj-card-finale-win');
 
     const stackedTags = [];
     if (opts.reefSabotage) stackedTags.push({ text: '🪨暗礁废牌', cls: 'bj-tag-reef' });
@@ -2093,6 +2254,8 @@
         reefSabotage: isDealer && Boolean(card.reefSabotage),
         skillHit: skillSet.has(index),
         freshDealer: isDealer && index === round.freshDealerIdx && (round.phase === 'dealer' || (round.phase === 'settled' && round.dealerDrawCount > 0)),
+        finaleBust: Boolean(match.over && evaluation.busted),
+        finaleWin: Boolean(match.over && !evaluation.busted && ((isDealer && !match.won) || (!isDealer && match.won))),
       });
     }).join('');
   }
@@ -2523,13 +2686,10 @@
     const s = round.settlement;
     if (!s) return '';
     const isFinal = s.matchOver;
-    const cls = isFinal
-      ? `bj-showdown is-final ${s.won ? 'is-win' : 'is-lose'}`
-      : `bj-showdown is-${s.outcome}`;
+    if (isFinal) return finaleFreezeMarkup();
+    const cls = `bj-showdown is-${s.outcome}`;
 
-    const badgeText = isFinal
-      ? (s.won ? '🏆 终局定格 · 你击败了前扑克裁判阿蓝！' : '💀 终局定格 · 阿蓝守住了丝绒牌桌')
-      : (s.outcome === 'win' ? '🏆 本轮摊牌 · 你胜出！' : s.outcome === 'lose' ? '💥 本轮摊牌 · 阿蓝胜出' : '🤝 本轮摊牌 · 双方平局');
+    const badgeText = s.outcome === 'win' ? '🏆 本轮摊牌 · 你胜出！' : s.outcome === 'lose' ? '💥 本轮摊牌 · 阿蓝胜出' : '🤝 本轮摊牌 · 双方平局';
 
     const pWin = s.outcome === 'win';
     const dWin = s.outcome === 'lose';
@@ -2545,17 +2705,9 @@
       ? `<div class="bj-showdown-notes">${s.notes.map(n => `<span>${escapeHtml(n)}</span>`).join('')}</div>`
       : '';
 
-    let buttonsHtml = '';
-    if (isFinal) {
-      buttonsHtml = `
-        ${control('open-result', '📄 揭晓我的撕纸战绩卡 →', 'bj-gold bj-cta-pulse')}
-        ${control('confirm-restart', '🔄 直接再来一局', 'bj-ghost')}
-      `;
-    } else if (s.outcome === 'win' && round.blessingChoices.length > 0) {
-      buttonsHtml = control('open-blessing', '🌟 挑选赢局祝福 · 下一轮 →', 'bj-gold bj-cta-pulse');
-    } else {
-      buttonsHtml = control('next', s.outcome === 'tie' ? '重新发牌 →' : '下一轮 →', 'bj-gold bj-cta-pulse');
-    }
+    const buttonsHtml = (s.outcome === 'win' && round.blessingChoices.length > 0)
+      ? control('open-blessing', '🌟 挑选赢局祝福 · 下一轮 →', 'bj-gold bj-cta-pulse')
+      : control('next', s.outcome === 'tie' ? '重新发牌 →' : '下一轮 →', 'bj-gold bj-cta-pulse');
 
     return `
       <div class="${cls}" role="status" aria-live="polite">
@@ -2591,6 +2743,7 @@
     const playing = round.phase === 'player';
     const settling = round.phase === 'dealer';
     const settled = round.phase === 'settled';
+    const finale = isFinale();
     const player = evaluateHand('player');
     const dealer = evaluateHand('dealer');
     const playerCards = cardsMarkup(round.player, 'player', player);
@@ -2662,8 +2815,14 @@
         </div>`
       : '';
 
-    const dealerWinHalo = settled && round.outcome === 'lose' ? ' is-round-winner' : '';
-    const playerWinHalo = settled && round.outcome === 'win' ? ' is-round-winner' : '';
+    const dealerWinHalo = settled && round.outcome === 'lose' ? ` is-round-winner${finale ? ' is-finale-halo' : ''}` : '';
+    const playerWinHalo = settled && round.outcome === 'win' ? ` is-round-winner${finale ? ' is-finale-halo' : ''}` : '';
+    const dealerScoreFinale = finale
+      ? `${dealer.busted ? ' is-finale-bust' : ''}${!match.won ? ' is-finale-halo' : ''}`
+      : '';
+    const playerScoreFinale = finale
+      ? `${player.busted || !match.won ? ' is-finale-hurt' : ''}${!match.won ? ' is-finale-shake' : ' is-finale-pulse'}`
+      : '';
     const dealerActingCls = settling ? ' is-acting' : '';
     const dealerFrozenCls = round.frozen ? ' is-frozen' : '';
 
@@ -2730,7 +2889,12 @@
         </div>
       `;
 
+    table.classList.toggle('is-finale', finale);
+    table.classList.toggle('is-finale-lose', finale && !match.won);
+    table.classList.toggle('is-finale-win', finale && match.won);
+
     table.innerHTML = `
+      ${finaleConfettiMarkup()}
       <div class="bj-law-banner${lawActiveOnBoard ? ' is-active' : ''}${lawFlashing ? ' is-flashing' : ''}${round.lawExpanded ? ' is-expanded' : ''}" aria-label="本轮巫术法则">
         <div class="bj-law-desktop">
           <div class="bj-law-emblem" aria-hidden="true">${round.rule.icon}</div>
@@ -2786,9 +2950,10 @@
           <div class="bj-dealer-hand">
           <ul class="bj-cards${cardsDensityClass(round.dealer)}" aria-label="阿蓝的手牌">${dealerCards}</ul>
           <div class="bj-score-cluster">
-            <div class="bj-dealer-score${dealer.busted ? ' bj-busted' : ''}${!dealer.busted && (dealer.bonus > 0 || dealer.natural21) ? ' bj-has-bonus' : ''}${settling ? ' bj-score-live' : ''}${capBoostAmount(dealer) > 0 ? ' is-cap-boosted' : ''}">
-              <div class="bj-score-label">${dealer.bonus > 0 && !dealer.busted ? '阿蓝总分' : '阿蓝点数'}</div>
+            <div class="bj-dealer-score${dealer.busted ? ' bj-busted' : ''}${!dealer.busted && (dealer.bonus > 0 || dealer.natural21) ? ' bj-has-bonus' : ''}${settling ? ' bj-score-live' : ''}${capBoostAmount(dealer) > 0 ? ' is-cap-boosted' : ''}${dealerScoreFinale}">
+              <div class="bj-score-label">${finale ? '阿蓝终局' : (dealer.bonus > 0 && !dealer.busted ? '阿蓝总分' : '阿蓝点数')}</div>
               ${scoreFracMarkup(dealer)}
+              ${finale ? `<small class="bj-finale-scoreline">阿蓝 ${escapeHtml(finaleScoreText(dealer))}</small>` : ''}
               ${dealerDeltaHtml}
               ${dealerPill}
             </div>
@@ -2816,9 +2981,10 @@
         <div class="bj-player-hand">
           <ul class="bj-cards${cardsDensityClass(round.player)}" aria-label="你的手牌">${playerCards}</ul>
           <div class="bj-score-cluster">
-            <div class="bj-total${player.busted ? ' bj-busted' : ''}${!player.busted && (player.bonus > 0 || player.natural21 || player.blessingCapBonus > 0 || player.eggCapBonus > 0) ? ' bj-has-bonus' : ''}${!player.busted && player.blessingBonus > 0 ? ' bj-has-blessing-bonus' : ''}${round.skillHighlight.stat === 'playerScore' ? ' bj-stat-flash' : ''}${capBoostAmount(player) > 0 ? ' is-cap-boosted' : ''}">
-              <div class="bj-score-label">${player.bonus > 0 && !player.busted ? '你的总分' : '你的点数'}</div>
+            <div class="bj-total${player.busted ? ' bj-busted' : ''}${!player.busted && (player.bonus > 0 || player.natural21 || player.blessingCapBonus > 0 || player.eggCapBonus > 0) ? ' bj-has-bonus' : ''}${!player.busted && player.blessingBonus > 0 ? ' bj-has-blessing-bonus' : ''}${round.skillHighlight.stat === 'playerScore' ? ' bj-stat-flash' : ''}${capBoostAmount(player) > 0 ? ' is-cap-boosted' : ''}${playerScoreFinale}">
+              <div class="bj-score-label">${finale ? '你的终局' : (player.bonus > 0 && !player.busted ? '你的总分' : '你的点数')}</div>
               ${scoreFracMarkup(player)}
+              ${finale ? `<small class="bj-finale-scoreline">你 ${escapeHtml(finaleScoreText(player))}</small>` : ''}
               ${playerScoreMetaHtml}
             </div>
             ${capBoostPillMarkup(player)}
@@ -2835,9 +3001,9 @@
           <p class="bj-status">${escapeHtml(round.status)}</p>
         ` : ''}
 
-        ${blessingsRelicMarkup(player, dealer, settled)}
+        ${finale ? '' : blessingsRelicMarkup(player, dealer, settled)}
 
-        <div class="bj-inventory">
+        ${finale ? '' : `<div class="bj-inventory">
           <div class="bj-inventory-head">
             <h4>✨ 王牌技能手牌</h4>
             <span>${match.inventory.length} 张${playing && match.inventory.length ? ' · 点击发动' : ''}</span>
@@ -2847,9 +3013,10 @@
                 skillMarkup(skills.find(skill => skill.id === id), 'skill-' + index, !playing || !canUse(id))
               ).join('')}</div>`
             : '<p class="bj-empty">点「⚡ 答题抽技能」赢王牌，答对高难题直拿 2 张神卡！</p>'}
-        </div>
+        </div>`}
       </div>
     `;
+    syncFinaleLayer();
   }
 
   function dialogMarkup() {
@@ -3142,7 +3309,23 @@
         if (round.phase === 'settled' && !match.over) startRound();
         break;
       case 'open-result':
+      case 'finale-card':
         if (match.over) openResultCard();
+        break;
+      case 'finale-replay':
+        startMatch();
+        break;
+      case 'finale-peek':
+        if (match.over) {
+          finalePhase = 'peek';
+          render();
+        }
+        break;
+      case 'finale-recall':
+        if (match.over) {
+          finalePhase = 'card';
+          render();
+        }
         break;
     }
   });
@@ -3157,6 +3340,7 @@
         syncDialog();
       }
       if (round && round.phase === 'dealer') scheduleDealer(420);
+      if (match && match.over) syncFinaleLayer();
     } else {
       clearTimeout(dealerTimer);
       if (dialog.open) dialog.close();

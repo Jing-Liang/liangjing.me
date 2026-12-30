@@ -7,9 +7,9 @@
   const EXPLORE_DURATION = 90;
 
   // =========================================================================
-  // 1. DATA TABLES: V11 Literary Voyage (90s roam -> Dawn Aurora Ceremony)
-  //    3 Light-Wings, De-Evolution, Cross/Homing Threats, 1.2x Magnet,
-  //    2x 8s Shadow Storms (~28s / ~62s) + Dawn Star-Rain, Lv.0 Silhouettes
+  // 1. DATA TABLES: V12 Literary Voyage (90s roam -> Sunrise Landmark Photo)
+  //    3 Light-Wings, De-Evolution, Calmer Bombs, Star-Frame Magnet,
+  //    Invuln Light Shield, 2x 8s Shadow Storms (~28s / ~62s), Lv.0 Silhouettes
   // =========================================================================
 
   const STARLIGHT_REGULAR = 40;
@@ -21,10 +21,10 @@
   const RETRY_STARLIGHT_DELTA = 220;
   const SIGNATURE_EGG_STARLIGHT = 180;
 
-  // V11 Dawn Aurora Ceremony: 13s ring flight + 1.5s freeze panorama
-  const CEREMONY_FLIGHT_DUR = 13.0;
-  const CEREMONY_FREEZE_DUR = 1.5;
-  const CEREMONY_TOTAL_RINGS = 3;
+  // V12 Sunrise Landmark Finale: last 8s dawn dash + 1.6s photo freeze
+  const SUNRISE_LEAD = 8.0;
+  const SUNRISE_FREEZE_DUR = 1.6;
+  const SUNRISE_AUTO_SLIDE = 1.0;
 
   // V10 Plan A: Light-Wings, Flawless Glide Combo, Active Mini-Skills & Bombs
   const MAX_WINGS = 3;
@@ -34,15 +34,17 @@
   const GLIDE_COMBO_STEP_GRAZE = 0.12;
   const GLIDE_COMBO_STEP_STORM = 0.25;
 
-  const MAGNET_DURATION = 2.8;
-  const MAGNET_BASE_CD = 14.0;
-  const MAGNET_CD_STEP = 0.4;
-  const MAGNET_MIN_CD = 12.0;
+  const MAGNET_DURATION = 4.5;
+  const MAGNET_BASE_CD = 11.0;
+  const MAGNET_CD_STEP = 0;
+  const MAGNET_MIN_CD = 11.0;
   const MAGNET_MULT = 1.2;
+  const MAGNET_FRAME_W = 0.42;
+  const MAGNET_FRAME_H = 0.34;
 
-  const DASH_DURATION = 1.5;
-  const DASH_CD = 7.0;
-  const DASH_SHATTER_BONUS = 100;
+  const SHIELD_DURATION = 3.5;
+  const SHIELD_CD = 12.0;
+  const SHIELD_SHATTER_BONUS = 60;
 
   const BOMB_HIT_PENALTY = 650;
   const STORM_HIT_PENALTY = 750;
@@ -249,7 +251,6 @@
   ];
 
   // 6 Poetic Traveler Titles — ranked by (cityTier [0..6] + evoLevel [1..6])
-  // 3/3 perfect aurora rings bump the title UP by +1 (capped at T6). ZERO fake ranks!
   const CEREMONY_TITLES = [
     {
       id: 'T6',
@@ -257,7 +258,7 @@
       icon: '🌅',
       title: '黎明极境旅人',
       shortCallout: '🌅 六翼与满城灯火同辉，你把整座黎明写进了明信片。',
-      shortDesc: '极境神域与六翼御光者并肩，三道极光星环把整座城点成了诗。',
+      shortDesc: '极境神域与六翼御光者并肩，日出地标光柱把整座城收成一张合影。',
     },
     {
       id: 'T5',
@@ -265,7 +266,7 @@
       icon: '🌌',
       title: '星河漫游家',
       shortCallout: '🌌 星河从翼尖淌过，城市在倒影里轻轻醒来。',
-      shortDesc: '高阶形态掠过盛放灯火，极光把航程收成一条温柔的河。',
+      shortDesc: '高阶形态掠过盛放灯火，日出把航程收成一条温柔的河。',
     },
     {
       id: 'T4',
@@ -333,6 +334,18 @@
     const u = clamp(t, 0, 1);
     return `rgb(${Math.round(lerp(a[0], b[0], u))},${Math.round(lerp(a[1], b[1], u))},${Math.round(lerp(a[2], b[2], u))})`;
   }
+  function parseCssRgb(c) {
+    if (!c) return [20, 32, 56];
+    if (c[0] === '#') return hexToRgb(c);
+    const m = String(c).match(/rgb\((\d+),\s*(\d+),\s*(\d+)\)/);
+    return m ? [Number(m[1]), Number(m[2]), Number(m[3])] : [20, 32, 56];
+  }
+  function mixCssColor(c1, c2, t) {
+    const a = parseCssRgb(c1);
+    const b = parseCssRgb(c2);
+    const u = clamp(t, 0, 1);
+    return `rgb(${Math.round(lerp(a[0], b[0], u))},${Math.round(lerp(a[1], b[1], u))},${Math.round(lerp(a[2], b[2], u))})`;
+  }
   function sampleTierHex(tiers, envVis, idx) {
     const lv = clamp(envVis, 0, 6);
     const lo = Math.floor(lv);
@@ -366,7 +379,7 @@
     if (!quizSession && window.LJQuizCore) {
       quizSession = window.LJQuizCore.createSession({
         gameId: 'sky-drift',
-        gameName: '🕊️ 云海漫游 · 极光进化版',
+        gameName: '🕊️ 云海漫游 · 日出合影版',
       });
     }
     return quizSession;
@@ -649,6 +662,41 @@
       playBell(f, 0.078, 1.85, i * 0.09, i % 2 === 0 ? 'sine' : 'triangle');
     });
   }
+  function playShutterSnapSfx() {
+    const a = getAudio();
+    if (a) {
+      try {
+        const { ctx: c, bus } = a;
+        const t = c.currentTime;
+        const len = Math.floor(c.sampleRate * 0.09);
+        const buf = c.createBuffer(1, len, c.sampleRate);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.18));
+        const src = c.createBufferSource();
+        src.buffer = buf;
+        const flt = c.createBiquadFilter();
+        flt.type = 'highpass';
+        flt.frequency.value = 1800;
+        const ng = c.createGain();
+        ng.gain.setValueAtTime(0.16, t);
+        ng.gain.exponentialRampToValueAtTime(0.001, t + 0.09);
+        src.connect(flt);
+        flt.connect(ng);
+        ng.connect(c.destination);
+        if (bus) ng.connect(bus);
+        src.start(t);
+      } catch {}
+    }
+    playBell(1318.51, 0.055, 0.22, 0, 'triangle');
+    [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+      playBell(f, 0.062, 1.55, 0.06 + i * 0.07, i % 2 === 0 ? 'sine' : 'triangle');
+    });
+  }
+  function playShieldSfx() {
+    playBell(392.0, 0.07, 0.85, 0, 'sine');
+    playBell(587.33, 0.06, 1.05, 0.08, 'triangle');
+    playBell(880.0, 0.05, 1.25, 0.16, 'sine');
+  }
 
   // =========================================================================
   // 5. MOUNT DECLUTTERED MOBILE-FIRST DOM (.sd-*)
@@ -716,28 +764,28 @@
                 <div class="sd-joystick-knob" id="sd-joystick-knob"></div>
               </div>
               <div class="sd-skill-group">
-                <button type="button" id="sd-skill-magnet" class="sd-skill-btn is-magnet is-ready" title="飓风吸 (Space)：1.2× 吸星，拉星亦微拉雷 · 择空开启 / 仪式中轻引星环">
+                <button type="button" id="sd-skill-magnet" class="sd-skill-btn is-magnet is-ready" title="星光大框 (Space)：发光捕获框吸星不吸雷">
                   <span class="sd-skill-cd-mask" aria-hidden="true"></span>
-                  <span class="sd-skill-top">🧲 飓风吸 <kbd class="sd-skill-key sd-hide-sm">Space</kbd></span>
-                  <span class="sd-skill-sub" id="sd-skill-magnet-sub">1.2× 择空</span>
+                  <span class="sd-skill-top">🧲 星光大框 <kbd class="sd-skill-key sd-hide-sm">Space</kbd></span>
+                  <span class="sd-skill-sub" id="sd-skill-magnet-sub">吸星不吸雷</span>
                 </button>
-                <button type="button" id="sd-skill-dash" class="sd-skill-btn is-dash is-ready" title="冲刺 (E / Shift)：1.5s 无敌冲刺 + 破雷">
+                <button type="button" id="sd-skill-dash" class="sd-skill-btn is-dash is-ready" title="无敌光盾 (E / Shift)：3.5s 碎雷护体">
                   <span class="sd-skill-cd-mask" aria-hidden="true"></span>
-                  <span class="sd-skill-top">💨 冲刺 <kbd class="sd-skill-key sd-hide-sm">E</kbd></span>
-                  <span class="sd-skill-sub" id="sd-skill-dash-sub">就绪</span>
+                  <span class="sd-skill-top">🛡️ 无敌光盾 <kbd class="sd-skill-key sd-hide-sm">E</kbd></span>
+                  <span class="sd-skill-sub" id="sd-skill-dash-sub">3.5s 碎雷</span>
                 </button>
               </div>
             </div>
-            <div class="sd-control-hint" id="sd-control-hint">滑动/摇杆飞行 · Space 飓风吸(拉星微拉雷) · E 冲刺穿雷</div>
-            <button type="button" id="sd-ceremony-btn" class="sd-ceremony-btn" hidden>✨ 进入终点极光仪式</button>
+            <div class="sd-control-hint" id="sd-control-hint">滑动/摇杆飞行 · Space 星光大框(吸星不吸雷) · E 无敌光盾碎雷</div>
+            <button type="button" id="sd-ceremony-btn" class="sd-ceremony-btn" hidden>🌅 迎接日出冲线</button>
           </div>
 
           <div id="sd-toast" class="sd-toast" hidden></div>
 
           <div id="sd-cover" class="sd-cover">
             <div class="sd-cover-card">
-              <div class="sd-cover-kicker">SKY DRIFT V11 · 90 秒文艺漫游 × 终点极光</div>
-              <h2>护持 3 道光翼 · 90 秒云海漫游<br/>6 阶进化 · 飞越 3 道极光星环</h2>
+              <div class="sd-cover-kicker">SKY DRIFT V12 · 90秒漫游 · 星框+光盾 · 日出合影</div>
+              <h2>护持 3 道光翼 · 90 秒云海漫游<br/>6 阶进化 · 日出地标光柱合影</h2>
               <div class="sd-orb-legend">
                 <div class="sd-legend-chip is-cyan">
                   <span>🧬</span>
@@ -755,7 +803,7 @@
                 </div>
               </div>
               <div class="sd-cover-tips">
-                <strong>🪶 3光翼</strong>(耗尽黯淡退阶) · <strong>⛈️ 28s/62s风暴</strong>(无伤破晓+450✨) · <strong>🧲 飓风吸</strong>(<em>拉星微拉雷</em>) · <strong>💨 冲刺</strong>(穿雷)
+                <strong>🪶 3光翼</strong>(耗尽黯淡退阶) · <strong>⛈️ 28s/62s风暴</strong>(无伤破晓+450✨) · <strong>🧲 星光大框</strong>(<em>吸星不吸雷</em>) · <strong>🛡️ 无敌光盾</strong>(3.5s 碎雷)
               </div>
               <div class="sd-cover-cities" id="sd-cover-cities">
                 ${CITIES.map((c, i) => `
@@ -832,7 +880,7 @@
   let dashAfterTimer = 0;
 
   let bombs = [];
-  let bombSpawnTimer = 1.75;
+  let bombSpawnTimer = 2.55;
   let bombWaveCount = 0;
   let lastBombTelegraphSfx = -10;
   let invulnTimer = 0;
@@ -870,7 +918,7 @@
   let deEvoBanner = null;      // 3.3s Bold De-Evolution Floating Banner
   let featherShards = [];      // Shattering Light-Wing Feather Particles
   let cityUpgradeAnim = null;  // 1.38s Sweeping Golden City Tier-Up Shockwave + Poetic Callout
-  let ceremonyAnim = null;     // 13s Aurora Star-Ring Flight + 1.5s freeze panorama
+  let ceremonyAnim = null;     // 8s Sunrise Landmark Dash + 1.6s photo freeze
   let ceremonySnapshotCanvas = null;
   let signatureEggBanner = null;
   let signatureEggCount = 0;
@@ -950,27 +998,26 @@
   const isCeremonyFlightActive = () => mode === 'ceremony' && ceremonyAnim && ceremonyAnim.phase === 'flight';
   const isPlayableFlight = () => mode === 'gliding' || isCeremonyFlightActive();
   const isPeakVoyage = () => getCurrentCityState().tier >= 6 && evoStage >= EVO_FORMS.length - 1;
-  const getCeremonyTitleForProgress = (ringsCleared = 0) => {
+  const getCeremonyTitleForProgress = () => {
     const cst = getCurrentCityState();
     const baseScore = cst.tier + (evoStage + 1);
     let baseIdx = CEREMONY_TITLES.findIndex(e => baseScore >= e.minScore);
     if (baseIdx < 0) baseIdx = CEREMONY_TITLES.length - 1;
-
-    let finalIdx = baseIdx;
-    if (ringsCleared >= CEREMONY_TOTAL_RINGS) {
-      // 3/3 Perfect Aurora Rings bump the traveler title UP by +1 (capped at T6)!
-      finalIdx = Math.max(0, baseIdx - 1);
-    } else if (ringsCleared === 2) {
-      const boostedIdx = CEREMONY_TITLES.findIndex(e => (baseScore + 1) >= e.minScore);
-      if (boostedIdx >= 0 && boostedIdx < finalIdx) finalIdx = boostedIdx;
-    }
     return {
-      ending: CEREMONY_TITLES[finalIdx],
+      ending: CEREMONY_TITLES[baseIdx],
       baseEnding: CEREMONY_TITLES[baseIdx],
-      bumped: finalIdx < baseIdx,
-      ringsCleared,
+      bumped: false,
       baseScore,
     };
+  };
+  const getMagnetFrameRect = () => {
+    const fw = W * MAGNET_FRAME_W;
+    const fh = H * MAGNET_FRAME_H;
+    return { x: player.x - fw * 0.5, y: player.y - fh * 0.5, w: fw, h: fh };
+  };
+  const isInsideMagnetFrame = (x, y) => {
+    const r = getMagnetFrameRect();
+    return x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
   };
 
   // =========================================================================
@@ -1109,7 +1156,7 @@
     orbWaveTimer = 2.2;
     orbArcCount = 0;
     bombs = [];
-    bombSpawnTimer = 1.75;
+    bombSpawnTimer = 2.55;
     bombWaveCount = 0;
     dashAfterimages = [];
     dashAfterTimer = 0;
@@ -1442,12 +1489,12 @@
     const mSub = document.getElementById('sd-skill-magnet-sub');
     if (mBtn && mSub) {
       const maxCd = getMagnetMaxCd();
-      mBtn.classList.toggle('is-risk-pull', !inCeremonyFlight && magnetActiveTimer > 0);
+      mBtn.classList.remove('is-risk-pull');
       if (magnetActiveTimer > 0) {
         mBtn.classList.add('is-active');
         mBtn.classList.remove('is-ready', 'is-cooling');
         mBtn.style.setProperty('--cd-pct', `${((1 - magnetActiveTimer / MAGNET_DURATION) * 100).toFixed(1)}%`);
-        mSub.textContent = inCeremonyFlight ? `引环 ${magnetActiveTimer.toFixed(1)}s` : `微拉雷 ${magnetActiveTimer.toFixed(1)}s`;
+        mSub.textContent = `吸星 ${magnetActiveTimer.toFixed(1)}s`;
       } else if (magnetCd > 0.05) {
         mBtn.classList.add('is-cooling');
         mBtn.classList.remove('is-ready', 'is-active');
@@ -1457,7 +1504,7 @@
         mBtn.classList.add('is-ready');
         mBtn.classList.remove('is-cooling', 'is-active');
         mBtn.style.setProperty('--cd-pct', '0%');
-        mSub.textContent = inCeremonyFlight ? '轻引星环' : '1.2× 择空';
+        mSub.textContent = '吸星不吸雷';
       }
     }
 
@@ -1467,18 +1514,18 @@
       if (dashActiveTimer > 0) {
         dBtn.classList.add('is-active');
         dBtn.classList.remove('is-ready', 'is-cooling');
-        dBtn.style.setProperty('--cd-pct', `${((1 - dashActiveTimer / DASH_DURATION) * 100).toFixed(1)}%`);
-        dSub.textContent = `无敌 ${dashActiveTimer.toFixed(1)}s`;
+        dBtn.style.setProperty('--cd-pct', `${((1 - dashActiveTimer / SHIELD_DURATION) * 100).toFixed(1)}%`);
+        dSub.textContent = `碎雷 ${dashActiveTimer.toFixed(1)}s`;
       } else if (dashCd > 0.05) {
         dBtn.classList.add('is-cooling');
         dBtn.classList.remove('is-ready', 'is-active');
-        dBtn.style.setProperty('--cd-pct', `${clamp((dashCd / DASH_CD) * 100, 0, 100).toFixed(1)}%`);
+        dBtn.style.setProperty('--cd-pct', `${clamp((dashCd / SHIELD_CD) * 100, 0, 100).toFixed(1)}%`);
         dSub.textContent = `${Math.ceil(dashCd)}s`;
       } else {
         dBtn.classList.add('is-ready');
         dBtn.classList.remove('is-cooling', 'is-active');
         dBtn.style.setProperty('--cd-pct', '0%');
-        dSub.textContent = '就绪';
+        dSub.textContent = '3.5s 碎雷';
       }
     }
   }
@@ -1590,17 +1637,17 @@
     if (ceremonyBtn) {
       const showCeremony = mode === 'gliding' && isPeak;
       ceremonyBtn.hidden = !showCeremony;
-      ceremonyBtn.textContent = '✨ 进入终点极光仪式';
+      ceremonyBtn.textContent = '🌅 迎接日出冲线';
     }
 
     // Concise Desktop Hint (~35% leaner permanent prose)
     const hintEl = document.getElementById('sd-control-hint');
     if (inCeremonyFlight) {
-      hintEl.textContent = `🌅 飞越 3 道极光星环 · Space 轻引星环 · E 优雅冲刺！`;
+      hintEl.textContent = `🌅 破晓来临！飞进前方城市地标光柱，定格你的专属明信片`;
     } else if (storm.phase === 'active') {
       hintEl.textContent = `⛈️ 暗影风暴穿行中！受击 2 次即黯淡退阶 · 无伤穿越触发破晓星雨 +450✨！`;
     } else if (isPeak) {
-      hintEl.textContent = `👑 满配神域达成 · 随时点击「✨ 进入终点极光仪式」！`;
+      hintEl.textContent = `👑 满配神域达成 · 随时点击「🌅 迎接日出冲线」！`;
     } else if (cityOrb.active) {
       hintEl.textContent = `🏙️ 飞入暖金光环 · 点亮 Lv.${cst.tier + 1} ${CITY_TIERS[cst.tier + 1].name}`;
     } else if (evoOrb.active) {
@@ -1612,12 +1659,12 @@
       const cityPart = cst.nextCityTarget !== null
         ? `城市差 ${Math.max(0, cst.nextCityTarget - starlight)}✨`
         : '城市MAX';
-      hintEl.textContent = `Space 飓风吸(拉星微拉雷) · E 冲刺穿雷 · ${evoPart} · ${cityPart}`;
+      hintEl.textContent = `Space 星光大框(吸星不吸雷) · E 无敌光盾碎雷 · ${evoPart} · ${cityPart}`;
     }
 
     updateSkillButtonsHud();
 
-    const hideTopHud = mode === 'evolving' || (mode === 'ceremony' && ceremonyAnim && ceremonyAnim.phase === 'freeze');
+    const hideTopHud = mode === 'evolving' || mode === 'ceremony';
     const hideBottomHud = mode === 'evolving' || (mode === 'ceremony' && ceremonyAnim && ceremonyAnim.phase === 'freeze');
     hudTopEl.style.opacity = hideTopHud ? '0' : '1';
     hudTopEl.style.pointerEvents = hideTopHud ? 'none' : '';
@@ -1647,7 +1694,7 @@
       mode = 'gliding';
       cityOrb.active = false;
       bombs = [];
-      bombSpawnTimer = 1.8;
+      bombSpawnTimer = 2.6;
       storm.lightningBolts = [];
       const c = getCurrentCity();
       const cst = getCurrentCityState();
@@ -1780,72 +1827,36 @@
     playBell(SCALE[3 + (cityIdx % 4)], 0.065, 1.2, 0);
   }
 
-  // Active Skill 1: 🧲 星光飓风吸 (Space, 1.2× absorb + gentle bomb pull / ceremony ring guide)
+  // Active Skill 1: 🧲 星光大框 (Space, 4.5s glowing capture frame, stars only, bombs untouched)
   function triggerMagnetBurst() {
     if (mode === 'cover') { startRun(); return false; }
     if (!isPlayableFlight()) return false;
     if (magnetActiveTimer > 0) return false;
     if (magnetCd > 0.05) {
-      showToast(`🧲 飓风吸冷却中（${Math.ceil(magnetCd)}s）`, 'normal', 1300);
+      showToast(`🧲 星光大框冷却中（${Math.ceil(magnetCd)}s）`, 'normal', 1300);
       return false;
     }
 
-    const inCeremonyFlight = isCeremonyFlightActive();
     magnetActiveTimer = MAGNET_DURATION;
     magnetCd = getMagnetMaxCd();
     magnetComboCount = 0;
 
     player.flap = 1.1;
     player.glow = 2.3;
-    player.vy -= 18;
 
-    const cols = ['rgba(103, 232, 249, 0.95)', 'rgba(253, 224, 71, 0.85)', 'rgba(192, 132, 252, 0.68)'];
-    cols.forEach((col, i) => {
-      ripples.push({
-        x: player.x, y: player.y, r: 10,
-        maxR: Math.max(W * 0.52, 230) + i * 38,
-        delay: i * 0.065, alpha: 0.94 - i * 0.14, color: col, width: 3.2 - i * 0.55,
-      });
+    const frame = getMagnetFrameRect();
+    ripples.push({
+      x: player.x, y: player.y, r: 10,
+      maxR: Math.max(frame.w, frame.h) * 0.62,
+      delay: 0, alpha: 0.9, color: 'rgba(253, 224, 71, 0.92)', width: 2.8,
     });
-
-    spawnSparkBurst(player.x, player.y, 20, ['#67e8f9', '#fde047', '#fff8dc'], 1.15);
+    spawnSparkBurst(player.x, player.y, 18, ['#67e8f9', '#fde047', '#fff8dc'], 1.1);
     playMagnetBurstSfx();
 
-    if (inCeremonyFlight && ceremonyAnim) {
-      spawnFloatingText(player.x, player.y - 26, '🧲 轻引星环 · 花雨靠近!', true, {
-        color: '#67e8f9', glow: '#0ea5e9', size: 15, life: 1.05, vy: -52,
-      });
-      updateSkillButtonsHud();
-      return true;
-    }
-
-    // Immediately pull ALL starlights within ~62% screen width with 1.2× boost flag!
-    const pullR = Math.max(W * 0.62, 260);
     starOrbs.forEach(o => {
-      if (Math.hypot(o.x - player.x, o.y - player.y) <= pullR) {
+      if (isInsideMagnetFrame(o.x, o.y)) {
         o.mag = true;
         o.fromMagnetBurst = true;
-      }
-    });
-
-    // V10 Plan A Risk/Reward Twist: during normal flight,
-    // the strong starlight vortex ALSO gently pulls nearby bombs slightly inward!
-    const bombPullR = Math.max(W * 0.50, 230);
-    bombs.forEach(b => {
-      if (!b.entered) return;
-      const dx = player.x - b.x;
-      const dy = player.y - b.y;
-      const d = Math.hypot(dx, dy) || 1;
-      if (d < bombPullR && d > 54) {
-        const pullImpulse = lerp(88, 32, d / bombPullR);
-        b.repelVx += (dx / d) * pullImpulse;
-        b.repelVy += (dy / d) * pullImpulse;
-        b.magnetPulled = true;
-        ripples.push({
-          x: b.x, y: b.y, r: 8, maxR: 54, delay: 0, alpha: 0.85,
-          color: 'rgba(216, 180, 254, 0.92)', width: 2.2,
-        });
-        spawnSparkBurst(b.x, b.y, 6, ['#e879f9', '#fb7185'], 0.7);
       }
     });
 
@@ -1854,61 +1865,40 @@
       cityOrb.guideBeam = 1.0;
     }
 
-    spawnFloatingText(player.x, player.y - 26, '🧲 飓风 1.2× · 拉星亦微拉雷!', true, {
-      color: '#f0abfc', glow: '#a855f7', size: 14.5, life: 1.1, vy: -52,
+    spawnFloatingText(player.x, player.y - 26, '🧲 星光大框 · 吸星不吸雷!', true, {
+      color: '#fde047', glow: '#38bdf8', size: 14.5, life: 1.1, vy: -52,
     });
     updateSkillButtonsHud();
     return true;
   }
 
-  // Active Skill 2: 💨 极光冲刺 (E / Shift, CD 7s, 1.5s invulnerable prismatic dash + shatter bombs/shadow orbs!)
+  // Active Skill 2: 🛡️ 无敌光盾 (E / Shift, CD 12s, 3.5s golden invuln shield + shatter bombs)
   function triggerAuroraDash() {
     if (!isPlayableFlight()) return false;
     if (dashActiveTimer > 0) return false;
     if (dashCd > 0.05) {
-      showToast(`💨 冲刺冷却中（${Math.ceil(dashCd)}s）`, 'normal', 1300);
+      showToast(`🛡️ 无敌光盾冷却中（${Math.ceil(dashCd)}s）`, 'normal', 1300);
       return false;
     }
 
-    const inCeremonyFlight = isCeremonyFlightActive();
-    dashActiveTimer = DASH_DURATION;
-    dashCd = DASH_CD;
+    dashActiveTimer = SHIELD_DURATION;
+    dashCd = SHIELD_CD;
     dashAfterTimer = 0;
-
-    // Immediate snappy glide impulse in movement direction (or smooth forward-right glide if idle)
-    const waterY = H * 0.76;
-    const maxX = W - 42;
-    let dirX = player.tx - player.x;
-    let dirY = player.ty - player.y;
-    if (joy.active && Math.hypot(joy.dx, joy.dy) > 0.08) {
-      dirX = joy.dx;
-      dirY = joy.dy;
-    } else if (Math.hypot(dirX, dirY) < 12) {
-      dirX = Math.abs(player.vx) > 25 ? player.vx : 1;
-      dirY = Math.abs(player.vy) > 25 ? player.vy : 0;
-    }
-    const len = Math.hypot(dirX, dirY) || 1;
-    const nx = dirX / len;
-    const ny = dirY / len;
-    player.vx = nx * 420;
-    player.vy = ny * 420;
-    player.tx = clamp(player.x + nx * 130, 42, maxX);
-    player.ty = clamp(player.y + ny * 110, 46, waterY - 22);
-    player.flap = 1.25;
+    player.flap = 1.15;
     player.glow = 2.4;
 
-    playDashSfx();
+    playShieldSfx();
     ripples.push({
-      x: player.x, y: player.y, r: 8, maxR: 120, delay: 0, alpha: 0.94,
-      color: 'rgba(216, 180, 254, 0.95)', width: 3.4,
+      x: player.x, y: player.y, r: 8, maxR: 128, delay: 0, alpha: 0.94,
+      color: 'rgba(253, 224, 71, 0.95)', width: 3.4,
     });
     ripples.push({
-      x: player.x, y: player.y, r: 6, maxR: 85, delay: 0.05, alpha: 0.9,
-      color: 'rgba(253, 224, 71, 0.92)', width: 2.2,
+      x: player.x, y: player.y, r: 6, maxR: 92, delay: 0.05, alpha: 0.9,
+      color: 'rgba(103, 232, 249, 0.88)', width: 2.2,
     });
-    spawnSparkBurst(player.x, player.y, 18, ['#e9d5ff', '#fde047', '#67e8f9', '#f472b6'], 1.25);
-    spawnFloatingText(player.x, player.y - 26, '💨 极光冲刺 · 无敌!', true, {
-      color: '#f5d0fe', glow: '#c084fc', size: 15, life: 1.0, vy: -54,
+    spawnSparkBurst(player.x, player.y, 18, ['#fef08a', '#fde047', '#67e8f9', '#fff8dc'], 1.25);
+    spawnFloatingText(player.x, player.y - 26, '🛡️ 无敌光盾 · 3.5s 碎雷!', true, {
+      color: '#fef08a', glow: '#f59e0b', size: 15, life: 1.0, vy: -54,
     });
     updateSkillButtonsHud();
     return true;
@@ -2001,7 +1991,7 @@
     if (peakPrompted) return;
     if (getCurrentCityState().tier >= 6 && evoStage >= EVO_FORMS.length - 1) {
       peakPrompted = true;
-      showToast('👑 满配神域达成！城市 Lv.6 + 六翼星冠蓝猫齐聚，可提前进入「✨ 终点极光仪式」！', 'evo', 5200);
+      showToast('👑 满配神域达成！城市 Lv.6 + 六翼星冠蓝猫齐聚，可提前点击「🌅 迎接日出冲线」！', 'evo', 5200);
     }
   }
 
@@ -2171,7 +2161,7 @@
             showToast(`🌫️ 灰雾回潮 · 星光完好保留！再吸 ${RETRY_STARLIGHT_DELTA} 星光，光环即再次降临！`, 'wrong', 3600);
             updateHud();
           }
-          if (pendingCeremonyAuto && mode === 'gliding') startAuroraCeremony();
+          if (pendingCeremonyAuto && mode === 'gliding') startSunriseFinale();
         },
       });
       return;
@@ -2193,7 +2183,7 @@
         applyCityTierUpgrade(delta, isHard, q.roast ? `💡 ${q.roast}` : '');
         if (egg) triggerSignatureEgg(egg, false);
         checkMilestoneSpawns();
-        if (pendingCeremonyAuto) setTimeout(() => { if (mode === 'gliding') startAuroraCeremony(); }, 1100);
+        if (pendingCeremonyAuto) setTimeout(() => { if (mode === 'gliding') startSunriseFinale(); }, 1100);
       } else {
         if (egg) triggerSignatureEgg(egg, true);
         const deltaStages = isHard ? 2 : 1;
@@ -2256,7 +2246,7 @@
       mode = 'gliding';
       grantResumeGrace();
       updateHud();
-      if (pendingCeremonyAuto) startAuroraCeremony();
+      if (pendingCeremonyAuto) startSunriseFinale();
     };
     document.getElementById('sd-w-close')?.addEventListener('click', back);
     document.getElementById('sd-w-ok')?.addEventListener('click', back);
@@ -2311,8 +2301,9 @@
       const city = getCurrentCity();
       const cst = getCurrentCityState();
       const form = getCurrentForm();
-      const ringTag = ba ? ` · ✨ ${ba.ringsCleared}/${CEREMONY_TOTAL_RINGS} 极光星环` : '';
-      const badgeText = `${city.icon} ${city.short} Lv.${cst.tier}/6【${CITY_TIERS[cst.tier].name}】 · ${form.icon} Lv.${form.lv} ${form.short}${ringTag}`;
+      const badgeText = ba
+        ? `城市 Lv.${cst.tier}/6 · 进化 Lv.${form.lv}/6`
+        : `${city.icon} ${city.short} Lv.${cst.tier}/6【${CITY_TIERS[cst.tier].name}】 · ${form.icon} Lv.${form.lv} ${form.short}`;
       sg.font = '700 17px "PingFang SC", -apple-system, sans-serif';
       const tw = sg.measureText(badgeText).width + 30;
       roundRectPath(sg, 18, sh - 50, Math.min(sw - 36, tw), 34, 17);
@@ -2331,39 +2322,25 @@
   }
 
   // =========================================================================
-  // 11. V11 DAWN AURORA CEREMONY (13s 3-ring flight + 1.5s freeze panorama)
+  // 11. V12 SUNRISE LANDMARK PHOTO FINALE (8s dawn dash + 1.6s freeze)
   //     + TORN-PAPER RESULT MODAL (stampKey: 'sky-drift')
   // =========================================================================
 
-  function spawnCeremonyStarRing(ba, waterY) {
-    const idx = ba.ringsCleared + 1;
-    const minY = Math.max(76, H * 0.22);
-    const maxY = Math.max(minY + 42, waterY - 62);
-    const trackFracs = [0.30, 0.56, 0.42];
-    const baseY = clamp(H * trackFracs[(idx - 1) % 3] + (Math.random() - 0.5) * 22, minY, maxY);
-    const startX = clamp(W * 0.78, Math.max(220, W * 0.62), W - 70);
-
-    ba.activeRing = {
-      index: idx,
-      x: startX,
-      y: baseY,
-      baseY,
-      vx: -(42 + idx * 6 + (W > 650 ? 12 : 0)),
-      r: ba.ringRadius,
-      amp: idx === 3 ? 24 : 16,
-      freq: idx === 3 ? 2.2 : 1.6,
-      phase: Math.random() * Math.PI * 2,
-      spawnFlash: 1.0,
-    };
-
-    playBell(idx === 3 ? 880 : (idx === 2 ? 739.99 : 659.25), 0.065, 1.15, 0, 'sine');
-    ripples.push({
-      x: startX, y: baseY, r: 8, maxR: 110, delay: 0, alpha: 0.9,
-      color: idx === 3 ? '#fef08a' : '#67e8f9', width: 2.8,
+  function dissolveBombsIntoDawnMotes() {
+    bombs.forEach(b => {
+      const bx = b.entered ? b.x : (W - 26);
+      const by = b.entered ? b.y : b.baseY;
+      spawnSparkBurst(bx, by, 12, ['#fff7ed', '#fde68a', '#fdba74', '#fef9c3'], 0.92);
+      ripples.push({
+        x: bx, y: by, r: 6, maxR: 58, delay: 0, alpha: 0.72,
+        color: 'rgba(253, 224, 71, 0.72)', width: 1.8,
+      });
     });
+    bombs = [];
+    storm.lightningBolts = [];
   }
 
-  function startAuroraCeremony() {
+  function startSunriseFinale() {
     if (mode === 'ceremony' || mode === 'result') return;
     closeQuizModal();
     coverEl.hidden = true;
@@ -2374,48 +2351,50 @@
     joy.dy = 0;
     joyKnob.style.transform = 'translate(0,0)';
     pendingCeremonyAuto = false;
-    bombs = [];
+    dissolveBombsIntoDawnMotes();
     dashAfterimages = [];
     resetStormState();
     deEvoAnim = null;
     deEvoBanner = null;
     magnetActiveTimer = 0;
     dashActiveTimer = 0;
-    magnetCd = 0;
-    dashCd = 0;
-    invulnTimer = 0.8;
+    invulnTimer = 0.6;
     player.autoTarget = null;
+    starOrbs = [];
+    cityOrb.active = false;
+    evoOrb.active = false;
 
     ceremonySnapshotCanvas = captureSceneSnapshot(null);
 
     const city = getCurrentCity();
     const form = getCurrentForm();
     const cst = getCurrentCityState();
-    const ringRadius = 30 + evoStage * 3.0 + cst.tier * 1.8;
+    const waterY = H * 0.76;
 
-    player.x = clamp(player.x, 48, W * 0.32);
-    player.y = clamp(player.y, 72, H * 0.60);
-    player.tx = player.x;
-    player.ty = player.y;
-    player.vx = 0;
-    player.vy = 0;
+    timeLeft = Math.min(timeLeft, SUNRISE_LEAD);
+    if (timeLeft < SUNRISE_AUTO_SLIDE) timeLeft = SUNRISE_LEAD;
 
     mode = 'ceremony';
     ceremonyAnim = {
       phase: 'flight',
       phaseT: 0,
-      flightDur: CEREMONY_FLIGHT_DUR,
+      flightDur: SUNRISE_LEAD,
       freezeT: 0,
-      freezeDur: CEREMONY_FREEZE_DUR,
-      freezeDelay: 0,
+      freezeDur: SUNRISE_FREEZE_DUR,
       freezeSnapTaken: false,
+      snapped: false,
+      autoSliding: false,
       city,
       form,
       cityTier: cst.tier,
-      ringRadius,
-      ringsCleared: 0,
-      ringSpawnDelay: 0.55,
-      activeRing: null,
+      evoLv: form.lv,
+      dawnT: 0,
+      slideT: 0,
+      pillarX: W + 80,
+      pillarTargetX: clamp(W * 0.72, 210, W - 78),
+      pillarY: clamp(H * 0.42, 96, waterY - 70),
+      pillarHalfW: clamp(W * 0.075, 28, 52),
+      flashT: 0,
       petals: [],
       cityBloom: 0,
       endingInfo: null,
@@ -2424,18 +2403,27 @@
 
     playCeremonyIntroSfx();
     toastEl.hidden = true;
-    spawnFloatingText(W * 0.5, H * 0.26, '🌅 黎明极境 · 飞越 3 道极光星环', true, {
-      color: '#fef08a', glow: '#38bdf8', size: W < 440 ? 14 : 16.5, life: 1.8, vy: -18, xOff: 0, yOff: 0,
-    });
     updateHud();
     ensureLoop();
+  }
+
+  function startAuroraCeremony() {
+    startSunriseFinale();
+  }
+
+  function playerInsideSunrisePillar(ba) {
+    if (!ba) return false;
+    return Math.abs(player.x - ba.pillarX) <= ba.pillarHalfW + 10
+      && player.y > 48
+      && player.y < H * 0.76 - 8;
   }
 
   function enterCeremonyFreeze(ba) {
     if (!ba || ba.phase === 'freeze') return;
     ba.phase = 'freeze';
     ba.freezeT = 0;
-    ba.activeRing = null;
+    ba.snapped = true;
+    ba.flashT = 0.28;
     keys.clear();
     pointer.down = false;
     joy.active = false;
@@ -2444,10 +2432,18 @@
     joyKnob.style.transform = 'translate(0,0)';
     magnetActiveTimer = 0;
     dashActiveTimer = 0;
+    floatingTexts = [];
+    player.x = ba.pillarX;
+    player.y = ba.pillarY;
+    player.tx = ba.pillarX;
+    player.ty = ba.pillarY;
+    player.vx = 0;
+    player.vy = 0;
 
-    const info = getCeremonyTitleForProgress(ba.ringsCleared);
+    const info = getCeremonyTitleForProgress();
     ba.endingInfo = info;
     ba.ending = info.ending;
+    playShutterSnapSfx();
     playCeremonyFinaleSfx();
     updateHud();
   }
@@ -2461,13 +2457,11 @@
 
     const sess = getQuizSession();
     const stats = sess ? sess.getStats() : { right: 0, total: 0, idk: 0, accuracy: 0, maxStreak: 0 };
-    const endInfo = ba.endingInfo || getCeremonyTitleForProgress(ba.ringsCleared);
+    const endInfo = ba.endingInfo || getCeremonyTitleForProgress();
     const end = ba.ending || endInfo.ending;
     const city = ba.city;
     const form = ba.form;
-    const ringBonusLine = ba.ringsCleared >= CEREMONY_TOTAL_RINGS
-      ? `✨ 3/3 完美穿环${endInfo.bumped ? '（称号升档！）' : '（满环绽放！）'}`
-      : `极光星环 ${ba.ringsCleared}/${CEREMONY_TOTAL_RINGS}`;
+    const stampLine = `城市 Lv.${ba.cityTier}/6 · 进化 Lv.${form.lv}/6`;
 
     if (window.LJQuizCore && typeof window.LJQuizCore.showResultModal === 'function') {
       window.LJQuizCore.showResultModal({
@@ -2475,16 +2469,16 @@
         gameId: 'sky-drift',
         stampKey: 'sky-drift',
         gameName: `🕊️ 云海漫游 · ${city.short}`,
-        outcomeLine: `${end.icon} ${end.title} · ${ringBonusLine} — ${end.shortDesc}`,
+        outcomeLine: `${end.icon} ${end.title} · ${stampLine} — ${end.shortDesc}`,
         customSnapshotCanvas: ceremonySnapshotCanvas,
         recordBucket: 'sky-drift',
         recordBucketLabel: '云海漫游',
-        recordTag: `${city.short}·城Lv.${ba.cityTier}·${ba.ringsCleared}环`,
-        score: ba.cityTier * 20 + form.lv * 20 + ba.ringsCleared * 25 + stats.right * 10 + Math.floor(starlight / 100),
+        recordTag: `${city.short}·城Lv.${ba.cityTier}·进化Lv.${form.lv}`,
+        score: ba.cityTier * 20 + form.lv * 20 + stats.right * 10 + Math.floor(starlight / 100),
         extraMetrics: [
-          { label: '城市 · 进化', value: maxEvoReached > evoStage ? `Lv.${ba.cityTier}/6 · ${form.short}(峰Lv.${maxEvoReached + 1})` : `Lv.${ba.cityTier}/6 · ${form.short}` },
-          { label: '极光穿环', value: ba.ringsCleared >= CEREMONY_TOTAL_RINGS ? '3/3 完美✨' : `${ba.ringsCleared}/${CEREMONY_TOTAL_RINGS} 环` },
-          { label: '答对题数', value: `${stats.right}/${stats.total}` },
+          { label: '进化', value: `Lv.${form.lv}/6` },
+          { label: '城市', value: `Lv.${ba.cityTier}/6` },
+          { label: '本局星光', value: `${starlight}✨` },
         ],
         onReplay: () => { resetAll(true); },
         onClose: () => {
@@ -2492,7 +2486,7 @@
         },
       });
     } else {
-      showToast(`${end.icon} ${end.title}（${ringBonusLine}）`, 'evo', 5000);
+      showToast(`${end.icon} ${end.title}（${stampLine}）`, 'evo', 5000);
       resetAll(false);
     }
   }
@@ -5207,9 +5201,8 @@
   // =========================================================================
 
   function drawStarlightOrbs(dt, waterY) {
-    const collectR = 32 + evoStage * 4.5 + (dashActiveTimer > 0 ? 22 : 0);
-    const autoMagR = 86 + evoStage * 11 + Math.min(totalOrbsEaten * 1.1, 30) + (dashActiveTimer > 0 ? 68 : 0);
-    const magnetBurstPullR = Math.max(W * 0.62, 260);
+    const collectR = 32 + evoStage * 4.5 + (dashActiveTimer > 0 ? 18 : 0);
+    const autoMagR = 86 + evoStage * 11 + Math.min(totalOrbsEaten * 1.1, 30) + (dashActiveTimer > 0 ? 42 : 0);
 
     // Rebalanced arc spawner (~23% calmer passive starlight cadence; rewards Flawless Combo & Grazes!)
     if (mode === 'gliding' || mode === 'cover') {
@@ -5232,7 +5225,7 @@
         const dx = player.x - o.x;
         const dy = player.y - o.y;
         const dist = Math.hypot(dx, dy) || 1;
-        const inMagnetBurst = mode === 'gliding' && magnetActiveTimer > 0 && dist <= magnetBurstPullR;
+        const inMagnetBurst = mode === 'gliding' && magnetActiveTimer > 0 && isInsideMagnetFrame(o.x, o.y);
         if (inMagnetBurst) {
           o.mag = true;
           o.fromMagnetBurst = true;
@@ -5240,9 +5233,9 @@
         if (mode === 'gliding' && (o.mag || dist < autoMagR)) {
           beingPulled = true;
           o.mag = true;
-          o.magT = Math.min(1, (o.magT || 0) + dt * (o.fromMagnetBurst ? 6.4 : 5.2));
+          o.magT = Math.min(1, (o.magT || 0) + dt * (o.fromMagnetBurst ? 8.2 : 5.2));
           // Smoothly whip orb along a glowing curved magnetic spiral right into creature's core!
-          const pullSpd = (o.fromMagnetBurst ? 360 : 275) + o.magT * (o.fromMagnetBurst ? 380 : 310);
+          const pullSpd = (o.fromMagnetBurst ? 520 : 275) + o.magT * (o.fromMagnetBurst ? 560 : 310);
           const curveBias = (1 - o.magT) * Math.sin(o.ph) * 0.4;
           const nx = dx / dist;
           const ny = dy / dist;
@@ -5357,7 +5350,7 @@
     const maxY = Math.max(minY + 40, waterY - 54);
     for (let tries = 0; tries < 6; tries++) {
       const y = minY + Math.random() * (maxY - minY);
-      const nearAvoid = avoidY !== null && Math.abs(y - avoidY) < 105;
+      const nearAvoid = avoidY !== null && Math.abs(y - avoidY) < 132;
       const nearEvo = evoOrb.active && Math.abs(y - evoOrb.targetY) < 58;
       const nearCity = cityOrb.active && Math.abs(y - cityOrb.targetY) < 58;
       if (!nearAvoid && !nearEvo && !nearCity) return y;
@@ -5409,91 +5402,87 @@
     bombWaveCount += 1;
     const inStorm = storm.phase === 'active';
     const diff = clamp(evoStage * 0.17 + flightElapsed / 130 + starlight / 15000, 0, 1.35);
-    const spdScale = (1 + diff * 0.22) * (inStorm ? 1.15 : 1.0);
+    const spdScale = (1 + diff * 0.16) * (inStorm ? 1.08 : 1.0);
     const baseCd = inStorm
-      ? (0.76 + Math.random() * 0.34)
-      : (lerp(2.15, 1.16, clamp(diff, 0, 1)) + Math.random() * 0.42);
+      ? (1.22 + Math.random() * 0.42)
+      : (lerp(3.35, 1.88, clamp(diff, 0, 1)) + Math.random() * 0.55);
 
     if (inStorm) {
-      // Rapid tactical storm formations!
-      const roll = bombWaveCount % 4;
+      const roll = bombWaveCount % 5;
       if (roll === 0) {
         spawnCrossBombPair(waterY, spdScale);
       } else if (roll === 1) {
         const hy = pickSafeBombY(waterY);
-        bombs.push(createStormBomb(hy, 'homing', -(142 + Math.random() * 18) * spdScale, { homingTime: 2.2 }));
-        const sy = pickSafeBombY(waterY, hy);
-        bombs.push(createStormBomb(sy, 'straight', -(155 + Math.random() * 20) * spdScale, { telegraph: BOMB_TELEGRAPH_DUR + 0.18 }));
+        bombs.push(createStormBomb(hy, 'homing', -(132 + Math.random() * 16) * spdScale, { homingTime: 1.8 }));
       } else if (roll === 2) {
         const y1 = pickSafeBombY(waterY);
-        const y2 = pickSafeBombY(waterY, y1);
-        bombs.push(createStormBomb(y1, 'sine', -(148 + Math.random() * 20) * spdScale));
-        bombs.push(createStormBomb(y2, 'straight', -(158 + Math.random() * 18) * spdScale, { telegraph: BOMB_TELEGRAPH_DUR + 0.22 }));
+        bombs.push(createStormBomb(y1, 'sine', -(138 + Math.random() * 18) * spdScale));
+      } else if (roll === 3) {
+        const y = pickSafeBombY(waterY);
+        bombs.push(createStormBomb(y, 'straight', -(142 + Math.random() * 16) * spdScale));
       } else {
-        const hy = pickSafeBombY(waterY);
-        bombs.push(createStormBomb(hy, 'homing', -(148 + Math.random() * 18) * spdScale, { homingTime: 2.2 }));
+        const y1 = pickSafeBombY(waterY);
+        const y2 = pickSafeBombY(waterY, y1);
+        bombs.push(createStormBomb(y1, 'straight', -(140 + Math.random() * 16) * spdScale));
+        bombs.push(createStormBomb(y2, 'patrol', -(132 + Math.random() * 14) * spdScale, { telegraph: BOMB_TELEGRAPH_DUR + 0.22 }));
       }
       bombSpawnTimer = baseCd;
     } else if (diff < 0.26) {
-      // Early flight: brisk ramp-up introducing straight, cross, and homing cleanly!
-      const roll = bombWaveCount % 4;
-      if (roll === 2) {
+      const roll = bombWaveCount % 5;
+      if (roll === 4) {
         spawnCrossBombPair(waterY, spdScale);
       } else if (roll === 3) {
         const hy = pickSafeBombY(waterY);
-        bombs.push(createStormBomb(hy, 'homing', -(136 + Math.random() * 16) * spdScale, { homingTime: 2.2 }));
+        bombs.push(createStormBomb(hy, 'homing', -(126 + Math.random() * 14) * spdScale, { homingTime: 1.7 }));
       } else {
         const y = pickSafeBombY(waterY);
-        bombs.push(createStormBomb(y, roll === 1 ? 'patrol' : 'straight', -(122 + Math.random() * 20) * spdScale));
+        bombs.push(createStormBomb(y, roll === 1 ? 'patrol' : 'straight', -(118 + Math.random() * 18) * spdScale));
       }
       bombSpawnTimer = baseCd;
     } else if (diff < 0.68) {
-      // Mid flight: doubled density with crossing pairs, tracking shadow orbs & golden bait clusters!
-      const roll = bombWaveCount % 5;
+      const roll = bombWaveCount % 6;
       if (roll === 0) {
         spawnGoldenBombCluster(waterY);
-        bombSpawnTimer = baseCd * 1.1;
+        bombSpawnTimer = baseCd * 1.15;
         return;
       } else if (roll === 1) {
         spawnCrossBombPair(waterY, spdScale);
       } else if (roll === 2) {
         const hy = pickSafeBombY(waterY);
-        bombs.push(createStormBomb(hy, 'homing', -(142 + Math.random() * 18) * spdScale, { homingTime: 2.2 }));
+        bombs.push(createStormBomb(hy, 'homing', -(132 + Math.random() * 16) * spdScale, { homingTime: 1.8 }));
       } else if (roll === 3) {
-        const y1 = pickSafeBombY(waterY);
-        const y2 = pickSafeBombY(waterY, y1);
-        const vx = -(132 + Math.random() * 22) * spdScale;
-        bombs.push(createStormBomb(y1, 'straight', vx));
-        bombs.push(createStormBomb(y2, 'patrol', vx - 8, { telegraph: BOMB_TELEGRAPH_DUR + 0.22 }));
+        const y = pickSafeBombY(waterY);
+        bombs.push(createStormBomb(y, 'straight', -(128 + Math.random() * 18) * spdScale));
+      } else if (roll === 4) {
+        const y = pickSafeBombY(waterY);
+        bombs.push(createStormBomb(y, 'sine', -(130 + Math.random() * 16) * spdScale));
       } else {
         const y = pickSafeBombY(waterY);
-        bombs.push(createStormBomb(y, 'sine', -(138 + Math.random() * 20) * spdScale));
+        bombs.push(createStormBomb(y, 'patrol', -(124 + Math.random() * 16) * spdScale));
       }
       bombSpawnTimer = baseCd;
     } else {
-      // High-intensity late flight: dense tactical mixes of cross, homing, sine & bait clusters!
-      const roll = bombWaveCount % 5;
+      const roll = bombWaveCount % 6;
       if (roll === 0) {
         spawnGoldenBombCluster(waterY);
-        bombSpawnTimer = baseCd * 1.05;
+        bombSpawnTimer = baseCd * 1.12;
         return;
       } else if (roll === 1) {
         spawnCrossBombPair(waterY, spdScale);
       } else if (roll === 2) {
         const hy = pickSafeBombY(waterY);
-        bombs.push(createStormBomb(hy, 'homing', -(148 + Math.random() * 18) * spdScale, { homingTime: 2.2 }));
-        const sy = pickSafeBombY(waterY, hy);
-        bombs.push(createStormBomb(sy, 'straight', -(150 + Math.random() * 18) * spdScale, { telegraph: BOMB_TELEGRAPH_DUR + 0.26 }));
+        bombs.push(createStormBomb(hy, 'homing', -(136 + Math.random() * 16) * spdScale, { homingTime: 1.8 }));
       } else if (roll === 3) {
         const y1 = pickSafeBombY(waterY);
-        const y2 = pickSafeBombY(waterY, y1);
-        bombs.push(createStormBomb(y1, 'sine', -(146 + Math.random() * 22) * spdScale));
-        bombs.push(createStormBomb(y2, 'sine', -(138 + Math.random() * 20) * spdScale, { telegraph: BOMB_TELEGRAPH_DUR + 0.3 }));
+        bombs.push(createStormBomb(y1, 'sine', -(136 + Math.random() * 18) * spdScale));
+      } else if (roll === 4) {
+        const y = pickSafeBombY(waterY);
+        bombs.push(createStormBomb(y, 'straight', -(140 + Math.random() * 16) * spdScale));
       } else {
         const y1 = pickSafeBombY(waterY);
         const y2 = pickSafeBombY(waterY, y1);
-        bombs.push(createStormBomb(y1, 'straight', -(152 + Math.random() * 20) * spdScale));
-        bombs.push(createStormBomb(y2, 'patrol', -(142 + Math.random() * 18) * spdScale, { telegraph: BOMB_TELEGRAPH_DUR + 0.18 }));
+        bombs.push(createStormBomb(y1, 'straight', -(138 + Math.random() * 16) * spdScale));
+        bombs.push(createStormBomb(y2, 'patrol', -(130 + Math.random() * 14) * spdScale, { telegraph: BOMB_TELEGRAPH_DUR + 0.18 }));
       }
       bombSpawnTimer = baseCd;
     }
@@ -5634,7 +5623,7 @@
     ripples.push({ x: bx, y: by, r: 8, maxR: 112, delay: 0, alpha: 0.96, color: '#fde047', width: 3.4 });
     ripples.push({ x: bx, y: by, r: 6, maxR: 84, delay: 0.05, alpha: 0.9, color: '#c084fc', width: 2.2 });
     spawnSparkBurst(bx, by, 22, ['#fde047', '#67e8f9', '#f472b6', '#ffffff'], 1.35);
-    grantStarlight(DASH_SHATTER_BONUS, bx, by, true, `⚡ 穿盾破雷 +${DASH_SHATTER_BONUS}✨`);
+    grantStarlight(SHIELD_SHATTER_BONUS, bx, by, true, `🛡️ 碎雷 +${SHIELD_SHATTER_BONUS}✨`);
   }
 
   function handleBombHit(b, idx) {
@@ -5661,7 +5650,7 @@
   function drawStormBombs(dt, waterY) {
     if (mode === 'ceremony' || mode === 'evolving' || mode === 'cover') return;
 
-    const maxBombs = storm.phase === 'active' ? 13 : 10;
+    const maxBombs = storm.phase === 'active' ? 8 : 6;
     // Spawn & update ONLY during active gliding (cleanly paused during quiz/modals!)
     if (mode === 'gliding') {
       bombSpawnTimer -= dt;
@@ -5669,8 +5658,6 @@
         spawnStormBombWave(waterY);
       }
     }
-
-    const activeBombMagnetR = Math.max(W * 0.44, 200);
 
     for (let i = bombs.length - 1; i >= 0; i--) {
       const b = bombs[i];
@@ -5684,22 +5671,8 @@
             b.y = b.baseY;
           }
         } else {
-          // V10 Risk/Reward Magnet Twist: gently pulls nearby bombs slightly INWARD while Magnet is active!
-          if (magnetActiveTimer > 0) {
-            const dx = player.x - b.x;
-            const dy = player.y - b.y;
-            const d = Math.hypot(dx, dy) || 1;
-            if (d < activeBombMagnetR) {
-              b.magnetPulled = true;
-              const pull = (1 - d / activeBombMagnetR) * 148 * dt;
-              b.repelVx += (dx / d) * pull;
-              b.repelVy += (dy / d) * pull;
-            } else {
-              b.magnetPulled = false;
-            }
-          } else {
-            b.magnetPulled = false;
-          }
+          // Magnet star-frame never attracts or deflects bombs.
+          b.magnetPulled = false;
 
           const decay = Math.exp(-dt * 4.2);
           b.repelVx *= decay;
@@ -5826,20 +5799,6 @@
         ctx.fillText(isHoming ? '🎯' : (isCross ? '✖' : '⚠️'), ix, iy + 0.5);
         ctx.restore();
         continue;
-      }
-
-      // ---- 1.5. Subtle Violet Warning Tether when Magnet is gently pulling this bomb inward! ----
-      if (b.magnetPulled && magnetActiveTimer > 0 && mode === 'gliding') {
-        ctx.save();
-        ctx.strokeStyle = 'rgba(232, 121, 249, 0.62)';
-        ctx.lineWidth = 1.8;
-        ctx.setLineDash([4, 5]);
-        ctx.beginPath();
-        ctx.moveTo(b.x, b.y);
-        ctx.lineTo(player.x, player.y);
-        ctx.stroke();
-        ctx.setLineDash([]);
-        ctx.restore();
       }
 
       // ---- 2. Artfully Drawn Storm-Bomb / Cross-Mine / Homing Shadow Orb! ----
@@ -6072,7 +6031,7 @@
         storm.deEvolvedThisStorm = false;
         storm.count += 1;
         storm.lightningTimer = 0.65;
-        bombSpawnTimer = Math.min(bombSpawnTimer, 0.48);
+        bombSpawnTimer = Math.min(bombSpawnTimer, 0.82);
         playThunderStrikeSfx();
         updateHud();
       }
@@ -6753,100 +6712,60 @@
     ctx.restore();
   }
 
-  // ---- Radiant Active Skill VFX: 2.8s Magnet Vortex Halo + 1.5s Prismatic Dash Ribbon ----
+  // ---- Radiant Active Skill VFX: 4.5s Star-Frame Magnet + 3.5s Invuln Light Shield ----
   function drawHeroSkillAuras(dt) {
-    // 1. Prismatic Aurora Dash ribbon afterimages
-    for (let i = dashAfterimages.length - 1; i >= 0; i--) {
-      const af = dashAfterimages[i];
-      af.life -= dt;
-      if (af.life <= 0) {
-        dashAfterimages.splice(i, 1);
-        continue;
-      }
-      const a = clamp(af.life / af.maxLife, 0, 1);
-      ctx.save();
-      ctx.globalAlpha = a * 0.55;
-      const ag = ctx.createRadialGradient(af.x, af.y, 2, af.x, af.y, safeR(26 * a + 10));
-      ag.addColorStop(0, 'rgba(255, 254, 240, 0.9)');
-      ag.addColorStop(0.45, i % 2 === 0 ? 'rgba(103, 232, 249, 0.72)' : 'rgba(216, 180, 254, 0.72)');
-      ag.addColorStop(1, 'rgba(253, 224, 71, 0)');
-      ctx.fillStyle = ag;
-      ctx.beginPath(); ctx.arc(af.x, af.y, safeR(26 * a + 10), 0, Math.PI * 2); ctx.fill();
-
-      // Speed ribbon streak trailing left
-      ctx.strokeStyle = i % 2 === 0 ? 'rgba(253, 224, 71, 0.8)' : 'rgba(103, 232, 249, 0.8)';
-      ctx.lineWidth = Math.max(1.2, 5.5 * a);
-      ctx.lineCap = 'round';
-      ctx.beginPath();
-      ctx.moveTo(af.x, af.y);
-      ctx.lineTo(af.x - 28 * a, af.y - af.vy * 0.04);
-      ctx.stroke();
-      ctx.restore();
-    }
-
-    // 2. Magnet Burst 2.8s radiant vortex halo! (Normal flight shows violet bomb-pull warning ring; ceremony stays cyan-gold!)
     if (magnetActiveTimer > 0 && isPlayableFlight()) {
-      const inCeremonyFlight = isCeremonyFlightActive();
-      const env = Math.min(1, magnetActiveTimer / 0.35) * Math.min(1, (MAGNET_DURATION - magnetActiveTimer + 0.05) / 0.28);
-      const visR = safeR(Math.min(W * 0.34, 172) * (0.86 + 0.14 * env));
+      const env = Math.min(1, magnetActiveTimer / 0.28) * Math.min(1, (MAGNET_DURATION - magnetActiveTimer + 0.05) / 0.24);
+      const frame = getMagnetFrameRect();
+      const rad = Math.min(18, frame.w * 0.08, frame.h * 0.12);
+      const flow = (time * 86) % 28;
 
       ctx.save();
-      ctx.translate(player.x, player.y);
-      ctx.globalAlpha = clamp(env * 0.92, 0, 1);
+      ctx.globalAlpha = clamp(env * 0.96, 0, 1);
 
-      // Soft suction field glow
-      const vg = ctx.createRadialGradient(0, 0, 14, 0, 0, visR);
-      vg.addColorStop(0, 'rgba(254, 240, 138, 0.26)');
-      vg.addColorStop(0.48, inCeremonyFlight ? 'rgba(103, 232, 249, 0.15)' : 'rgba(192, 132, 252, 0.18)');
-      vg.addColorStop(0.84, inCeremonyFlight ? 'rgba(251, 191, 36, 0.10)' : 'rgba(244, 63, 94, 0.14)');
-      vg.addColorStop(1, 'rgba(56, 189, 248, 0)');
-      ctx.fillStyle = vg;
-      ctx.beginPath(); ctx.arc(0, 0, visR, 0, Math.PI * 2); ctx.fill();
+      roundRectPath(ctx, frame.x, frame.y, frame.w, frame.h, rad);
+      const fillG = ctx.createLinearGradient(frame.x, frame.y, frame.x + frame.w, frame.y + frame.h);
+      fillG.addColorStop(0, 'rgba(253, 224, 71, 0.10)');
+      fillG.addColorStop(0.5, 'rgba(103, 232, 249, 0.08)');
+      fillG.addColorStop(1, 'rgba(254, 240, 138, 0.12)');
+      ctx.fillStyle = fillG;
+      ctx.fill();
 
-      // Rotating outer vortex halo ring (violet warning ring in normal flight!)
-      ctx.strokeStyle = inCeremonyFlight ? 'rgba(103, 232, 249, 0.72)' : 'rgba(232, 121, 249, 0.84)';
-      ctx.lineWidth = inCeremonyFlight ? 2.2 : 2.6;
-      ctx.setLineDash([12, 10]);
-      ctx.beginPath();
-      ctx.arc(0, 0, visR, time * 2.4, time * 2.4 + Math.PI * 2);
+      ctx.strokeStyle = 'rgba(253, 224, 71, 0.92)';
+      ctx.lineWidth = 2.6;
+      ctx.setLineDash([14, 10]);
+      ctx.lineDashOffset = -flow;
+      roundRectPath(ctx, frame.x, frame.y, frame.w, frame.h, rad);
       ctx.stroke();
       ctx.setLineDash([]);
 
-      if (!inCeremonyFlight) {
-        // Subtle second crimson-violet pulsing warning ring + compact tooltip
-        ctx.strokeStyle = `rgba(244, 63, 94, ${(0.42 + 0.28 * Math.sin(time * 12)).toFixed(2)})`;
-        ctx.lineWidth = 1.4;
-        ctx.beginPath();
-        ctx.arc(0, 0, safeR(visR + 7), 0, Math.PI * 2);
-        ctx.stroke();
+      ctx.strokeStyle = 'rgba(165, 243, 252, 0.78)';
+      ctx.lineWidth = 1.4;
+      roundRectPath(ctx, frame.x + 5, frame.y + 5, frame.w - 10, frame.h - 10, Math.max(8, rad - 4));
+      ctx.stroke();
 
-        ctx.font = '700 10px "PingFang SC", -apple-system, sans-serif';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillStyle = '#f5d0fe';
-        ctx.fillText('拉星亦微拉雷 · 择空开启', 0, visR + 16);
-      }
-
-      // 3 sweeping spiral wind-light ribbons pulling inward toward core!
-      for (let s = 0; s < 3; s++) {
-        const baseAng = time * 4.2 + s * ((Math.PI * 2) / 3);
-        ctx.strokeStyle = s % 2 === 0
-          ? 'rgba(253, 224, 71, 0.76)'
-          : (inCeremonyFlight ? 'rgba(103, 232, 249, 0.78)' : 'rgba(232, 121, 249, 0.78)');
-        ctx.lineWidth = 2.4;
-        ctx.lineCap = 'round';
+      const corners = [
+        [frame.x, frame.y, 1, 1],
+        [frame.x + frame.w, frame.y, -1, 1],
+        [frame.x, frame.y + frame.h, 1, -1],
+        [frame.x + frame.w, frame.y + frame.h, -1, -1],
+      ];
+      ctx.strokeStyle = '#fef08a';
+      ctx.lineWidth = 3.2;
+      ctx.lineCap = 'round';
+      corners.forEach(([cx, cy, sx, sy]) => {
         ctx.beginPath();
-        for (let step = 0; step <= 14; step++) {
-          const frac = step / 14;
-          const r = lerp(visR * 0.94, 18, frac);
-          const ang = baseAng + frac * 1.45;
-          const px = Math.cos(ang) * r;
-          const py = Math.sin(ang) * r;
-          if (step === 0) ctx.moveTo(px, py);
-          else ctx.lineTo(px, py);
-        }
+        ctx.moveTo(cx + sx * 18, cy);
+        ctx.lineTo(cx, cy);
+        ctx.lineTo(cx, cy + sy * 18);
         ctx.stroke();
-      }
+      });
+
+      ctx.font = '800 11px "PingFang SC", -apple-system, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#fef9c3';
+      ctx.fillText('🧲 吸星不吸雷', player.x, frame.y - 12);
       ctx.restore();
     }
   }
@@ -6856,6 +6775,7 @@
     const inCeremonyFlight = isCeremonyFlightActive();
     const playable = isPlayableFlight();
     const isDashing = playable && dashActiveTimer > 0;
+    const isShielded = isDashing;
     const maxPlayX = W - 42;
 
     if (mode === 'cover') {
@@ -6874,13 +6794,12 @@
       if (kx !== 0 || ky !== 0) {
         player.autoTarget = null;
         const mag = Math.hypot(kx, ky) || 1;
-        const dashBoost = isDashing ? 1.55 : 1.0;
-        const spd = (joy.active ? 320 * Math.min(1, mag) : 310) * dashBoost;
+        const spd = joy.active ? 320 * Math.min(1, mag) : 310;
         player.tx = clamp(player.x + (kx / mag) * spd * 0.22, 42, maxPlayX);
         player.ty = clamp(player.y + (ky / mag) * spd * 0.22, 46, waterY - 22);
-      } else if (inCeremonyFlight && player.autoTarget === 'ceremonyRing' && ceremonyAnim && ceremonyAnim.activeRing) {
-        player.tx = clamp(ceremonyAnim.activeRing.x, 42, maxPlayX);
-        player.ty = clamp(ceremonyAnim.activeRing.y, 46, waterY - 22);
+      } else if (inCeremonyFlight && ceremonyAnim && (ceremonyAnim.autoSliding || player.autoTarget === 'sunrisePillar')) {
+        player.tx = clamp(ceremonyAnim.pillarX, 42, maxPlayX);
+        player.ty = clamp(ceremonyAnim.pillarY, 46, waterY - 22);
       } else if (!inCeremonyFlight && player.autoTarget === 'evo' && evoOrb.active) {
         player.tx = evoOrb.x;
         player.ty = evoOrb.y;
@@ -6894,8 +6813,8 @@
     const boundedTy = clamp(player.ty, 46, waterY - 22);
 
     if (playable || mode === 'cover') {
-      const spring = isDashing ? 10.5 : 5.8;
-      const damp = Math.min(1, dt * (isDashing ? 12.8 : 8.0));
+      const spring = isShielded ? 6.4 : 5.8;
+      const damp = Math.min(1, dt * (isShielded ? 8.6 : 8.0));
       player.vx = lerp(player.vx, (boundedTx - player.x) * spring, damp);
       player.vy = lerp(player.vy, (boundedTy - player.y) * spring + Math.sin(time * 2.5) * 8, damp);
       player.x = clamp(player.x + player.vx * dt, 34, W - 34);
@@ -6904,17 +6823,8 @@
       // 220ms Creature Core Bloom Pulse decay!
       player.eatPulse = Math.max(0, player.eatPulse - dt / 0.22);
       player.eatRareFlash = Math.max(0, player.eatRareFlash - dt / 0.24);
-      player.glow = lerp(player.glow, isDashing ? 2.2 : (1.0 + evoStage * 0.08), Math.min(1, dt * 3.5));
+      player.glow = lerp(player.glow, isShielded ? 2.2 : (1.0 + evoStage * 0.08), Math.min(1, dt * 3.5));
       player.ahogeTimer = Math.max(0, player.ahogeTimer - dt);
-
-      if (isDashing) {
-        dashAfterTimer -= dt;
-        if (dashAfterTimer <= 0) {
-          dashAfterTimer = 0.045;
-          dashAfterimages.push({ x: player.x, y: player.y, vy: player.vy, life: 0.34, maxLife: 0.34 });
-          if (dashAfterimages.length > 10) dashAfterimages.shift();
-        }
-      }
     }
 
     // Verlet Tail Chain
@@ -7025,8 +6935,8 @@
     ctx.restore();
 
     const tilt = clamp(player.vy * 0.0022, -0.34, 0.34);
-    const pulseScale = (1 + easeOutCubic(player.eatPulse) * 0.18) * (isDashing ? 1.08 : 1.0);
-    const invulnBlink = invulnTimer > 0 && !isDashing ? (0.46 + 0.54 * Math.abs(Math.sin(time * 22))) : 1;
+    const pulseScale = (1 + easeOutCubic(player.eatPulse) * 0.18) * (isShielded ? 1.06 : 1.0);
+    const invulnBlink = invulnTimer > 0 && !isShielded ? (0.46 + 0.54 * Math.abs(Math.sin(time * 22))) : 1;
 
     ctx.save();
     ctx.globalAlpha = invulnBlink;
@@ -7046,27 +6956,48 @@
     });
     ctx.restore();
 
-    // Invulnerable prismatic-gold Aurora Dash shield shimmer dome!
-    if (isDashing) {
+    // 3.5s golden hexagon / double-ring invulnerable light shield + remaining-time arc
+    if (isShielded) {
       ctx.save();
       ctx.translate(player.x, player.y);
-      const domeR = safeR(32 + evoStage * 3 + Math.sin(time * 18) * 2.5);
-      const dg = ctx.createRadialGradient(0, 0, safeR(domeR * 0.35), 0, 0, domeR);
-      dg.addColorStop(0, 'rgba(255, 255, 255, 0)');
-      dg.addColorStop(0.65, 'rgba(216, 180, 254, 0.24)');
-      dg.addColorStop(0.92, 'rgba(253, 224, 71, 0.55)');
+      const domeR = safeR(36 + evoStage * 3.2 + Math.sin(time * 10) * 1.8);
+      const remain = clamp(dashActiveTimer / SHIELD_DURATION, 0, 1);
+      const dg = ctx.createRadialGradient(0, 0, safeR(domeR * 0.28), 0, 0, domeR);
+      dg.addColorStop(0, 'rgba(255, 255, 255, 0.08)');
+      dg.addColorStop(0.62, 'rgba(253, 224, 71, 0.22)');
+      dg.addColorStop(0.92, 'rgba(254, 240, 138, 0.48)');
       dg.addColorStop(1, 'rgba(103, 232, 249, 0)');
       ctx.fillStyle = dg;
       ctx.beginPath(); ctx.arc(0, 0, domeR, 0, Math.PI * 2); ctx.fill();
 
-      ctx.strokeStyle = 'rgba(254, 240, 138, 0.92)';
-      ctx.lineWidth = 2.4;
-      ctx.beginPath(); ctx.arc(0, 0, domeR, 0, Math.PI * 2); ctx.stroke();
-
-      ctx.strokeStyle = 'rgba(103, 232, 249, 0.85)';
-      ctx.lineWidth = 1.6;
+      ctx.strokeStyle = 'rgba(254, 240, 138, 0.95)';
+      ctx.lineWidth = 2.6;
       ctx.beginPath();
-      ctx.ellipse(0, 0, safeR(domeR * 1.18), safeR(domeR * 0.52), time * 5.2, 0, Math.PI * 2);
+      for (let i = 0; i < 6; i++) {
+        const ang = -Math.PI / 2 + i * (Math.PI / 3) + time * 0.55;
+        const hx = Math.cos(ang) * domeR;
+        const hy = Math.sin(ang) * domeR;
+        if (i === 0) ctx.moveTo(hx, hy);
+        else ctx.lineTo(hx, hy);
+      }
+      ctx.closePath();
+      ctx.stroke();
+
+      ctx.strokeStyle = 'rgba(103, 232, 249, 0.82)';
+      ctx.lineWidth = 1.7;
+      ctx.beginPath(); ctx.arc(0, 0, safeR(domeR * 0.78), 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath();
+      ctx.ellipse(0, 0, safeR(domeR * 1.16), safeR(domeR * 0.54), time * 2.4, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.strokeStyle = 'rgba(15, 23, 42, 0.45)';
+      ctx.lineWidth = 4.2;
+      ctx.beginPath(); ctx.arc(0, 0, safeR(domeR + 8), 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = '#fde047';
+      ctx.lineWidth = 3.4;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.arc(0, 0, safeR(domeR + 8), -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * remain);
       ctx.stroke();
       ctx.restore();
     } else if (invulnTimer > 0 && playable) {
@@ -7230,7 +7161,7 @@
       updateHud();
       showToast(`⚡ 进化成功！当前形态 Lv.${nfm.lv}/6【${nfm.name}】！`, 'evo', 4200);
       checkPeakAutoReady();
-      if (pendingCeremonyAuto) startAuroraCeremony();
+      if (pendingCeremonyAuto) startSunriseFinale();
     }
   }
 
@@ -7376,13 +7307,15 @@
   }
 
   function drawCeremonyAuroraBloom(ba, waterY) {
-    const bloom = clamp(0.28 + ba.ringsCleared * 0.24 + ba.cityBloom * 0.18, 0, 1);
+    const bloom = clamp(0.22 + ba.cityTier * 0.12 + ba.dawnT * 0.28, 0, 1);
     ctx.save();
     const bands = [
-      { yOff: 0.04, amp: 26, freq: 0.0068, spd: 0.85, c1: [94, 234, 212], c2: [56, 189, 248], a: 0.42 },
-      { yOff: 0.12, amp: 22, freq: 0.0092, spd: -0.62, c1: [192, 132, 252], c2: [251, 191, 36], a: 0.34 },
-      { yOff: 0.02, amp: 18, freq: 0.0076, spd: 1.05, c1: [254, 240, 138], c2: [45, 212, 191], a: 0.28 },
+      { yOff: 0.04, amp: 22, freq: 0.0068, spd: 0.85, c1: [254, 240, 138], c2: [251, 191, 36], a: 0.28 },
+      { yOff: 0.12, amp: 18, freq: 0.0092, spd: -0.62, c1: [253, 186, 116], c2: [251, 146, 60], a: 0.22 },
     ];
+    if (ba.cityTier >= 4) {
+      bands.push({ yOff: 0.02, amp: 18, freq: 0.0076, spd: 1.05, c1: [94, 234, 212], c2: [192, 132, 252], a: 0.26 });
+    }
     bands.forEach((ly, li) => {
       const topY = H * ly.yOff;
       const botY = Math.min(waterY, H * (ly.yOff + 0.38));
@@ -7404,172 +7337,222 @@
     ctx.restore();
   }
 
-  function handleCeremonyStarRingCleared(ba) {
-    const ring = ba.activeRing;
-    if (!ring) return;
-    const rx = ring.x;
-    const ry = ring.y;
-    ba.ringsCleared += 1;
-    ba.activeRing = null;
-    ba.ringSpawnDelay = 0.78;
-    ba.cityBloom = Math.min(1, ba.cityBloom + 0.34);
-    player.autoTarget = null;
-    player.eatPulse = 1.0;
-    player.eatRareFlash = 1.0;
-    player.glow = 2.4;
+  function drawSunriseDawnWash(ba, waterY) {
+    const t = clamp(ba.dawnT, 0, 1);
+    const tier = clamp(ba.cityTier, 0, 6);
+    const strength = lerp(0.48, 0.96, tier / 6) * t;
+    ctx.save();
+    const wash = ctx.createLinearGradient(0, 0, 0, waterY);
+    wash.addColorStop(0, `rgba(255, 237, 213, ${(0.10 + 0.16 * strength).toFixed(3)})`);
+    wash.addColorStop(0.38, `rgba(253, 224, 171, ${(0.18 + 0.22 * strength).toFixed(3)})`);
+    wash.addColorStop(0.72, `rgba(251, 191, 36, ${(0.22 + 0.26 * strength).toFixed(3)})`);
+    wash.addColorStop(1, `rgba(254, 243, 199, ${(0.34 + 0.28 * strength).toFixed(3)})`);
+    ctx.fillStyle = wash;
+    ctx.fillRect(0, 0, W, waterY + 2);
 
-    playCeremonyRingChordSfx(ba.ringsCleared);
-    ripples.push({ x: rx, y: ry, r: 10, maxR: 168, delay: 0, alpha: 0.96, color: '#fde047', width: 4.0 });
-    ripples.push({ x: W * 0.5, y: H * 0.62, r: 12, maxR: 210, delay: 0.06, alpha: 0.88, color: ba.city.ultColors[0], width: 3.6 });
-    spawnSparkBurst(rx, ry, 30, ['#fffef4', '#fde047', '#67e8f9', '#f9a8d4'], 1.45);
-    spawnCeremonyPetals(ba, rx, ry, 34);
-    spawnCeremonyPetals(ba, W * 0.5, H * 0.28, 22);
+    const sunX = ba.pillarX;
+    const sunY = waterY - H * (0.08 + tier * 0.012);
+    const sunR = safeR(H * (0.10 + tier * 0.018) * (0.55 + 0.45 * t));
+    const sg = ctx.createRadialGradient(sunX, sunY, 4, sunX, sunY, sunR);
+    sg.addColorStop(0, `rgba(255, 251, 235, ${(0.55 + 0.3 * t).toFixed(3)})`);
+    sg.addColorStop(0.45, `rgba(253, 224, 71, ${(0.28 + 0.22 * strength).toFixed(3)})`);
+    sg.addColorStop(1, 'rgba(251, 146, 60, 0)');
+    ctx.fillStyle = sg;
+    ctx.beginPath(); ctx.arc(sunX, sunY, sunR, 0, Math.PI * 2); ctx.fill();
 
-    const callout = ba.ringsCleared >= CEREMONY_TOTAL_RINGS
-      ? '🌅 3/3 完美穿环 · 全城灯火与极光齐放！'
-      : (ba.ringsCleared === 2 ? '✨ 极光星环 2/3 · 花雨点亮街巷！' : '🎐 极光星环 1/3 · 城市剪影苏醒！');
-    spawnFloatingText(player.x, player.y - 26, callout, true, {
-      color: '#fef08a', glow: '#38bdf8', size: 15.5, life: 1.35, vy: -46,
-    });
-
-    if (ba.ringsCleared >= CEREMONY_TOTAL_RINGS) {
-      ba.freezeDelay = 0.48;
+    if (tier >= 2) {
+      ctx.fillStyle = `rgba(253, 224, 71, ${(0.10 + 0.08 * t).toFixed(3)})`;
+      for (let i = 0; i < 10 + tier * 2; i++) {
+        const lx = ((i * 73 + 40) % Math.max(W, 320));
+        const ly = waterY - 18 - (i % 4) * 10;
+        ctx.fillRect(lx, ly, 3, 8 + (i % 3) * 3);
+      }
     }
+    if (tier >= 3) {
+      const refl = ctx.createLinearGradient(0, waterY, 0, H);
+      refl.addColorStop(0, `rgba(253, 224, 71, ${(0.22 * t).toFixed(3)})`);
+      refl.addColorStop(1, 'rgba(251, 146, 60, 0)');
+      ctx.fillStyle = refl;
+      ctx.fillRect(0, waterY, W, H - waterY);
+    }
+    if (tier >= 5 && Math.random() < 0.08 * t) {
+      fireworks.push({
+        x: W * (0.18 + Math.random() * 0.64),
+        y: H * (0.12 + Math.random() * 0.22),
+        life: 0.7, maxLife: 0.7, maxR: 28 + Math.random() * 18,
+        color: ['#fde047', '#fb7185', '#67e8f9', '#f9a8d4'][Math.floor(Math.random() * 4)],
+      });
+    }
+    ctx.restore();
+  }
+
+  function drawSunriseLandmarkSilhouette(ba, waterY) {
+    const city = ba.city;
+    const x = ba.pillarX;
+    const sc = clamp(H / 420, 0.82, 1.22);
+    const glow = 0.55 + 0.45 * ba.dawnT;
+    ctx.save();
+    ctx.translate(x, 0);
+    ctx.shadowColor = `rgba(253, 224, 71, ${(0.55 * glow).toFixed(3)})`;
+    ctx.shadowBlur = 18 + ba.cityTier * 2;
+    ctx.fillStyle = `rgba(28, 22, 18, ${(0.78 + 0.12 * glow).toFixed(3)})`;
+    ctx.strokeStyle = `rgba(254, 240, 138, ${(0.55 + 0.3 * glow).toFixed(3)})`;
+    ctx.lineWidth = 1.6;
+
+    if (city.id === 'banff') {
+      ctx.beginPath();
+      ctx.moveTo(-118 * sc, waterY);
+      ctx.lineTo(-62 * sc, waterY - 78 * sc);
+      ctx.lineTo(-28 * sc, waterY - 52 * sc);
+      ctx.lineTo(8 * sc, waterY - 128 * sc);
+      ctx.lineTo(46 * sc, waterY - 70 * sc);
+      ctx.lineTo(92 * sc, waterY - 108 * sc);
+      ctx.lineTo(128 * sc, waterY);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = `rgba(241, 245, 249, ${(0.72 * glow).toFixed(3)})`;
+      ctx.beginPath();
+      ctx.moveTo(8 * sc, waterY - 128 * sc);
+      ctx.lineTo(-8 * sc, waterY - 104 * sc);
+      ctx.lineTo(18 * sc, waterY - 108 * sc);
+      ctx.closePath();
+      ctx.fill();
+    } else if (city.id === 'kyoto') {
+      const gy = waterY + 2;
+      ctx.fillRect(-28 * sc, gy - 92 * sc, 8 * sc, 92 * sc);
+      ctx.fillRect(20 * sc, gy - 92 * sc, 8 * sc, 92 * sc);
+      ctx.fillRect(-40 * sc, gy - 74 * sc, 80 * sc, 7 * sc);
+      ctx.fillRect(-6 * sc, gy - 88 * sc, 12 * sc, 14 * sc);
+      ctx.beginPath();
+      ctx.moveTo(-52 * sc, gy - 98 * sc);
+      ctx.quadraticCurveTo(0, gy - 84 * sc, 52 * sc, gy - 98 * sc);
+      ctx.lineTo(46 * sc, gy - 88 * sc);
+      ctx.quadraticCurveTo(0, gy - 78 * sc, -46 * sc, gy - 88 * sc);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    } else if (city.id === 'paris') {
+      const baseY = waterY - 2;
+      const th = clamp(H * 0.52, 168, 248);
+      const topY = baseY - th;
+      const baseHalf = th * 0.24;
+      ctx.beginPath();
+      ctx.moveTo(-baseHalf, baseY);
+      ctx.lineTo(-baseHalf * 0.72, baseY - th * 0.18);
+      ctx.quadraticCurveTo(-baseHalf * 0.22, baseY - th * 0.20, -baseHalf * 0.18, baseY - th * 0.34);
+      ctx.lineTo(-baseHalf * 0.42, baseY - th * 0.34);
+      ctx.lineTo(-baseHalf * 0.28, baseY - th * 0.58);
+      ctx.lineTo(-baseHalf * 0.46, baseY - th * 0.58);
+      ctx.lineTo(-5.2, topY + 22);
+      ctx.lineTo(5.2, topY + 22);
+      ctx.lineTo(baseHalf * 0.46, baseY - th * 0.58);
+      ctx.lineTo(baseHalf * 0.28, baseY - th * 0.58);
+      ctx.lineTo(baseHalf * 0.42, baseY - th * 0.34);
+      ctx.lineTo(baseHalf * 0.18, baseY - th * 0.34);
+      ctx.quadraticCurveTo(baseHalf * 0.22, baseY - th * 0.20, baseHalf * 0.72, baseY - th * 0.18);
+      ctx.lineTo(baseHalf, baseY);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillRect(-baseHalf * 0.50, baseY - th * 0.36, baseHalf * 1.00, 6.5);
+      ctx.fillRect(-baseHalf * 0.34, baseY - th * 0.60, baseHalf * 0.68, 5.5);
+      ctx.fillRect(-2.1, topY - 16, 4.2, 38);
+      ctx.stroke();
+    } else {
+      const baseY = waterY - 2;
+      const pyH = 132 * sc;
+      const deckY = baseY - 18 * sc;
+      ctx.fillRect(-138 * sc, deckY, 276 * sc, 6 * sc);
+      ctx.beginPath();
+      ctx.moveTo(-12 * sc, baseY);
+      ctx.lineTo(-2 * sc, baseY - pyH);
+      ctx.lineTo(2 * sc, baseY - pyH);
+      ctx.lineTo(12 * sc, baseY);
+      ctx.strokeStyle = `rgba(254, 240, 138, ${(0.7 * glow).toFixed(3)})`;
+      ctx.lineWidth = 3.4;
+      ctx.stroke();
+      ctx.strokeStyle = `rgba(253, 224, 71, ${(0.55 * glow).toFixed(3)})`;
+      ctx.lineWidth = 1.1;
+      for (let c = 1; c <= 7; c++) {
+        const cyTop = baseY - pyH + c * 9.2 * sc;
+        ctx.beginPath();
+        ctx.moveTo(0, cyTop);
+        ctx.lineTo(-c * 17.2 * sc, deckY);
+        ctx.moveTo(0, cyTop);
+        ctx.lineTo(c * 17.2 * sc, deckY);
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
+  }
+
+  function drawSunriseLightPillar(ba, waterY) {
+    const x = ba.pillarX;
+    const half = ba.pillarHalfW;
+    const top = 36;
+    ctx.save();
+    const pg = ctx.createLinearGradient(x - half, 0, x + half, 0);
+    pg.addColorStop(0, 'rgba(253, 224, 71, 0)');
+    pg.addColorStop(0.28, `rgba(254, 240, 138, ${(0.18 + 0.16 * ba.dawnT).toFixed(3)})`);
+    pg.addColorStop(0.5, `rgba(255, 251, 235, ${(0.42 + 0.22 * ba.dawnT).toFixed(3)})`);
+    pg.addColorStop(0.72, `rgba(254, 240, 138, ${(0.18 + 0.16 * ba.dawnT).toFixed(3)})`);
+    pg.addColorStop(1, 'rgba(253, 224, 71, 0)');
+    ctx.fillStyle = pg;
+    ctx.fillRect(x - half * 1.35, top, half * 2.7, waterY - top);
+    ctx.strokeStyle = `rgba(255, 251, 235, ${(0.55 + 0.3 * ba.dawnT).toFixed(3)})`;
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(x, top);
+    ctx.lineTo(x, waterY);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawSunriseGuideBanner() {
+    const hudW = Math.min(W - 16, 520);
+    const hudX = (W - hudW) / 2;
+    const hudY = 8;
+    roundRectPath(ctx, hudX, hudY, hudW, W < 420 ? 42 : 36, 15);
+    ctx.fillStyle = 'rgba(28, 18, 8, 0.72)';
+    ctx.fill();
+    ctx.strokeStyle = '#fde047';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = `800 ${W < 420 ? 10.5 : 12.5}px "PingFang SC", -apple-system, sans-serif`;
+    ctx.fillStyle = '#fef08a';
+    ctx.fillText('🌅 破晓来临！飞进前方城市地标光柱，定格你的专属明信片', W / 2, hudY + (W < 420 ? 21 : 18), hudW - 16);
   }
 
   function renderCeremonyFlightPhase(dt, waterY) {
     const ba = ceremonyAnim;
     ba.phaseT += dt;
-    ba.cityBloom = Math.min(1, ba.cityBloom + dt * 0.08);
+    ba.dawnT = Math.min(1, ba.dawnT + dt / 2.4);
+    ba.slideT = Math.min(1, ba.slideT + dt / 1.55);
+    ba.cityBloom = ba.dawnT;
+    ba.pillarX = lerp(W + 90, ba.pillarTargetX, easeOutCubic(ba.slideT));
+    ba.pillarY = clamp(H * 0.42, 96, waterY - 70);
 
+    drawSunriseDawnWash(ba, waterY);
     drawCeremonyAuroraBloom(ba, waterY);
+    drawSunriseLightPillar(ba, waterY);
+    drawSunriseLandmarkSilhouette(ba, waterY);
 
-    if (ba.freezeDelay > 0) {
-      ba.freezeDelay -= dt;
-      if (ba.freezeDelay <= 0) {
-        enterCeremonyFreeze(ba);
-        renderCeremonyFreezePhase(0.016);
-        return;
-      }
-    } else if (ba.phaseT >= ba.flightDur) {
-      enterCeremonyFreeze(ba);
-      renderCeremonyFreezePhase(0.016);
-      return;
-    }
-
-    if (!ba.activeRing && ba.ringsCleared < CEREMONY_TOTAL_RINGS) {
-      ba.ringSpawnDelay -= dt;
-      if (ba.ringSpawnDelay <= 0) spawnCeremonyStarRing(ba, waterY);
-    }
-
-    if (ba.activeRing) {
-      const ring = ba.activeRing;
-      ring.spawnFlash = Math.max(0, ring.spawnFlash - dt * 2.0);
-      ring.x += ring.vx * dt;
-      ring.y = clamp(ring.baseY + Math.sin(time * ring.freq + ring.phase) * ring.amp, 68, waterY - 54);
-
-      const magBoost = magnetActiveTimer > 0;
-      if (magBoost) {
-        const dx = player.x - ring.x;
-        const dy = player.y - ring.y;
-        const d = Math.hypot(dx, dy) || 1;
-        ring.x += (dx / d) * 62 * dt;
-        ring.baseY = clamp(ring.baseY + (dy / d) * 52 * dt, 68, waterY - 54);
-        ctx.save();
-        ctx.strokeStyle = 'rgba(165, 243, 252, 0.72)';
-        ctx.lineWidth = 2.2;
-        ctx.setLineDash([7, 6]);
-        ctx.beginPath();
-        ctx.moveTo(player.x, player.y);
-        ctx.lineTo(ring.x, ring.y);
-        ctx.stroke();
-        ctx.setLineDash([]);
-        ctx.restore();
-      }
-
-      const captureR = ring.r + 16 + (magBoost ? 40 : 0) + (dashActiveTimer > 0 ? 14 : 0);
-      const distToRing = Math.hypot(player.x - ring.x, player.y - ring.y);
-
-      if (distToRing <= captureR) {
-        handleCeremonyStarRingCleared(ba);
-      } else if (ring.x < -56) {
-        ba.activeRing = null;
-        ba.ringSpawnDelay = 0.55;
-        spawnFloatingText(W * 0.32, H * 0.32, `✨ 极光星环 ${ba.ringsCleared + 1}/3 重新凝聚！`, false, {
-          color: '#fde047', glow: '#38bdf8', size: 13.5, life: 0.9, vy: -28,
-        });
-      } else {
-        ctx.save();
-        ctx.translate(ring.x, ring.y);
-        const pulse = 1 + Math.sin(time * 6.5) * 0.06 + ring.spawnFlash * 0.25;
-        const rr = safeR(ring.r * pulse);
-
-        if (magBoost) {
-          ctx.strokeStyle = 'rgba(103, 232, 249, 0.65)';
-          ctx.lineWidth = 1.8;
-          ctx.setLineDash([8, 6]);
-          ctx.beginPath(); ctx.arc(0, 0, safeR(ring.r + 36), 0, Math.PI * 2); ctx.stroke();
-          ctx.setLineDash([]);
-        }
-
-        const hg = ctx.createRadialGradient(0, 0, rr * 0.25, 0, 0, safeR(rr * 1.85));
-        hg.addColorStop(0, 'rgba(255, 253, 232, 0.5)');
-        hg.addColorStop(0.5, ring.index === 3 ? 'rgba(253, 224, 71, 0.5)' : 'rgba(103, 232, 249, 0.42)');
-        hg.addColorStop(1, 'rgba(56, 189, 248, 0)');
-        ctx.fillStyle = hg;
-        ctx.beginPath(); ctx.arc(0, 0, safeR(rr * 1.85), 0, Math.PI * 2); ctx.fill();
-
-        ctx.strokeStyle = ring.index === 3 ? '#fde047' : '#67e8f9';
-        ctx.lineWidth = 4.4;
-        ctx.beginPath();
-        ctx.ellipse(0, 0, safeR(rr * 0.64), rr, Math.sin(time * 2.2) * 0.14, 0, Math.PI * 2);
-        ctx.stroke();
-
-        ctx.strokeStyle = '#fffef4';
-        ctx.lineWidth = 2.0;
-        ctx.beginPath();
-        ctx.ellipse(0, 0, safeR(rr * 0.82), safeR(rr * 0.84), -time * 1.6, 0, Math.PI * 2);
-        ctx.stroke();
-
-        drawStarSparkle(ctx, 0, 0, 10 + ring.index * 1.5, '#fffef4', 0.96, time * 1.8);
-
-        const rLbl = ring.index === 3 ? '🌅 终极星环 3/3' : `✨ 极光星环 ${ring.index}/3`;
-        ctx.font = '800 11px "PingFang SC", -apple-system, sans-serif';
-        const lw = ctx.measureText(rLbl).width + 16;
-        roundRectPath(ctx, -lw / 2, -rr - 24, lw, 20, 10);
-        ctx.fillStyle = 'rgba(10, 22, 40, 0.82)';
-        ctx.fill();
-        ctx.strokeStyle = '#fde047';
-        ctx.lineWidth = 1.3;
-        ctx.stroke();
-        ctx.fillStyle = '#fef9c3';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(rLbl, 0, -rr - 14);
-        ctx.restore();
-      }
+    if (timeLeft <= SUNRISE_AUTO_SLIDE) {
+      ba.autoSliding = true;
+      player.autoTarget = 'sunrisePillar';
     }
 
     drawCeremonyPetals(ba, dt);
     drawHeroSkillAuras(dt);
     updateAndDrawLiveHero(dt, waterY);
+    drawSunriseGuideBanner();
 
-    const remSec = Math.max(0, Math.ceil(ba.flightDur - ba.phaseT));
-    const hudW = Math.min(W - 18, 460);
-    const hudX = (W - hudW) / 2;
-    const hudY = 9;
-    roundRectPath(ctx, hudX, hudY, hudW, 36, 15);
-    ctx.fillStyle = 'rgba(11, 20, 40, 0.72)';
-    ctx.fill();
-    ctx.strokeStyle = ba.ringsCleared >= CEREMONY_TOTAL_RINGS ? '#fde047' : 'rgba(165, 243, 252, 0.7)';
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.font = `800 ${W < 420 ? 11 : 12.5}px "PingFang SC", -apple-system, sans-serif`;
-    ctx.fillStyle = '#fef08a';
-    const pipStr = [1, 2, 3].map(n => (ba.ringsCleared >= n ? '★' : '☆')).join('');
-    ctx.fillText(`🌅 极光星环 ${ba.ringsCleared}/3 ${pipStr}  ·  ⏱ ${remSec}s`, W / 2, hudY + 18);
+    if (playerInsideSunrisePillar(ba) || (ba.autoSliding && Math.hypot(player.x - ba.pillarX, player.y - ba.pillarY) < 36) || timeLeft <= 0) {
+      enterCeremonyFreeze(ba);
+      renderCeremonyFreezePhase(0.016);
+    }
   }
 
   function renderCeremonyFreezePhase(dt) {
@@ -7577,49 +7560,60 @@
     ba.freezeT += dt;
     const t = ba.freezeT;
     const waterY = H * 0.76;
+    ba.dawnT = 1;
     ba.cityBloom = 1;
+    ba.pillarX = ba.pillarTargetX;
 
+    drawSunriseDawnWash(ba, waterY);
     drawCeremonyAuroraBloom(ba, waterY);
+    drawSunriseLightPillar(ba, waterY);
+    drawSunriseLandmarkSilhouette(ba, waterY);
     spawnCeremonyPetalsIfNeeded(ba, dt);
     drawCeremonyPetals(ba, dt);
 
-    const heroScale = W < 500 ? 1.02 : 1.18;
+    const heroScale = W < 500 ? 1.08 : 1.22;
     drawHeroCreature(ctx, evoStage, {
-      x: lerp(player.x, W * 0.28, easeOutCubic(clamp(t / 0.45, 0, 1))),
-      y: lerp(player.y, H * 0.46, easeOutCubic(clamp(t / 0.45, 0, 1))),
+      x: ba.pillarX,
+      y: ba.pillarY,
       scale: heroScale,
-      flap: 0.7,
-      glow: 2.2,
+      flap: 0.72,
+      glow: 2.35,
       tSec: time,
-      shield: shieldCount > 0,
+      shield: true,
     });
 
-    const topW = Math.min(W - 20, 460);
-    roundRectPath(ctx, (W - topW) / 2, 12, topW, 36, 18);
-    ctx.fillStyle = 'rgba(10, 18, 36, 0.72)';
+    const stamp = `城市 Lv.${ba.cityTier}/6 · 进化 Lv.${ba.form.lv}/6`;
+    const stampW = Math.min(W - 24, 280);
+    roundRectPath(ctx, 12, 52, stampW, 30, 15);
+    ctx.fillStyle = 'rgba(18, 12, 8, 0.72)';
     ctx.fill();
-    ctx.strokeStyle = '#fde047';
-    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = 'rgba(253, 224, 71, 0.78)';
+    ctx.lineWidth = 1.3;
     ctx.stroke();
+    ctx.fillStyle = '#fef9c3';
+    ctx.font = `700 ${W < 420 ? 11 : 12.5}px "PingFang SC", sans-serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.font = `700 ${W < 420 ? 11 : 13}px "PingFang SC", -apple-system, sans-serif`;
-    ctx.fillStyle = '#fef9c3';
-    ctx.fillText(`🌅 黎明极境 · ${ba.city.short} · ${ba.form.short} · 星环 ${ba.ringsCleared}/3`, W / 2, 30);
+    ctx.fillText(stamp, 12 + stampW / 2, 67, stampW - 16);
 
     const end = ba.ending;
     if (end) {
-      const botW = Math.min(W - 20, 480);
-      const botY = H - 48;
-      roundRectPath(ctx, (W - botW) / 2, botY, botW, 34, 17);
-      ctx.fillStyle = 'rgba(10, 18, 36, 0.78)';
+      const botW = Math.min(W - 20, 420);
+      roundRectPath(ctx, (W - botW) / 2, 12, botW, 32, 16);
+      ctx.fillStyle = 'rgba(18, 12, 8, 0.72)';
       ctx.fill();
-      ctx.strokeStyle = 'rgba(253, 224, 71, 0.7)';
-      ctx.lineWidth = 1.3;
+      ctx.strokeStyle = '#fde047';
+      ctx.lineWidth = 1.4;
       ctx.stroke();
       ctx.fillStyle = '#fffdf2';
       ctx.font = `700 ${W < 420 ? 11.5 : 13}px "PingFang SC", sans-serif`;
-      ctx.fillText(`${end.icon} ${end.title}`, W / 2, botY + 17, botW - 18);
+      ctx.fillText(`${end.icon} ${end.title}`, W / 2, 28, botW - 16);
+    }
+
+    if (ba.flashT > 0) {
+      ba.flashT = Math.max(0, ba.flashT - dt);
+      ctx.fillStyle = `rgba(255, 251, 245, ${(0.72 * (ba.flashT / 0.28)).toFixed(3)})`;
+      ctx.fillRect(0, 0, W, H);
     }
 
     if (!ba.freezeSnapTaken && t >= 0.42) {
@@ -7655,8 +7649,7 @@
     if (mode === 'cover') {
       cst.envVis = 4.2;
     } else if (mode === 'ceremony') {
-      const bloomTarget = Math.min(6, Math.max(cst.tier, 4) + (ceremonyAnim ? ceremonyAnim.ringsCleared * 0.55 : 0));
-      cst.envVis = lerp(cst.envVis, bloomTarget, Math.min(1, dt * 1.6));
+      cst.envVis = lerp(cst.envVis, cst.tier, Math.min(1, dt * 1.8));
     } else if (cst.envVis < cst.tier) {
       cst.envVis = Math.min(cst.tier, cst.envVis + dt * 1.15);
     } else if (cst.envVis > cst.tier) {
@@ -7685,10 +7678,23 @@
 
     // 1. Progressive 7-State Sky Gradient (Lv.0..Lv.6)
     const sky = ctx.createLinearGradient(0, 0, 0, waterY);
-    sky.addColorStop(0, sampleTierHex(city.skyTiers, envVis, 0));
-    sky.addColorStop(0.36, sampleTierHex(city.skyTiers, envVis, 1));
-    sky.addColorStop(0.72, sampleTierHex(city.skyTiers, envVis, 2));
-    sky.addColorStop(1, sampleTierHex(city.skyTiers, envVis, 3));
+    let sky0 = sampleTierHex(city.skyTiers, envVis, 0);
+    let sky1 = sampleTierHex(city.skyTiers, envVis, 1);
+    let sky2 = sampleTierHex(city.skyTiers, envVis, 2);
+    let sky3 = sampleTierHex(city.skyTiers, envVis, 3);
+    if (mode === 'ceremony' && ceremonyAnim) {
+      const dawn = clamp(ceremonyAnim.dawnT, 0, 1);
+      const tier = clamp(ceremonyAnim.cityTier, 0, 6);
+      const mix = dawn * lerp(0.42, 0.78, tier / 6);
+      sky0 = mixCssColor(sky0, '#f6d7a8', mix * 0.55);
+      sky1 = mixCssColor(sky1, '#f3c27a', mix * 0.72);
+      sky2 = mixCssColor(sky2, '#f0b56a', mix * 0.82);
+      sky3 = mixCssColor(sky3, '#fde7b0', mix);
+    }
+    sky.addColorStop(0, sky0);
+    sky.addColorStop(0.36, sky1);
+    sky.addColorStop(0.72, sky2);
+    sky.addColorStop(1, sky3);
     ctx.fillStyle = sky;
     ctx.fillRect(0, 0, W, waterY + 2);
 
@@ -7899,6 +7905,8 @@
         timeLeft = Math.max(0, timeLeft - dt);
         flightElapsed += dt;
         updateShadowStorm(dt, H * 0.76);
+      } else {
+        timeLeft = Math.max(0, timeLeft - dt);
       }
       const prevMagActive = magnetActiveTimer > 0;
       const prevDashActive = dashActiveTimer > 0;
@@ -7929,13 +7937,13 @@
           lastHudSec = secNow;
           updateHud();
         }
-        if (timeLeft <= 0) {
-          showToast('⏰ 90 秒航程抵达黎明极境！飞越 3 道极光星环，收下明信片～', 'evo', 2400);
-          startAuroraCeremony();
+        if (timeLeft <= SUNRISE_LEAD) {
+          showToast('🌅 破晓来临！飞进前方城市地标光柱，定格你的专属明信片', 'evo', 2400);
+          startSunriseFinale();
         }
       }
     } else if (mode === 'quiz' || mode === 'evolving') {
-      if (timeLeft <= 0) pendingCeremonyAuto = true;
+      if (timeLeft <= SUNRISE_LEAD) pendingCeremonyAuto = true;
     }
 
     renderFrame(dt);
@@ -7997,8 +8005,8 @@
     player.ty = pt.y;
     player.autoTarget = null;
 
-    if (inCeremonyFlight && ceremonyAnim && ceremonyAnim.activeRing && Math.hypot(pt.x - ceremonyAnim.activeRing.x, pt.y - ceremonyAnim.activeRing.y) < ceremonyAnim.activeRing.r + 42) {
-      player.autoTarget = 'ceremonyRing';
+    if (inCeremonyFlight && ceremonyAnim && Math.abs(pt.x - ceremonyAnim.pillarX) < ceremonyAnim.pillarHalfW + 28) {
+      player.autoTarget = 'sunrisePillar';
     } else if (!inCeremonyFlight && evoOrb.active && Math.hypot(pt.x - evoOrb.x, pt.y - evoOrb.y) < 58) {
       player.autoTarget = 'evo';
     } else if (!inCeremonyFlight && cityOrb.active && getCurrentCityState().tier < 6 && Math.hypot(pt.x - cityOrb.x, pt.y - cityOrb.y) < 58) {
@@ -8106,7 +8114,7 @@
   document.getElementById('sd-ceremony-btn').addEventListener('click', () => {
     if (mode !== 'gliding') return;
     if (!isPeakVoyage()) return;
-    startAuroraCeremony();
+    startSunriseFinale();
   });
   document.getElementById('sd-restart-btn').addEventListener('click', () => resetAll(false));
 
@@ -8120,7 +8128,7 @@
       const rem = Math.max(0, nextEvoTarget - starlight);
       if (magnetCd <= 0.05 && magnetActiveTimer <= 0) {
         triggerMagnetBurst();
-        showToast(`🧲 还差 ${rem} 星光召唤【${EVO_FORMS[evoStage + 1].name}】，已发动星光飓风吸！`, 'evo', 2400);
+        showToast(`🧲 还差 ${rem} 星光召唤【${EVO_FORMS[evoStage + 1].name}】，已展开星光大框！`, 'evo', 2400);
       } else {
         showToast(`✨ 还差 ${rem} 星光召唤【${EVO_FORMS[evoStage + 1].name}】进化星环！`, 'evo', 2200);
       }
@@ -8137,7 +8145,7 @@
       const rem = Math.max(0, cst.nextCityTarget - starlight);
       if (magnetCd <= 0.05 && magnetActiveTimer <= 0) {
         triggerMagnetBurst();
-        showToast(`🧲 还差 ${rem} 星光降临【城市 Lv.${cst.tier + 1} · ${CITY_TIERS[cst.tier + 1].name}】，已发动星光飓风吸！`, 'city', 2400);
+        showToast(`🧲 还差 ${rem} 星光降临【城市 Lv.${cst.tier + 1} · ${CITY_TIERS[cst.tier + 1].name}】，已展开星光大框！`, 'city', 2400);
       } else {
         showToast(`🏙️ 还差 ${rem} 星光降临【城市 Lv.${cst.tier + 1} · ${CITY_TIERS[cst.tier + 1].name}】光环！`, 'city', 2200);
       }

@@ -1,5 +1,5 @@
 /* ============================================================================
- * 《13×13 技能五子棋》 V8 — Single-Click Place + Free Undo + Giant Quiz CTA
+ * 《13×13 技能五子棋》 V9 — Double-Drop Spacing + Endgame Freeze Overlay
  * Dedicated stylesheet: game-gomoku-v2.css
  * ============================================================================ */
 
@@ -458,6 +458,13 @@
 @keyframes g5-win-beat {
   from { transform: scale(0.96); opacity: 0.88; }
   to { transform: scale(1.08); opacity: 1; }
+}
+.g5-win-beam {
+  stroke-dasharray: 26 14;
+  animation: g5-win-flow 0.72s linear infinite;
+}
+@keyframes g5-win-flow {
+  to { stroke-dashoffset: -40; }
 }
 
 /* ===== V7: Pulsing Crimson Targeting Crosshair + 🎯瞄准 Badge + Shield Rebound VFX ===== */
@@ -1446,6 +1453,180 @@
   background: #133b63;
 }
 
+/* ===== V9 Endgame Freeze Banner + Centered Rematch Overlay ===== */
+.g5-end-banner {
+  padding: 8px 12px;
+  border-radius: 12px;
+  border: 2px solid var(--g5-ink);
+  font-size: 18px;
+  font-weight: 900;
+  line-height: 1.3;
+  text-align: center;
+  letter-spacing: 0.01em;
+  box-shadow: 0 3px 0 var(--g5-ink);
+}
+.g5-end-banner[hidden] {
+  display: none;
+}
+.g5-end-banner.is-win {
+  background: linear-gradient(95deg, #fef08a 0%, #ffce19 55%, #f59e0b 100%);
+  color: #092541;
+  border-color: #b45309;
+  box-shadow: 0 3px 0 #92400e;
+}
+.g5-end-banner.is-lose {
+  background: linear-gradient(95deg, #7f1d1d 0%, #dc2626 55%, #991b1b 100%);
+  color: #fff7ed;
+  border-color: #7f1d1d;
+  box-shadow: 0 3px 0 #450a0a;
+  animation: g5-end-banner-alert 0.9s ease-in-out infinite;
+}
+.g5-end-banner.is-draw {
+  background: linear-gradient(95deg, #e0f2fe 0%, #f8fafc 100%);
+  color: #092541;
+}
+@keyframes g5-end-banner-alert {
+  0%, 100% { filter: brightness(1); }
+  50% { filter: brightness(1.12); }
+}
+
+.g5-board-wrap.is-end-win {
+  box-shadow: 0 4px 0 #b45309, 0 0 0 3px rgba(255, 206, 25, 0.55);
+}
+.g5-board-wrap.is-end-lose {
+  box-shadow: 0 4px 0 #7f1d1d, 0 0 0 3px rgba(220, 38, 38, 0.5);
+  animation: g5-end-lose-shake 1.2s ease;
+}
+.g5-board-wrap.is-end-draw {
+  box-shadow: 0 4px 0 var(--g5-ink), 0 0 0 3px rgba(14, 165, 233, 0.28);
+}
+@keyframes g5-end-lose-shake {
+  0%, 100% { transform: translate(0, 0); }
+  18% { transform: translate(-5px, 2px); }
+  36% { transform: translate(5px, -2px); }
+  54% { transform: translate(-3px, 1px); }
+  72% { transform: translate(3px, -1px); }
+}
+
+.g5-end-fx {
+  position: absolute;
+  inset: 0;
+  z-index: 18;
+  pointer-events: none;
+  overflow: hidden;
+}
+.g5-end-fx[hidden] {
+  display: none;
+}
+.g5-end-alert-veil {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at center, rgba(220, 38, 38, 0.08), rgba(127, 29, 29, 0.28));
+  animation: g5-end-veil 1.2s ease-in-out infinite alternate;
+}
+@keyframes g5-end-veil {
+  from { opacity: 0.55; }
+  to { opacity: 1; }
+}
+.g5-confetti {
+  position: absolute;
+  top: -12px;
+  width: 8px;
+  height: 13px;
+  border-radius: 2px;
+  opacity: 0.95;
+  animation: g5-confetti-fall 1.25s ease-in forwards;
+}
+@keyframes g5-confetti-fall {
+  0% { transform: translateY(0) rotate(0deg); opacity: 0; }
+  12% { opacity: 1; }
+  100% { transform: translateY(118%) rotate(220deg); opacity: 0.15; }
+}
+
+.g5-end-card {
+  position: absolute;
+  inset: 0;
+  z-index: 26;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 10px 10px 11%;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(9, 37, 65, 0.06) 0%, rgba(9, 37, 65, 0.22) 100%);
+}
+.g5-end-card[hidden] {
+  display: none;
+}
+.g5-end-card-panel {
+  pointer-events: auto;
+  width: min(100%, 348px);
+  padding: 12px 12px 10px;
+  border: 2.5px solid var(--g5-ink);
+  border-radius: 16px;
+  background: rgba(255, 253, 247, 0.9);
+  box-shadow: 0 10px 28px rgba(9, 20, 36, 0.28), 0 4px 0 var(--g5-ink);
+  backdrop-filter: blur(7px);
+  text-align: center;
+}
+.g5-end-title {
+  display: block;
+  font-size: 18px;
+  font-weight: 900;
+  line-height: 1.25;
+  color: var(--g5-ink);
+}
+.g5-end-reason {
+  margin: 6px 0 10px;
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.4;
+  color: #334155;
+}
+.g5-end-actions {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+}
+.g5-end-replay,
+.g5-end-ticket {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 48px;
+  padding: 8px 8px;
+  border: 2px solid var(--g5-ink);
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 900;
+  line-height: 1.25;
+  cursor: pointer;
+  box-shadow: 0 3px 0 var(--g5-ink);
+}
+.g5-end-replay {
+  background: linear-gradient(135deg, #ffe566 0%, #ffce19 50%, #f59e0b 100%);
+  color: var(--g5-ink);
+}
+.g5-end-ticket {
+  background: #ffffff;
+  color: var(--g5-ink);
+}
+.g5-end-replay:hover,
+.g5-end-ticket:hover {
+  transform: translateY(-1px);
+}
+.g5-end-hide {
+  margin-top: 8px;
+  padding: 4px 8px;
+  border: 0;
+  background: transparent;
+  color: #475569;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.g5-end-hide:hover {
+  color: var(--g5-ink);
+}
+
 /* ===== MOBILE SINGLE-VIEWPORT LAYOUT (< 860px, tested cleanly at 390px) ===== */
 @media (max-width: 859px) {
   .g5-root {
@@ -1635,6 +1816,31 @@
     white-space: normal;
     text-align: center;
   }
+  .g5-end-banner {
+    padding: 7px 9px;
+    font-size: 15.5px;
+    border-radius: 10px;
+  }
+  .g5-end-card {
+    padding: 8px 8px 9%;
+  }
+  .g5-end-card-panel {
+    width: min(100%, 100%);
+    padding: 10px 9px 8px;
+    border-radius: 13px;
+  }
+  .g5-end-title {
+    font-size: 16px;
+  }
+  .g5-end-reason {
+    font-size: 12px;
+  }
+  .g5-end-replay,
+  .g5-end-ticket {
+    min-height: 46px;
+    font-size: 12.5px;
+    padding: 7px 6px;
+  }
 
   /* Bottom Compact Player Skill Dock flush UNDER board (Always shows Name + Compact Effect Subtitle!) */
   .g5-player-card {
@@ -1761,5 +1967,13 @@
   .g5-card-short {
     font-size: 10px;
     padding: 1px 5px;
+  }
+  .g5-end-banner {
+    font-size: 14.5px;
+  }
+  .g5-end-replay,
+  .g5-end-ticket {
+    font-size: 12px;
+    min-height: 44px;
   }
 }

@@ -358,6 +358,127 @@ function sendJson(res, status, obj) {
   res.end(payload);
 }
 
+const ARCADE_QUESTIONS_FILE = path.join(ARCADE_DIR, 'arcade-questions.js');
+const ARCADE_DIFFICULTIES = new Set(['easy', 'medium', 'hard']);
+const ARCADE_AUDIENCES = new Set(['casual', 'close']);
+
+function parseArcadeQuestionsFile(raw) {
+  const start = raw.indexOf('[');
+  const end = raw.lastIndexOf('];');
+  if (start === -1 || end === -1 || end <= start) {
+    throw new Error('题库文件格式无法解析');
+  }
+  const bank = JSON.parse(raw.slice(start, end + 1));
+  if (!Array.isArray(bank) || bank.length === 0) {
+    throw new Error('题库数组为空');
+  }
+  return bank;
+}
+
+function countArcadeQuestions(bank) {
+  const counts = { easy: 0, medium: 0, hard: 0, casual: 0, close: 0, total: bank.length };
+  for (const q of bank) {
+    if (Object.prototype.hasOwnProperty.call(counts, q.difficulty)) counts[q.difficulty] += 1;
+    if (Object.prototype.hasOwnProperty.call(counts, q.audience)) counts[q.audience] += 1;
+  }
+  return counts;
+}
+
+function replaceArcadeQuestionMeta(raw, id, difficulty, audience) {
+  const needle = `"id": ${id},`;
+  const found = raw.indexOf(needle);
+  if (found === -1) {
+    throw new Error(`找不到题目 id=${id}`);
+  }
+  const nextId = raw.indexOf('\n    "id": ', found + needle.length);
+  const blockEnd = nextId === -1 ? raw.length : nextId;
+  let block = raw.slice(found, blockEnd);
+  if (!/"difficulty":\s*"(easy|medium|hard)"/.test(block) || !/"audience":\s*"(casual|close)"/.test(block)) {
+    throw new Error(`题目 id=${id} 缺少 difficulty/audience 字段`);
+  }
+  block = block.replace(/"difficulty":\s*"(easy|medium|hard)"/, `"difficulty": "${difficulty}"`);
+  block = block.replace(/"audience":\s*"(casual|close)"/, `"audience": "${audience}"`);
+  return raw.slice(0, found) + block + raw.slice(blockEnd);
+}
+
+function updateArcadeHeaderCounts(raw, counts) {
+  const withDiff = raw.replace(
+    /\* 分级：easy=\d+ · medium=\d+ · hard=\d+/,
+    `* 分级：easy=${counts.easy} · medium=${counts.medium} · hard=${counts.hard}`,
+  );
+  const withAudience = withDiff.replace(
+    /\* 熟人度：casual=\d+ · close=\d+/,
+    `* 熟人度：casual=${counts.casual} · close=${counts.close}`,
+  );
+  if (withAudience === raw && (!/\* 分级：easy=\d+/.test(raw) || !/\* 熟人度：casual=\d+/.test(raw))) {
+    throw new Error('题库文件头统计注释缺失，已中止写入');
+  }
+  return withAudience;
+}
+
+function applyArcadeQuestionUpdates(updates) {
+  if (!Array.isArray(updates)) {
+    const err = new Error('updates 必须是数组');
+    err.status = 400;
+    throw err;
+  }
+  const raw = fs.readFileSync(ARCADE_QUESTIONS_FILE, 'utf8');
+  const bank = parseArcadeQuestionsFile(raw);
+  const byId = new Map(bank.map((q) => [Number(q.id), q]));
+  const normalized = [];
+
+  for (const item of updates) {
+    const id = Number(item?.id);
+    const difficulty = String(item?.difficulty || '');
+    const audience = String(item?.audience || '');
+    if (!Number.isInteger(id) || !byId.has(id)) {
+      const err = new Error(`无效题目 id：${item?.id}`);
+      err.status = 400;
+      throw err;
+    }
+    if (!ARCADE_DIFFICULTIES.has(difficulty)) {
+      const err = new Error(`题目 ${id} 的 difficulty 只允许 easy|medium|hard`);
+      err.status = 400;
+      throw err;
+    }
+    if (!ARCADE_AUDIENCES.has(audience)) {
+      const err = new Error(`题目 ${id} 的 audience 只允许 casual|close`);
+      err.status = 400;
+      throw err;
+    }
+    normalized.push({ id, difficulty, audience });
+  }
+
+  let nextRaw = raw;
+  for (const item of normalized) {
+    const current = byId.get(item.id);
+    current.difficulty = item.difficulty;
+    current.audience = item.audience;
+    nextRaw = replaceArcadeQuestionMeta(nextRaw, item.id, item.difficulty, item.audience);
+  }
+
+  const counts = countArcadeQuestions(bank);
+  nextRaw = updateArcadeHeaderCounts(nextRaw, counts);
+
+  const verified = parseArcadeQuestionsFile(nextRaw);
+  const verifiedCounts = countArcadeQuestions(verified);
+  if (
+    verified.length !== bank.length
+    || verifiedCounts.easy !== counts.easy
+    || verifiedCounts.medium !== counts.medium
+    || verifiedCounts.hard !== counts.hard
+    || verifiedCounts.casual !== counts.casual
+    || verifiedCounts.close !== counts.close
+  ) {
+    throw new Error('写回校验失败，已中止覆盖题库文件');
+  }
+
+  if (nextRaw !== raw) {
+    writeTextAtomic(ARCADE_QUESTIONS_FILE, nextRaw);
+  }
+  return counts;
+}
+
 const server = http.createServer(async (req, res) => {
   try {
     const host = req.headers.host || '';
@@ -561,6 +682,25 @@ const server = http.createServer(async (req, res) => {
         writings: listWritings(),
         backups: listBackups(),
       });
+    }
+
+    if (req.method === 'POST' && pathname === '/api/arcade-questions') {
+      const listenPort = Number(req.socket?.localPort || port);
+      if (listenPort !== 4328) {
+        return sendJson(res, 403, { ok: false, error: '仅限本机 127.0.0.1:4328 写入题库' });
+      }
+      let body;
+      try {
+        body = JSON.parse(await readBody(req, 1024 * 1024));
+      } catch {
+        return sendJson(res, 400, { ok: false, error: '请求体不是有效 JSON' });
+      }
+      try {
+        const counts = applyArcadeQuestionUpdates(body?.updates);
+        return sendJson(res, 200, { ok: true, counts });
+      } catch (err) {
+        return sendJson(res, err.status || 500, { ok: false, error: err?.message || String(err) });
+      }
     }
 
     if (req.method === 'POST' && pathname === '/api/preview/start') {

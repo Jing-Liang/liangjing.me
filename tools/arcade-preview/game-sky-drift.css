@@ -1,5 +1,5 @@
 /* ==========================================================================
-   《云海漫游 · 极光进化版》 (V11) Sky Drift · 90s Literary Voyage & Dawn Aurora Ceremony
+   《云海漫游 · 日出合影版》 (V12) Sky Drift · 90s Literary Voyage & Sunrise Landmark Photo
    Strictly scoped under .sd-* (Mobile-First 390px + Desktop 1440px)
    ========================================================================== */
 
@@ -659,7 +659,7 @@
   transition: transform 0.06s linear;
 }
 
-/* Active Mini-Skills Group: 🧲 星光飓风吸 + 💨 极光冲刺 */
+/* Active Mini-Skills Group: 🧲 星光大框 + 🛡️ 无敌光盾 */
 .sd-skill-group {
   display: inline-flex;
   align-items: flex-end;
@@ -696,8 +696,8 @@
 }
 
 .sd-skill-btn.is-dash {
-  border-color: rgba(216, 180, 254, 0.85);
-  background: linear-gradient(135deg, rgba(109, 40, 217, 0.9) 0%, rgba(14, 116, 144, 0.9) 100%);
+  border-color: rgba(253, 224, 71, 0.88);
+  background: linear-gradient(135deg, rgba(161, 98, 7, 0.92) 0%, rgba(14, 116, 144, 0.9) 100%);
 }
 
 .sd-skill-btn:hover:not(.is-cooling) {
@@ -714,7 +714,7 @@
 }
 
 .sd-skill-btn.is-ready.is-dash {
-  border-color: #e9d5ff;
+  border-color: #fde047;
   animation: sd-skill-dash-ready 2.2s ease-in-out infinite;
 }
 
@@ -775,7 +775,7 @@
 }
 
 .sd-skill-btn.is-dash .sd-skill-sub {
-  color: #e9d5ff;
+  color: #fde68a;
 }
 
 .sd-skill-btn.is-cooling .sd-skill-sub {
@@ -810,10 +810,10 @@
 
 @keyframes sd-skill-dash-ready {
   0%, 100% {
-    box-shadow: 0 5px 18px rgba(168, 85, 247, 0.42), 0 0 0 0 rgba(216, 180, 254, 0.65);
+    box-shadow: 0 5px 18px rgba(245, 158, 11, 0.42), 0 0 0 0 rgba(253, 224, 71, 0.65);
   }
   50% {
-    box-shadow: 0 7px 22px rgba(103, 232, 249, 0.58), 0 0 0 7px rgba(216, 180, 254, 0);
+    box-shadow: 0 7px 22px rgba(250, 204, 21, 0.58), 0 0 0 7px rgba(253, 224, 71, 0);
   }
 }
 
@@ -1560,8 +1560,12 @@
   }
 
   .sd-skill-top {
-    font-size: 11px;
+    font-size: 10.5px;
     gap: 3px;
+  }
+
+  .sd-hud-bottom {
+    flex-wrap: wrap;
   }
 
   .sd-skill-sub {
@@ -1694,6 +1698,18 @@
   .sd-hud-left-group {
     flex-wrap: nowrap;
     gap: 3px;
+    overflow: hidden;
+  }
+
+  .sd-city-meter-label,
+  .sd-evo-label {
+    max-width: 18px;
+    overflow: hidden;
+  }
+
+  .sd-city-num,
+  .sd-evo-num {
+    font-size: 9px;
   }
 
   .sd-hud-right {

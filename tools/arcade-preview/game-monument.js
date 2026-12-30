@@ -8,11 +8,13 @@
   const MAX_HP = 3;
   const BP_IDS = ['bp1', 'bp2', 'bp3', 'bp4', 'bp5', 'bp6'];
   const ITEM_DEFS = {
-    wing: { id: 'wing', icon: '🪽', name: '飞跃羽翼', hint: '飞跃前方障碍或危岩，落到下一关键石碑' },
-    shield: { id: 'shield', icon: '🛡️', name: '蓝猫护身符', hint: '囤积护盾，免除下一次答错/危岩掉血与坠崖' },
-    hammer: { id: 'hammer', icon: '🔨', name: '破障重锤', hint: '砸碎周一加急路障，或把危岩绕路加固成鎏金石' },
-    dice: { id: 'dice', icon: '🎲', name: '命运遥控骰', hint: '下一命运格或「我不知道」轮盘锁定欧皇正面' },
+    wing: { id: 'wing', icon: '🪽', name: '飞跃羽翼', short: '飞过下个障碍', hint: '飞过下个障碍，落到下一座蓝图石碑或塔顶' },
+    shield: { id: 'shield', icon: '🛡️', name: '蓝猫护身符', short: '挡下1次扣血', hint: '挡下1次扣血（答错、命运惩罚或强行跳崖）' },
+    hammer: { id: 'hammer', icon: '🔨', name: '破障重锤', short: '砸碎前方路障', hint: '砸碎前方周一加急路障，道路立刻贯通' },
+    dice: { id: 'dice', icon: '🎲', name: '命运遥控骰', short: '命运必出欧皇', hint: '下一命运格或「我不知道」轮盘锁定欧皇正面' },
   };
+  const BARRICADE_HOLD_TOAST = '🚧 路障仍挡在前方！需答题破障，或使用「🔨 破障重锤」/「🪽 飞跃羽翼」通过';
+  const MISS_COST_TEXT = '答错将扣 1 心并绕行长路';
 
   const safeR = r => Math.max(0.5, Number.isFinite(r) ? r : 1);
   const keyOf = (x, y, z) => `${x},${y},${z}`;
@@ -31,7 +33,7 @@
   //   - 'gold'    (Right / Roulette Buff): short safe glowing bridge (+1 HP & Cat Shield on hard!)
   //   - 'neutral' (Roulette Neutral):      calm short cloud-stone bypass (0 HP lost)
   //   - 'detour'  (Wrong / Roulette Penalty): -1 HP + treacherous outer-cliff detour
-  //                                           with crumbling wind-gust tiles & brass crank/rotator/lift!
+  //                                           with dusty cracked tiles & brass crank/rotator/lift!
   // Plus 2 chance tiles and Monday barricades. All gold/neutral/detour modes stay connected.
   // =========================================================================
   function emitBridge(st, bpId, modes, bag) {
@@ -107,12 +109,12 @@
         { id: 'bar2', tile: [4, 0, 2], label: '周一加急路障' },
       ],
       blueprints: [
-        { id: 'bp1', num: 1, difficulty: 'easy', stele: [2, 6, 0], shortTitle: '塞纳光桥', canvasHint: '🌉 蓝图1/6 · 塞纳光桥', winPromise: '造 2 格鎏金直通桥，安全跨过断崖', missCost: '-1 ❤️ 并塌毁光桥，迫走碎裂危岩绕路 + 手摇吊桥', ghostTiles: [[3, 6, 0], [4, 6, 0]] },
-        { id: 'bp2', num: 2, difficulty: 'easy', stele: [6, 6, 0], shortTitle: '3GPP电波廊', canvasHint: '📡 蓝图2/6 · 3GPP电波廊', winPromise: '自动对齐鎏金电波阶，直登东崖', missCost: '-1 ❤️，迫走东侧风口悬崖 + 旋转黄铜桥', ghostTiles: [[6, 5, 0], [6, 4, 1]] },
-        { id: 'bp3', num: 3, difficulty: 'medium', stele: [6, 3, 1], shortTitle: '蒙马特石阶', canvasHint: '⛪ 蓝图3/6 · 蒙马特石阶', winPromise: '铺开鎏金石阶，直抵加急路障前', missCost: '-1 ❤️，迫绕南崖碎岩长道', ghostTiles: [[5, 3, 1], [4, 3, 1]] },
-        { id: 'bp4', num: 4, difficulty: 'medium', stele: [2, 3, 1], shortTitle: '凯旋升云梯', canvasHint: '🏗️ 蓝图4/6 · 凯旋云梯', winPromise: '升起鎏金凯旋直梯，跨上高台', missCost: '-1 ❤️，迫绕西侧断崖危岩 + 手动悬崖电梯', ghostTiles: [[2, 2, 1], [2, 1, 2]] },
-        { id: 'bp5', num: 5, difficulty: 'medium', stele: [2, 0, 2], shortTitle: '塞纳回廊', canvasHint: '🌙 蓝图5/6 · 塞纳回廊', winPromise: '凝结鎏金回廊，捷径口仍有加急路障', missCost: '-1 ❤️，迫走南崖危岩绕行', ghostTiles: [[3, 0, 2]] },
-        { id: 'bp6', num: 6, difficulty: 'hard', stele: [6, 0, 2], shortTitle: '5G错觉光桥', canvasHint: '✨ 高难6/6 · 5G错觉桥 🔥', winPromise: '锁相 5G 视错觉直通桥，回 +1 ❤️ 并赐蓝猫护盾！', missCost: '-1 ❤️，迫走东侧绝壁大绕行 + 黄铜转桥', ghostTiles: [[6, -1, 2], [6, -2, 3]], isIllusionBp: true },
+        { id: 'bp1', num: 1, difficulty: 'easy', stele: [2, 6, 0], shortTitle: '塞纳光桥', canvasHint: '🌉 蓝图1/6 · 塞纳光桥', winPromise: '造 2 格鎏金直通桥，安全跨过断崖', missCost: '答错将扣 1 心并绕行长路', ghostTiles: [[3, 6, 0], [4, 6, 0]] },
+        { id: 'bp2', num: 2, difficulty: 'easy', stele: [6, 6, 0], shortTitle: '3GPP电波廊', canvasHint: '📡 蓝图2/6 · 3GPP电波廊', winPromise: '自动对齐鎏金电波阶，直登东崖', missCost: '答错将扣 1 心并绕行长路', ghostTiles: [[6, 5, 0], [6, 4, 1]] },
+        { id: 'bp3', num: 3, difficulty: 'medium', stele: [6, 3, 1], shortTitle: '蒙马特石阶', canvasHint: '⛪ 蓝图3/6 · 蒙马特石阶', winPromise: '铺开鎏金石阶，直抵加急路障前', missCost: '答错将扣 1 心并绕行长路', ghostTiles: [[5, 3, 1], [4, 3, 1]] },
+        { id: 'bp4', num: 4, difficulty: 'medium', stele: [2, 3, 1], shortTitle: '凯旋升云梯', canvasHint: '🏗️ 蓝图4/6 · 凯旋云梯', winPromise: '升起鎏金凯旋直梯，跨上高台', missCost: '答错将扣 1 心并绕行长路', ghostTiles: [[2, 2, 1], [2, 1, 2]] },
+        { id: 'bp5', num: 5, difficulty: 'medium', stele: [2, 0, 2], shortTitle: '塞纳回廊', canvasHint: '🌙 蓝图5/6 · 塞纳回廊', winPromise: '凝结鎏金回廊，捷径口仍有加急路障', missCost: '答错将扣 1 心并绕行长路', ghostTiles: [[3, 0, 2]] },
+        { id: 'bp6', num: 6, difficulty: 'hard', stele: [6, 0, 2], shortTitle: '5G错觉光桥', canvasHint: '✨ 高难6/6 · 5G错觉桥 🔥', winPromise: '锁相 5G 视错觉直通桥，回 +1 ❤️ 并赐蓝猫护盾！', missCost: '答错将扣 1 心并绕行长路', ghostTiles: [[6, -1, 2], [6, -2, 3]], isIllusionBp: true },
       ],
       buildTopology(st) {
         const bag = emptyBag();
@@ -316,12 +318,12 @@
         { id: 'bar2', tile: [2, 0, 2], label: '周一加急路障' },
       ],
       blueprints: [
-        { id: 'bp1', num: 1, difficulty: 'easy', stele: [4, 6, 0], shortTitle: '渡月枫桥', canvasHint: '🍁 蓝图1/6 · 渡月枫桥', winPromise: '铺展鎏金枫木栈桥，直渡溪谷', missCost: '-1 ❤️ 并震断木桥，迫走南崖危岩 + 手摇木板', ghostTiles: [[3, 6, 0], [2, 6, 0]] },
-        { id: 'bp2', num: 2, difficulty: 'easy', stele: [0, 6, 0], shortTitle: '千鸟居廊', canvasHint: '⛩️ 蓝图2/6 · 千鸟居廊', winPromise: '升起朱红鎏金鸟居阶，直上西台', missCost: '-1 ❤️，迫绕西侧绝壁危岩 + 黄铜转桥', ghostTiles: [[0, 5, 0], [0, 4, 1]] },
-        { id: 'bp3', num: 3, difficulty: 'medium', stele: [0, 3, 1], shortTitle: '哲学之道', canvasHint: '🍂 蓝图3/6 · 哲学之道', winPromise: '铺开枫叶石阶，直抵加急路障前', missCost: '-1 ❤️，迫绕南崖碎岩长道', ghostTiles: [[1, 3, 1], [2, 3, 1]] },
-        { id: 'bp4', num: 4, difficulty: 'medium', stele: [4, 3, 1], shortTitle: '清水悬梯', canvasHint: '🏮 蓝图4/6 · 清水悬梯', winPromise: '架设鎏金清水悬阶，直达东阁', missCost: '-1 ❤️，迫绕东崖碎岩长道 + 手动木质电梯', ghostTiles: [[4, 2, 1], [4, 1, 2]] },
-        { id: 'bp5', num: 5, difficulty: 'medium', stele: [4, 0, 2], shortTitle: '祇园回廊', canvasHint: '🎐 蓝图5/6 · 祇园回廊', winPromise: '凝结鎏金回廊，捷径口仍有加急路障', missCost: '-1 ❤️，迫走南崖危岩绕行', ghostTiles: [[3, 0, 2]] },
-        { id: 'bp6', num: 6, difficulty: 'hard', stele: [0, 0, 2], shortTitle: '金阁云桥', canvasHint: '🔥 高难6/6 · 金阁云桥', winPromise: '凝结金阁飞檐桥直抵塔顶，回 +1 ❤️ + 蓝猫护盾！', missCost: '-1 ❤️，迫走西崖危岩大绕路 + 黄铜转桥', ghostTiles: [[0, -1, 2], [0, -2, 3]] },
+        { id: 'bp1', num: 1, difficulty: 'easy', stele: [4, 6, 0], shortTitle: '渡月枫桥', canvasHint: '🍁 蓝图1/6 · 渡月枫桥', winPromise: '铺展鎏金枫木栈桥，直渡溪谷', missCost: '答错将扣 1 心并绕行长路', ghostTiles: [[3, 6, 0], [2, 6, 0]] },
+        { id: 'bp2', num: 2, difficulty: 'easy', stele: [0, 6, 0], shortTitle: '千鸟居廊', canvasHint: '⛩️ 蓝图2/6 · 千鸟居廊', winPromise: '升起朱红鎏金鸟居阶，直上西台', missCost: '答错将扣 1 心并绕行长路', ghostTiles: [[0, 5, 0], [0, 4, 1]] },
+        { id: 'bp3', num: 3, difficulty: 'medium', stele: [0, 3, 1], shortTitle: '哲学之道', canvasHint: '🍂 蓝图3/6 · 哲学之道', winPromise: '铺开枫叶石阶，直抵加急路障前', missCost: '答错将扣 1 心并绕行长路', ghostTiles: [[1, 3, 1], [2, 3, 1]] },
+        { id: 'bp4', num: 4, difficulty: 'medium', stele: [4, 3, 1], shortTitle: '清水悬梯', canvasHint: '🏮 蓝图4/6 · 清水悬梯', winPromise: '架设鎏金清水悬阶，直达东阁', missCost: '答错将扣 1 心并绕行长路', ghostTiles: [[4, 2, 1], [4, 1, 2]] },
+        { id: 'bp5', num: 5, difficulty: 'medium', stele: [4, 0, 2], shortTitle: '祇园回廊', canvasHint: '🎐 蓝图5/6 · 祇园回廊', winPromise: '凝结鎏金回廊，捷径口仍有加急路障', missCost: '答错将扣 1 心并绕行长路', ghostTiles: [[3, 0, 2]] },
+        { id: 'bp6', num: 6, difficulty: 'hard', stele: [0, 0, 2], shortTitle: '金阁云桥', canvasHint: '🔥 高难6/6 · 金阁云桥', winPromise: '凝结金阁飞檐桥直抵塔顶，回 +1 ❤️ + 蓝猫护盾！', missCost: '答错将扣 1 心并绕行长路', ghostTiles: [[0, -1, 2], [0, -2, 3]] },
       ],
       buildTopology(st) {
         const bag = emptyBag();
@@ -524,12 +526,12 @@
         { id: 'bar2', tile: [4, -1, 2], label: '周一加急路障' },
       ],
       blueprints: [
-        { id: 'bp1', num: 1, difficulty: 'easy', stele: [2, 5, 0], shortTitle: '冰川琴桥', canvasHint: '🎹 蓝图1/6 · 冰川琴键桥', winPromise: '奏响 C-D 彩虹琴键，直通冰湖舞台', missCost: '-1 ❤️ 且冰桥冻裂，迫走南崖碎冰道 + 除霜吊桥', ghostTiles: [[3, 5, 0], [4, 5, 0]] },
-        { id: 'bp2', num: 2, difficulty: 'easy', stele: [6, 5, 0], shortTitle: '摇滚五音阶', canvasHint: '🎸 蓝图2/6 · 五音琴阶', winPromise: 'E-G 五声音阶直登东侧极光看台', missCost: '-1 ❤️，迫绕东崖危岩碎冰 + 黄铜转桥', ghostTiles: [[6, 4, 0], [6, 3, 1]] },
-        { id: 'bp3', num: 3, difficulty: 'medium', stele: [6, 2, 1], shortTitle: '班夫雪阶', canvasHint: '❄️ 蓝图3/6 · 班夫雪阶', winPromise: '铺开冰晶石阶，直抵加急路障前', missCost: '-1 ❤️，迫绕南崖碎冰长道', ghostTiles: [[5, 2, 1], [4, 2, 1]] },
-        { id: 'bp4', num: 4, difficulty: 'medium', stele: [2, 2, 1], shortTitle: '落基极光拱', canvasHint: '🌌 蓝图4/6 · 极光拱桥', winPromise: 'A-B 极光彩虹阶直跨冰渊', missCost: '-1 ❤️，迫绕西侧风雪绝壁 + 手动冰晶电梯', ghostTiles: [[2, 1, 1], [2, 0, 2]] },
-        { id: 'bp5', num: 5, difficulty: 'medium', stele: [2, -1, 2], shortTitle: '弓河谷回廊', canvasHint: '🏔️ 蓝图5/6 · 弓河谷回廊', winPromise: '凝结鎏金回廊，捷径口仍有加急路障', missCost: '-1 ❤️，迫走南崖危岩绕行', ghostTiles: [[3, -1, 2]] },
-        { id: 'bp6', num: 6, difficulty: 'hard', stele: [6, -1, 2], shortTitle: '星穹终章桥', canvasHint: '🔥 高难6/6 · 星穹终章桥', winPromise: '全音阶极光虹桥直登塔顶，回 +1 ❤️ + 蓝猫护盾！', missCost: '-1 ❤️，迫走东崖冰裂大绕行 + 黄铜转桥', ghostTiles: [[6, -2, 2], [6, -3, 3]] },
+        { id: 'bp1', num: 1, difficulty: 'easy', stele: [2, 5, 0], shortTitle: '冰川琴桥', canvasHint: '🎹 蓝图1/6 · 冰川琴键桥', winPromise: '奏响 C-D 彩虹琴键，直通冰湖舞台', missCost: '答错将扣 1 心并绕行长路', ghostTiles: [[3, 5, 0], [4, 5, 0]] },
+        { id: 'bp2', num: 2, difficulty: 'easy', stele: [6, 5, 0], shortTitle: '摇滚五音阶', canvasHint: '🎸 蓝图2/6 · 五音琴阶', winPromise: 'E-G 五声音阶直登东侧极光看台', missCost: '答错将扣 1 心并绕行长路', ghostTiles: [[6, 4, 0], [6, 3, 1]] },
+        { id: 'bp3', num: 3, difficulty: 'medium', stele: [6, 2, 1], shortTitle: '班夫雪阶', canvasHint: '❄️ 蓝图3/6 · 班夫雪阶', winPromise: '铺开冰晶石阶，直抵加急路障前', missCost: '答错将扣 1 心并绕行长路', ghostTiles: [[5, 2, 1], [4, 2, 1]] },
+        { id: 'bp4', num: 4, difficulty: 'medium', stele: [2, 2, 1], shortTitle: '落基极光拱', canvasHint: '🌌 蓝图4/6 · 极光拱桥', winPromise: 'A-B 极光彩虹阶直跨冰渊', missCost: '答错将扣 1 心并绕行长路', ghostTiles: [[2, 1, 1], [2, 0, 2]] },
+        { id: 'bp5', num: 5, difficulty: 'medium', stele: [2, -1, 2], shortTitle: '弓河谷回廊', canvasHint: '🏔️ 蓝图5/6 · 弓河谷回廊', winPromise: '凝结鎏金回廊，捷径口仍有加急路障', missCost: '答错将扣 1 心并绕行长路', ghostTiles: [[3, -1, 2]] },
+        { id: 'bp6', num: 6, difficulty: 'hard', stele: [6, -1, 2], shortTitle: '星穹终章桥', canvasHint: '🔥 高难6/6 · 星穹终章桥', winPromise: '全音阶极光虹桥直登塔顶，回 +1 ❤️ + 蓝猫护盾！', missCost: '答错将扣 1 心并绕行长路', ghostTiles: [[6, -2, 2], [6, -3, 3]] },
       ],
       buildTopology(st) {
         const bag = emptyBag();
@@ -857,7 +859,7 @@
         </div>
         <div class="mv-dock">
           <div class="mv-dock-row">
-            <div id="mv-guide-line" class="mv-guide-line">6 座蓝图石碑答题造桥 · 命运格抽机会卡 · 路障可答题或重锤破开</div>
+            <div id="mv-guide-line" class="mv-guide-line">6 座蓝图石碑答题造桥 · 答错将扣 1 心并绕行长路 · 路障需答题、重锤或羽翼通过</div>
             <div id="mv-bp-strip" class="mv-bp-strip"></div>
           </div>
           <div id="mv-item-bar" class="mv-item-bar" aria-label="大富翁道具栏"></div>
@@ -991,7 +993,8 @@
       const cur = q.shift();
       if (cur === targetKey) break;
       const curNode = nodes.get(cur);
-      if (cur !== startKey && curNode && curNode.kind === 'barricade') continue;
+      // Uncleared barricade is a hard stop: path may end on it, but never expand past it.
+      if (curNode && curNode.kind === 'barricade') continue;
       for (const nb of (adj.get(cur) || [])) {
         if (!prev.has(nb)) { prev.set(nb, cur); q.push(nb); }
       }
@@ -1015,12 +1018,106 @@
     while (q.length) {
       const c = q.shift();
       const curNode = nodes.get(c);
-      if (c !== startKey && curNode && curNode.kind === 'barricade') continue;
+      if (curNode && curNode.kind === 'barricade') continue;
       for (const nb of (adj.get(c) || [])) {
         if (!vis.has(nb)) { vis.add(nb); q.push(nb); }
       }
     }
     return vis;
+  }
+
+  function getUnclearedBarricadeAt(t, st, x, y, z) {
+    return (t.barricades || []).find(b => !(st.barriers && st.barriers[b.id]) && b.tile[0] === x && b.tile[1] === y && b.tile[2] === z) || null;
+  }
+
+  function isStandingOnBarricade(st, bar) {
+    return !!(bar && st.pos.x === bar.tile[0] && st.pos.y === bar.tile[1] && st.pos.z === bar.tile[2]);
+  }
+
+  function approachTilesForBarricade(t, st, bar) {
+    const mock = {
+      ...st,
+      pos: { x: t.start[0], y: t.start[1], z: t.start[2] },
+    };
+    const reach = reachableKeys(t, mock);
+    const { map: nodes, topo } = getWalkableNodes(t, st);
+    const adj = buildAdjacency(nodes, topo.edges);
+    return (adj.get(keyOf(...bar.tile)) || [])
+      .filter(k => reach.has(k))
+      .map(k => nodes.get(k))
+      .filter(Boolean);
+  }
+
+  function retreatInFrontOfBarricade(t, bar) {
+    if (!isStandingOnBarricade(state, bar)) return;
+    const sides = approachTilesForBarricade(t, state, bar);
+    const dest = sides[0];
+    if (!dest) return;
+    state.pos = { x: dest.x, y: dest.y, z: dest.z };
+    state.drawPos = { ...state.pos };
+    state.pathQueue = [];
+    state.stepTo = null;
+    state.stepFrom = null;
+    state.pendingBarricadeId = null;
+  }
+
+  function facingBarricade(t, st) {
+    const here = keyOf(st.pos.x, st.pos.y, st.pos.z);
+    const reach = reachableKeys(t, st);
+    const { map: nodes, topo } = getWalkableNodes(t, st);
+    const adj = buildAdjacency(nodes, topo.edges);
+    return (t.barricades || []).find(b => {
+      if (st.barriers && st.barriers[b.id]) return false;
+      const barKey = keyOf(...b.tile);
+      if (here === barKey || reach.has(barKey)) return true;
+      return (adj.get(barKey) || []).some(k => k === here || reach.has(k));
+    }) || null;
+  }
+
+  function planWalkStoppingAtBarricade(t, st, targetKey) {
+    const path = findPath(t, st, targetKey);
+    if (path && path.length) {
+      const barIdx = path.findIndex(n => n.kind === 'barricade');
+      if (barIdx >= 0) {
+        return { path: path.slice(0, barIdx), barricade: path[barIdx].meta };
+      }
+      return { path, barricade: null };
+    }
+    const bars = (t.barricades || []).filter(b => !(st.barriers && st.barriers[b.id]));
+    for (const bar of bars) {
+      const barKey = keyOf(...bar.tile);
+      const here = keyOf(st.pos.x, st.pos.y, st.pos.z);
+      if (here === barKey) return { path: [], barricade: bar };
+      const toBar = findPath(t, st, barKey);
+      if (toBar && toBar.length) {
+        return { path: toBar.slice(0, -1), barricade: bar };
+      }
+      const { map: nodes, topo } = getWalkableNodes(t, st);
+      const adj = buildAdjacency(nodes, topo.edges);
+      if ((adj.get(barKey) || []).includes(here)) {
+        return { path: [], barricade: bar };
+      }
+    }
+    return { path: null, barricade: null };
+  }
+
+  function startWalkPlan(plan, pendingBpId) {
+    if (!plan) return false;
+    if (plan.path && plan.path.length) {
+      state.pathQueue = plan.path;
+      state.pendingBpId = pendingBpId || null;
+      state.pendingBarricadeId = plan.barricade ? plan.barricade.id : null;
+      hintGlow = false;
+      renderHudAndDock();
+      return true;
+    }
+    if (plan.barricade) {
+      const t = TOWERS[towerIdx];
+      retreatInFrontOfBarricade(t, plan.barricade);
+      openBarricadeModal(plan.barricade);
+      return true;
+    }
+    return false;
   }
 
   // =========================================================================
@@ -1135,6 +1232,7 @@
       stepT: 0,
       pathQueue: [],
       pendingBpId: null,
+      pendingBarricadeId: null,
       stepCount: 0,
       summitTriggered: false,
       defeat: null, // { t, duration, origin, reason, shards[], modalShown }
@@ -1220,7 +1318,7 @@
     if (state.defeat || state.summitTriggered) return false;
     const fx = fxCoord || [state.drawPos.x, state.drawPos.y, state.drawPos.z];
 
-    // Blue Cat Shield absorbs physical cliff hazards (crumbling tile / cliff slip)!
+    // Blue Cat Shield absorbs the next HP loss (wrong quiz / chance penalty / cliff slip)!
     if (allowShield && state.catShield > 0) {
       state.catShield -= 1;
       state.catCelebrate = 1.4;
@@ -1240,6 +1338,7 @@
     state.catSweat = 1.9;
     state.damageGrace = 1.55;
     state.pathQueue = [];
+    state.pendingBarricadeId = null;
     state.stepTo = null;
     state.stepFrom = null;
     state.drawPos = { ...state.pos };
@@ -1443,9 +1542,30 @@
     return { key: keyOf(...t.goal), tile: t.goal, kind: 'goal' };
   }
 
+  function toastMissingItem(id) {
+    const def = ITEM_DEFS[id];
+    showToast(`${def.icon} ${def.name}：${def.short}。答对蓝图题随机掉落！用法：${def.hint}`, 'calm', 3800);
+  }
+
+  function itemIsUseful(id, t, st) {
+    const nextBp = getActiveNextBlueprint(t, st);
+    const onStele = !!(nextBp && st.pos.x === nextBp.stele[0] && st.pos.y === nextBp.stele[1] && st.pos.z === nextBp.stele[2]);
+    const bar = facingBarricade(t, st);
+    const { topo } = getWalkableNodes(t, st);
+    const onDetour = topo.tiles.some(tl => (tl.kind === 'crumble' || tl.kind === 'detour') && tl.x === st.pos.x && tl.y === st.pos.y && tl.z === st.pos.z);
+    const nextChance = (t.chances || []).find(c => !st.chanceUsed[c.id]);
+    const nearChance = !!(nextChance && st.pos.z === nextChance.tile[2]
+      && Math.abs(st.pos.x - nextChance.tile[0]) + Math.abs(st.pos.y - nextChance.tile[1]) <= 2);
+    if (id === 'hammer') return !!bar;
+    if (id === 'wing') return !!bar || onDetour;
+    if (id === 'shield') return st.catShield <= 0 && (onStele || !!bar || onDetour);
+    if (id === 'dice') return !st.luckLock && (nearChance || onStele);
+    return false;
+  }
+
   function useWing() {
     if (state.pathQueue.length || state.stepTo || state.summitTriggered || state.defeat) return;
-    if (!consumeItem('wing')) { showToast('🪽 还没有飞跃羽翼，答对蓝图题才会掉落。', 'calm', 2400); return; }
+    if (!consumeItem('wing')) { toastMissingItem('wing'); return; }
     const t = TOWERS[towerIdx];
     const mark = nextLandmark(t, state);
     state.pos = { x: mark.tile[0], y: mark.tile[1], z: mark.tile[2] };
@@ -1462,42 +1582,35 @@
 
   function useShield() {
     if (state.summitTriggered || state.defeat) return;
-    if (!consumeItem('shield')) { showToast('🛡️ 还没有蓝猫护身符。', 'calm', 2200); return; }
+    if (!consumeItem('shield')) { toastMissingItem('shield'); return; }
     state.catShield += 1;
     sfxShieldSave();
     spawnShockwave(state.pos.x, state.pos.y, state.pos.z, '#6be8ff');
-    showToast('🛡️ 蓝猫护身符已发动！下一次答错、危岩掉血或坠崖都会被叼住衣领救下。', 'calm', 3600);
+    showToast('🛡️ 蓝猫护身符已发动！下一次答错、命运惩罚或强行跳崖都会被叼住衣领救下。', 'calm', 3600);
     renderHudAndDock();
   }
 
   function useHammer() {
     if (state.pathQueue.length || state.stepTo || state.summitTriggered || state.defeat) return;
+    if (!(state.items.hammer > 0)) { toastMissingItem('hammer'); return; }
     const t = TOWERS[towerIdx];
     const here = (t.barricades || []).find(b => !state.barriers[b.id] && b.tile[0] === state.pos.x && b.tile[1] === state.pos.y && b.tile[2] === state.pos.z);
-    const nearby = here || (t.barricades || []).find(b => !state.barriers[b.id]);
-    const detourBp = t.blueprints.find(b => state.bp[b.id] === 'detour' && !state.reinforced[b.id]);
-    if (!nearby && !detourBp) {
-      showToast('🔨 前方没有路障，也没有可加固的危岩绕路。', 'calm', 2400);
+    const nearby = here || facingBarricade(t, state) || (t.barricades || []).find(b => !state.barriers[b.id]);
+    if (!nearby) {
+      showToast('🔨 前方没有可砸碎的周一加急路障。', 'calm', 2400);
       return;
     }
-    if (!consumeItem('hammer')) { showToast('🔨 还没有破障重锤。', 'calm', 2200); return; }
-    if (nearby) {
-      state.barriers[nearby.id] = true;
-      sfxGear();
-      spawnStoneShatter(nearby.tile[0], nearby.tile[1], nearby.tile[2], 18);
-      showToast('🔨 破障重锤砸碎周一加急路障！道路重新贯通。', 'gold', 3200);
-    } else if (detourBp) {
-      state.reinforced[detourBp.id] = true;
-      state.buildAnim[detourBp.id] = 0.001;
-      sfxGoldBuild();
-      showToast(`🔨 危岩绕路已加固为永久安全鎏金石！蓝图 ${detourBp.num} 不再震颤。`, 'gold', 3400);
-    }
+    if (!consumeItem('hammer')) { toastMissingItem('hammer'); return; }
+    state.barriers[nearby.id] = true;
+    sfxGear();
+    spawnStoneShatter(nearby.tile[0], nearby.tile[1], nearby.tile[2], 18);
+    showToast('🔨 破障重锤砸碎周一加急路障！道路重新贯通。', 'gold', 3200);
     renderHudAndDock();
   }
 
   function useDice() {
     if (state.summitTriggered || state.defeat) return;
-    if (!consumeItem('dice')) { showToast('🎲 还没有命运遥控骰。', 'calm', 2200); return; }
+    if (!consumeItem('dice')) { toastMissingItem('dice'); return; }
     state.luckLock = true;
     tone(659.25, 0.06, 0.5);
     showToast('🎲 命运遥控骰已激活！下一命运格或「我不知道」轮盘锁定欧皇正面。', 'gold', 3400);
@@ -1534,7 +1647,7 @@
         </div>
         <button type="button" class="mv-m-close" id="mv-m-close" aria-label="暂缓关闭">✕</button>
       </div>
-      <h3>路障挡住去路，答题破障或改用破障重锤</h3>
+      <h3>路障挡住去路，答题破障、重锤砸碎或羽翼飞过</h3>
       <p class="mv-q-text">${escHtml(q.q)}</p>
       <div class="mv-opts">
         ${realIndices.map((origIdx, i) => `
@@ -1549,7 +1662,12 @@
       </div>
     `;
     modalEl.hidden = false;
-    document.getElementById('mv-m-close')?.addEventListener('click', () => { modalEl.hidden = true; });
+    document.getElementById('mv-m-close')?.addEventListener('click', () => {
+      modalEl.hidden = true;
+      retreatInFrontOfBarricade(t, bar);
+      showToast(BARRICADE_HOLD_TOAST, 'detour', 4200);
+      renderHudAndDock();
+    });
     let answered = false;
     modalEl.querySelectorAll('.mv-opt').forEach(btn => {
       btn.onclick = () => {
@@ -1564,6 +1682,7 @@
             showToast(`🚧 路障拆除！${q.roast || `原来他${q.fact}`}`, 'gold', 3600);
           } else {
             takeDamage(1, 'barricade-wrong', `🚧 破障失败 -1 ❤️！${q.roast || `其实他${q.fact}。`}`, bar.tile, true);
+            retreatInFrontOfBarricade(t, bar);
           }
           renderHudAndDock();
         };
@@ -1672,11 +1791,20 @@
   }
 
   function handleLandingExtras(t) {
-    const bar = (t.barricades || []).find(b => b.tile[0] === state.pos.x && b.tile[1] === state.pos.y && b.tile[2] === state.pos.z);
-    if (bar && !state.barriers[bar.id]) {
+    const bar = getUnclearedBarricadeAt(t, state, state.pos.x, state.pos.y, state.pos.z);
+    if (bar) {
       state.pathQueue = [];
+      retreatInFrontOfBarricade(t, bar);
       openBarricadeModal(bar);
       return true;
+    }
+    if (state.pendingBarricadeId && !state.pathQueue.length) {
+      const pending = (t.barricades || []).find(b => b.id === state.pendingBarricadeId);
+      state.pendingBarricadeId = null;
+      if (pending && !state.barriers[pending.id]) {
+        openBarricadeModal(pending);
+        return true;
+      }
     }
     const chance = (t.chances || []).find(c => c.tile[0] === state.pos.x && c.tile[1] === state.pos.y && c.tile[2] === state.pos.z);
     if (chance && !state.chanceUsed[chance.id]) {
@@ -1698,7 +1826,7 @@
     state.cranks[crankId] = true;
     sfxGear();
     cr.tiles.forEach(([tx, ty]) => spawnParticles(tx, ty, 0, '#f0c482', 16, 65));
-    showToast('🔧 黄铜绞盘已摇紧！危岩吊桥升平，小心躲开震颤危岩通过！', 'calm', 3400);
+    showToast('🔧 黄铜绞盘已摇紧！危岩吊桥升平，沿绕行长路继续前进。', 'calm', 3400);
     hintGlow = false;
     renderHudAndDock();
   }
@@ -1724,7 +1852,7 @@
     const aligned = (state.rot[rid] % 2) === r.alignedMod;
     sfxGear();
     spawnParticles(r.px, r.py, r.pz, aligned ? '#ffe082' : '#9eb8d4', 18, 65);
-    showToast(aligned ? '⚙️ 黄铜悬崖桥已对齐接通！小心前方碎裂危岩！' : '⚙️ 黄铜桥已转动 90°，再点一次对齐悬崖！', 'calm', 2800);
+    showToast(aligned ? '⚙️ 黄铜悬崖桥已对齐接通！沿绕行长路继续前进。' : '⚙️ 黄铜桥已转动 90°，再点一次对齐悬崖！', 'calm', 2800);
     hintGlow = false;
     renderHudAndDock();
   }
@@ -1781,7 +1909,7 @@
       <h3>${q.difficulty === 'hard' ? '🔥 高难蓝图：答对直通 + 回血 + 蓝猫护盾' : `激活蓝图：${escHtml(bp.shortTitle)}`}</h3>
       <div class="mv-bp-stakes">
         <div class="mv-bp-box is-win"><strong>✅ 答对建造捷径</strong>${escHtml(bp.winPromise)}</div>
-        <div class="mv-bp-box is-miss"><strong>💥 答错掉血绕远路</strong>${escHtml(bp.missCost)}</div>
+        <div class="mv-bp-box is-miss"><strong>💥 答错代价</strong>${escHtml(bp.missCost || MISS_COST_TEXT)}</div>
       </div>
       <p class="mv-q-text">${escHtml(q.q)}</p>
       <div class="mv-opts">
@@ -1978,25 +2106,25 @@
     // Check if an unaligned crank/rotator is blocking forward progress right now
     const activeCrank = topo.cranks.find(c => !c.done);
     if (activeCrank) {
-      return { text: `⚠️ 危岩绕行中：点「${activeCrank.label}」升平吊桥，注意避开红色震颤危岩！`, warn: true };
+      return { text: `⚠️ 答错将扣 1 心并绕行长路：点「${activeCrank.label}」升平吊桥后继续前进。`, warn: true };
     }
     const misalignedRot = topo.rotators.find(r => (((st.rot[r.id] ?? r.initRot) % 2) !== r.alignedMod));
     if (misalignedRot) {
       return { text: `⚠️ 悬崖桥未对齐：请点「${misalignedRot.label}」接通悬崖，切勿强行踏空！`, warn: true };
     }
-    const standingBar = (t.barricades || []).find(b => !st.barriers[b.id] && b.tile[0] === st.pos.x && b.tile[1] === st.pos.y && b.tile[2] === st.pos.z);
+    const standingBar = facingBarricade(t, st);
     if (standingBar) {
-      return { text: '🚧 周一加急路障挡路！答题破障，或点道具栏「破障重锤」。', warn: true };
+      return { text: '🚧 周一加急路障挡路！答题破障，或使用「破障重锤」/「飞跃羽翼」。', warn: true };
     }
     if (nextBp) {
       const sk = keyOf(...nextBp.stele);
       if (st.pos.x === nextBp.stele[0] && st.pos.y === nextBp.stele[1] && st.pos.z === nextBp.stele[2]) {
-        return { text: `📐 已抵达蓝图 ${nextBp.num}/6，点击「答蓝图」造桥！（答错会 -1 ❤️ 绕远路）`, warn: false };
+        return { text: `📐 已抵达蓝图 ${nextBp.num}/6，点击「答蓝图」造桥！（答错将扣 1 心并绕行长路）`, warn: false };
       }
       if (!reach.has(sk) && topo.lifts.length) {
         return { text: '🏗️ 走上悬崖升降梯并点击升降按钮，跨过断崖继续前进！', warn: true };
       }
-      return { text: `👆 引导阿蓝前往蓝图 ${nextBp.num}/6「${nextBp.shortTitle}」（避开闪红危岩）`, warn: false };
+      return { text: `👆 引导阿蓝前往蓝图 ${nextBp.num}/6「${nextBp.shortTitle}」`, warn: false };
     }
     return { text: `🏛️ 6 座蓝图已全线贯通！快登顶「${t.summitLabel}」解锁实拍明信片！`, warn: false };
   }
@@ -2010,23 +2138,17 @@
       if (nextBp) openBlueprintModal(nextBp);
       return;
     }
-    const p = findPath(t, state, targetKey);
-    if (p && p.length) {
-      state.pathQueue = [p[0]];
-      state.pendingBpId = (p.length === 1 && nextBp) ? nextBp.id : null;
+    const plan = planWalkStoppingAtBarricade(t, state, targetKey);
+    if (plan.path && plan.path.length) {
+      state.pathQueue = [plan.path[0]];
+      state.pendingBpId = (plan.path.length === 1 && nextBp && !plan.barricade) ? nextBp.id : null;
+      state.pendingBarricadeId = (plan.path.length === 1 && plan.barricade) ? plan.barricade.id : null;
       return;
     }
-    const bar = (t.barricades || []).find(b => !state.barriers[b.id]);
-    if (bar) {
-      if (state.pos.x === bar.tile[0] && state.pos.y === bar.tile[1] && state.pos.z === bar.tile[2]) {
-        openBarricadeModal(bar);
-        return;
-      }
-      const bpPath = findPath(t, state, keyOf(...bar.tile));
-      if (bpPath && bpPath.length) {
-        state.pathQueue = [bpPath[0]];
-        return;
-      }
+    if (plan.barricade) {
+      retreatInFrontOfBarricade(t, plan.barricade);
+      openBarricadeModal(plan.barricade);
+      return;
     }
     // Check if there is an active lift we can step toward
     const topo = t.buildTopology(state);
@@ -2109,10 +2231,12 @@
     if (itemBar) {
       itemBar.innerHTML = Object.values(ITEM_DEFS).map(def => {
         const n = state.items[def.id] || 0;
-        const locked = def.id === 'dice' && state.luckLock ? ' is-armed' : '';
-        return `<button type="button" class="mv-item-btn${n ? '' : ' is-empty'}${locked}" data-item="${def.id}" title="${escHtml(def.hint)}" ${n || (def.id === 'dice' && state.luckLock) ? '' : 'disabled'}>
+        const useful = n >= 1 && itemIsUseful(def.id, t, state);
+        const ready = useful || (def.id === 'dice' && state.luckLock) ? ' is-ready' : '';
+        return `<button type="button" class="mv-item-btn${n ? '' : ' is-empty'}${ready}" data-item="${def.id}" title="${escHtml(def.hint)}">
           <span class="mv-item-ico">${def.icon}</span>
           <span class="mv-item-name">${def.name}</span>
+          <span class="mv-item-effect">${def.short}</span>
           <span class="mv-item-count">${def.id === 'dice' && state.luckLock ? '锁定' : `×${n}`}</span>
         </button>`;
       }).join('');
@@ -2125,7 +2249,7 @@
       if (nextBp) {
         const steleKey = keyOf(...nextBp.stele);
         const onStele = state.pos.x === nextBp.stele[0] && state.pos.y === nextBp.stele[1] && state.pos.z === nextBp.stele[2];
-        if (onStele || reach.has(steleKey)) {
+        if (onStele || reach.has(steleKey) || facingBarricade(t, state)) {
           btns.push(`<button type="button" class="mv-mech-btn is-blueprint${hintGlow ? ' is-hint-glow' : ''}" data-open-bp="${nextBp.id}">📐 ${onStele ? `答蓝图${nextBp.num}/6 · ${nextBp.shortTitle}` : `前往蓝图${nextBp.num}/6`}</button>`);
         }
       }
@@ -2150,7 +2274,6 @@
         btns.push(`<button type="button" class="mv-mech-btn${hintGlow ? ' is-hint-glow' : ''}" data-go-summit="1">🏛️ 登顶「${t.summitLabel}」</button>`);
       }
 
-      // Single-step button: lets mobile players time crumbling wind-gust tiles cleanly!
       btns.push(`<button type="button" class="mv-mech-btn is-step" data-step-one="1">👣 稳步前进一步</button>`);
     } else if (state.defeat) {
       btns.push(`<button type="button" class="mv-mech-btn is-crank" data-retry-now="1">🔄 重新攀登${t.shortName}</button>`);
@@ -2167,8 +2290,7 @@
     dockEl.querySelectorAll('[data-retry-now]').forEach(b => { b.onclick = () => loadTower(towerIdx); });
     dockEl.querySelectorAll('[data-go-summit]').forEach(b => {
       b.onclick = () => {
-        const p = findPath(t, state, keyOf(...t.goal));
-        if (p && p.length) { state.pathQueue = p; state.pendingBpId = null; }
+        startWalkPlan(planWalkStoppingAtBarricade(t, state, keyOf(...t.goal)), null);
       };
     });
   }
@@ -2182,28 +2304,7 @@
       openBlueprintModal(bp);
       return;
     }
-    const p = findPath(t, state, keyOf(...bp.stele));
-    if (p && p.length) {
-      state.pathQueue = p;
-      state.pendingBpId = bp.id;
-      hintGlow = false;
-      renderHudAndDock();
-      return;
-    }
-    const bar = (t.barricades || []).find(b => !state.barriers[b.id]);
-    if (bar) {
-      if (state.pos.x === bar.tile[0] && state.pos.y === bar.tile[1] && state.pos.z === bar.tile[2]) {
-        openBarricadeModal(bar);
-        return;
-      }
-      const bpPath = findPath(t, state, keyOf(...bar.tile));
-      if (bpPath && bpPath.length) {
-        state.pathQueue = bpPath;
-        hintGlow = false;
-        renderHudAndDock();
-        return;
-      }
-    }
+    if (startWalkPlan(planWalkStoppingAtBarricade(t, state, keyOf(...bp.stele)), bp.id)) return;
     showToast('⚙️ 请先旋转黄铜悬崖桥或操作升降梯接通道路！', 'detour', 2800);
   }
 
@@ -3118,23 +3219,14 @@
           state.stepCount += 1;
           sfxStep(state.stepCount, arrived.meta?.noteIdx);
 
-          // Check CRUMBLING hazard tile on landing!
+          // Detour rubble: dust / crack atmosphere only — never a second HP loss.
           if (arrived.kind === 'crumble') {
             const ck = keyOf(arrived.x, arrived.y, arrived.z);
-            const pulse = getCrumblePulse(arrived.meta?.phaseOffset);
-            const alreadyCracked = !!state.crackedTiles[ck];
             state.crackedTiles[ck] = true;
-            spawnStoneShatter(arrived.x, arrived.y, arrived.z, 8);
+            spawnStoneShatter(arrived.x, arrived.y, arrived.z, 6);
+            spawnParticles(arrived.x, arrived.y, arrived.z, '#d7c2b4', 10, 42);
             sfxCrack();
-
-            if (state.damageGrace <= 0 && (pulse.isDanger || alreadyCracked)) {
-              const reasonMsg = pulse.isDanger
-                ? '💥 踩中震颤危岩！山风裂石 -1 ❤️（等红光退去再通过！）'
-                : '💥 重复踩踏已裂危岩！脚下碎石崩塌 -1 ❤️！';
-              takeDamage(1, 'crumble', reasonMsg, [arrived.x, arrived.y, arrived.z], true);
-            } else {
-              spawnFloatText(arrived.x, arrived.y, arrived.z, '⚠️ 危岩龟裂', '#ffd39e');
-            }
+            spawnFloatText(arrived.x, arrived.y, arrived.z, '💨 碎石扬尘', '#e8d3c4');
           }
 
           if (!state.defeat) {
@@ -3162,15 +3254,15 @@
         const onLift = topo.lifts.find(l => l.x === state.pos.x && l.y === state.pos.y);
         if (onLift) state.drawPos.z = state.liftVisual[onLift.id] ?? state.pos.z;
 
-        // Check lingering on an actively surging crumbling tile!
+        // Lingering on detour rubble: light dust only, no HP loss.
         const standCrumble = topo.tiles.find(tl => tl.kind === 'crumble' && tl.x === state.pos.x && tl.y === state.pos.y && tl.z === state.pos.z);
-        if (standCrumble && state.damageGrace <= 0) {
+        if (standCrumble) {
           const pulse = getCrumblePulse(standCrumble.phaseOffset);
           if (pulse.isDanger) {
             state.crumbleStandT += dt;
-            if (state.crumbleStandT >= 0.45) {
+            if (state.crumbleStandT >= 0.7) {
               state.crumbleStandT = 0;
-              takeDamage(1, 'crumble-linger', '💥 停留危岩遇山风震颤！岩石剥落 -1 ❤️！', [state.pos.x, state.pos.y, state.pos.z], true);
+              spawnParticles(state.pos.x, state.pos.y, state.pos.z, '#d7c2b4', 6, 28);
             }
           } else {
             state.crumbleStandT = 0;
@@ -3563,9 +3655,8 @@
       return;
     }
 
-    if (bestNode.kind === 'barricade' && bestNode.meta
-      && state.pos.x === bestNode.x && state.pos.y === bestNode.y && state.pos.z === bestNode.z) {
-      openBarricadeModal(bestNode.meta);
+    if (bestNode.kind === 'barricade' && bestNode.meta) {
+      startWalkPlan(planWalkStoppingAtBarricade(t, state, bestKey), null);
       return;
     }
 
@@ -3576,6 +3667,8 @@
       return;
     }
 
+    if (bestKey === keyOf(state.pos.x, state.pos.y, state.pos.z)) return;
+
     // Direct tap on brass pivot wheel when not standing on its arm -> rotate immediately!
     if (bestNode.kind === 'pivot' && bestNode.meta) {
       const pathToPivot = findPath(t, state, bestKey);
@@ -3585,13 +3678,10 @@
       }
     }
 
-    // BFS Walk
-    const path = findPath(t, state, bestKey);
-    if (path && path.length > 0) {
-      state.pathQueue = path;
-      state.pendingBpId = (bestNode.kind === 'stele' && bestNode.meta && !state.bp[bestNode.meta.id]) ? bestNode.meta.id : null;
-      hintGlow = false;
-      renderHudAndDock();
+    // BFS Walk — never cross an uncleared barricade.
+    const pendingBp = (bestNode.kind === 'stele' && bestNode.meta && !state.bp[bestNode.meta.id]) ? bestNode.meta.id : null;
+    if (startWalkPlan(planWalkStoppingAtBarricade(t, state, bestKey), pendingBp)) {
+      return;
     } else if ((bestNode.kind === 'pivot' || bestNode.kind === 'rot-arm') && bestNode.meta) {
       triggerRotate(bestNode.meta.id);
     } else if (bestNode.kind === 'lift' && bestNode.meta) {

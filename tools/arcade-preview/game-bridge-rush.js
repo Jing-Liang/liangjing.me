@@ -5,11 +5,12 @@
   if (!host) return;
 
   // ==========================================================================
-  // 1. Constants, 3 Branching Firepower Routes, 10-Tier Arsenal & Archetypes (V8)
+  // 1. Constants, 3 Branching Firepower Routes, 10-Tier Arsenal & Archetypes (V9)
   // ==========================================================================
   const LANE_CENTERS = [-0.66, 0, 0.66];
   const LANE_BOUNDS = [-1.0, -1 / 3, 1 / 3, 1.0];
   const SQUAD_Z = 0.805;
+  const LEAK_Z = 1.02; // Past the defense line: leaks now cost hearts instead of vanishing
   const TRIVIA_SPAWN_Z = 0.04;
   const TRIVIA_RESOLVE_Z = 0.84;
   const BULLET_TIME_DURATION = 1.35;
@@ -21,7 +22,7 @@
   const MAX_SHIELD = 100;
   const MIN_SQUAD = 2;
   const MAX_SQUAD = 18;
-  const MAX_ENEMIES = 48;
+  const MAX_ENEMIES = 60;
   const MAX_BULLETS = 160;
   const MAX_PARTICLES = 230;
   const CAMPAIGN_WAVES = 6;
@@ -777,12 +778,13 @@
         <canvas class="br-canvas" id="br-canvas"></canvas>
 
         <div class="br-mid-quiz" id="br-mid-quiz" aria-live="polite" hidden></div>
+        <div class="br-leak-warn" id="br-leak-warn" hidden aria-live="assertive"></div>
 
         <div class="br-overlay" id="br-start-overlay">
           <div class="br-card">
-            <span class="br-kicker">BRIDGE RUSH V8 · 悬空题牌 × 读完秒冲</span>
+            <span class="br-kicker">BRIDGE RUSH V9 · 防线漏兵 × 读完秒冲</span>
             <h2>🚀 打完这波就下班</h2>
-            <p class="br-sub">射蓝红门扩军，答阿蓝真相门跳阶，<strong>答错零扣分</strong>！选一条开局火力路线：</p>
+            <p class="br-sub">答对真相门升阶武器，漏兵会扣心；<strong>答错仍零扣分</strong>！选一条开局火力路线：</p>
             <div class="br-route-grid" id="br-route-grid" role="radiogroup" aria-label="选择开局火力路线">
               <button type="button" class="br-route-card is-selected" data-route="swarm" aria-pressed="true">
                 <span class="br-route-ico">👥</span>
@@ -860,6 +862,8 @@
   const canvas = host.querySelector('#br-canvas');
   const ctx = canvas.getContext('2d');
   const midQuizEl = host.querySelector('#br-mid-quiz');
+  const leakWarnEl = host.querySelector('#br-leak-warn');
+  const controlsEl = host.querySelector('.br-controls');
   const startOverlay = host.querySelector('#br-start-overlay');
   const pauseOverlay = host.querySelector('#br-pause-overlay');
   const postOverlay = host.querySelector('#br-post-overlay');
@@ -1007,6 +1011,13 @@
   let shieldRegenDelay = 0;
   let frontShieldFlash = 0;
   let invulnTimer = 0;
+  let regularLeakCount = 0; // 2 regular leaks = 1 heart
+  let pendingLeakHearts = 0;
+  let leakWarnTimer = null;
+  let leakShakeTimer = null;
+  let leakBreachTimer = null;
+  let leakWarnQueue = [];
+  let leakWarnBusy = false;
   let shieldTimer = 0; // optical shield from Roulette neutral
   let squadCount = getStartSquadForRoute();
   let maxSquadReached = getStartSquadForRoute();
@@ -1486,7 +1497,8 @@
     }
   }
 
-  const WAVE_HP_SCALES = [1.0, 1.0, 1.32, 1.72, 2.22, 2.78, 3.38];
+  const WAVE_HP_SCALES = [1.0, 1.05, 1.48, 2.05, 2.75, 3.55, 4.45];
+  const HEAVY_LEAK_TYPES = { shield: true, brute: true, apc: true };
 
   function spawnEnemy(typeKey, laneIdx, opts = {}) {
     if (enemies.length >= MAX_ENEMIES && !opts.force) return;
@@ -1518,6 +1530,7 @@
       phase: rand(0, Math.PI * 2),
       hitFlash: 0,
       shieldFlash: 0,
+      frontHit: false,
     });
   }
 
@@ -1529,7 +1542,7 @@
       const row = Math.floor(i / cols);
       const spreadX = cols === 3 ? (col - 1) * 0.165 : (col === 0 ? -0.115 : 0.115);
       const ox = spreadX + rand(-0.04, 0.04);
-      const sz = startZ + row * 0.046 + rand(-0.01, 0.012);
+      const sz = startZ + row * 0.034 + rand(-0.008, 0.01);
       spawnEnemy(primaryType, laneIdx, {
         offsetX: ox,
         startZ: clamp(sz, 0.0, 0.24),
@@ -1559,55 +1572,59 @@
       spawnEnemy('drone', l3, { startZ: 0.02 });
       spawnEnemy('drone', l2, { startZ: 0.08 });
     } else if (wave === 3) {
-      // Wave 3: 13–15 dense horde with 跨部门拉齐巨像 + dual 改了八版的 PPT flanks!
-      spawnEnemy('brute', l1, { startZ: 0.03, offsetX: 0 });
-      spawnSwarmCluster(l1, 5, 0.0, 'zombie', 1.03);
-      spawnEnemy('shield', l2, { startZ: 0.035, offsetX: 0 });
-      spawnSwarmCluster(l2, 4, 0.015, 'runner', 1.0);
-      spawnEnemy('shield', l3, { startZ: 0.04, offsetX: 0 });
-      spawnSwarmCluster(l3, 3, 0.01, 'zombie', 1.02);
+      // Wave 3: tighter 3-lane press — Lv.1 keyboard fire starts leaking if quiz upgrades stall
+      spawnEnemy('brute', l1, { startZ: 0.02, offsetX: 0 });
+      spawnSwarmCluster(l1, 6, 0.0, 'zombie', 1.06);
+      spawnEnemy('shield', l2, { startZ: 0.025, offsetX: 0 });
+      spawnSwarmCluster(l2, 5, 0.008, 'runner', 1.04);
+      spawnEnemy('shield', l3, { startZ: 0.03, offsetX: 0 });
+      spawnSwarmCluster(l3, 4, 0.004, 'zombie', 1.05);
       spawnEnemy('drone', l3, { startZ: 0.01 });
-      spawnEnemy('drone', l2, { startZ: 0.09 });
+      spawnEnemy('drone', l2, { startZ: 0.06 });
+      spawnEnemy('drone', l1, { startZ: 0.08 });
     } else if (wave === 4) {
-      // Wave 4: 14–16 combined-arms horde with 周报汇总战车 + 跨部门拉齐巨像!
-      spawnEnemy('apc', l1, { startZ: 0.03, offsetX: 0 });
-      spawnSwarmCluster(l1, 5, 0.0, 'zombie', 1.04);
-      spawnEnemy('brute', l2, { startZ: 0.03, offsetX: 0 });
-      spawnEnemy('shield', l2, { startZ: 0.06, offsetX: 0.12 });
-      spawnSwarmCluster(l2, 4, 0.01, 'zombie', 1.04);
-      spawnEnemy('shield', l3, { startZ: 0.04, offsetX: -0.06 });
-      spawnSwarmCluster(l3, 4, 0.02, 'runner', 1.02);
-      spawnEnemy('drone', l3, { startZ: 0.07 });
+      // Wave 4: denser combined-arms wall with APC + brute on concurrent lanes
+      spawnEnemy('apc', l1, { startZ: 0.02, offsetX: 0 });
+      spawnSwarmCluster(l1, 6, 0.0, 'zombie', 1.08);
+      spawnEnemy('brute', l2, { startZ: 0.02, offsetX: 0 });
+      spawnEnemy('shield', l2, { startZ: 0.05, offsetX: 0.1 });
+      spawnSwarmCluster(l2, 5, 0.006, 'zombie', 1.07);
+      spawnEnemy('shield', l3, { startZ: 0.03, offsetX: -0.05 });
+      spawnSwarmCluster(l3, 5, 0.01, 'runner', 1.06);
+      spawnEnemy('drone', l3, { startZ: 0.05 });
+      spawnEnemy('drone', l1, { startZ: 0.07 });
     } else if (wave === 5) {
-      // Wave 5: 15–17 heavy armored horde — Tank & Twin Apache mowing paradise!
-      spawnEnemy('apc', l1, { startZ: 0.025, offsetX: 0 });
-      spawnSwarmCluster(l1, 5, 0.0, 'zombie', 1.06);
-      spawnEnemy('brute', l2, { startZ: 0.03, offsetX: 0 });
-      spawnSwarmCluster(l2, 4, 0.0, 'runner', 1.04);
-      spawnEnemy('shield', l3, { startZ: 0.04 });
-      spawnEnemy('brute', l3, { startZ: 0.01, offsetX: 0.08 });
-      spawnSwarmCluster(l3, 3, 0.01, 'zombie', 1.05);
-      spawnEnemy('drone', l1, { startZ: 0.09 });
-      spawnEnemy('drone', l3, { startZ: 0.08 });
+      // Wave 5: heavy armored crush — only upgraded rockets / tanks / air keep the line
+      spawnEnemy('apc', l1, { startZ: 0.018, offsetX: 0 });
+      spawnSwarmCluster(l1, 6, 0.0, 'zombie', 1.1);
+      spawnEnemy('brute', l2, { startZ: 0.02, offsetX: 0 });
+      spawnSwarmCluster(l2, 5, 0.0, 'runner', 1.08);
+      spawnEnemy('shield', l3, { startZ: 0.028 });
+      spawnEnemy('brute', l3, { startZ: 0.008, offsetX: 0.08 });
+      spawnSwarmCluster(l3, 5, 0.006, 'zombie', 1.08);
+      spawnEnemy('drone', l1, { startZ: 0.06 });
+      spawnEnemy('drone', l3, { startZ: 0.055 });
+      spawnEnemy('shield', l2, { startZ: 0.07, offsetX: 0.12 });
     } else {
       // Wave 6: Final Pre-Boss Mega-Tsunami across all 3 lanes!
-      spawnEnemy('apc', l1, { startZ: 0.025, offsetX: 0 });
-      spawnSwarmCluster(l1, 5, 0.0, 'zombie', 1.08);
-      spawnEnemy('brute', l2, { startZ: 0.03, offsetX: 0 });
-      spawnEnemy('shield', l2, { startZ: 0.07, offsetX: -0.14 });
-      spawnSwarmCluster(l2, 4, 0.0, 'runner', 1.06);
-      spawnEnemy('apc', l3, { startZ: 0.03, offsetX: 0 });
-      spawnEnemy('shield', l3, { startZ: 0.06, offsetX: 0.12 });
-      spawnSwarmCluster(l3, 4, 0.0, 'zombie', 1.08);
-      spawnEnemy('drone', l2, { startZ: 0.09 });
-      spawnEnemy('drone', l3, { startZ: 0.07 });
+      spawnEnemy('apc', l1, { startZ: 0.018, offsetX: 0 });
+      spawnSwarmCluster(l1, 6, 0.0, 'zombie', 1.12);
+      spawnEnemy('brute', l2, { startZ: 0.02, offsetX: 0 });
+      spawnEnemy('shield', l2, { startZ: 0.055, offsetX: -0.12 });
+      spawnSwarmCluster(l2, 5, 0.0, 'runner', 1.1);
+      spawnEnemy('apc', l3, { startZ: 0.022, offsetX: 0 });
+      spawnEnemy('shield', l3, { startZ: 0.048, offsetX: 0.1 });
+      spawnSwarmCluster(l3, 5, 0.0, 'zombie', 1.12);
+      spawnEnemy('drone', l2, { startZ: 0.06 });
+      spawnEnemy('drone', l3, { startZ: 0.05 });
+      spawnEnemy('brute', l1, { startZ: 0.07, offsetX: 0.1 });
     }
   }
 
   // ===== Classic Last-War Shootable Number Gates (Blue / Red) =====
   function createShootGateObj(lane, kind, startVal, maxVal, stepSize) {
     // Hits required per +1 tick scales naturally with squad size so shooting ALWAYS feels snappy!
-    const hitsPerTick = Math.max(2.2, squadCount * 0.36 + (weaponLv >= 5 ? 2.2 : 0) + (weaponLv >= 8 ? 1.8 : 0));
+    const hitsPerTick = Math.max(2.8, squadCount * 0.44 + (weaponLv >= 5 ? 2.4 : 0) + (weaponLv >= 8 ? 1.8 : 0));
     return {
       lane,
       wx: LANE_CENTERS[lane],
@@ -1629,8 +1646,8 @@
     if (shootGates.length >= 2) return;
     if (isOpener) {
       // Friendly, immediate opener gates on Left & Right lanes!
-      shootGates.push(createShootGateObj(0, 'squad', 1, 5, 1));
-      shootGates.push(createShootGateObj(2, 'rate', 5, 25, 5));
+      shootGates.push(createShootGateObj(0, 'squad', 1, 3, 1));
+      shootGates.push(createShootGateObj(2, 'rate', 5, 15, 5));
       return;
     }
 
@@ -1643,26 +1660,26 @@
     function pickGateForLane(lane, avoidKind = null) {
       const candidates = [];
       if (avoidKind !== 'squad') candidates.push('squad', 'squad');
-      if (avoidKind !== 'rate' && fireRateBonus < 0.55) candidates.push('rate');
-      if (avoidKind !== 'tier' && weaponLv < 8) candidates.push('tier');
+      if (avoidKind !== 'rate' && fireRateBonus < 0.32) candidates.push('rate');
+      if (avoidKind !== 'tier' && squadCount < 12) candidates.push('tier');
       if (avoidKind !== 'frenzy') candidates.push('frenzy');
       const kind = candidates[Math.floor(Math.random() * candidates.length)] || 'squad';
 
       if (kind === 'squad') {
-        const start = Math.random() < 0.58 ? -Math.floor(rand(1, 4)) : Math.floor(rand(0, 2));
-        return createShootGateObj(lane, 'squad', start, 6, 1);
+        const start = Math.random() < 0.62 ? -Math.floor(rand(1, 3)) : Math.floor(rand(0, 1));
+        return createShootGateObj(lane, 'squad', start, 3, 1);
       }
       if (kind === 'rate') {
-        const start = Math.random() < 0.45 ? -5 : 5;
-        return createShootGateObj(lane, 'rate', start, 25, 5);
+        const start = Math.random() < 0.5 ? -5 : 5;
+        return createShootGateObj(lane, 'rate', start, 15, 5);
       }
       if (kind === 'tier') {
-        // Starts at -2 or -1, flipping to +1 unlocks +1 Weapon Tier!
-        const start = weaponLv <= 3 ? -1 : -2;
-        return createShootGateObj(lane, 'tier', start, 3, 1);
+        // Blue "tier" gates now only drip a little squad help — real weapon jumps come from quiz gates.
+        const start = Math.random() < 0.55 ? -1 : 0;
+        return createShootGateObj(lane, 'tier', start, 2, 1);
       }
-      const start = Math.random() < 0.45 ? -1 : 2;
-      return createShootGateObj(lane, 'frenzy', start, 6, 1);
+      const start = Math.random() < 0.5 ? -1 : 1;
+      return createShootGateObj(lane, 'frenzy', start, 3, 1);
     }
 
     const g1 = pickGateForLane(l1, null);
@@ -1707,29 +1724,26 @@
       spawnParticles(sg.wx, sg.wz, '#38bdf8', 16, 1.15);
 
       if (sg.kind === 'squad') {
-        const routeBonus = selectedRoute === 'swarm' ? (ROUTES.swarm.squadGateBonus || 1) : 0;
-        const totalAdd = sg.val + routeBonus;
+        const routeBonus = selectedRoute === 'swarm' && sg.val >= 2 ? 1 : 0;
+        const totalAdd = Math.min(3, sg.val) + routeBonus;
         addSquadMembers(totalAdd, null, sg.wx, sg.wz);
         if (routeBonus > 0) {
           spawnFloatText(sg.wx, sg.wz - 0.11, '👥 人海流额外 +1人！', '#fde047', 13, 0.9);
         }
       } else if (sg.kind === 'rate') {
-        const inc = sg.val / 100;
-        fireRateBonus = Math.min(0.6, fireRateBonus + inc);
-        overdriveTimer = Math.max(overdriveTimer, 2.5);
-        spawnFloatText(sg.wx, sg.wz - 0.06, `⚡ 射速 +${sg.val}%！`, '#fde047', 15.5, 1.1);
+        const inc = Math.min(0.12, sg.val / 100);
+        fireRateBonus = Math.min(0.36, fireRateBonus + inc);
+        overdriveTimer = Math.max(overdriveTimer, 1.6);
+        spawnFloatText(sg.wx, sg.wz - 0.06, `⚡ 射速 +${Math.round(inc * 100)}%！`, '#fde047', 15.5, 1.1);
         syncHud();
       } else if (sg.kind === 'tier') {
-        if (weaponLv < 9) {
-          upgradeWeaponBy(1, '🟦 射穿火力强化门 · 武器小升阶！', Math.max(0, sg.val - 1));
-        } else {
-          addSquadMembers(2, null, sg.wx, sg.wz);
-          overdriveTimer = Math.max(overdriveTimer, 4.5);
-          spawnFloatText(sg.wx, sg.wz - 0.06, '🔥 火力狂暴 + 2 队友！', '#fde047', 15.5, 1.1);
-        }
+        addSquadMembers(1, null, sg.wx, sg.wz);
+        fireRateBonus = Math.min(0.36, fireRateBonus + 0.04);
+        spawnFloatText(sg.wx, sg.wz - 0.06, '🟦 数值门 +1 队友 · 武器仍靠答题升阶！', '#7dd3fc', 13.5, 1.05);
+        syncHud();
       } else if (sg.kind === 'frenzy') {
-        overdriveTimer = Math.max(overdriveTimer, sg.val);
-        spawnFloatText(sg.wx, sg.wz - 0.06, `💥 狂暴连射 ${sg.val}秒！`, '#fde047', 15.5, 1.1);
+        overdriveTimer = Math.max(overdriveTimer, Math.min(2.4, sg.val));
+        spawnFloatText(sg.wx, sg.wz - 0.06, `💥 短促狂暴 ${Math.min(2.4, sg.val)}秒！`, '#fde047', 15.5, 1.1);
         syncHud();
       }
     } else if (sg.val === 0) {
@@ -1749,14 +1763,11 @@
     let reward = forceReward;
     if (!reward) {
       const pool = [
-        { type: 'squad', amount: 3, label: '👥 +3 队友', icon: '👥' },
+        { type: 'squad', amount: 2, label: '👥 +2 队友', icon: '👥' },
         { type: 'squad', amount: 2, label: '👥 +2 队友', icon: '👥' },
         { type: 'grenade', label: '💥 榴弹齐射', icon: '💥' },
         { type: 'airstrike', label: '✈️ 空投轰炸', icon: '✈️' },
       ];
-      if (weaponLv < 8) {
-        pool.push({ type: 'weapon', label: '🔥 武器+1', icon: '🔥' });
-      }
       if (hp < MAX_HP || squadShield < 70) {
         pool.push({ type: 'heal', label: '❤️ 回血+1', icon: '❤️' });
       }
@@ -2307,7 +2318,7 @@
         `😅 差一点！正解：${rightLabel}`,
         isPhase2ShieldGate
           ? '零惩罚 · Boss 拉会护盾已开放强拆，全军集火躲激光！'
-          : '不扣分不降级 · 继续打数值门与补给箱发育！',
+          : '不扣分不降级 · 武器仍停在当前阶，漏兵会压垮防线！',
         'soft',
         2.4
       );
@@ -2525,7 +2536,7 @@
     // Protective frontline shockwave shoves point-blank enemies slightly back
     for (let i = enemies.length - 1; i >= 0; i--) {
       const e = enemies[i];
-      if (e.wz > SQUAD_Z - 0.16) {
+      if (e.wz > SQUAD_Z - 0.16 && e.wz <= SQUAD_Z + 0.05) {
         e.wz = Math.max(0.46, e.wz - 0.12);
         damageEnemy(e, i, 24, '#fb923c');
       }
@@ -2535,7 +2546,120 @@
     if (hp <= 0) finishGame(false);
   }
 
+  function pulseLeakWarn(text, kind) {
+    if (!leakWarnEl) return;
+    leakWarnEl.hidden = false;
+    leakWarnEl.textContent = text;
+    leakWarnEl.classList.toggle('is-breach', kind === 'breach');
+    leakWarnEl.classList.toggle('is-alert', kind !== 'breach');
+    leakWarnEl.classList.remove('is-flash');
+    void leakWarnEl.offsetWidth;
+    leakWarnEl.classList.add('is-flash');
+    if (leakWarnTimer) clearTimeout(leakWarnTimer);
+    leakWarnTimer = setTimeout(() => {
+      if (leakWarnEl) {
+        leakWarnEl.hidden = true;
+        leakWarnEl.classList.remove('is-flash', 'is-alert', 'is-breach');
+      }
+      leakWarnTimer = null;
+      leakWarnBusy = false;
+      pumpLeakWarnQueue();
+    }, kind === 'breach' ? 1200 : 1500);
+  }
+
+  function pumpLeakWarnQueue() {
+    if (leakWarnBusy || leakWarnQueue.length === 0) return;
+    const next = leakWarnQueue.shift();
+    leakWarnBusy = true;
+    pulseLeakWarn(next.text, next.kind);
+  }
+
+  function enqueueLeakWarn(text, kind) {
+    leakWarnQueue.push({ text, kind });
+    if (leakWarnQueue.length > 4) leakWarnQueue.splice(0, leakWarnQueue.length - 4);
+    pumpLeakWarnQueue();
+  }
+
+  function shakeBottomBar() {
+    if (!controlsEl) return;
+    controlsEl.classList.remove('is-leak-shake');
+    void controlsEl.offsetWidth;
+    controlsEl.classList.add('is-leak-shake');
+    if (leakShakeTimer) clearTimeout(leakShakeTimer);
+    leakShakeTimer = setTimeout(() => {
+      controlsEl.classList.remove('is-leak-shake');
+      leakShakeTimer = null;
+    }, 540);
+  }
+
+  function flashLeakBreach() {
+    if (!cabinetEl) return;
+    cabinetEl.classList.remove('is-leak-breach');
+    void cabinetEl.offsetWidth;
+    cabinetEl.classList.add('is-leak-breach');
+    if (leakBreachTimer) clearTimeout(leakBreachTimer);
+    leakBreachTimer = setTimeout(() => {
+      cabinetEl.classList.remove('is-leak-breach');
+      leakBreachTimer = null;
+    }, 420);
+  }
+
+  function applyLeakHeartLoss(label) {
+    if (state !== 'playing') return;
+    if (invulnTimer > 0) {
+      pendingLeakHearts = Math.min(2, pendingLeakHearts + 1);
+      return;
+    }
+    invulnTimer = 0.78;
+    hp = Math.max(0, hp - 1);
+    sfxPlayerHurt();
+    addShake(12);
+    triggerFlash('rgba(239, 68, 68, 1)', 0.38);
+    vignetteAlpha = Math.max(vignetteAlpha, 0.84);
+    flashLeakBreach();
+    spawnParticles(playerX, SQUAD_Z, '#ef4444', 16, 1.2);
+    spawnFloatText(playerX, SQUAD_Z - 0.08, label, '#fca5a5', 16, 1.2);
+    syncHearts(true);
+    if (hp <= 0) finishGame(false);
+  }
+
+  function flushPendingLeakHearts() {
+    if (pendingLeakHearts <= 0 || invulnTimer > 0 || state !== 'playing') return;
+    pendingLeakHearts -= 1;
+    applyLeakHeartLoss('💥 防线突破 -1 ❤️！');
+  }
+
+  function handleEnemyLeak(e) {
+    const leakZ = Math.min(e.wz, 1.06);
+    spawnParticles(e.wx, leakZ, '#f97316', 10, 1.05);
+    spawnParticles(e.wx, leakZ, '#ef4444', 8, 0.95);
+    if (HEAVY_LEAK_TYPES[e.type]) {
+      enqueueLeakWarn('💥 防线突破 -1 ❤️！', 'breach');
+      shakeBottomBar();
+      spawnFloatText(e.wx, 0.92, '💥 防线突破 -1 ❤️！', '#fecaca', 15.5, 1.15);
+      applyLeakHeartLoss('💥 防线突破 -1 ❤️！');
+      return;
+    }
+    regularLeakCount += 1;
+    if (regularLeakCount < 2) {
+      enqueueLeakWarn('⚠️ 防线告急 1/2！火力不足请清兵！', 'alert');
+      shakeBottomBar();
+      spawnFloatText(e.wx, 0.92, '⚠️ 防线告急 1/2！', '#fde047', 14.5, 1.05);
+      tone(240, 180, 0.12, 'square', 0.04);
+      syncHearts(true);
+      return;
+    }
+    regularLeakCount = 0;
+    enqueueLeakWarn('💥 防线突破 -1 ❤️！', 'breach');
+    shakeBottomBar();
+    spawnFloatText(e.wx, 0.92, '💥 漏兵扣血 -1 ❤️！', '#fecaca', 15.5, 1.15);
+    applyLeakHeartLoss('💥 漏兵扣血 -1 ❤️！');
+  }
+
   function damageEnemy(e, idx, dmg, color, showNum = false) {
+    if (!e) return;
+    // Once an enemy has broken past the squad line, it is a leak — finish it at wz >= 1.02.
+    if (e.wz > SQUAD_Z + 0.05) return;
     let realDmg = dmg;
     const isNeonCrit = neonCritTimer > 0;
     if (isNeonCrit) {
@@ -2697,8 +2821,8 @@
     const wPeak = getWeaponSpec(maxWeaponReached);
     const route = getRouteCfg();
     postCard.innerHTML = `
-      <span class="br-kicker">${isWin ? 'VICTORY · 18:00 准点下班' : 'DEFEAT · 加班淹没'}</span>
-      <h2>${isWin ? '🎆 晨会航母炸碎 · 准点下班！' : '💥 火力不足被加班潮淹没！'}</h2>
+      <span class="br-kicker">${isWin ? 'VICTORY · 18:00 准点下班' : 'DEFEAT · 被周一淹没'}</span>
+      <h2>${isWin ? '🎆 晨会航母炸碎 · 准点下班！' : '💥 被周一淹没！防线失守'}</h2>
       <p class="br-sub">${route.icon} ${escapeHtml(route.short)} · 巅峰 <strong>👥 ${maxSquadReached}人</strong> · <strong>Lv.${maxWeaponReached} ${escapeHtml(wPeak.icon + ' ' + wPeak.shortName)}</strong> · 击溃 <strong>${kills}</strong> 敌军</p>
       <button type="button" class="br-fire-btn" id="br-post-retry">🚀 再来一局</button>
       <button type="button" class="br-ghost-btn" id="br-post-route-btn">🧭 切换开局路线</button>
@@ -2733,7 +2857,7 @@
         : `你以【${route.name}】率领 ${maxSquadReached} 人小队凭借 Lv.${maxWeaponReached} ${wPeak.name} 硬刚炸穿晨会航母，成功下班！`)
       : (inBoss
         ? `倒在「周一上午九点 · 终极晨会航母」炮火前——下局试试换路线扩编到 15+ 人，答对破盾真相门一键拆盾复仇！`
-        : `「未读消息 99+」与「改了八版的 PPT」潮水越涌越猛——下局多滑屏打蓝红数值门、红桶与真相门升级火力，横扫全场！`);
+        : `「未读消息 99+」冲破防线把你淹没——下局认真答对真相门升阶武器，扩编小队清掉漏兵！`);
 
     // Score strictly additive — wrong quiz answers NEVER deduct score!
     const totalScore = kills * 10 + maxWeaponReached * 120 + maxSquadReached * 30 + (isWin ? 600 : 0);
@@ -2776,6 +2900,7 @@
     bulletTimeTimer = 0;
     gateSprintMode = false;
     timeScale = 1.0;
+    pendingLeakHearts = 0;
     setCabinetBulletTimeClass(false);
     syncGateControls(null);
     syncMidQuizBanner(true);
@@ -2824,6 +2949,20 @@
     shieldRegenDelay = 0;
     frontShieldFlash = 0;
     invulnTimer = 0;
+    regularLeakCount = 0;
+    pendingLeakHearts = 0;
+    leakWarnQueue = [];
+    leakWarnBusy = false;
+    if (leakWarnTimer) {
+      clearTimeout(leakWarnTimer);
+      leakWarnTimer = null;
+    }
+    if (leakWarnEl) {
+      leakWarnEl.hidden = true;
+      leakWarnEl.classList.remove('is-flash', 'is-alert', 'is-breach');
+    }
+    if (controlsEl) controlsEl.classList.remove('is-leak-shake');
+    if (cabinetEl) cabinetEl.classList.remove('is-leak-breach');
     shieldTimer = 0;
     const initSquad = getStartSquadForRoute();
     squadCount = initSquad;
@@ -3215,6 +3354,8 @@
 
     // Timers & Frontline Shield Regen (paused/slowed proportionally during Bullet-Time!)
     if (invulnTimer > 0) invulnTimer = Math.max(0, invulnTimer - simDt);
+    flushPendingLeakHearts();
+    if (state !== 'playing') return;
     if (shieldTimer > 0) shieldTimer = Math.max(0, shieldTimer - simDt);
     if (catSmokeTimer > 0) catSmokeTimer = Math.max(0, catSmokeTimer - simDt);
     if (wechatSlowTimer > 0) wechatSlowTimer = Math.max(0, wechatSlowTimer - simDt);
@@ -3379,7 +3520,9 @@
         if (nextEnemySpawn <= 0) {
           if (!activeGate || activeGate.z > 0.45) {
             spawnWaveHorde();
-            nextEnemySpawn = Math.max(1.52, 2.42 - (wave - 1) * 0.18);
+            nextEnemySpawn = wave <= 2
+              ? Math.max(1.92, 2.42 - (wave - 1) * 0.16)
+              : Math.max(1.22, 1.78 - (wave - 3) * 0.16);
           } else {
             nextEnemySpawn = 1.05;
           }
@@ -3600,6 +3743,7 @@
         if (j >= enemies.length) { j = enemies.length; continue; }
         const e = enemies[j];
         if (!e || (b.hitSet && b.hitSet.has(e))) continue;
+        if (e.wz > SQUAD_Z + 0.05) continue;
         if (Math.abs(b.wx - e.wx) < e.radius + 0.065 && Math.abs(b.wz - e.wz) < 0.072) {
           if (b.splash > 0) {
             spawnShockwave(b.wx, b.wz, b.splash * 185, b.color, 2.8);
@@ -3681,9 +3825,10 @@
           );
         }
       } else {
-        // Frontline Funneling: converge firmly toward your advancing squad's front line!
+        // Frontline Funneling: converge toward the squad; later waves keep more flank pressure so leaks are real.
         const dx = playerX - e.wx;
-        const steer = (1.15 + (e.wz - FUNNEL_Z) * 4.2) * simDt * enemyMoveMult;
+        const funnelMul = wave >= 3 ? 0.78 : 1.0;
+        const steer = (1.15 + (e.wz - FUNNEL_Z) * 4.2) * funnelMul * simDt * enemyMoveMult;
         e.wx = clamp(e.wx + clamp(dx, -0.95, 0.95) * steer, -0.92, 0.92);
       }
 
@@ -3697,20 +3842,28 @@
         }
       }
 
-      // Frontline Barrier Contact: chips Frontline Squad Shield naturally!
-      if (e.wz >= SQUAD_Z - 0.062 && e.wz <= SQUAD_Z + 0.088 && Math.abs(e.wx - playerX) < squadHalfW + e.radius * 0.85) {
+      // Frontline Barrier Contact: colliding with living enemies still chips shield / costs hearts.
+      if (!e.frontHit && e.wz >= SQUAD_Z - 0.062 && e.wz <= SQUAD_Z + 0.088 && Math.abs(e.wx - playerX) < squadHalfW + e.radius * 0.85) {
+        e.frontHit = true;
         spawnParticles(e.wx, SQUAD_Z - 0.02, '#38bdf8', 7, 0.95);
         spawnParticles(e.wx, SQUAD_Z - 0.02, '#ef4444', 6, 0.85);
         const sDmg = e.shieldDmg || 26;
-        enemies.splice(i, 1);
         applyFrontlinePressure(sDmg);
         if (state !== 'playing') return;
-        continue;
+        // Waves 1–2 stay forgiving: body-block clears the opener pack.
+        // Wave 3+: uncleared enemies keep marching and leak at the defense line.
+        if (wave <= 2) {
+          enemies.splice(i, 1);
+          continue;
+        }
+        e.speed = Math.max(e.speed, 0.22);
       }
 
-      // If any stray enemy somehow slips past bottom edge, despawn cleanly — ZERO unfair leak blasts!
-      if (e.wz > 0.99) {
+      // V9: enemies that cross the defense line (wz >= 1.02) leak and cost hearts — no free despawn.
+      if (e.wz >= LEAK_Z) {
+        handleEnemyLeak(e);
         enemies.splice(i, 1);
+        if (state !== 'playing') return;
       }
     }
 

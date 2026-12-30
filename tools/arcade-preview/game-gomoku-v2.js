@@ -15,6 +15,7 @@
   const gy = i => Math.floor(i / N);
   const at = (x, y) => (x < 0 || x >= N || y < 0 || y >= N ? -1 : y * N + x);
   const coordLabel = i => (i < 0 ? '' : `${COLS[gx(i)]}${gy(i) + 1}`);
+  const chebyshev = (a, b) => Math.max(Math.abs(gx(a) - gx(b)), Math.abs(gy(a) - gy(b)));
 
   function escapeHtml(s) {
     return String(s == null ? '' : s)
@@ -31,11 +32,11 @@
       icon: '⚡',
       name: '双连落子',
       short: '双连落子',
-      effect: '本回合连下 2 颗黑子',
-      shortEffect: '连下2子',
+      effect: '本回合连下 2 子（第 2 子不能紧挨第 1 子）',
+      shortEffect: '连下2子·勿紧挨',
       bg: '#ede9fe',
       mode: 'instant_double',
-      desc: '本回合连下 2 颗黑子，强攻双杀或双线急防！',
+      desc: '本回合连下 2 子（第 2 子不能紧挨第 1 子），强攻双杀或双线急防！',
     },
     convert: {
       id: 'convert',
@@ -100,12 +101,12 @@
       icon: '👑',
       name: '终极反制',
       short: '终极反制',
-      effect: '清空阿蓝蓄力 + 立即连下 2 颗黑子',
+      effect: '清空阿蓝蓄力 + 立即连下 2 子（第 2 子不能紧挨第 1 子）',
       shortEffect: '清蓄力+连2子',
       ssr: true,
       bg: '#fef08a',
       mode: 'instant_ssr',
-      desc: 'SSR 神技：清空阿蓝蓄力 + 立即连下 2 颗黑子！',
+      desc: 'SSR 神技：清空阿蓝蓄力 + 立即连下 2 子（第 2 子不能紧挨第 1 子）！',
     },
   };
 
@@ -133,8 +134,8 @@
       icon: '⚡',
       name: '双连压境',
       short: '连落两白',
-      effect: '阿蓝本回合连续落 2 颗白子',
-      desc: '阿蓝本回合连续落 2 颗白子',
+      effect: '阿蓝本回合连续落 2 颗白子（第 2 子不能紧挨第 1 子）',
+      desc: '阿蓝本回合连续落 2 颗白子（第 2 子不能紧挨第 1 子）',
     },
     {
       id: 'cat',
@@ -302,7 +303,7 @@
     `;
   }
 
-  // ===== MOUNT CLEAN, DECLUTTERED V8 DOM =====
+  // ===== MOUNT CLEAN, DECLUTTERED V9 DOM =====
   host.innerHTML = `
     <div id="g5-root" class="g5-root">
       <!-- Pulsing RED ALERT Telegraph Banner (ONLY visible when Alan is at 2/3, 3/3, or Shielded!) -->
@@ -320,6 +321,8 @@
             <span id="g5-armed-txt" class="g5-armed-txt"></span>
             <button type="button" id="g5-target-cancel" class="g5-target-cancel" hidden>取消</button>
           </div>
+
+          <div id="g5-end-banner" class="g5-end-banner" hidden></div>
 
           <div id="g5-board-wrap" class="g5-board-wrap">
             <svg id="g5-svg" class="g5-board-svg" viewBox="0 0 1300 1300" role="application" aria-label="13×13 技能五子棋盘">
@@ -355,6 +358,19 @@
                 <span id="g5-cutin-kicker" class="g5-cutin-kicker">BOSS SKILL</span>
                 <strong id="g5-cutin-title" class="g5-cutin-title"></strong>
                 <small id="g5-cutin-sub" class="g5-cutin-sub"></small>
+              </div>
+            </div>
+
+            <div id="g5-end-fx" class="g5-end-fx" hidden aria-hidden="true"></div>
+            <div id="g5-end-card" class="g5-end-card" hidden>
+              <div class="g5-end-card-panel">
+                <strong id="g5-end-title" class="g5-end-title"></strong>
+                <p id="g5-end-reason" class="g5-end-reason"></p>
+                <div class="g5-end-actions">
+                  <button type="button" id="g5-end-replay" class="g5-end-replay">🔄 再来一局</button>
+                  <button type="button" id="g5-end-ticket" class="g5-end-ticket">🎫 查看撕纸纪念卡</button>
+                </div>
+                <button type="button" id="g5-end-hide" class="g5-end-hide">👀 隐藏浮卡看棋盘</button>
               </div>
             </div>
           </div>
@@ -469,12 +485,15 @@
   let gameOver = false;
   let lastResult = null;                 // 'win' | 'lose' | 'draw'
   let doubleRemaining = 0;               // 0 = normal, 2 = 1st of 2, 1 = 2nd of 2
+  let doubleFirstIdx = -1;               // first stone of current double-drop; 2nd must be Chebyshev >= 2
   let goldenBarrier = false;             // 1-turn personal barrier deflecting Alan's next Boss Skill
   let quizUsedThisTurn = false;
   let turnsWithoutQuiz = 0;              // consecutive player turns without answering quiz
   let freeUndosLeft = FREE_UNDO_MAX;     // independent free undos, reset each match
   let lastMove = -1;
   let winLine = [];
+  let endOverlayReady = false;
+  let endOverlayVisible = false;
 
   // Persistent multi-step move & boss-effect indicators (cleared on player's next board move)
   let recentAiMoves = [];                // [{ idx, r, c, stepNo, isDouble }]
@@ -695,6 +714,7 @@
       quizUsedThisTurn,
       turnsWithoutQuiz,
       doubleRemaining,
+      doubleFirstIdx,
       mySkills,
       aiSkills,
     });
@@ -729,6 +749,7 @@
     quizUsedThisTurn = Boolean(prev.quizUsedThisTurn);
     turnsWithoutQuiz = Number(prev.turnsWithoutQuiz) || 0;
     doubleRemaining = Number(prev.doubleRemaining) || 0;
+    doubleFirstIdx = Number.isInteger(prev.doubleFirstIdx) ? prev.doubleFirstIdx : -1;
     mySkills = Number(prev.mySkills) || 0;
     aiSkills = Number(prev.aiSkills) || 0;
     myTurn = true;
@@ -740,6 +761,9 @@
     winLine = [];
     lastFilledOrb = -1;
     activeVfx = [];
+    endOverlayReady = false;
+    endOverlayVisible = false;
+    clearEndPresentation();
     clearActionToast();
     const floatLayer = $('g5-float-layer');
     if (floatLayer) floatLayer.innerHTML = '';
@@ -802,6 +826,45 @@
       if (board[i] === 0 && !blocked.has(i)) n++;
     }
     return n;
+  }
+
+  function isTooCloseToDoubleFirst(idx) {
+    return doubleFirstIdx >= 0 && chebyshev(idx, doubleFirstIdx) < 2;
+  }
+
+  function getDoubleForbiddenEmptyNeighbors() {
+    const out = [];
+    if (doubleFirstIdx < 0) return out;
+    const x0 = gx(doubleFirstIdx), y0 = gy(doubleFirstIdx);
+    for (let dy = -1; dy <= 1; dy++) {
+      for (let dx = -1; dx <= 1; dx++) {
+        if (dx === 0 && dy === 0) continue;
+        const ni = at(x0 + dx, y0 + dy);
+        if (ni >= 0 && board[ni] === 0) out.push(ni);
+      }
+    }
+    return out;
+  }
+
+  function countLegalDoubleSecondCells() {
+    const blocked = getBlockedSet();
+    let n = 0;
+    for (let i = 0; i < CELLS; i++) {
+      if (board[i] !== 0 || blocked.has(i)) continue;
+      if (isTooCloseToDoubleFirst(i)) continue;
+      n++;
+    }
+    return n;
+  }
+
+  function shouldShowDoubleBanMarks() {
+    if (gameOver || doubleFirstIdx < 0) return false;
+    if (myTurn && doubleRemaining === 1) return true;
+    return !myTurn;
+  }
+
+  function doubleSecondHint() {
+    return `⚡ 第 1 子已落 ${coordLabel(doubleFirstIdx)}！第 2 子不能紧挨第 1 子（避开红叉 8 格）`;
   }
 
   function countAnyEmptyCells() {
@@ -1029,10 +1092,19 @@
   }
 
   function pickStrongAiMove(opts = {}) {
-    const { forbidInstantWin = false, excludeIdx = -1 } = opts;
+    const { forbidInstantWin = false, excludeIdx = -1, forbidNearIdx = -1 } = opts;
     const view = new Int8Array(board);
     const blocked = getBlockedSet();
     if (excludeIdx >= 0) blocked.add(excludeIdx);
+    if (forbidNearIdx >= 0) {
+      const nx = gx(forbidNearIdx), ny = gy(forbidNearIdx);
+      for (let dy = -1; dy <= 1; dy++) {
+        for (let dx = -1; dx <= 1; dx++) {
+          const ni = at(nx + dx, ny + dy);
+          if (ni >= 0) blocked.add(ni);
+        }
+      }
+    }
     let cands = getAiCandidates(view, blocked, 2);
     if (!cands.length) return -1;
 
@@ -1357,6 +1429,9 @@
       if (seal === 'cat') return { ok: false, reason: `🐱 8.7kg 蓝猫镇盘中！这 2×2 共 4 格剩 ${catSealTurns} 回合不可落子。` };
       if (seal === '3gpp') return { ok: false, reason: `🔒 3GPP 协议封锁中！${coordLabel(idx)} 剩 ${protocolLockTurns} 回合不可落子。` };
       if (board[idx] !== 0) return { ok: false, reason: '该交叉点已有棋子，请选择空白交叉点。' };
+      if (doubleRemaining === 1 && isTooCloseToDoubleFirst(idx)) {
+        return { ok: false, reason: `⚡ 第 2 子不能紧挨第 1 子！请避开 ${coordLabel(doubleFirstIdx)} 周围红叉 8 格。` };
+      }
       return { ok: true, label: doubleRemaining === 1 ? '落下第2子' : '落黑子' };
     }
 
@@ -1453,6 +1528,18 @@
       `);
     }
 
+    // 2.55 Double-drop ban marks: 8 neighboring empties around stone #1 cannot receive stone #2
+    if (shouldShowDoubleBanMarks()) {
+      for (const ni of getDoubleForbiddenEmptyNeighbors()) {
+        const cx = 50 + gx(ni) * 100, cy = 50 + gy(ni) * 100;
+        zones.push(`
+          <circle cx="${cx}" cy="${cy}" r="32" fill="rgba(254, 202, 202, 0.42)" stroke="#ef4444" stroke-width="3.2" />
+          <line x1="${cx - 13}" y1="${cy - 13}" x2="${cx + 13}" y2="${cy + 13}" stroke="#dc2626" stroke-width="5.2" stroke-linecap="round" />
+          <line x1="${cx + 13}" y1="${cy - 13}" x2="${cx - 13}" y2="${cy + 13}" stroke="#dc2626" stroke-width="5.2" stroke-linecap="round" />
+        `);
+      }
+    }
+
     // 2.6 Subtle dual-drop connector trail so eyes effortlessly link Stone #1 -> Stone #2
     const activeAiDouble = recentAiMoves.filter(m => m.isDouble && m.idx >= 0 && board[m.idx] === 2);
     if (activeAiDouble.length === 2) {
@@ -1488,14 +1575,17 @@
       }
     }
 
-    // 4. Winning 5-in-a-Row Connecting Beam
+    // 4. Winning 5-in-a-Row Connecting Beam (gold on win, crimson on lose)
     if (winLine.length >= 5) {
       const first = winLine[0], last = winLine[winLine.length - 1];
       const x1 = 50 + gx(first) * 100, y1 = 50 + gy(first) * 100;
       const x2 = 50 + gx(last) * 100, y2 = 50 + gy(last) * 100;
+      const loseBeam = lastResult === 'lose';
+      const beam = loseBeam ? '#dc2626' : '#ffce19';
+      const core = loseBeam ? '#fecaca' : '#ffffff';
       zones.push(`
-        <line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#ffce19" stroke-width="18" stroke-linecap="round" opacity="0.55" />
-        <line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#ffffff" stroke-width="6" stroke-linecap="round" opacity="0.9" />
+        <line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${beam}" stroke-width="20" stroke-linecap="round" opacity="0.5" />
+        <line class="g5-win-beam" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${core}" stroke-width="7" stroke-linecap="round" opacity="0.95" />
       `);
     }
 
@@ -1522,7 +1612,7 @@
       const isFlipped = isWhite && i === flippedIdx;
 
       const winRing = isWin
-        ? `<circle class="g5-win-pulse" cx="${cx}" cy="${cy}" r="50" fill="rgba(255, 206, 25, 0.28)" stroke="#ffce19" stroke-width="9" />`
+        ? `<circle class="g5-win-pulse" cx="${cx}" cy="${cy}" r="50" fill="${lastResult === 'lose' ? 'rgba(220, 38, 38, 0.28)' : 'rgba(255, 206, 25, 0.28)'}" stroke="${lastResult === 'lose' ? '#dc2626' : '#ffce19'}" stroke-width="9" />`
         : '';
       const shieldRing = isShielded
         ? `<circle class="g5-shield-halo" cx="${cx}" cy="${cy}" r="49" fill="rgba(250, 204, 21, 0.18)" stroke="#f59e0b" stroke-width="7" />`
@@ -1923,8 +2013,8 @@
       aBar.hidden = false;
       aBar.className = 'g5-armed-bar is-double';
       aTxt.textContent = doubleRemaining === 2
-        ? '⚡ 正在发动【双连落子】：点击棋盘空位落下第 1 颗黑子（共连续落 2 颗）！'
-        : '⚡ 【双连落子】第 1 子已标记 ①：请再点击棋盘空位落下第 2 颗黑子！';
+        ? '⚡ 正在发动【双连落子】：点击棋盘空位落下第 1 颗黑子（第 2 子不能紧挨第 1 子）！'
+        : ((actionToast && actionToast.text) ? actionToast.text : doubleSecondHint());
       aCancel.hidden = true;
     } else if (actionToast && !gameOver) {
       aBar.hidden = false;
@@ -1976,8 +2066,9 @@
       doubleRemaining = 2;
       clearActionToast();
       SFX.playerSkill();
-      showCenterCutIn('PLAYER SKILL', '⚡ 双连落子！', '本回合连下 2 颗黑子（落子后会标记 ① ②）！', 'player', 980);
-      setStatus('⚡ 已发动【双连落子】：请先落下第 1 颗黑子，共连下 2 颗！');
+      doubleFirstIdx = -1;
+      showCenterCutIn('PLAYER SKILL', '⚡ 双连落子！', '本回合连下 2 子（第 2 子不能紧挨第 1 子）！', 'player', 980);
+      setStatus('⚡ 已发动【双连落子】：请先落下第 1 颗黑子，第 2 子不能紧挨第 1 子！');
       renderAll();
       return;
     }
@@ -2021,11 +2112,12 @@
       if (drop > 0) addBossCharge(-drop);
       rollNextBossSkill(false);
       doubleRemaining = 2;
+      doubleFirstIdx = -1;
       SFX.ssr();
       shakeBoard(true);
-      showCenterCutIn('👑 SSR SUPREME', '👑 终极反制！', '清空阿蓝全部蓄力 + 立即连下 2 颗黑子！', 'ssr', 1050);
-      showActionToast('👑 已发动【终极反制 (SSR)】：阿蓝蓄力清零 + 获赠连下 2 颗黑子！', 'ssr', 3200);
-      setStatus('👑 SSR 终极反制生效！阿蓝蓄力归零，立刻连下 2 颗黑子！');
+      showCenterCutIn('👑 SSR SUPREME', '👑 终极反制！', '清空阿蓝全部蓄力 + 立即连下 2 子（第 2 子不能紧挨第 1 子）！', 'ssr', 1050);
+      showActionToast('👑 已发动【终极反制 (SSR)】：阿蓝蓄力清零 + 获赠连下 2 子（第 2 子不能紧挨第 1 子）！', 'ssr', 3200);
+      setStatus('👑 SSR 终极反制生效！阿蓝蓄力归零，立刻连下 2 子，第 2 子不能紧挨第 1 子！');
       renderAll();
       return;
     }
@@ -2076,7 +2168,13 @@
     if (!myTurn || gameOver) return;
     const v = validateCellAction(idx);
     if (!v.ok) {
-      if (v.reason) setStatus(v.reason);
+      if (v.reason) {
+        setStatus(v.reason);
+        if (doubleRemaining === 1 && v.reason.includes('不能紧挨')) {
+          SFX.oops();
+          showActionToast(v.reason, 'confirm', 2600);
+        }
+      }
       previewIdx = -1;
       renderAll();
       return;
@@ -2117,16 +2215,20 @@
         const w = checkWin(1);
         if (w) { endMatch('win', w); return; }
 
-        if (doubleRemaining === 2 && countLegalEmptyCells() > 0) {
-          doubleRemaining = 1;
-          showCenterCutIn('PLAYER SKILL', '🔄 白变黑！', `已把 ${coordLabel(idx)} 白子策反成黑子（消耗连落第 1 手），请落第 2 子！`, 'player', 880);
-          showActionToast(`✅ 【🔄 白变黑】已把 ${coordLabel(idx)} 策反成黑子（消耗连落第 1 手），请再落第 2 颗黑子！`, 'confirm', 3400);
-          setStatus(`🔄 已把 ${coordLabel(idx)} 策反为黑子（消耗连落第 1 手），请落下第 2 颗黑子！`);
-          renderAll();
-          return;
+        if (doubleRemaining === 2) {
+          doubleFirstIdx = idx;
+          if (countLegalDoubleSecondCells() > 0) {
+            doubleRemaining = 1;
+            showCenterCutIn('PLAYER SKILL', '🔄 白变黑！', `已把 ${coordLabel(idx)} 白子策反成黑子（消耗连落第 1 手），第 2 子不能紧挨这颗子！`, 'player', 880);
+            showActionToast(doubleSecondHint(), 'confirm', 3400);
+            setStatus(doubleSecondHint());
+            renderAll();
+            return;
+          }
         }
 
         doubleRemaining = 0;
+        doubleFirstIdx = -1;
         showCenterCutIn('PLAYER SKILL', '🔄 白变黑！', `已把 ${coordLabel(idx)} 的白子策反成你的黑子（消耗本回合落子）！`, 'player', 820);
         setStatus(`🔄 已把 ${coordLabel(idx)} 白子策反成黑子（已消耗本回合落子），轮到阿蓝行动！`);
 
@@ -2240,15 +2342,20 @@
     if (w) { endMatch('win', w); return; }
 
     if (doubleRemaining === 2) {
-      if (countLegalEmptyCells() > 0) {
+      doubleFirstIdx = idx;
+      if (countLegalDoubleSecondCells() > 0) {
         doubleRemaining = 1;
-        setStatus(`⚡ 双连落子：第 1 颗黑子已落 ${coordLabel(idx)}（标记 ①），请落下第 2 颗黑子！`);
+        setStatus(doubleSecondHint());
+        showActionToast(doubleSecondHint(), 'double', 3600);
         renderAll();
         return;
       }
       doubleRemaining = 0;
+      doubleFirstIdx = -1;
+      setStatus(`⚡ 第 1 子已落 ${coordLabel(idx)}，全盘没有可落的第 2 子（不能紧挨），本回合结束。`);
     } else {
       doubleRemaining = 0;
+      doubleFirstIdx = -1;
     }
 
     if (countAnyEmptyCells() === 0) {
@@ -2425,11 +2532,11 @@
       showCenterCutIn(
         '🔥 BOSS 绝技发动',
         `🔥 阿蓝发动【${sk.icon} ${sk.name}】`,
-        '连续落下 2 颗白子（注意棋盘 ① ② 标记）！',
+        '连续落下 2 颗白子（第 2 子不能紧挨第 1 子，注意棋盘 ① ② 标记）！',
         'boss',
         760
       );
-      setStatus('⚡ 阿蓝发动【双连压境】· 单回合连续落 2 颗白子！');
+      setStatus('⚡ 阿蓝发动【双连压境】· 单回合连续落 2 颗白子，第 2 子不能紧挨第 1 子！');
       rollNextBossSkill(false);
       renderAll();
 
@@ -2446,7 +2553,8 @@
           shakeBoard(false);
           spawnBoardVfx('double_white', mv1, 1380);
           spawnCellToast(mv1, `⚡ 第 1 子 · ${coordLabel(mv1)}`, '', 1600);
-          setStatus(`⚡ 双连压境 ①：第 1 颗白子落在 ${coordLabel(mv1)}，准备落第 2 子…`);
+          doubleFirstIdx = mv1;
+          setStatus(`⚡ 双连压境 ①：第 1 颗白子落在 ${coordLabel(mv1)}，第 2 子不能紧挨这颗子…`);
         }
         renderAll();
         const w1 = checkWin(2);
@@ -2455,7 +2563,9 @@
         // Step 2: Wait ~620ms so player's eyes clearly track Stone #1 before Stone #2 lands!
         schedule(() => {
           if (gameOver) return;
-          const mv2 = pickStrongAiMove({ forbidInstantWin: false });
+          const mv2 = mv1 >= 0
+            ? pickStrongAiMove({ forbidInstantWin: false, forbidNearIdx: mv1 })
+            : pickStrongAiMove({ forbidInstantWin: false });
           if (mv2 >= 0) {
             board[mv2] = 2;
             lastMove = mv2;
@@ -2465,8 +2575,11 @@
             shakeBoard(false);
             spawnBoardVfx('double_white', mv2, 1380);
             spawnCellToast(mv2, `⚡ 第 2 子 · ${coordLabel(mv2)}`, '', 1600);
-            setStatus(`⚡ 双连压境完成！白子连续落在 ① ${mv1 >= 0 ? coordLabel(mv1) : ''} 与 ② ${coordLabel(mv2)}！`);
+            setStatus(`⚡ 双连压境完成！白子落在 ① ${mv1 >= 0 ? coordLabel(mv1) : ''} 与 ② ${coordLabel(mv2)}（两子不相邻）！`);
+          } else if (mv1 >= 0) {
+            setStatus(`⚡ 双连压境：第 1 子已落 ${coordLabel(mv1)}，全盘没有可落的第 2 子（不能紧挨），跳过第 2 子。`);
           }
+          doubleFirstIdx = -1;
           renderAll();
           const w2 = checkWin(2);
           if (w2) { endMatch('lose', w2); return; }
@@ -2639,6 +2752,7 @@
     else turnsWithoutQuiz++;
     quizUsedThisTurn = false;
     doubleRemaining = 0;
+    doubleFirstIdx = -1;
     saveSnapshot();
 
     if (bossCharge >= 2 && !goldenBarrier) {
@@ -3069,7 +3183,90 @@
     if (!dlg.open) dlg.showModal();
   }
 
-  // ===== END OF GAME: 1.1s WINNING-LINE FREEZE -> TORN-PAPER RESULT CARD =====
+  // ===== END OF GAME: 1.2s WINNING-LINE FREEZE -> CENTERED REMATCH CARD =====
+  function formatWinSpan(line) {
+    if (!line || line.length < 2) return '';
+    return `${coordLabel(line[0])}–${coordLabel(line[line.length - 1])}`;
+  }
+
+  function endReasonText(result, line) {
+    const span = formatWinSpan(line);
+    if (result === 'win') {
+      return span ? `🏆 击败阿蓝 · 黑子在 ${span} 连成五子` : '🏆 击败阿蓝 · 黑子五连制胜！';
+    }
+    if (result === 'draw') return '🤝 满盘平局 · 你与阿蓝棋逢对手';
+    return span ? `💔 惜败阿蓝 · 白子在 ${span} 连成五子` : '💔 惜败阿蓝 · 白子五连绝杀';
+  }
+
+  function clearEndPresentation() {
+    const banner = $('g5-end-banner');
+    const card = $('g5-end-card');
+    const fx = $('g5-end-fx');
+    const wrap = $('g5-board-wrap');
+    if (banner) {
+      banner.hidden = true;
+      banner.textContent = '';
+      banner.className = 'g5-end-banner';
+    }
+    if (card) card.hidden = true;
+    if (fx) {
+      fx.hidden = true;
+      fx.innerHTML = '';
+    }
+    if (wrap) wrap.classList.remove('is-end-win', 'is-end-lose', 'is-end-draw');
+    endOverlayVisible = false;
+  }
+
+  function spawnEndAtmosphere(result) {
+    const fx = $('g5-end-fx');
+    if (!fx) return;
+    fx.hidden = false;
+    fx.innerHTML = '';
+    fx.className = `g5-end-fx is-${result}`;
+    if (result === 'win') {
+      const bits = [];
+      for (let i = 0; i < 22; i++) {
+        const left = 6 + ((i * 17) % 88);
+        const delay = (i % 7) * 0.06;
+        const hue = i % 3 === 0 ? '#ffce19' : (i % 3 === 1 ? '#fde047' : '#fb7185');
+        bits.push(`<span class="g5-confetti" style="left:${left}%;animation-delay:${delay}s;background:${hue}"></span>`);
+      }
+      fx.innerHTML = bits.join('');
+    } else if (result === 'lose') {
+      fx.innerHTML = '<span class="g5-end-alert-veil"></span>';
+    }
+  }
+
+  function showEndOverlay() {
+    if (!gameOver || !endOverlayReady) return;
+    const card = $('g5-end-card');
+    if (!card) return;
+    $('g5-end-title').textContent = lastResult === 'win'
+      ? '🏆 击败阿蓝'
+      : (lastResult === 'draw' ? '🤝 满盘平局' : '💔 惜败阿蓝');
+    $('g5-end-reason').textContent = endReasonText(lastResult, winLine);
+    card.hidden = false;
+    endOverlayVisible = true;
+    setStatus(`${endReasonText(lastResult, winLine)} · 可点「🔄 再来一局」或查看撕纸纪念卡`);
+  }
+
+  function hideEndOverlay() {
+    const card = $('g5-end-card');
+    if (card) card.hidden = true;
+    endOverlayVisible = false;
+    if (gameOver) setStatus('👀 已隐藏浮卡，点棋盘或底部条可随时呼回结算卡。');
+  }
+
+  function recallEndOverlayIfNeeded() {
+    if (gameOver && endOverlayReady && !endOverlayVisible) showEndOverlay();
+  }
+
+  function closeTornResultIfOpen() {
+    document.querySelectorAll('.ljq-result-backdrop').forEach(el => el.remove());
+    const dlg = $('g5-dlg');
+    if (dlg && dlg.open) dlg.close();
+  }
+
   function showTornResultModal() {
     const core = window.LJQuizCore;
     const session = ensureQuizSession(false);
@@ -3100,6 +3297,9 @@
           { label: '答题正确', value: `${stats.right}/${stats.total}` },
         ],
         onReplay: () => startGame(),
+        onClose: () => {
+          if (gameOver) showEndOverlay();
+        },
       });
       return;
     }
@@ -3125,28 +3325,46 @@
     activeCardIdx = -1;
     previewIdx = -1;
     doubleRemaining = 0;
+    doubleFirstIdx = -1;
+    endOverlayReady = false;
+    endOverlayVisible = false;
+    closeTornResultIfOpen();
+    clearEndPresentation();
+
+    const wrap = $('g5-board-wrap');
+    const banner = $('g5-end-banner');
+    wrap.classList.add(result === 'win' ? 'is-end-win' : (result === 'draw' ? 'is-end-draw' : 'is-end-lose'));
+    spawnEndAtmosphere(result);
 
     if (result === 'win') {
       SFX.win();
-      showCenterCutIn('🏆 VICTORY!', '五子连珠 · 击败阿蓝！', `第 ${round} 回合制胜！即将生成撕纸战绩卡…`, 'ssr');
-      setStatus('🏆 五子连珠！你击败了高频大招阿蓝！');
+      banner.hidden = false;
+      banner.className = 'g5-end-banner is-win';
+      banner.textContent = '🎉 五连绝杀阿蓝！';
+      setStatus(endReasonText('win', winLine));
     } else if (result === 'draw') {
       SFX.shield();
-      showCenterCutIn('🤝 DRAW', '满盘平局！', '棋逢对手，即将生成撕纸战绩卡…', 'player');
+      banner.hidden = false;
+      banner.className = 'g5-end-banner is-draw';
+      banner.textContent = '🤝 满盘平局！';
       setStatus('🤝 满盘激战平局！');
     } else {
       SFX.oops();
       shakeBoard(true);
-      showCenterCutIn('💥 DEFEAT', '阿蓝五连制胜！', '下局多答高难题抽 SSR 反制盾！', 'boss');
-      setStatus('💥 阿蓝五子连珠！点「📋 战报」查看或重开一局！');
+      banner.hidden = false;
+      banner.className = 'g5-end-banner is-lose';
+      banner.textContent = '💔 阿蓝五连绝杀！';
+      setStatus(endReasonText('lose', winLine));
     }
 
     renderAll();
 
-    // Freeze the highlighted 5-in-a-row line for ~1.1s before opening Torn-Paper Result Card!
+    // Freeze the highlighted 5-in-a-row for ~1.2s so the player can see how the match ended.
     schedule(() => {
-      if (gameOver) showTornResultModal();
-    }, 1100);
+      if (!gameOver) return;
+      endOverlayReady = true;
+      showEndOverlay();
+    }, 1200);
   }
 
   // ===== EXACT POINTER / TOUCH COORDINATE SNAPPING ON 13x13 SVG =====
@@ -3165,7 +3383,11 @@
     const svg = $('g5-svg');
 
     svg.addEventListener('pointerdown', ev => {
-      if (!myTurn || gameOver) return;
+      if (gameOver) {
+        recallEndOverlayIfNeeded();
+        return;
+      }
+      if (!myTurn) return;
       if (ev.pointerType === 'mouse' && ev.button !== 0) return;
       const idx = getBoardIndexFromClient(ev.clientX, ev.clientY);
       if (idx < 0) return;
@@ -3251,6 +3473,11 @@
     gameOver = false;
     lastResult = null;
     doubleRemaining = 0;
+    doubleFirstIdx = -1;
+    endOverlayReady = false;
+    endOverlayVisible = false;
+    closeTornResultIfOpen();
+    clearEndPresentation();
     goldenBarrier = false;
     quizUsedThisTurn = false;
     turnsWithoutQuiz = 0;
@@ -3306,7 +3533,21 @@
   $('g5-quiz-btn').onclick = openQuizModal;
   $('g5-free-undo-btn').onclick = onFreeUndoClick;
   $('g5-restart-btn').onclick = startGame;
-  $('g5-report-btn').onclick = showTornResultModal;
+  $('g5-report-btn').onclick = () => {
+    if (gameOver) showTornResultModal();
+  };
+  $('g5-end-replay').onclick = () => startGame();
+  $('g5-end-ticket').onclick = () => {
+    if (gameOver) showTornResultModal();
+  };
+  $('g5-end-hide').onclick = () => hideEndOverlay();
+  $('g5-end-card').addEventListener('click', ev => {
+    ev.stopPropagation();
+  });
+  document.querySelector('.g5-footer-bar').addEventListener('click', ev => {
+    if (ev.target.closest('button')) return;
+    recallEndOverlayIfNeeded();
+  });
   $('g5-target-cancel').onclick = () => {
     activeCardIdx = -1;
     previewIdx = -1;

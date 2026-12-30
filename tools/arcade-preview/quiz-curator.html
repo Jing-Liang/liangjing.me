@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>72 题难度 & 熟度速选台 · 梁敬小站</title>
+  <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+PHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTMiIGZpbGw9IiMwOTI1NDEiLz48cGF0aCBkPSJNMTIgMThIMjZWMzZDMjYgNDYgMTkgNTAgMTIgNDhWNDJDMTEgNDMgMTggNDMgMTggMzZWMThIMTJaIiBmaWxsPSIjZmZjZTE5Ii8+PHBhdGggZD0iTTMyIDE4SDM5VjQxSDUyVjQ3SDMyVjE4WiIgZmlsbD0iI2ZmZmZmZiIvPjwvc3ZnPg==" />
+  <style>
+    :root {
+      --navy: #092541;
+      --ink: #15171a;
+      --paper: #f7f3ea;
+      --card: #fffdf8;
+      --yellow: #ffce19;
+      --line: #e4dccb;
+      --muted: #5d6570;
+      --easy: #1f8a4c;
+      --medium: #b8860b;
+      --hard: #c2410c;
+      --shadow: 0 8px 0 rgba(9, 37, 65, 0.08);
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      max-width: 100%;
+      overflow-x: clip;
+      background: var(--paper);
+      color: var(--ink);
+      font: 15px/1.5 "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    body { min-height: 100vh; }
+    button, input, select { font: inherit; }
+    .stats-dock {
+      position: sticky;
+      top: 0;
+      z-index: 42;
+      background: rgba(247, 243, 234, 0.97);
+      backdrop-filter: blur(12px);
+      border-bottom: 2px solid var(--navy);
+      box-shadow: 0 8px 24px rgba(9, 37, 65, 0.08);
+    }
+    .topbar {
+      background: rgba(247, 243, 234, 0.96);
+      border-bottom: 1.5px solid #d9d0bf;
+    }
+    .topbar-inner, .wrap {
+      width: min(1180px, 100%);
+      margin: 0 auto;
+      padding-left: 14px;
+      padding-right: 14px;
+    }
+    .topbar-inner { padding-top: 10px; padding-bottom: 10px; }
+    .brand-row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .kicker {
+      margin: 0;
+      font: 700 11px/1.3 ui-monospace, SFMono-Regular, Menlo, monospace;
+      letter-spacing: 0.08em;
+      color: #b24324;
+      text-transform: uppercase;
+    }
+    h1 {
+      margin: 2px 0 0;
+      font-size: clamp(20px, 3vw, 28px);
+      line-height: 1.2;
+      color: var(--navy);
+      letter-spacing: -0.03em;
+    }
+    .stats {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .stat-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: #fff;
+      border: 1.5px solid var(--navy);
+      color: var(--navy);
+      font-weight: 700;
+      font-size: 13px;
+      white-space: nowrap;
+    }
+    .stat-pill.easy { background: #e8f7ee; }
+    .stat-pill.medium { background: #fff6d6; }
+    .stat-pill.hard { background: #ffe8dc; }
+    .toolbar, .actions, .filters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    .toolbar { margin-top: 10px; }
+    .filters { flex: 1 1 280px; min-width: 0; }
+    .chip, .ghost, .primary, .copybtn, .resetbtn {
+      appearance: none;
+      border: 1.5px solid var(--navy);
+      border-radius: 999px;
+      background: #fff;
+      color: var(--navy);
+      cursor: pointer;
+      min-height: 38px;
+      padding: 0 12px;
+      font-weight: 700;
+    }
+    .chip[aria-pressed="true"] {
+      background: var(--navy);
+      color: #fff;
+    }
+    .search, .cat-select {
+      min-height: 38px;
+      border: 1.5px solid var(--navy);
+      border-radius: 12px;
+      background: #fff;
+      color: var(--ink);
+      padding: 0 12px;
+      min-width: 0;
+    }
+    .search { flex: 1 1 160px; width: 100%; max-width: 280px; }
+    .cat-select { max-width: 100%; }
+    .actions { margin-top: 8px; }
+    .primary {
+      background: var(--yellow);
+      box-shadow: 0 3px 0 var(--navy);
+      min-height: 44px;
+      padding: 0 16px;
+    }
+    .copybtn { background: #fff8dc; min-height: 44px; }
+    .resetbtn { background: #fff; }
+    .hint, .status, .empty, .load-error {
+      margin: 8px 0 0;
+      color: var(--muted);
+      font-size: 12.5px;
+    }
+    .status { font-weight: 700; color: var(--navy); }
+    .status.ok { color: #1f8a4c; }
+    .status.warn { color: #b45309; }
+    .wrap { padding-top: 14px; padding-bottom: 48px; }
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+    .card {
+      background: var(--card);
+      border: 2px solid var(--navy);
+      border-radius: 16px;
+      padding: 12px;
+      box-shadow: var(--shadow);
+      min-width: 0;
+    }
+    .card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .meta {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+      flex-wrap: wrap;
+    }
+    .qid {
+      font: 800 12px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: var(--navy);
+    }
+    .cat {
+      display: inline-flex;
+      max-width: 100%;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: #efe7d6;
+      color: var(--navy);
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .q {
+      margin: 8px 0 6px;
+      font-size: 16px;
+      line-height: 1.45;
+      font-weight: 700;
+      color: var(--navy);
+      overflow-wrap: anywhere;
+    }
+    .answer {
+      display: inline-flex;
+      max-width: 100%;
+      margin: 0 0 10px;
+      padding: 5px 9px;
+      border-radius: 10px;
+      background: #fff3b0;
+      color: #3f2d00;
+      font-weight: 800;
+      overflow-wrap: anywhere;
+    }
+    .pickers {
+      display: grid;
+      gap: 8px;
+    }
+    .diff-row, .aud-row {
+      display: grid;
+      gap: 6px;
+    }
+    .diff-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .aud-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .diff-btn, .aud-btn {
+      appearance: none;
+      min-height: 46px;
+      border: 2px solid #d7d0c2;
+      border-radius: 12px;
+      background: #fff;
+      color: var(--navy);
+      font-weight: 800;
+      cursor: pointer;
+      padding: 6px 4px;
+    }
+    .diff-btn.on.easy { background: #d9f5e4; border-color: var(--easy); color: #146c38; }
+    .diff-btn.on.medium { background: #ffe9a3; border-color: #c4920a; color: #7a5b00; }
+    .diff-btn.on.hard { background: #ffd8c7; border-color: var(--hard); color: #9a3412; }
+    .aud-btn { min-height: 38px; font-size: 13px; font-weight: 700; }
+    .aud-btn.on {
+      background: var(--navy);
+      border-color: var(--navy);
+      color: #fff;
+    }
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 18px;
+      transform: translateX(-50%);
+      z-index: 50;
+      max-width: min(92vw, 520px);
+      padding: 10px 14px;
+      border-radius: 12px;
+      background: var(--navy);
+      color: #fff;
+      font-weight: 700;
+      box-shadow: 0 10px 30px rgba(9, 37, 65, 0.25);
+    }
+    .hidden { display: none !important; }
+    @media (min-width: 900px) {
+      .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .card {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 250px;
+        gap: 12px;
+        align-items: start;
+        padding: 10px 12px;
+      }
+      .q { margin: 6px 0 4px; font-size: 15px; }
+      .answer { margin-bottom: 0; }
+      .pickers { padding-top: 2px; }
+    }
+    @media (max-width: 430px) {
+      .topbar-inner, .wrap { padding-left: 10px; padding-right: 10px; }
+      .topbar-inner { padding-top: 8px; padding-bottom: 8px; }
+      .stats { gap: 4px; }
+      .stat-pill { font-size: 11.5px; padding: 3px 7px; }
+      h1 { font-size: 18px; }
+      .kicker { display: none; }
+      .q { font-size: 15px; margin: 6px 0 4px; }
+      .answer { margin-bottom: 8px; }
+      .hint { display: none; }
+      .status { margin-top: 4px; font-size: 12px; }
+      .filters { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+      .chip { width: 100%; padding: 0 4px; }
+      .cat-select, .search { width: 100%; max-width: none; grid-column: span 2; }
+      .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+      .resetbtn { grid-column: 1 / -1; }
+      .chip, .ghost, .primary, .copybtn, .resetbtn, .search, .cat-select { min-height: 34px; }
+      .primary, .copybtn, .resetbtn { min-height: 38px; font-size: 13px; padding: 0 8px; }
+      .diff-btn { min-height: 40px; }
+      .aud-btn { min-height: 34px; }
+      .card { padding: 10px; }
+      .pickers { gap: 6px; }
+      .toolbar, .actions, .stats { margin-top: 6px; }
+      .stats-dock .topbar-inner { padding-top: 8px; padding-bottom: 8px; }
+      .stats { margin-top: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="stats-dock">
+    <div class="topbar-inner">
+      <div class="stats" id="stats" aria-live="polite">
+        <span class="stat-pill easy" id="stat-easy">🟢 简单 0 题</span>
+        <span class="stat-pill medium" id="stat-medium">🟡 进阶 0 题</span>
+        <span class="stat-pill hard" id="stat-hard">🔥 高难 0 题</span>
+        <span class="stat-pill" id="stat-aud">大众 0 · 熟人 0</span>
+      </div>
+    </div>
+  </div>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand-row">
+        <div>
+          <p class="kicker">Local Arcade · Quiz Curator</p>
+          <h1>72 题难度 & 熟度速选台</h1>
+        </div>
+      </div>
+      <div class="toolbar">
+        <div class="filters" role="toolbar" aria-label="筛选题目">
+          <button type="button" class="chip" data-filter="all" aria-pressed="true">全部</button>
+          <button type="button" class="chip" data-filter="easy" aria-pressed="false">简单</button>
+          <button type="button" class="chip" data-filter="medium" aria-pressed="false">进阶</button>
+          <button type="button" class="chip" data-filter="hard" aria-pressed="false">高难</button>
+          <select class="cat-select" id="cat-select" aria-label="按分类筛选">
+            <option value="">按分类筛选</option>
+          </select>
+          <input class="search" id="search" type="search" placeholder="搜索题干 / 答案 / 编号" />
+        </div>
+      </div>
+      <div class="actions">
+        <button type="button" class="primary" id="btn-save">💾 一键写入题库</button>
+        <button type="button" class="copybtn" id="btn-copy">📋 一键复制我的分类结果</button>
+        <button type="button" class="resetbtn" id="btn-reset">🔄 重置为当前题库</button>
+      </div>
+      <p class="status" id="status">正在加载 72 道真题…</p>
+      <p class="hint">电脑 4328 可直接写回题库；手机局域网 4329 只读，点复制后把结果发给 AI 即可同步。点选会自动存到本机，防止误关丢失。</p>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <p class="load-error hidden" id="load-error"></p>
+    <p class="empty hidden" id="empty">没有符合当前筛选的题目。</p>
+    <section class="grid" id="grid" aria-label="题目列表"></section>
+  </main>
+  <div class="toast hidden" id="toast" role="status"></div>
+
+  <script src="/arcade/arcade-questions.js?v=curator"></script>
+  <script>
+    (function () {
+      const STORE_KEY = 'lj-quiz-curator-draft-v1';
+      const DIFFS = [
+        { id: 'easy', label: '🟢 简单' },
+        { id: 'medium', label: '🟡 进阶' },
+        { id: 'hard', label: '🔥 高难' },
+      ];
+      const AUDS = [
+        { id: 'casual', label: '👋 大众' },
+        { id: 'close', label: '🤝 熟人' },
+      ];
+
+      const els = {
+        statsEasy: document.getElementById('stat-easy'),
+        statsMedium: document.getElementById('stat-medium'),
+        statsHard: document.getElementById('stat-hard'),
+        statsAud: document.getElementById('stat-aud'),
+        grid: document.getElementById('grid'),
+        empty: document.getElementById('empty'),
+        loadError: document.getElementById('load-error'),
+        status: document.getElementById('status'),
+        search: document.getElementById('search'),
+        cat: document.getElementById('cat-select'),
+        toast: document.getElementById('toast'),
+        save: document.getElementById('btn-save'),
+        copy: document.getElementById('btn-copy'),
+        reset: document.getElementById('btn-reset'),
+      };
+
+      const state = {
+        fileBank: [],
+        items: [],
+        filter: 'all',
+        category: '',
+        query: '',
+      };
+
+      function cloneBank(bank) {
+        return bank.map((q) => ({
+          id: Number(q.id),
+          category: String(q.category || ''),
+          q: String(q.q || ''),
+          options: Array.isArray(q.options) ? q.options.slice() : [],
+          answer: Number(q.answer),
+          difficulty: q.difficulty,
+          audience: q.audience,
+        }));
+      }
+
+      function countsOf(items) {
+        const counts = { easy: 0, medium: 0, hard: 0, casual: 0, close: 0 };
+        for (const item of items) {
+          if (counts[item.difficulty] !== undefined) counts[item.difficulty] += 1;
+          if (counts[item.audience] !== undefined) counts[item.audience] += 1;
+        }
+        return counts;
+      }
+
+      function persist() {
+        const draft = {};
+        for (const item of state.items) {
+          draft[item.id] = { difficulty: item.difficulty, audience: item.audience };
+        }
+        localStorage.setItem(STORE_KEY, JSON.stringify(draft));
+      }
+
+      function readDraft() {
+        try {
+          const raw = localStorage.getItem(STORE_KEY);
+          return raw ? JSON.parse(raw) : null;
+        } catch {
+          return null;
+        }
+      }
+
+      function applyDraft(items, draft) {
+        if (!draft || typeof draft !== 'object') return false;
+        let changed = false;
+        for (const item of items) {
+          const saved = draft[item.id];
+          if (!saved) continue;
+          if (['easy', 'medium', 'hard'].includes(saved.difficulty) && saved.difficulty !== item.difficulty) {
+            item.difficulty = saved.difficulty;
+            changed = true;
+          }
+          if (['casual', 'close'].includes(saved.audience) && saved.audience !== item.audience) {
+            item.audience = saved.audience;
+            changed = true;
+          }
+        }
+        return changed;
+      }
+
+      function answerText(item) {
+        const text = item.options[item.answer];
+        return typeof text === 'string' && text ? text : '（未标注）';
+      }
+
+      function showToast(text) {
+        els.toast.textContent = text;
+        els.toast.classList.remove('hidden');
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(() => els.toast.classList.add('hidden'), 2600);
+      }
+
+      function setStatus(text, kind) {
+        els.status.textContent = text;
+        els.status.className = 'status' + (kind ? ' ' + kind : '');
+      }
+
+      function renderStats() {
+        const c = countsOf(state.items);
+        els.statsEasy.textContent = '🟢 简单 ' + c.easy + ' 题';
+        els.statsMedium.textContent = '🟡 进阶 ' + c.medium + ' 题';
+        els.statsHard.textContent = '🔥 高难 ' + c.hard + ' 题';
+        els.statsAud.textContent = '大众 ' + c.casual + ' · 熟人 ' + c.close;
+      }
+
+      function matches(item) {
+        if (state.filter !== 'all' && item.difficulty !== state.filter) return false;
+        if (state.category && item.category !== state.category) return false;
+        const q = state.query.trim().toLowerCase();
+        if (!q) return true;
+        const hay = [item.id, item.category, item.q, answerText(item)].join(' ').toLowerCase();
+        return hay.includes(q);
+      }
+
+      function renderGrid() {
+        const visible = state.items.filter(matches);
+        els.empty.classList.toggle('hidden', visible.length > 0);
+        els.grid.innerHTML = visible.map((item) => {
+          const diffs = DIFFS.map((d) => (
+            '<button type="button" class="diff-btn ' + d.id + (item.difficulty === d.id ? ' on' : '') +
+            '" data-id="' + item.id + '" data-diff="' + d.id + '">' + d.label + '</button>'
+          )).join('');
+          const auds = AUDS.map((a) => (
+            '<button type="button" class="aud-btn' + (item.audience === a.id ? ' on' : '') +
+            '" data-id="' + item.id + '" data-aud="' + a.id + '">' + a.label + '</button>'
+          )).join('');
+          return (
+            '<article class="card" data-card="' + item.id + '">' +
+              '<div>' +
+                '<div class="card-top"><div class="meta">' +
+                  '<span class="qid">#' + item.id + '</span>' +
+                  '<span class="cat">' + escapeHtml(item.category) + '</span>' +
+                '</div></div>' +
+                '<p class="q">' + escapeHtml(item.q) + '</p>' +
+                '<p class="answer">✓ 答案：' + escapeHtml(answerText(item)) + '</p>' +
+              '</div>' +
+              '<div class="pickers">' +
+                '<div class="diff-row">' + diffs + '</div>' +
+                '<div class="aud-row">' + auds + '</div>' +
+              '</div>' +
+            '</article>'
+          );
+        }).join('');
+      }
+
+      function escapeHtml(value) {
+        return String(value)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function renderAll() {
+        renderStats();
+        renderGrid();
+      }
+
+      function fillCategories() {
+        const cats = [];
+        for (const item of state.fileBank) {
+          if (item.category && cats.indexOf(item.category) === -1) cats.push(item.category);
+        }
+        els.cat.innerHTML = '<option value="">按分类筛选</option>' + cats.map((cat) => (
+          '<option value="' + escapeHtml(cat) + '">' + escapeHtml(cat) + '</option>'
+        )).join('');
+      }
+
+      function exportPayload() {
+        const payload = { hard: [], medium: [], easy: [], close: [] };
+        for (const item of state.items) {
+          payload[item.difficulty].push(item.id);
+          if (item.audience === 'close') payload.close.push(item.id);
+        }
+        return payload;
+      }
+
+      function readableList() {
+        const payload = exportPayload();
+        return [
+          'easy: ' + payload.easy.join(','),
+          'medium: ' + payload.medium.join(','),
+          'hard: ' + payload.hard.join(','),
+          'close: ' + payload.close.join(','),
+        ].join('\n');
+      }
+
+      async function copyText(text) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(text);
+          return;
+        }
+        const area = document.createElement('textarea');
+        area.value = text;
+        area.setAttribute('readonly', '');
+        area.style.position = 'fixed';
+        area.style.left = '-9999px';
+        document.body.appendChild(area);
+        area.select();
+        document.execCommand('copy');
+        area.remove();
+      }
+
+      async function copyResults(reason) {
+        const json = JSON.stringify(exportPayload());
+        const text = json + '\n\n' + readableList();
+        await copyText(text);
+        const msg = (reason ? reason + ' ' : '') + '已复制分类结果，直接粘贴发给 AI 即可秒同步全部游戏。';
+        setStatus(msg, 'warn');
+        showToast('已复制，直接粘贴发给 AI 即可');
+      }
+
+      function currentUpdates() {
+        return state.items.map((item) => ({
+          id: item.id,
+          difficulty: item.difficulty,
+          audience: item.audience,
+        }));
+      }
+
+      async function saveToFile() {
+        setStatus('正在写入题库…');
+        try {
+          const res = await fetch('/api/arcade-questions', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ updates: currentUpdates() }),
+          });
+          if (res.status === 404 || res.status === 405 || res.status === 403) {
+            await copyResults('当前是只读预览，无法直接写文件。');
+            return;
+          }
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok || !data.ok) {
+            throw new Error(data.error || ('写入失败（' + res.status + '）'));
+          }
+          state.fileBank = cloneBank(state.items);
+          persist();
+          const c = data.counts || countsOf(state.items);
+          setStatus('已写入题库：简单 ' + c.easy + ' · 进阶 ' + c.medium + ' · 高难 ' + c.hard + ' · 大众 ' + c.casual + ' · 熟人 ' + c.close, 'ok');
+          showToast('题库已写回 arcade-questions.js');
+        } catch (err) {
+          await copyResults('写入接口不可用，已自动降级。');
+          setStatus('写入失败，已复制分类结果。' + (err && err.message ? ' ' + err.message : ''), 'warn');
+        }
+      }
+
+      function resetToFileBank() {
+        state.items = cloneBank(state.fileBank);
+        localStorage.removeItem(STORE_KEY);
+        renderAll();
+        setStatus('已重置为当前题库，本地草稿已清空。', 'ok');
+        showToast('已重置为当前题库');
+      }
+
+      function bindEvents() {
+        document.querySelectorAll('.chip').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.filter = btn.getAttribute('data-filter') || 'all';
+            document.querySelectorAll('.chip').forEach((el) => {
+              el.setAttribute('aria-pressed', el === btn ? 'true' : 'false');
+            });
+            renderGrid();
+          });
+        });
+        els.search.addEventListener('input', () => {
+          state.query = els.search.value;
+          renderGrid();
+        });
+        els.cat.addEventListener('change', () => {
+          state.category = els.cat.value;
+          renderGrid();
+        });
+        els.grid.addEventListener('click', (event) => {
+          const diffBtn = event.target.closest('[data-diff]');
+          const audBtn = event.target.closest('[data-aud]');
+          if (!diffBtn && !audBtn) return;
+          const id = Number((diffBtn || audBtn).getAttribute('data-id'));
+          const item = state.items.find((q) => q.id === id);
+          if (!item) return;
+          if (diffBtn) item.difficulty = diffBtn.getAttribute('data-diff');
+          if (audBtn) item.audience = audBtn.getAttribute('data-aud');
+          persist();
+          renderStats();
+          const card = els.grid.querySelector('[data-card="' + id + '"]');
+          if (card) {
+            card.querySelectorAll('[data-diff]').forEach((btn) => {
+              btn.classList.toggle('on', btn.getAttribute('data-diff') === item.difficulty);
+            });
+            card.querySelectorAll('[data-aud]').forEach((btn) => {
+              btn.classList.toggle('on', btn.getAttribute('data-aud') === item.audience);
+            });
+          }
+          if (!matches(item)) renderGrid();
+          setStatus('已自动保存到本机草稿，记得最后写入题库或复制结果。');
+        });
+        els.save.addEventListener('click', saveToFile);
+        els.copy.addEventListener('click', () => copyResults());
+        els.reset.addEventListener('click', resetToFileBank);
+      }
+
+      function boot() {
+        const bank = window.LJ_TRIVIA_BANK;
+        if (!Array.isArray(bank) || bank.length === 0) {
+          els.loadError.textContent = '题库加载失败：没有读到 window.LJ_TRIVIA_BANK。';
+          els.loadError.classList.remove('hidden');
+          setStatus('题库加载失败', 'warn');
+          return;
+        }
+        state.fileBank = cloneBank(bank);
+        state.items = cloneBank(bank);
+        const restored = applyDraft(state.items, readDraft());
+        fillCategories();
+        bindEvents();
+        renderAll();
+        setStatus(
+          restored
+            ? '已加载 ' + state.items.length + ' 题，并恢复了上次未提交的本机草稿。'
+            : '已加载 ' + state.items.length + ' 道真题，点选后会自动存草稿。',
+          restored ? 'warn' : 'ok'
+        );
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', boot);
+      } else {
+        boot();
+      }
+    })();
+  </script>
+</body>
+</html>
