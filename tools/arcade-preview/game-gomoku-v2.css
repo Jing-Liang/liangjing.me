@@ -1,5 +1,5 @@
 /* ============================================================================
- * 《13×13 技能五子棋》 V6 — Dual-Stone Drop Choreography + Self-Explanatory Skills
+ * 《13×13 技能五子棋》 V7 — Balanced Skills + Early Boss Target Lock + Signature Eggs
  * Dedicated stylesheet: game-gomoku-v2.css
  * ============================================================================ */
 
@@ -458,6 +458,48 @@
 @keyframes g5-win-beat {
   from { transform: scale(0.96); opacity: 0.88; }
   to { transform: scale(1.08); opacity: 1; }
+}
+
+/* ===== V7: Pulsing Crimson Targeting Crosshair + 🎯瞄准 Badge + Shield Rebound VFX ===== */
+.g5-target-ring {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: g5-target-pulse 0.92s ease-in-out infinite;
+}
+@keyframes g5-target-pulse {
+  0%, 100% { transform: scale(0.96); opacity: 0.96; }
+  50% { transform: scale(1.1); opacity: 0.62; }
+}
+
+.g5-target-cross {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: g5-target-cross-beat 0.92s ease-in-out infinite;
+}
+@keyframes g5-target-cross-beat {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.06); opacity: 0.82; }
+}
+
+.g5-target-badge {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: g5-target-badge-hop 0.95s ease-in-out infinite;
+}
+@keyframes g5-target-badge-hop {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-4px) scale(1.05); }
+}
+
+.g5-vfx-rebound-red {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: g5-rebound-burst 1.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+@keyframes g5-rebound-burst {
+  0% { transform: scale(0.55) rotate(0deg); opacity: 1; }
+  35% { transform: scale(1.38) rotate(120deg); opacity: 0.95; }
+  100% { transform: scale(2.35) rotate(260deg); opacity: 0; }
 }
 
 /* Touch Confirmation Bar directly below board */
@@ -1235,6 +1277,46 @@
 }
 .g5-dlg-roast strong {
   color: var(--g5-ink);
+}
+/* V7 Signature Question Easter Egg Celebratory Banner inside Quiz Reward Dialog */
+.g5-dlg-egg {
+  margin: 0 0 11px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 2px solid #b45309;
+  background: linear-gradient(135deg, #fef08a 0%, #fde68a 52%, #fecdd3 100%);
+  box-shadow: 0 3px 0 #92400e;
+  color: var(--g5-ink);
+  animation: g5-egg-pop 0.32s cubic-bezier(0.22, 1.35, 0.36, 1);
+}
+@keyframes g5-egg-pop {
+  0% { opacity: 0; transform: scale(0.92) translateY(-4px); }
+  100% { opacity: 1; transform: scale(1) translateY(0); }
+}
+.g5-dlg-egg-tag {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #7f1d1d;
+  color: #fef08a;
+  font-size: 10.5px;
+  font-weight: 900;
+  letter-spacing: 0.03em;
+  margin-bottom: 5px;
+}
+.g5-dlg-egg-title {
+  display: block;
+  font-size: 14px;
+  font-weight: 900;
+  line-height: 1.32;
+  color: #7f1d1d;
+}
+.g5-dlg-egg-desc {
+  margin: 4px 0 0;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.45;
+  color: #334155;
 }
 .g5-wrong-charge-box {
   margin: 0 0 12px;

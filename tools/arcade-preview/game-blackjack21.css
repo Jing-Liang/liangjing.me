@@ -1,4 +1,4 @@
-/* ===== 《阿蓝的 21 点牌局》 V5 · Glowing Blessing Relics, Score Formulas & Trigger Callouts =====
+/* ===== 《阿蓝的 21 点牌局》 V6 · Balanced Single-Screen Mobile UX, Signature Eggs & Glowing Relics =====
    Strictly scoped under .bj-* (zero global pollution) */
 
 .bj-game {
@@ -249,9 +249,6 @@ body:not(.in-game-mode) .bj-game {
 /* ===== Prominent Glowing Wushu Law Banner (Top of Felt) ===== */
 .bj-law-banner {
   position: relative;
-  display: flex;
-  align-items: center;
-  gap: 12px;
   padding: 10px 14px;
   border-radius: 14px;
   background:
@@ -263,6 +260,18 @@ body:not(.in-game-mode) .bj-game {
     inset 0 1px 0 rgba(255, 246, 212, 0.28);
   min-width: 0;
   transition: border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.bj-law-desktop {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.bj-law-mobile-bar,
+.bj-law-mobile-detail {
+  display: none;
 }
 
 .bj-law-banner.is-active {
@@ -549,6 +558,20 @@ body:not(.in-game-mode) .bj-game {
   font-size: 19px;
   line-height: 1.2;
   color: #fffaf0;
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  flex-wrap: nowrap;
+  min-width: 0;
+}
+
+.bj-mobile-role {
+  display: none;
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: rgba(250, 229, 168, 0.8);
+  white-space: nowrap;
 }
 
 /* ===== Active Round Modifiers / Buff Pills Strip ===== */
@@ -1237,14 +1260,21 @@ body:not(.in-game-mode) .bj-game {
 
 /* ===== Center Telemetry Rail ===== */
 .bj-mid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.5fr);
-  gap: 10px;
-  padding: 8px 12px;
   border-radius: 13px;
+  padding: 8px 12px;
   background: linear-gradient(180deg, rgba(6, 28, 22, 0.86), rgba(4, 19, 15, 0.94));
   border: 1px solid rgba(217, 180, 98, 0.36);
   box-shadow: inset 0 1px 0 rgba(255, 238, 196, 0.1);
+}
+
+.bj-mid-desktop {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.5fr);
+  gap: 10px;
+}
+
+.bj-mid-mobile {
+  display: none;
 }
 
 .bj-meter {
@@ -1800,22 +1830,40 @@ button.bj-skill:disabled {
   color: #2c1702;
 }
 
+.bj-skill-top {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding-right: 36px;
+  max-width: 100%;
+}
+
 .bj-skill-icon {
-  font-size: 20px;
+  font-size: 19px;
   line-height: 1;
+  flex: 0 0 auto;
 }
 
 .bj-skill strong {
   font-size: 13.5px;
   line-height: 1.3;
   color: #fff8e6;
-  padding-right: 36px;
 }
 
 .bj-skill small {
   font-size: 11.5px;
   line-height: 1.45;
-  color: rgba(243, 239, 228, 0.8);
+  color: rgba(243, 239, 228, 0.82);
+}
+
+.bj-skill-desc-short {
+  display: none;
+}
+
+.bj-bless-hint-short,
+.bj-relic-badge-short,
+.bj-relic-live-short {
+  display: none;
 }
 
 /* ===== Prominent Live Glowing Permanent Wushu Blessing Relics ===== */
@@ -2310,7 +2358,35 @@ button.bj-skill:disabled {
 }
 
 .bj-reward.bj-reward-double {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+}
+
+.bj-egg-banner {
+  margin: 8px 0 12px;
+  padding: 11px 14px;
+  border-radius: 13px;
+  background: linear-gradient(135deg, rgba(114, 34, 178, 0.56) 0%, rgba(42, 20, 74, 0.84) 50%, rgba(140, 84, 14, 0.62) 100%);
+  border: 2px solid #ffe484;
+  box-shadow:
+    0 0 0 3px rgba(192, 132, 252, 0.22),
+    0 8px 24px rgba(0, 0, 0, 0.42),
+    0 0 26px rgba(250, 204, 21, 0.34);
+  animation: bj-pill-pop 0.34s cubic-bezier(0.22, 1.32, 0.36, 1);
+}
+
+.bj-egg-title {
+  font-size: 14.5px;
+  font-weight: 900;
+  color: #fff6c9;
+  line-height: 1.35;
+}
+
+.bj-egg-detail {
+  margin-top: 3px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: rgba(255, 251, 238, 0.92);
+  line-height: 1.4;
 }
 
 .bj-reward .bj-skill {
@@ -2521,9 +2597,12 @@ button.bj-skill:disabled {
     font-size: 11.5px;
   }
 
-  .bj-mid {
+  .bj-mid-desktop {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
+  }
+
+  .bj-mid {
     padding: 8px 9px;
   }
 
@@ -2582,4 +2661,625 @@ button.bj-skill:disabled {
 
   .bj-vfx-title { font-size: 14.5px; }
   .bj-vfx-detail { font-size: 12px; }
+}
+
+/* ===== V6 Balanced Single-Screen Mobile Portrait (<= 640px, 390x844 Above-the-Fold) ===== */
+@media (max-width: 640px) {
+  body:not(.in-game-mode) .bj-game {
+    padding: 6px 6px 8px;
+    border-radius: 15px;
+  }
+
+  /* 1. Slim Single-Row Top Bar (~34px) */
+  .bj-header {
+    flex-wrap: nowrap;
+    gap: 6px;
+    margin-bottom: 5px;
+    padding: 0 2px;
+    min-height: 32px;
+  }
+
+  .bj-kicker {
+    display: none;
+  }
+
+  .bj-title-wrap {
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+
+  .bj-header h2 {
+    font-size: 15.5px !important;
+    line-height: 1.15;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .bj-tools {
+    flex: 0 0 auto;
+    flex-wrap: nowrap;
+    gap: 5px;
+  }
+
+  .bj-tools .bj-control {
+    padding: 5px 8px;
+    font-size: 11.5px;
+    line-height: 1.2;
+    min-height: 28px;
+    white-space: nowrap;
+  }
+
+  .bj-tools .bj-sound-btn {
+    padding: 5px 7px;
+    min-width: 30px;
+  }
+
+  .bj-btn-label {
+    display: none;
+  }
+
+  /* Carved frame & velvet table tightened cleanly */
+  .bj-frame {
+    padding: 4px;
+    border-radius: 15px;
+  }
+
+  .bj-stage-wrap,
+  .bj-table {
+    border-radius: 12px;
+  }
+
+  .bj-table {
+    padding: 7px 7px 9px;
+    gap: 6px;
+  }
+
+  /* 2. Compact Glowing Gold Wushu Law Pill (~38-40px) with Tap-to-Expand */
+  .bj-law-banner {
+    padding: 0;
+    border-radius: 11px;
+    border-width: 1.5px;
+    overflow: hidden;
+  }
+
+  .bj-law-desktop {
+    display: none;
+  }
+
+  .bj-law-mobile-bar {
+    appearance: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    width: 100%;
+    min-height: 36px;
+    padding: 6px 9px;
+    background: transparent;
+    border: 0;
+    color: #fff6d4;
+    text-align: left;
+    cursor: pointer;
+    font: inherit;
+  }
+
+  .bj-law-m-main {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    min-width: 0;
+    flex: 1 1 auto;
+    font-size: 11.5px;
+    line-height: 1.25;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .bj-law-m-tag {
+    flex: 0 0 auto;
+    font-weight: 900;
+    color: #e9d5ff;
+  }
+
+  .bj-law-m-name {
+    flex: 0 1 auto;
+    font-weight: 900;
+    color: #fff2b8;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .bj-law-m-short {
+    flex: 0 1 auto;
+    font-weight: 700;
+    color: rgba(252, 248, 236, 0.9);
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .bj-law-m-short.is-hot {
+    color: #fde047;
+    font-weight: 900;
+  }
+
+  .bj-law-m-toggle {
+    flex: 0 0 auto;
+    padding: 2px 7px;
+    border-radius: 999px;
+    font-size: 10.5px;
+    font-weight: 800;
+    background: rgba(250, 229, 168, 0.2);
+    border: 1px solid rgba(250, 229, 168, 0.48);
+    color: #fff5cc;
+    white-space: nowrap;
+  }
+
+  .bj-law-mobile-detail {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    padding: 6px 10px 8px;
+    border-top: 1px solid rgba(250, 229, 168, 0.28);
+    background: rgba(7, 20, 18, 0.56);
+    animation: bj-pill-pop 0.2s ease;
+  }
+
+  .bj-law-mobile-detail p {
+    margin: 0;
+    font-size: 12px;
+    line-height: 1.45;
+    color: rgba(252, 248, 236, 0.94);
+  }
+
+  /* Hide duplicate top pot bar on mobile — merged cleanly into single-row rail! */
+  .bj-pot-bar {
+    display: none;
+  }
+
+  /* 3. Single-Row Emerald-Gold Pot + Telemetry Rail (~30px) */
+  .bj-mid {
+    padding: 4px 8px;
+    border-radius: 10px;
+  }
+
+  .bj-mid-desktop {
+    display: none;
+  }
+
+  .bj-mid-mobile {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 5px;
+    min-height: 24px;
+    font-size: 11.5px;
+    font-weight: 700;
+    color: rgba(243, 239, 228, 0.86);
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .bj-mid-mobile::-webkit-scrollbar {
+    display: none;
+  }
+
+  .bj-rail-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    white-space: nowrap;
+    flex: 0 0 auto;
+  }
+
+  .bj-rail-item b {
+    color: #fff2be;
+    font-weight: 900;
+    font-size: 12.5px;
+  }
+
+  .bj-rail-item.is-stake.is-boosted {
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: linear-gradient(135deg, #fff0b3 0%, #e5b243 100%);
+    color: #261402;
+    font-weight: 900;
+  }
+
+  .bj-rail-item.is-stake.is-boosted b {
+    color: #1f0e00;
+  }
+
+  .bj-rail-extra {
+    font-style: normal;
+    font-size: 10.5px;
+    font-weight: 900;
+    color: #fdba74;
+  }
+
+  .bj-rail-item.is-stake.is-boosted .bj-rail-extra {
+    color: #7c2d12;
+  }
+
+  .bj-rail-item.is-cap-boost b {
+    color: #fde047;
+    text-shadow: 0 0 8px rgba(250, 204, 21, 0.55);
+  }
+
+  .bj-rail-item.is-peek b {
+    display: inline-flex;
+    align-items: center;
+    padding: 0 5px;
+    border-radius: 5px;
+    background: #fcfaf4;
+    color: #141923;
+    font-size: 11px;
+    margin-left: 2px;
+  }
+
+  .bj-rail-item.is-peek b.bj-red {
+    color: var(--bj-crimson);
+  }
+
+  .bj-rail-sep {
+    color: rgba(217, 180, 98, 0.38);
+    font-size: 10px;
+    flex: 0 0 auto;
+  }
+
+  /* 4. Compact Dealer & Player Zones (Fits Everything Above the Fold!) */
+  .bj-side {
+    padding: 6px 8px 7px;
+    border-radius: 11px;
+  }
+
+  .bj-side-title {
+    margin-bottom: 3px;
+    gap: 6px;
+  }
+
+  .bj-eyebrow {
+    display: none;
+  }
+
+  .bj-side-title h3 {
+    font-size: 15px;
+    line-height: 1.15;
+  }
+
+  .bj-mobile-role {
+    display: inline;
+  }
+
+  .bj-chip-meter {
+    min-width: 112px;
+    max-width: 136px;
+    padding: 3px 6px 4px;
+    border-radius: 9px;
+    gap: 3px;
+  }
+
+  .bj-chip-icon { font-size: 11.5px; }
+  .bj-chip-counter strong { font-size: 13.5px; }
+  .bj-chip-counter small { font-size: 9.5px; }
+  .bj-chip-delta { font-size: 9.5px; padding: 1px 4px; }
+  .bj-chip-bar { height: 5px; gap: 1.5px; }
+
+  .bj-buff-strip {
+    gap: 4px;
+    margin: 2px 0 4px;
+  }
+
+  .bj-buff-pill {
+    font-size: 10px;
+    padding: 2px 6px;
+  }
+
+  .bj-buff-desktop-only {
+    display: none;
+  }
+
+  .bj-dealer-hand,
+  .bj-player-hand {
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 7px;
+  }
+
+  .bj-cards {
+    min-height: 78px;
+    padding: 9px 2px 5px;
+  }
+
+  .bj-card {
+    width: 52px;
+    height: 74px;
+    margin-left: -14px;
+  }
+
+  .bj-player .bj-card {
+    width: 54px;
+    height: 78px;
+  }
+
+  .bj-cards-dense .bj-card { margin-left: -23px; }
+  .bj-cards-packed .bj-card { margin-left: -30px; }
+
+  .bj-card-face {
+    border-radius: 8px;
+    padding: 4px;
+  }
+
+  .bj-card-corner {
+    font-size: 12px;
+    top: 3px;
+    left: 4px;
+  }
+
+  .bj-card-corner small { font-size: 9px; }
+  .bj-card-invert { right: 4px; bottom: 3px; }
+  .bj-pip { font-size: 21px; }
+
+  .bj-card-tag {
+    font-size: 8.5px;
+    padding: 1px 4px;
+    top: -9px;
+  }
+
+  .bj-card-tag-bottom {
+    top: auto;
+    bottom: -8px;
+  }
+
+  .bj-dealer-score {
+    flex: 0 0 auto;
+    min-width: 72px;
+    max-width: 118px;
+    padding: 5px 7px;
+    border-radius: 10px;
+    gap: 2px;
+  }
+
+  .bj-score-label {
+    font-size: 9.5px;
+  }
+
+  .bj-score-small {
+    font-size: 24px;
+    min-width: 34px;
+  }
+
+  .bj-score-pill {
+    font-size: 9.5px;
+    padding: 1.5px 6px;
+  }
+
+  .bj-delta-badge {
+    font-size: 10px;
+    padding: 1.5px 6px;
+  }
+
+  /* Hide idle generic Alan prose on mobile; keep live draw steps prominent! */
+  .bj-dealer-speech.is-idle-quote {
+    display: none;
+  }
+
+  .bj-dealer-speech.is-live {
+    margin-top: 5px;
+  }
+
+  .bj-live-step {
+    padding: 5px 8px;
+    font-size: 11.5px;
+    border-radius: 8px;
+  }
+
+  .bj-total {
+    flex: 0 0 auto;
+    min-width: 78px;
+    max-width: 146px;
+    padding: 5px 8px;
+    border-radius: 11px;
+  }
+
+  .bj-total strong {
+    font-size: 29px;
+    margin: 2px 0 3px;
+  }
+
+  .bj-total small {
+    font-size: 9.5px;
+    padding: 1.5px 6px;
+  }
+
+  .bj-formula-pill {
+    font-size: 9.5px;
+    padding: 2px 6px;
+    line-height: 1.25;
+  }
+
+  .bj-formula-sub {
+    font-size: 9px;
+  }
+
+  /* 5. Crystal-Clear 2x2 Action Thumb Buttons (>= 44px touch targets, unmistakable Chinese!) */
+  .bj-action-row {
+    margin-top: 6px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .bj-action-row .bj-control {
+    min-height: 45px;
+    padding: 8px 6px;
+    border-radius: 11px;
+    font-size: 13px;
+    font-weight: 800;
+    line-height: 1.15;
+    white-space: nowrap;
+  }
+
+  /* Cut redundant permanent status prose on mobile (live region & VFX toasts remain active) */
+  .bj-status {
+    display: none;
+  }
+
+  /* 6. Compact Glowing Blessing Relic Strip (2-col on mobile) */
+  .bj-blessings {
+    margin-top: 7px;
+    padding: 5px 8px;
+    border-radius: 10px;
+    gap: 5px;
+    font-size: 11px;
+  }
+
+  .bj-bless-hint-full,
+  .bj-relic-badge-full,
+  .bj-relic-live-full,
+  .bj-bless-sub {
+    display: none;
+  }
+
+  .bj-bless-hint-short,
+  .bj-relic-badge-short,
+  .bj-relic-live-short {
+    display: inline;
+  }
+
+  .bj-relic-live-short {
+    display: block;
+  }
+
+  .bj-blessings.has-relics {
+    padding: 7px 7px;
+    gap: 5px;
+    border-radius: 11px;
+  }
+
+  .bj-blessings-title b {
+    font-size: 11.5px;
+  }
+
+  .bj-bless-counter {
+    font-size: 10px;
+    padding: 1.5px 6px;
+  }
+
+  .bj-relic-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 5px;
+  }
+
+  .bj-relic-card {
+    padding: 6px 7px;
+    border-radius: 9px;
+    gap: 3px;
+  }
+
+  .bj-relic-icon { font-size: 14px; }
+  .bj-relic-name { font-size: 11.5px; }
+  .bj-relic-state { font-size: 9.5px; padding: 1px 5px; }
+  .bj-relic-live { font-size: 10.5px; line-height: 1.3; }
+
+  /* 7. Crystal-Clear Compact Skill Cards (Name + Plain 1-Line Effect!) */
+  .bj-inventory {
+    margin-top: 7px;
+    padding-top: 7px;
+  }
+
+  .bj-inventory-head {
+    margin-bottom: 5px;
+  }
+
+  .bj-inventory-head h4 {
+    font-size: 12px;
+  }
+
+  .bj-inventory-head span {
+    font-size: 11px;
+  }
+
+  .bj-empty {
+    padding: 7px 9px;
+    font-size: 11.5px;
+    border-radius: 9px;
+  }
+
+  .bj-skill-grid {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+
+  .bj-skill {
+    padding: 8px 10px;
+    border-radius: 10px;
+    gap: 2px;
+  }
+
+  .bj-skill-tier {
+    top: 7px;
+    right: 8px;
+    font-size: 9.5px;
+    padding: 1.5px 6px;
+  }
+
+  .bj-skill-icon {
+    font-size: 16px;
+  }
+
+  .bj-skill strong {
+    font-size: 12.5px;
+  }
+
+  .bj-skill small {
+    font-size: 11px;
+    line-height: 1.3;
+  }
+
+  .bj-inventory .bj-skill-desc-full {
+    display: none;
+  }
+
+  .bj-inventory .bj-skill-desc-short {
+    display: block;
+  }
+
+  /* Showdown compactness on mobile */
+  .bj-showdown {
+    padding: 9px 9px;
+    gap: 7px;
+  }
+
+  .bj-showdown-badge {
+    font-size: 12px;
+    padding: 3px 9px;
+  }
+
+  .bj-showdown-chips {
+    font-size: 11.5px;
+  }
+
+  .bj-vs-side {
+    padding: 7px 9px;
+    gap: 4px;
+  }
+
+  .bj-showdown-verdict {
+    padding: 6px 9px;
+    font-size: 12.5px;
+  }
+
+  .bj-egg-banner {
+    padding: 9px 11px;
+  }
+
+  .bj-egg-title {
+    font-size: 13.5px;
+  }
+
+  .bj-egg-detail {
+    font-size: 11.5px;
+  }
 }

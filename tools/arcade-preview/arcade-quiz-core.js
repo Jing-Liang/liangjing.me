@@ -7,6 +7,96 @@
   const CUMUL_KEY = 'lj_arcade_seen_v3';
   const MIN_SAMPLE_FOR_RATING = 6;
 
+  /* 8 Iconic "名场面" Verified Questions with Custom Cross-Game Easter Eggs */
+  const SIGNATURE_EGGS = {
+    148: { key: 'bluecat', icon: '🐱', label: '8.7kg 蓝猫驾到',   short: '8.7kg 蓝猫镇场彩蛋！' },
+    3:   { key: 'referee', icon: '🃏', label: '扑克裁判认证',     short: '前扑克比赛裁判附体！' },
+    15:  { key: 'drone',   icon: '🛸', label: '失联无人机呼应',   short: '泉州失联无人机前来助阵！' },
+    39:  { key: 'cola',    icon: '🥤', label: '冰阔落狂暴续命',   short: '续命可乐一口满状态！' },
+    67:  { key: 'wechat',  icon: '💬', label: '已读不回迟缓术',   short: '微信慢回神功触发！' },
+    5:   { key: 'neon',    icon: '🪩', label: '荧光舞黑历史觉醒', short: '大学迎新荧光舞全开！' },
+    36:  { key: 'yam',     icon: '🍠', label: '热乎烤红薯回血',   short: '街头烤红薯暖心回血！' },
+    155: { key: 'linalg',  icon: '📐', label: '线代满分降维打击', short: '线性代数 100 分暴击！' },
+  };
+
+  /* Minimalist Hand-Drawn SVG Stamps for Each Game (Cute accent, never overshadows score) */
+  const GAME_STAMPS = {
+    blackjack21: {
+      label: '21 CLUB',
+      glyph: '♠21',
+      svg: '<svg viewBox="0 0 36 36" fill="none"><rect x="6" y="4" width="18" height="24" rx="3" fill="#fffdf7" stroke="#092541" stroke-width="2.2"/><rect x="13" y="8" width="17" height="24" rx="3" fill="#ffce19" stroke="#092541" stroke-width="2.2"/><path d="M21.5 14c-1.8 2.4-4 4.2-4 6.2a2.5 2.5 0 0 0 4 2 2.5 2.5 0 0 0 4-2c0-2-2.2-3.8-4-6.2Z" fill="#092541"/></svg>',
+    },
+    'bridge-rush': {
+      label: '准点下班',
+      glyph: '18:00',
+      svg: '<svg viewBox="0 0 36 36" fill="none"><circle cx="18" cy="18" r="12" fill="#ffce19" stroke="#092541" stroke-width="2.2"/><path d="M18 11v7l5 3" stroke="#092541" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M26 7l3-3M10 7L7 4" stroke="#092541" stroke-width="2.2" stroke-linecap="round"/></svg>',
+    },
+    'secret-garden': {
+      label: '蓝猫画室',
+      glyph: '🐾',
+      svg: '<svg viewBox="0 0 36 36" fill="none"><ellipse cx="18" cy="22" rx="7.5" ry="6" fill="#ffce19" stroke="#092541" stroke-width="2.2"/><circle cx="10.5" cy="14" r="2.8" fill="#092541"/><circle cx="15.5" cy="10.5" r="2.8" fill="#092541"/><circle cx="21.5" cy="10.5" r="2.8" fill="#092541"/><circle cx="26.5" cy="14" r="2.8" fill="#092541"/></svg>',
+    },
+    'sky-drift': {
+      label: '极光邮戳',
+      glyph: '✦',
+      svg: '<svg viewBox="0 0 36 36" fill="none"><path d="M18 5l3 9 9 3-9 3-3 9-3-9-9-3 9-3 3-9Z" fill="#ffce19" stroke="#092541" stroke-width="2.1" stroke-linejoin="round"/><path d="M7 27c4-2 7 2 11 0s7 2 11 0" stroke="#092541" stroke-width="2" stroke-linecap="round"/></svg>',
+    },
+    gomoku: {
+      label: '技能棋局',
+      glyph: '●○',
+      svg: '<svg viewBox="0 0 36 36" fill="none"><path d="M8 12h20M8 24h20M12 8v20M24 8v20" stroke="#092541" stroke-width="1.6" stroke-linecap="round"/><circle cx="13" cy="13" r="4.5" fill="#092541"/><circle cx="23" cy="23" r="4.5" fill="#ffce19" stroke="#092541" stroke-width="2"/></svg>',
+    },
+    monument: {
+      label: '记忆胶片',
+      glyph: '📷',
+      svg: '<svg viewBox="0 0 36 36" fill="none"><rect x="6" y="11" width="24" height="17" rx="3.5" fill="#ffce19" stroke="#092541" stroke-width="2.2"/><path d="M13 11l2-3h6l2 3" stroke="#092541" stroke-width="2.2" stroke-linejoin="round"/><circle cx="18" cy="19.5" r="4.5" fill="#fffdf7" stroke="#092541" stroke-width="2.2"/></svg>',
+    },
+    'pure-quiz': {
+      label: '真题档案',
+      glyph: '72Q',
+      svg: '<svg viewBox="0 0 36 36" fill="none"><rect x="8" y="6" width="20" height="24" rx="3" fill="#fffdf7" stroke="#092541" stroke-width="2.2"/><path d="M13 13h10M13 18h10M13 23h6" stroke="#092541" stroke-width="2.2" stroke-linecap="round"/><circle cx="25" cy="25" r="5" fill="#ffce19" stroke="#092541" stroke-width="2"/></svg>',
+    },
+  };
+
+  function getSignatureEgg(q) {
+    if (!q || !q.id) return null;
+    return SIGNATURE_EGGS[q.id] || null;
+  }
+
+  function getGameStamp(gameId) {
+    return GAME_STAMPS[gameId] || GAME_STAMPS['pure-quiz'];
+  }
+
+  /* Shuffle real options (0..idkIndex-1) while keeping Option D ("我不知道 / 谁在乎") pinned last! */
+  function shuffleQuestionOptions(q) {
+    if (!q || !Array.isArray(q.options) || q.options.length < 3) return q;
+    const idkIdx = typeof q.idkIndex === 'number' ? q.idkIndex : (q.options.length - 1);
+    const realIndices = [];
+    for (let i = 0; i < q.options.length; i++) {
+      if (i !== idkIdx) realIndices.push(i);
+    }
+    const perm = shuffle(realIndices);
+    const newOptions = perm.map((oldIdx) => q.options[oldIdx]);
+    const newIdkIdx = newOptions.length;
+    newOptions.push(q.options[idkIdx]);
+    const newAnswer = perm.indexOf(q.answer);
+    let newShortOpts = q.shortOpts;
+    if (Array.isArray(q.shortOpts) && q.shortOpts.length === realIndices.length) {
+      // Map each old index in realIndices to its position in q.shortOpts
+      newShortOpts = perm.map((oldIdx) => {
+        const pos = realIndices.indexOf(oldIdx);
+        return q.shortOpts[pos];
+      });
+    }
+    return Object.assign({}, q, {
+      options: newOptions,
+      answer: newAnswer >= 0 ? newAnswer : 0,
+      idkIndex: newIdkIdx,
+      shortOpts: newShortOpts,
+      egg: getSignatureEgg(q),
+    });
+  }
+
   const DIFFICULTY_META = {
     easy:   { key: 'easy',   label: '初级 · 破冰', short: '初级',   mult: 1.0, cls: 'ljq-diff-easy',   rewardHint: '标准奖励' },
     medium: { key: 'medium', label: '中级 · 熟人', short: '中级',   mult: 1.4, cls: 'ljq-diff-medium', rewardHint: '1.4× 进阶奖励' },
@@ -176,8 +266,8 @@
     try {
       const raw = localStorage.getItem(CUMUL_KEY);
       const map = raw ? JSON.parse(raw) : {};
-      // Keep 'right' if ever answered right, else latest
-      if (map[qId] !== 'right') map[qId] = outcome;
+      // Track archive discovery (unique questions encountered) — never used as an inflated % score!
+      if (!map[qId]) map[qId] = outcome || 'seen';
       localStorage.setItem(CUMUL_KEY, JSON.stringify(map));
     } catch {}
   }
@@ -186,13 +276,12 @@
     try {
       const raw = localStorage.getItem(CUMUL_KEY);
       const map = raw ? JSON.parse(raw) : {};
-      const entries = Object.values(map);
-      const seen = entries.length;
-      const right = entries.filter((v) => v === 'right').length;
-      const acc = seen > 0 ? Math.round((right / seen) * 100) : 0;
-      return { seen, right, totalBank: getBank().length || 72, acc };
+      const seen = Object.keys(map).length;
+      const totalBank = getBank().length || 72;
+      const explorePct = totalBank > 0 ? Math.min(100, Math.round((seen / totalBank) * 100)) : 0;
+      return { seen, totalBank, explorePct };
     } catch {
-      return { seen: 0, right: 0, totalBank: getBank().length || 72, acc: 0 };
+      return { seen: 0, totalBank: getBank().length || 72, explorePct: 0 };
     }
   }
 
@@ -303,7 +392,7 @@
 
       const picked = candidates[Math.floor(Math.random() * candidates.length)];
       if (picked) usedIds.add(picked.id);
-      return picked;
+      return picked ? shuffleQuestionOptions(picked) : picked;
     }
 
     function record(q, chosenIndex, rouletteRes) {
@@ -766,8 +855,37 @@
       cy += outH + 30;
     }
 
-    // Real Session Metrics Strip
-    const metricText = `本局答题：答对 ${stats.right} / ${stats.total} 题   ·   不知道/随缘 ${stats.idk} 题   ·   最高连击 ${stats.maxStreak || 0}`;
+    // Cute circular ink+yellow game stamp in upper-right corner (never overshadows score!)
+    const stamp = getGameStamp(opts.stampKey || opts.gameId);
+    ctx.save();
+    ctx.translate(W - left - 62, 272);
+    ctx.rotate(0.14);
+    ctx.fillStyle = '#fff5c4';
+    ctx.beginPath();
+    ctx.arc(0, 0, 56, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#092541';
+    ctx.lineWidth = 4;
+    ctx.setLineDash([8, 6]);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.strokeStyle = 'rgba(255, 206, 25, 0.75)';
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.arc(0, 0, 47, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.fillStyle = '#092541';
+    ctx.textAlign = 'center';
+    ctx.font = '900 28px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+    ctx.fillText(stamp.glyph || '★', 0, 4);
+    ctx.font = '900 15px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+    ctx.fillText(stamp.label || 'ARCHIVE', 0, 29);
+    ctx.textAlign = 'left';
+    ctx.restore();
+
+    // Real Session Metrics Strip + Archive Exploration Progress
+    const cumulPng = getCumulativeStats();
+    const metricText = `本局答对 ${stats.right}/${stats.total} 题 · 不知道 ${stats.idk} 次 · 档案探索 ${cumulPng.seen}/${cumulPng.totalBank}`;
     ctx.fillStyle = '#475569';
     ctx.font = '700 24px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
     ctx.fillText(metricText, left, Math.min(cy + 16, H - 180));
@@ -905,10 +1023,18 @@
 
       const cumulHtml = cumul.seen > 0 ? `
         <div class="ljq-cumul-strip">
-          <span>📚 游乐场累计解锁真题：<strong>${cumul.seen} / ${cumul.totalBank} 题</strong></span>
-          <span>${cumul.seen >= MIN_SAMPLE_FOR_RATING ? `累计了解度 <strong>${cumul.acc}%</strong>` : `再解锁 ${MIN_SAMPLE_FOR_RATING - cumul.seen} 题出总画像`}</span>
+          <span>📚 阿蓝档案探索度：<strong>${cumul.seen} / ${cumul.totalBank} 条</strong></span>
+          <span>已点亮 <strong>${cumul.explorePct}%</strong> 个人彩蛋</span>
         </div>
       ` : '';
+
+      const stamp = getGameStamp(opts.stampKey || opts.gameId);
+      const stampHtml = `
+        <div class="ljq-game-stamp" title="${escapeHtml(stamp.label)}" aria-hidden="true">
+          ${stamp.svg}
+          <span>${escapeHtml(stamp.label)}</span>
+        </div>
+      `;
 
       const recordsHtml = savedRecordInfo ? `
         <div class="ljq-torn-records">
@@ -935,11 +1061,16 @@
             <span class="ljq-torn-game-pill">${escapeHtml(opts.gameName || '阿蓝的游乐场')}</span>
             <span class="ljq-torn-tag">${escapeHtml(tier.tag)}</span>
           </div>
-          <div class="ljq-torn-kicker">HOW WELL DO YOU KNOW JING?</div>
-          ${samplePillHtml}
-          <div class="ljq-torn-hero">
-            ${heroValueHtml}
-            <span class="ljq-torn-title-mark">${escapeHtml(tier.title)}</span>
+          <div class="ljq-torn-head-row">
+            <div class="ljq-torn-head-left">
+              <div class="ljq-torn-kicker">HOW WELL DO YOU KNOW JING?</div>
+              ${samplePillHtml}
+              <div class="ljq-torn-hero">
+                ${heroValueHtml}
+                <span class="ljq-torn-title-mark">${escapeHtml(tier.title)}</span>
+              </div>
+            </div>
+            ${stampHtml}
           </div>
           <p class="ljq-torn-copy">${escapeHtml(tier.copy)}</p>
 
@@ -1080,6 +1211,11 @@
     MIN_SAMPLE_FOR_RATING,
     DIFFICULTY_META,
     AUDIENCE_META,
+    SIGNATURE_EGGS,
+    GAME_STAMPS,
+    getSignatureEgg,
+    getGameStamp,
+    shuffleQuestionOptions,
     getDifficultyMeta,
     renderDiffPill,
     createSession,

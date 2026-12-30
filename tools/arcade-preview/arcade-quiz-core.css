@@ -623,6 +623,51 @@
 }
 .ljq-cumul-strip strong { color: #092541; }
 
+/* --- Cute Hand-Drawn Per-Game Mini Stamp (Does NOT overshadow score!) --- */
+.ljq-torn-head-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+.ljq-torn-head-left {
+  flex: 1;
+  min-width: 0;
+}
+.ljq-game-stamp {
+  flex: none;
+  width: 62px;
+  height: 62px;
+  margin-top: 2px;
+  border-radius: 50%;
+  border: 2.5px dashed #092541;
+  background: radial-gradient(circle at 32% 28%, #fffef7, #fff4c2);
+  box-shadow: 0 3px 0 rgba(9, 37, 65, 0.16), inset 0 0 0 3px rgba(255, 206, 25, 0.45);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  transform: rotate(9deg);
+  user-select: none;
+}
+.ljq-game-stamp svg {
+  width: 30px;
+  height: 30px;
+  display: block;
+}
+.ljq-game-stamp span {
+  font-size: 8.5px;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  color: #092541;
+  line-height: 1;
+  margin-top: 2px;
+}
+@media (max-width: 480px) {
+  .ljq-game-stamp { width: 54px; height: 54px; }
+  .ljq-game-stamp svg { width: 25px; height: 25px; }
+}
+
 /* Inline (non-modal) Torn Card container for Pure Quiz end screen */
 .ljq-torn-inline .ljq-torn-wrap {
   width: min(500px, 100%);

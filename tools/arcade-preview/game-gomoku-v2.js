@@ -41,24 +41,24 @@
       icon: '🔄',
       name: '白变黑',
       short: '白变黑',
-      effect: '把 1 颗白子策反成黑子',
-      shortEffect: '1白变黑',
+      effect: '把 1 颗白子策反成黑子（消耗本回合落子）',
+      shortEffect: '白变黑·耗本手',
       bg: '#fce7f3',
       mode: 'enemy',
-      desc: '把棋盘上任意 1 颗阿蓝白子策反成你的黑子！',
-      armedHint: '点击棋盘上任意白子，即可把它变成你的黑子！',
+      desc: '把棋盘上任意 1 颗阿蓝白子策反成你的黑子（消耗本回合落子机会，净赚 2 子翻盘）！',
+      armedHint: '点击棋盘上任意白子，把它策反成你的黑子（消耗本回合落子）！',
     },
     blast: {
       id: 'blast',
       icon: '🌪️',
       name: '飞沙走石',
       short: '飞沙走石',
-      effect: '直接移除 1 颗白子',
-      shortEffect: '移除1白',
+      effect: '免费震飞 1 颗白子（仍可继续落子！）',
+      shortEffect: '免费删1白',
       bg: '#fee2e2',
       mode: 'enemy',
-      desc: '直接移除棋盘上任意 1 颗阿蓝白子！',
-      armedHint: '点击棋盘上任意白子，即可直接将它移除出盘！',
+      desc: '免费震飞棋盘上任意 1 颗阿蓝白子，不消耗本回合落子！',
+      armedHint: '点击棋盘上任意白子，免费将它震飞出盘（仍可继续落子）！',
     },
     shield: {
       id: 'shield',
@@ -488,6 +488,7 @@
   let bossNextSkill = BOSS_SKILLS[0];
   let lastBossSkillId = '';
   let lastFilledOrb = -1;
+  let bossTargetStone = null;            // { r, c, idx, skillId } pre-locked 1 turn early at 2/3 charge for convert/tornado
 
   // On-board transient VFX items
   // Each item: { id, kind, idx, extraIdx, expiresAt }
@@ -680,6 +681,7 @@
       bossSkillBag: [...bossSkillBag],
       bossNextSkill,
       lastBossSkillId,
+      bossTargetStone: bossTargetStone ? { ...bossTargetStone } : null,
       goldenBarrier,
       lastMove,
       recentAiMoves: recentAiMoves.map(m => ({ ...m })),
@@ -1189,6 +1191,38 @@
     return true;
   }
 
+  function isTargetingBossSkill(sk) {
+    return Boolean(sk && (sk.id === 'convert' || sk.id === 'tornado'));
+  }
+
+  function syncBossTargetStone(forceRecompute = false) {
+    if (gameOver || bossCharge < 2 || !isTargetingBossSkill(bossNextSkill)) {
+      bossTargetStone = null;
+      return null;
+    }
+    if (
+      !forceRecompute &&
+      bossTargetStone &&
+      bossTargetStone.skillId === bossNextSkill.id &&
+      bossTargetStone.idx >= 0 &&
+      board[bossTargetStone.idx] === 1
+    ) {
+      return bossTargetStone;
+    }
+    const targetIdx = findDangerousPlayerBlackStone(bossNextSkill.id === 'convert');
+    if (targetIdx >= 0) {
+      bossTargetStone = {
+        r: gy(targetIdx),
+        c: gx(targetIdx),
+        idx: targetIdx,
+        skillId: bossNextSkill.id,
+      };
+    } else {
+      bossTargetStone = null;
+    }
+    return bossTargetStone;
+  }
+
   function rollNextBossSkill(requireEligible = false) {
     if (!bossSkillBag.length) {
       bossSkillBag = [...BOSS_SKILLS].sort(() => Math.random() - 0.5);
@@ -1198,10 +1232,12 @@
     if (idx >= 0) {
       const [chosen] = bossSkillBag.splice(idx, 1);
       bossNextSkill = chosen;
+      syncBossTargetStone(true);
       return chosen;
     }
     const eligible = BOSS_SKILLS.filter(sk => sk.id !== lastBossSkillId && isBossSkillEligible(sk));
     bossNextSkill = eligible.length ? eligible[Math.floor(Math.random() * eligible.length)] : BOSS_SKILLS[1];
+    syncBossTargetStone(true);
     return bossNextSkill;
   }
 
@@ -1214,13 +1250,22 @@
       lastFilledOrb = bossCharge - 1;
       SFX.chargeUp(bossCharge);
       showChargeDeltaPop(`+${actual}⚡ 蓄力`, false);
-      if (bossCharge === 2 && !isBossSkillEligible(bossNextSkill)) {
+      const hasDefendedTarget = Boolean(
+        goldenBarrier ||
+        (bossTargetStone && bossTargetStone.idx >= 0 && board[bossTargetStone.idx] === 1 && shieldedStones.has(bossTargetStone.idx))
+      );
+      if (bossCharge >= 2 && !hasDefendedTarget && !isBossSkillEligible(bossNextSkill)) {
         rollNextBossSkill(true);
+      } else {
+        syncBossTargetStone(false);
       }
       if (bossCharge >= 2) SFX.warn();
     } else if (actual < 0) {
       lastFilledOrb = -1;
       showChargeDeltaPop(`${actual}⚡ 破招`, true);
+      syncBossTargetStone(false);
+    } else {
+      syncBossTargetStone(false);
     }
     if (reasonText) setStatus(reasonText);
     schedule(() => { lastFilledOrb = -1; renderBossPanel(); }, 460);
@@ -1477,6 +1522,62 @@
       }
     }
 
+    // 5.5 Alan 1-Turn Early Target Lock Crosshair + 🎯瞄准 Badge (at 2/3+ charge for 反客为主 / 飞沙走石!)
+    if (
+      !gameOver &&
+      bossCharge >= 2 &&
+      bossTargetStone &&
+      bossTargetStone.idx >= 0 &&
+      board[bossTargetStone.idx] === 1 &&
+      isTargetingBossSkill(bossNextSkill)
+    ) {
+      const tIdx = bossTargetStone.idx;
+      const cx = 50 + gx(tIdx) * 100;
+      const cy = 50 + gy(tIdx) * 100;
+      const isDefended = shieldedStones.has(tIdx) || goldenBarrier;
+
+      if (!isDefended) {
+        zones.push(`
+          <circle class="g5-target-ring" cx="${cx}" cy="${cy}" r="53"
+            fill="rgba(220, 38, 38, 0.26)" stroke="#dc2626" stroke-width="7.5" />
+        `);
+        badges.push(`
+          <g class="g5-target-cross">
+            <circle cx="${cx}" cy="${cy}" r="47" fill="none" stroke="#ef4444" stroke-width="5.5" stroke-dasharray="15 9" />
+            <line x1="${cx}" y1="${cy - 64}" x2="${cx}" y2="${cy - 42}" stroke="#fef08a" stroke-width="9" stroke-linecap="round" />
+            <line x1="${cx}" y1="${cy - 64}" x2="${cx}" y2="${cy - 42}" stroke="#dc2626" stroke-width="5.5" stroke-linecap="round" />
+            <line x1="${cx}" y1="${cy + 42}" x2="${cx}" y2="${cy + 64}" stroke="#fef08a" stroke-width="9" stroke-linecap="round" />
+            <line x1="${cx}" y1="${cy + 42}" x2="${cx}" y2="${cy + 64}" stroke="#dc2626" stroke-width="5.5" stroke-linecap="round" />
+            <line x1="${cx - 64}" y1="${cy}" x2="${cx - 42}" y2="${cy}" stroke="#fef08a" stroke-width="9" stroke-linecap="round" />
+            <line x1="${cx - 64}" y1="${cy}" x2="${cx - 42}" y2="${cy}" stroke="#dc2626" stroke-width="5.5" stroke-linecap="round" />
+            <line x1="${cx + 42}" y1="${cy}" x2="${cx + 64}" y2="${cy}" stroke="#fef08a" stroke-width="9" stroke-linecap="round" />
+            <line x1="${cx + 42}" y1="${cy}" x2="${cx + 64}" y2="${cy}" stroke="#dc2626" stroke-width="5.5" stroke-linecap="round" />
+          </g>
+        `);
+        const pillW = 122, pillH = 34;
+        const bx = Math.max(12, Math.min(1300 - pillW - 12, cx - pillW / 2));
+        const by = cy >= 118 ? (cy - 98) : (cy + 62);
+        badges.push(`
+          <g class="g5-target-badge">
+            <rect x="${bx}" y="${by}" width="${pillW}" height="${pillH}" rx="10"
+              fill="rgba(185, 28, 28, 0.96)" stroke="#fef08a" stroke-width="3" />
+            <text x="${bx + pillW / 2}" y="${by + 23}" text-anchor="middle" font-size="19" font-weight="900" fill="#fef08a">🎯瞄准</text>
+          </g>
+        `);
+      } else {
+        const pillW = 148, pillH = 34;
+        const bx = Math.max(12, Math.min(1300 - pillW - 12, cx - pillW / 2));
+        const by = cy >= 118 ? (cy - 92) : (cy + 56);
+        badges.push(`
+          <g>
+            <rect x="${bx}" y="${by}" width="${pillW}" height="${pillH}" rx="10"
+              fill="rgba(6, 95, 70, 0.95)" stroke="#fde047" stroke-width="2.8" />
+            <text x="${bx + pillW / 2}" y="${by + 23}" text-anchor="middle" font-size="17.5" font-weight="900" fill="#fef08a">🎯→🛡️已防</text>
+          </g>
+        `);
+      }
+    }
+
     // 6. On-Board Animated VFX Layer (Shockwaves, Cat Paw Slam, Flip Halo, Tornado, Whistle Eject, Lock Clamp!)
     for (const v of activeVfx) {
       if (v.idx < 0) continue;
@@ -1548,6 +1649,16 @@
           <circle class="g5-vfx-ring" cx="${cx}" cy="${cy}" r="50" fill="rgba(250,204,21,0.25)" stroke="#10b981" stroke-width="11" />
           <circle class="g5-vfx-ring-2" cx="${cx}" cy="${cy}" r="50" fill="none" stroke="#fde047" stroke-width="8" />
         `);
+      } else if (v.kind === 'shield_rebound') {
+        vfxParts.push(`
+          <circle class="g5-vfx-rebound-red" cx="${cx}" cy="${cy}" r="56" fill="none" stroke="#dc2626" stroke-width="12" stroke-dasharray="26 16" />
+          <circle class="g5-vfx-ring" cx="${cx}" cy="${cy}" r="52" fill="rgba(16,185,129,0.28)" stroke="#fde047" stroke-width="13" />
+          <circle class="g5-vfx-ring-2" cx="${cx}" cy="${cy}" r="52" fill="none" stroke="#10b981" stroke-width="9" />
+          <g class="g5-vfx-paw-slam">
+            <circle cx="${cx}" cy="${cy}" r="52" fill="rgba(6, 95, 70, 0.86)" stroke="#fde047" stroke-width="6.5" />
+            <text x="${cx}" y="${cy + 18}" text-anchor="middle" font-size="52">🛡️</text>
+          </g>
+        `);
       }
     }
 
@@ -1618,23 +1729,43 @@
       return `<div class="g5-orb ${on ? `is-on ${lvlCls}` : ''} ${pop}">${on ? '⚡' : '○'}</div>`;
     }).join('');
 
+    const hasLiveTarget = !gameOver &&
+      bossCharge >= 2 &&
+      bossTargetStone &&
+      bossTargetStone.idx >= 0 &&
+      board[bossTargetStone.idx] === 1 &&
+      isTargetingBossSkill(bossNextSkill);
+    const targetCoord = hasLiveTarget ? coordLabel(bossTargetStone.idx) : '';
+    const isTargetShielded = hasLiveTarget && shieldedStones.has(bossTargetStone.idx);
+
     $('g5-next-name').textContent = `${bossNextSkill.icon} ${bossNextSkill.name}`;
-    $('g5-next-effect').textContent = bossNextSkill.effect;
+    $('g5-next-effect').textContent = hasLiveTarget && !isTargetShielded && !goldenBarrier
+      ? `🎯 瞄准标红黑子 ${targetCoord} · ${bossNextSkill.effect}`
+      : bossNextSkill.effect;
 
     // Pulsing RED ALERT TELEGRAPH BANNER (above combat stage — ALWAYS includes plain-Chinese effect!)
     const tg = $('g5-telegraph');
-    if (!gameOver && goldenBarrier) {
+    if (!gameOver && (isTargetShielded || goldenBarrier)) {
       tg.hidden = false;
       tg.className = 'g5-telegraph is-shielded';
-      $('g5-tg-badge').textContent = '🛡️ 金身屏障';
-      $('g5-tg-text').innerHTML = `金身屏障生效中！阿蓝下次大招<strong>【${escapeHtml(bossNextSkill.icon)} ${escapeHtml(bossNextSkill.name)}】</strong>（${escapeHtml(bossNextSkill.effect)}）将被当场弹反失效！`;
+      $('g5-tg-badge').textContent = isTargetShielded ? '🛡️ 精准布防' : '🛡️ 金身屏障';
+      $('g5-tg-text').innerHTML = isTargetShielded
+        ? `已给被瞄准的 <strong>${escapeHtml(targetCoord)}</strong> 黑子套上金身护盾！阿蓝下回合发动<strong>【${escapeHtml(bossNextSkill.icon)} ${escapeHtml(bossNextSkill.name)}】</strong>将撞盾弹飞！`
+        : `金身屏障生效中！阿蓝下次大招<strong>【${escapeHtml(bossNextSkill.icon)} ${escapeHtml(bossNextSkill.name)}】</strong>（${escapeHtml(bossNextSkill.effect)}）将被当场弹反失效！`;
     } else if (!gameOver && bossCharge >= 2) {
       tg.hidden = false;
       tg.className = `g5-telegraph ${bossCharge >= 3 ? 'is-max' : ''}`;
-      $('g5-tg-badge').textContent = bossCharge >= 3 ? '🔥 满蓄即发' : '⚠️ 下回合大招';
-      $('g5-tg-text').innerHTML = bossCharge >= 3
-        ? `阿蓝蓄力 3/3 即将发动<strong>【${escapeHtml(bossNextSkill.icon)} ${escapeHtml(bossNextSkill.name)}】</strong>· ${escapeHtml(bossNextSkill.effect)} — 立刻出「金身护盾」或「破招打断」！`
-        : `阿蓝下回合必放大招<strong>【${escapeHtml(bossNextSkill.icon)} ${escapeHtml(bossNextSkill.name)}】</strong>· ${escapeHtml(bossNextSkill.effect)} — 快答题抽盾或破招！`;
+      if (hasLiveTarget) {
+        $('g5-tg-badge').textContent = bossCharge >= 3 ? '🔥 满蓄瞄准' : '🎯 阿蓝瞄准中';
+        $('g5-tg-text').innerHTML = bossCharge >= 3
+          ? `⚠️ 阿蓝已锁定标红黑子 <strong>${escapeHtml(targetCoord)}</strong>，即将发动<strong>【${escapeHtml(bossNextSkill.icon)} ${escapeHtml(bossNextSkill.name)}】</strong>— 快给它套「🛡️ 金身护盾」或答题「🚫 破招」！`
+          : `⚠️ 阿蓝下回合将对标红黑子 <strong>${escapeHtml(targetCoord)}</strong> 发动<strong>【${escapeHtml(bossNextSkill.icon)} ${escapeHtml(bossNextSkill.name)}】</strong>— 快给它套「🛡️ 金身护盾」或答题「🚫 破招」！`;
+      } else {
+        $('g5-tg-badge').textContent = bossCharge >= 3 ? '🔥 满蓄即发' : '⚠️ 下回合大招';
+        $('g5-tg-text').innerHTML = bossCharge >= 3
+          ? `阿蓝蓄力 3/3 即将发动<strong>【${escapeHtml(bossNextSkill.icon)} ${escapeHtml(bossNextSkill.name)}】</strong>· ${escapeHtml(bossNextSkill.effect)} — 立刻出「金身护盾」或「破招打断」！`
+          : `阿蓝下回合必放大招<strong>【${escapeHtml(bossNextSkill.icon)} ${escapeHtml(bossNextSkill.name)}】</strong>· ${escapeHtml(bossNextSkill.effect)} — 快答题抽盾或破招！`;
+      }
     } else {
       tg.hidden = true;
     }
@@ -1851,6 +1982,7 @@
       bossSkillBag = prev.bossSkillBag;
       bossNextSkill = prev.bossNextSkill;
       lastBossSkillId = prev.lastBossSkillId;
+      bossTargetStone = prev.bossTargetStone ? { ...prev.bossTargetStone } : null;
       goldenBarrier = prev.goldenBarrier;
       lastMove = prev.lastMove;
       recentAiMoves = prev.recentAiMoves ? prev.recentAiMoves.map(m => ({ ...m })) : [];
@@ -1904,31 +2036,65 @@
     previewIdx = -1;
 
     if (sk) {
-      // 🔄 白变黑
+      // 🔄 白变黑 (Consumes your stone placement for this turn — balanced net +2 swing without double-action cheese!)
       if (sk.id === 'convert') {
-        if (doubleRemaining !== 1) saveSnapshot();
+        if (doubleRemaining !== 1) {
+          saveSnapshot();
+          recentAiMoves = [];
+          recentBossEffect = null;
+          recentPlayerMoves = [];
+        }
+        clearActionToast();
         hand.splice(activeCardIdx, 1);
         activeCardIdx = -1;
         mySkills++;
         board[idx] = 1;
         playerMoveOrder.push(idx);
-        recentAiMoves = recentAiMoves.filter(m => m.idx !== idx);
-        if (recentBossEffect && recentBossEffect.idx === idx) recentBossEffect = null;
         lastMove = idx;
+        moves++;
         SFX.playerSkill();
         shakeBoard(false);
         spawnBoardVfx('player_convert', idx, 1250);
         spawnCellToast(idx, '🔄 白→黑策反！', 'is-player', 1550);
-        showCenterCutIn('PLAYER SKILL', '🔄 白变黑！', `已把 ${coordLabel(idx)} 的白子变成你的黑子，本回合仍可落子！`, 'player', 980);
-        showActionToast(`✅ 【🔄 白变黑】生效：已把 ${coordLabel(idx)} 白子策反成你的黑子，本回合还可继续落子！`, 'confirm', 3400);
-        setStatus(`🔄 已把 ${coordLabel(idx)} 策反为黑子！本回合还可正常落子！`);
+
+        if (doubleRemaining === 2) {
+          recentPlayerMoves = [{ idx, r: gy(idx), c: gx(idx), stepNo: 1, isDouble: true }];
+        } else if (doubleRemaining === 1) {
+          recentPlayerMoves.push({ idx, r: gy(idx), c: gx(idx), stepNo: 2, isDouble: true });
+        } else {
+          recentPlayerMoves = [{ idx, r: gy(idx), c: gx(idx), stepNo: 1, isDouble: false }];
+        }
+
         const w = checkWin(1);
         if (w) { endMatch('win', w); return; }
+
+        if (doubleRemaining === 2 && countLegalEmptyCells() > 0) {
+          doubleRemaining = 1;
+          showCenterCutIn('PLAYER SKILL', '🔄 白变黑！', `已把 ${coordLabel(idx)} 白子策反成黑子（消耗连落第 1 手），请落第 2 子！`, 'player', 880);
+          showActionToast(`✅ 【🔄 白变黑】已把 ${coordLabel(idx)} 策反成黑子（消耗连落第 1 手），请再落第 2 颗黑子！`, 'confirm', 3400);
+          setStatus(`🔄 已把 ${coordLabel(idx)} 策反为黑子（消耗连落第 1 手），请落下第 2 颗黑子！`);
+          renderAll();
+          return;
+        }
+
+        doubleRemaining = 0;
+        showCenterCutIn('PLAYER SKILL', '🔄 白变黑！', `已把 ${coordLabel(idx)} 的白子策反成你的黑子（消耗本回合落子）！`, 'player', 820);
+        setStatus(`🔄 已把 ${coordLabel(idx)} 白子策反成黑子（已消耗本回合落子），轮到阿蓝行动！`);
+
+        if (countAnyEmptyCells() === 0) {
+          endMatch('draw', []);
+          return;
+        }
+
+        myTurn = false;
         renderAll();
+        schedule(() => {
+          if (!gameOver) beginAlanTurn();
+        }, 620);
         return;
       }
 
-      // 🌪️ 飞沙走石
+      // 🌪️ 飞沙走石 (FREE tempo removal — does NOT consume your normal move!)
       if (sk.id === 'blast') {
         hand.splice(activeCardIdx, 1);
         activeCardIdx = -1;
@@ -1940,10 +2106,10 @@
         SFX.playerSkill();
         shakeBoard(false);
         spawnBoardVfx('player_blast', idx, 1250);
-        spawnCellToast(idx, '🌪️ 已移除白子！', 'is-player', 1550);
-        showCenterCutIn('PLAYER SKILL', '🌪️ 飞沙走石！', `已直接移除阿蓝在 ${coordLabel(idx)} 的白子，本回合仍可落子！`, 'player', 980);
-        showActionToast(`✅ 【🌪️ 飞沙走石】生效：已移除 ${coordLabel(idx)} 的白子，本回合还可继续落子！`, 'confirm', 3400);
-        setStatus(`🌪️ 已移除 ${coordLabel(idx)} 的白子，本回合继续落子！`);
+        spawnCellToast(idx, '🌪️ 免费震飞白子！', 'is-player', 1550);
+        showCenterCutIn('PLAYER SKILL', '🌪️ 飞沙走石！', `免费震飞阿蓝在 ${coordLabel(idx)} 的白子，本回合仍可继续落子！`, 'player', 980);
+        showActionToast(`✅ 【🌪️ 飞沙走石】免费震飞 ${coordLabel(idx)} 白子（不耗落子），请继续落黑子！`, 'confirm', 3400);
+        setStatus(`🌪️ 免费震飞 ${coordLabel(idx)} 的白子！本回合仍可继续落黑子！`);
         renderAll();
         return;
       }
@@ -1955,12 +2121,41 @@
         mySkills++;
         shieldedStones.set(idx, 3);
         goldenBarrier = true;
+        const shieldedBossTarget = Boolean(
+          bossCharge >= 2 &&
+          bossTargetStone &&
+          bossTargetStone.idx === idx &&
+          isTargetingBossSkill(bossNextSkill)
+        );
         SFX.shield();
         spawnBoardVfx('player_shield', idx, 1250);
-        spawnCellToast(idx, '🛡️ 免疫大招 3 回合！', 'is-shield', 1550);
-        showCenterCutIn('DEFENSE UP!', '🛡️ 金身护盾！', `${coordLabel(idx)} 黑子免疫大招 3 回合 + 弹反阿蓝下次大招！`, 'shield', 980);
-        showActionToast(`✅ 【🛡️ 金身护盾】生效：${coordLabel(idx)} 黑子免疫大招 3 回合，且将弹反阿蓝下次大招！`, 'confirm', 3600);
-        setStatus(`🛡️ ${coordLabel(idx)} 已套 3 回合免疫金身盾，本回合继续落子！`);
+        spawnCellToast(
+          idx,
+          shieldedBossTarget ? '🛡️ 精准锁防！静候弹反！' : '🛡️ 免疫大招 3 回合！',
+          'is-shield',
+          1600
+        );
+        showCenterCutIn(
+          shieldedBossTarget ? '🛡️ 精准布防！' : 'DEFENSE UP!',
+          '🛡️ 金身护盾！',
+          shieldedBossTarget
+            ? `已给被瞄准的 ${coordLabel(idx)} 黑子套盾，下回合阿蓝放大招将直接撞盾弹飞！`
+            : `${coordLabel(idx)} 黑子免疫大招 3 回合 + 弹反阿蓝下次大招！`,
+          'shield',
+          1020
+        );
+        showActionToast(
+          shieldedBossTarget
+            ? `✅ 精准布防！已给标红黑子 ${coordLabel(idx)} 套上金身护盾，静候阿蓝撞盾弹飞！继续落子！`
+            : `✅ 【🛡️ 金身护盾】生效：${coordLabel(idx)} 黑子免疫大招 3 回合，且将弹反阿蓝下次大招！`,
+          'confirm',
+          3600
+        );
+        setStatus(
+          shieldedBossTarget
+            ? `🛡️ 精准布防完成！${coordLabel(idx)} 已套金身护盾，下回合阿蓝大招将被弹飞，继续落子！`
+            : `🛡️ ${coordLabel(idx)} 已套 3 回合免疫金身盾，本回合继续落子！`
+        );
         renderAll();
         return;
       }
@@ -2065,35 +2260,75 @@
   function fireAlanBossSkill() {
     if (gameOver) return;
 
+    // Check if the pre-targeted black stone was shielded OR Player's Golden Barrier intercepts Alan's Boss Skill!
+    const lockedTargetIdx = (bossTargetStone && isTargetingBossSkill(bossNextSkill))
+      ? bossTargetStone.idx
+      : -1;
+    const targetedStoneShielded = lockedTargetIdx >= 0 &&
+      board[lockedTargetIdx] === 1 &&
+      shieldedStones.has(lockedTargetIdx);
+
+    if (targetedStoneShielded || goldenBarrier) {
+      const sk = bossNextSkill;
+      const reboundIdx = targetedStoneShielded
+        ? lockedTargetIdx
+        : (lockedTargetIdx >= 0 && board[lockedTargetIdx] === 1
+          ? lockedTargetIdx
+          : ([...shieldedStones.keys()].find(i => board[i] === 1) ?? -1));
+      goldenBarrier = false;
+      bossCharge = 0;
+      bossTargetStone = null;
+      lastBossSkillId = sk.id;
+      rollNextBossSkill(false);
+      SFX.shield();
+      shakeBoard(false);
+      if (reboundIdx >= 0) {
+        spawnBoardVfx('shield_rebound', reboundIdx, 1550);
+        spawnCellToast(
+          reboundIdx,
+          targetedStoneShielded ? '🛡️ 精准防反！大招弹飞！' : '🛡️ 金身护盾弹飞！',
+          'is-shield',
+          1750
+        );
+      }
+      showCenterCutIn(
+        targetedStoneShielded ? '🛡️ 精准防反！' : '🛡️ 完美弹反！',
+        '阿蓝大招被金身护盾弹飞！',
+        targetedStoneShielded
+          ? `${coordLabel(reboundIdx)} 金身护盾正面硬接【${sk.icon} ${sk.name}】，阿蓝蓄力清零！`
+          : `金身护盾弹飞【${sk.icon} ${sk.name}】（${sk.effect}），阿蓝蓄力清零！`,
+        'shield',
+        1280
+      );
+      showActionToast(
+        targetedStoneShielded
+          ? `🛡️ 精准防反！阿蓝对 ${coordLabel(reboundIdx)} 发动的【${sk.icon} ${sk.name}】被金身护盾弹飞！`
+          : `🛡️ 精准防反！阿蓝大招【${sk.icon} ${sk.name}】被金身护盾弹飞！`,
+        'confirm',
+        3600
+      );
+      setStatus(
+        targetedStoneShielded
+          ? `🛡️ 精准防反！阿蓝对 ${coordLabel(reboundIdx)} 发动的【${sk.name}】被金身护盾弹飞！`
+          : `🛡️ 精准防反！阿蓝大招【${sk.name}】被金身护盾弹飞！`
+      );
+      renderAll();
+      schedule(() => {
+        if (gameOver) return;
+        executeAlanRegularMove(-1);
+      }, 860);
+      return;
+    }
+
     // Pick eligible skill (respects telegraphed bossNextSkill whenever eligible!)
     let sk = bossNextSkill;
     if (!isBossSkillEligible(sk)) {
       sk = rollNextBossSkill(true);
     }
-
-    // Check if Player's Golden Barrier intercepts Alan's Boss Skill!
-    if (goldenBarrier) {
-      goldenBarrier = false;
-      bossCharge = 0;
-      lastBossSkillId = sk.id;
-      rollNextBossSkill(false);
-      SFX.shield();
-      shakeBoard(false);
-      showCenterCutIn(
-        '🛡️ 完美弹反！',
-        `金身护盾挡下【${sk.icon} ${sk.name}】！`,
-        `原效果「${sk.effect}」已被弹反，阿蓝蓄力清零！`,
-        'shield',
-        1180
-      );
-      setStatus(`🛡️ 金身屏障大成功！完美挡下阿蓝的【${sk.name}】（${sk.effect}）！`);
-      renderAll();
-      schedule(() => {
-        if (gameOver) return;
-        executeAlanRegularMove(-1);
-      }, 820);
-      return;
-    }
+    const preTargetedIdx = (bossTargetStone && bossTargetStone.skillId === sk.id)
+      ? bossTargetStone.idx
+      : -1;
+    bossTargetStone = null;
 
     // Unleash Alan's Boss Skill!
     aiSkills++;
@@ -2104,7 +2339,9 @@
 
     // 1. 🔄 反客为主（把你 1 颗黑子策反成白子）
     if (sk.id === 'convert') {
-      const target = findDangerousPlayerBlackStone(true);
+      const target = (preTargetedIdx >= 0 && board[preTargetedIdx] === 1 && !shieldedStones.has(preTargetedIdx))
+        ? preTargetedIdx
+        : findDangerousPlayerBlackStone(true);
       if (target >= 0) {
         showCenterCutIn(
           '🔥 BOSS 绝技发动',
@@ -2251,7 +2488,9 @@
 
     // 5. 🌪️ 飞沙走石（直接震飞你场上 1 颗关键黑子）
     if (sk.id === 'tornado') {
-      const target = findDangerousPlayerBlackStone(false);
+      const target = (preTargetedIdx >= 0 && board[preTargetedIdx] === 1 && !shieldedStones.has(preTargetedIdx))
+        ? preTargetedIdx
+        : findDangerousPlayerBlackStone(false);
       if (target >= 0) {
         showCenterCutIn(
           '🔥 BOSS 绝技发动',
@@ -2339,9 +2578,11 @@
       return;
     }
 
-    // Ensure next telegraphed skill is eligible once Alan is at 2/3
+    // Ensure next telegraphed skill is eligible once Alan is at 2/3, and pre-lock target stone!
     if (bossCharge >= 2 && !isBossSkillEligible(bossNextSkill)) {
       rollNextBossSkill(true);
+    } else {
+      syncBossTargetStone(true);
     }
 
     round++;
@@ -2350,37 +2591,153 @@
     doubleRemaining = 0;
 
     if (bossCharge >= 2 && !goldenBarrier) {
-      setStatus(`⚠️ 阿蓝下回合必放【${bossNextSkill.icon} ${bossNextSkill.name}】（${bossNextSkill.effect}）！立刻答题抽盾/破招！`);
+      if (bossTargetStone && board[bossTargetStone.idx] === 1 && !shieldedStones.has(bossTargetStone.idx)) {
+        setStatus(`🎯 阿蓝已瞄准标红黑子 ${coordLabel(bossTargetStone.idx)}，下回合将发动【${bossNextSkill.icon} ${bossNextSkill.name}】！快套「🛡️ 金身护盾」或答题「🚫 破招」！`);
+      } else {
+        setStatus(`⚠️ 阿蓝下回合必放【${bossNextSkill.icon} ${bossNextSkill.name}】（${bossNextSkill.effect}）！立刻答题抽盾/破招！`);
+      }
     }
     renderAll();
   }
 
-  // ===== UNIFIED 72-QUESTION BANK QUIZ + DIFFICULTY REWARDS + OPTION D ROULETTE =====
-  function pickSkillCandidates(count = 3) {
-    const pool = [...STANDARD_SKILLS];
+  // ===== UNIFIED 72-QUESTION BANK QUIZ + SIGNATURE EGGS + DIFFICULTY REWARDS + OPTION D ROULETTE =====
+  function pickSkillCandidates(count = 3, opts = {}) {
+    const { guaranteeTopTier = false } = opts;
     const picked = [];
     const ids = new Set();
+
+    if (guaranteeTopTier && count >= 3) {
+      picked.push(SKILLS.ssr_supreme);
+      ids.add(SKILLS.ssr_supreme.id);
+    }
 
     // When Alan is at 2/3 or 3/3 and player has no Golden Barrier, guarantee 🛡️ 金身护盾 or 🚫 破招打断!
     if (bossCharge >= 2 && !goldenBarrier) {
       const counterChoice = !hand.some(h => h.id === 'shield')
         ? SKILLS.shield
         : (!hand.some(h => h.id === 'interrupt') ? SKILLS.interrupt : SKILLS.shield);
-      picked.push(counterChoice);
-      ids.add(counterChoice.id);
+      if (!ids.has(counterChoice.id)) {
+        picked.push(counterChoice);
+        ids.add(counterChoice.id);
+      }
     }
 
+    const topTierPool = [SKILLS.double, SKILLS.shield, SKILLS.interrupt, SKILLS.blast, SKILLS.convert];
+    const pool = guaranteeTopTier ? topTierPool : [...STANDARD_SKILLS];
     const rest = pool.filter(s => !ids.has(s.id)).sort(() => Math.random() - 0.5);
     for (const s of rest) {
       if (picked.length >= count) break;
       picked.push(s);
       ids.add(s.id);
     }
+    if (guaranteeTopTier && picked[0] && picked[0].ssr) {
+      return [picked[0], ...picked.slice(1).sort(() => Math.random() - 0.5)];
+    }
     return picked.sort(() => Math.random() - 0.5);
+  }
+
+  function triggerSignatureEggReward(egg) {
+    if (!egg || !egg.key) return null;
+
+    if (egg.key === 'wechat') {
+      const hadCharge = bossCharge > 0;
+      if (hadCharge) addBossCharge(-1);
+      SFX.interrupt();
+      return {
+        egg,
+        title: '💬 已读不回！阿蓝蓄力立刻 -1 格！',
+        desc: hadCharge
+          ? `微信慢回神功生效，阿蓝蓄力立刻 -1 格（当前 ${bossCharge}/${BOSS_MAX_CHARGE}），本回合照常抽技能！`
+          : '微信慢回神功生效，阿蓝蓄力被牢牢压在 0 格，本回合照常抽技能！',
+        toast: hadCharge
+          ? `💬 名场面彩蛋「已读不回」触发！阿蓝蓄力 -1 格（现 ${bossCharge}/3）！`
+          : '💬 名场面彩蛋「已读不回」触发！阿蓝蓄力被压制在 0 格！',
+        guaranteeTopTier: false,
+      };
+    }
+
+    if (egg.key === 'bluecat') {
+      addCardToHand(SKILLS.shield);
+      SFX.shield();
+      return {
+        egg,
+        title: '🐱 8.7kg 蓝猫偏心！额外送你 1 张「🛡️ 金身护盾」！',
+        desc: '蓝猫主子亲自给你塞了 1 张「🛡️ 金身护盾」进卡槽，下面还能再抽 1 张技能卡！',
+        toast: '🐱 名场面彩蛋！8.7kg 蓝猫偏心，已额外送你 1 张「🛡️ 金身护盾」！',
+        guaranteeTopTier: false,
+      };
+    }
+
+    if (egg.key === 'referee') {
+      const hadTarget = Boolean(
+        bossCharge >= 2 &&
+        ((bossTargetStone && board[bossTargetStone.idx] === 1) || isTargetingBossSkill(bossNextSkill))
+      );
+      const lockedCoord = bossTargetStone && bossTargetStone.idx >= 0 ? coordLabel(bossTargetStone.idx) : '';
+      if (hadTarget && bossCharge > 0) {
+        addBossCharge(-1);
+        SFX.interrupt();
+        return {
+          egg,
+          title: '🃏 扑克裁判吹哨！瞄准犯规，阿蓝蓄力 -1 格！',
+          desc: lockedCoord
+            ? `阿蓝正瞄准你的 ${lockedCoord} 黑子，裁判直接吹哨额外削减 1 格蓄力（现 ${bossCharge}/${BOSS_MAX_CHARGE}）！`
+            : `阿蓝正准备锁子发招，裁判直接吹哨额外削减 1 格蓄力（现 ${bossCharge}/${BOSS_MAX_CHARGE}）！`,
+          toast: `🃏 扑克裁判吹哨！阿蓝瞄准犯规，蓄力额外 -1 格（现 ${bossCharge}/3）！`,
+          guaranteeTopTier: false,
+        };
+      }
+      SFX.ssr();
+      return {
+        egg,
+        title: '🃏 扑克裁判吹哨！全场绿灯 + 保底顶级技能池！',
+        desc: '阿蓝暂未瞄准你的棋子，裁判直接给你亮绿灯——本轮必刷顶级神技候选！',
+        toast: '🃏 名场面彩蛋「扑克裁判认证」触发！获赠顶级强力技能抽选！',
+        guaranteeTopTier: true,
+      };
+    }
+
+    // Celebratory top-tier skill guarantee eggs: cola / yam / drone / neon / linalg
+    const customFlavor = {
+      cola:   { title: '🥤 冰阔落狂暴续命！必刷顶级神技！', desc: '续命可乐一口满状态！名场面彩蛋触发，本轮保底刷新顶级强力技能（含 SSR 终极反制）！' },
+      yam:    { title: '🍠 热乎烤红薯回血！必刷顶级神技！', desc: '街头烤红薯暖心回血！名场面彩蛋触发，本轮保底刷新顶级强力技能（含 SSR 终极反制）！' },
+      drone:  { title: '🛸 泉州失联无人机空投！必刷顶级神技！', desc: '失联无人机带着顶级装备飞回来了！名场面彩蛋触发，本轮保底刷新顶级强力技能（含 SSR 终极反制）！' },
+      neon:   { title: '🪩 荧光舞黑历史觉醒！必刷顶级神技！', desc: '大学迎新荧光舞全开！名场面彩蛋触发，本轮保底刷新顶级强力技能（含 SSR 终极反制）！' },
+      linalg: { title: '📐 线代满分降维打击！必刷顶级神技！', desc: '线性代数 100 分降维打击！名场面彩蛋触发，本轮保底刷新顶级强力技能（含 SSR 终极反制）！' },
+    }[egg.key] || {
+      title: `${egg.icon || '✨'} ${egg.label || '名场面彩蛋'}！必刷顶级神技！`,
+      desc: '名场面彩蛋触发，本轮保底刷新顶级强力技能（含 SSR 终极反制）！',
+    };
+    SFX.ssr();
+    return {
+      egg,
+      title: customFlavor.title,
+      desc: customFlavor.desc,
+      toast: `${egg.icon || '✨'} 名场面彩蛋「${egg.label}」触发！顶级技能已入槽！`,
+      guaranteeTopTier: true,
+    };
+  }
+
+  function renderEggBannerHtml(eggEffect) {
+    if (!eggEffect) return '';
+    const icon = (eggEffect.egg && eggEffect.egg.icon) || '✨';
+    const label = (eggEffect.egg && eggEffect.egg.label) || '名场面彩蛋';
+    return `
+      <div class="g5-dlg-egg">
+        <div class="g5-dlg-egg-tag">${escapeHtml(icon)} 名场面彩蛋 · ${escapeHtml(label)}</div>
+        <strong class="g5-dlg-egg-title">${escapeHtml(eggEffect.title)}</strong>
+        <p class="g5-dlg-egg-desc">${escapeHtml(eggEffect.desc)}</p>
+      </div>
+    `;
   }
 
   function openQuizModal() {
     if (!myTurn || gameOver || quizUsedThisTurn) return;
+    if (activeCardIdx >= 0 || previewIdx >= 0) {
+      activeCardIdx = -1;
+      previewIdx = -1;
+      renderAll();
+    }
     const core = window.LJQuizCore;
     const session = ensureQuizSession(false);
     const q = session ? session.next() : FALLBACK_QUIZ;
@@ -2401,8 +2758,18 @@
     realIdxList.sort(() => Math.random() - 0.5);
     const orderedIdxList = realIdxList.concat(typeof q.idkIndex === 'number' ? [q.idkIndex] : []);
 
+    const targetedRedStone = bossCharge >= 2 &&
+      !goldenBarrier &&
+      bossTargetStone &&
+      bossTargetStone.idx >= 0 &&
+      board[bossTargetStone.idx] === 1 &&
+      !shieldedStones.has(bossTargetStone.idx) &&
+      isTargetingBossSkill(bossNextSkill);
+
     const urgentNotice = bossCharge >= 2 && !goldenBarrier
-      ? `<div class="g5-dlg-urgent">⚠️ 阿蓝下回合必放【${escapeHtml(bossNextSkill.icon)} ${escapeHtml(bossNextSkill.name)}】（${escapeHtml(bossNextSkill.effect)}）！答对必刷「金身护盾 / 破招打断」反制！</div>`
+      ? (targetedRedStone
+        ? `<div class="g5-dlg-urgent">🎯 阿蓝下回合将对标红黑子 ${escapeHtml(coordLabel(bossTargetStone.idx))} 发动【${escapeHtml(bossNextSkill.icon)} ${escapeHtml(bossNextSkill.name)}】！答对必刷「🛡️ 金身护盾 / 🚫 破招」反制！</div>`
+        : `<div class="g5-dlg-urgent">⚠️ 阿蓝下回合必放【${escapeHtml(bossNextSkill.icon)} ${escapeHtml(bossNextSkill.name)}】（${escapeHtml(bossNextSkill.effect)}）！答对必刷「金身护盾 / 破招打断」反制！</div>`)
       : '';
 
     dlg.innerHTML = `
@@ -2479,16 +2846,20 @@
           return;
         }
 
-        // RIGHT ANSWER!
+        // RIGHT ANSWER! (Check LJQuizCore.getSignatureEgg(q) for 8 iconic verified question easter eggs!)
         if (origIdx === q.answer) {
           if (session) session.record(q, origIdx);
+          const sigEgg = (core && typeof core.getSignatureEgg === 'function')
+            ? core.getSignatureEgg(q)
+            : (q && q.egg ? q.egg : null);
+          const eggEffect = triggerSignatureEggReward(sigEgg);
           renderAll();
           if (isHard) {
             SFX.ssr();
-            openHardRewardModal(q);
+            openHardRewardModal(q, eggEffect);
           } else {
-            SFX.playerSkill();
-            openStandardSkillPickModal(q);
+            if (!eggEffect) SFX.playerSkill();
+            openStandardSkillPickModal(q, eggEffect);
           }
           return;
         }
@@ -2506,25 +2877,30 @@
     dlg.showModal();
   }
 
-  function openStandardSkillPickModal(q) {
+  function openStandardSkillPickModal(q, eggEffect = null) {
     const dlg = $('g5-dlg');
-    const choices = pickSkillCandidates(3);
+    const guaranteeTopTier = Boolean(eggEffect && eggEffect.guaranteeTopTier);
+    const choices = pickSkillCandidates(3, { guaranteeTopTier });
     const bossThreat = bossCharge >= 2 && !goldenBarrier;
 
     dlg.innerHTML = `
-      <div class="g5-dlg-kicker">✨ 答对啦 · 任选 1 张技能入槽</div>
-      <h3 class="g5-dlg-title">选择你的战术技能卡</h3>
+      <div class="g5-dlg-kicker ${eggEffect ? 'is-hard' : ''}">${eggEffect ? '🎉 名场面彩蛋触发 · 额外福利 + 抽技能！' : '✨ 答对啦 · 任选 1 张技能入槽'}</div>
+      <h3 class="g5-dlg-title">${guaranteeTopTier ? '彩蛋福利 · 保底顶级神技任选 1 张！' : '选择你的战术技能卡'}</h3>
+      ${renderEggBannerHtml(eggEffect)}
       <div class="g5-dlg-roast"><strong>💡 ${escapeHtml(q.roast || q.fact || '答得漂亮！')}</strong></div>
       <div class="g5-pick-grid">
         ${choices.map((sk, idx) => {
-          const isCounter = bossThreat && (sk.id === 'shield' || sk.id === 'interrupt');
+          const isCounter = bossThreat && (sk.id === 'shield' || sk.id === 'interrupt' || sk.ssr);
+          const recTag = sk.ssr
+            ? '<span class="g5-pick-rec">✨ 彩蛋保底 · 顶级 SSR 神技</span>'
+            : (isCounter ? '<span class="g5-pick-rec">⚡ 阿蓝即将放大招 · 推荐反制</span>' : '');
           return `
-            <button type="button" class="g5-pick-btn" style="--pk-bg:${sk.bg}" data-pick="${idx}">
+            <button type="button" class="g5-pick-btn ${sk.ssr ? 'is-ssr' : ''}" style="--pk-bg:${sk.bg}" data-pick="${idx}">
               <span class="g5-pick-ico">${sk.icon}</span>
               <span class="g5-pick-body">
-                <strong>${escapeHtml(sk.name)}</strong>
+                <strong>${escapeHtml(sk.name)} ${sk.ssr ? '<span class="g5-card-ssr-tag">SSR</span>' : ''}</strong>
                 <small>${escapeHtml(sk.effect)}</small>
-                ${isCounter ? '<span class="g5-pick-rec">⚡ 阿蓝即将放大招 · 推荐反制</span>' : ''}
+                ${recTag}
               </span>
             </button>
           `;
@@ -2537,8 +2913,21 @@
         const chosen = choices[Number(btn.dataset.pick)];
         addCardToHand(chosen);
         dlg.close();
-        SFX.playerSkill();
-        setStatus(`已抽中【${chosen.icon} ${chosen.name}】，点击棋盘旁技能卡即可 1 键发动！`);
+        if (chosen.ssr) SFX.ssr();
+        else SFX.playerSkill();
+        if (eggEffect) {
+          showCenterCutIn(
+            '✨ SIGNATURE EGG!',
+            eggEffect.title,
+            `已选【${chosen.icon} ${chosen.name}】入槽！`,
+            'ssr',
+            1100
+          );
+          showActionToast(`${eggEffect.toast} 已选【${chosen.icon} ${chosen.name}】入槽！`, 'ssr', 3800);
+          setStatus(`${eggEffect.toast} 并抽中【${chosen.icon} ${chosen.name}】！`);
+        } else {
+          setStatus(`已抽中【${chosen.icon} ${chosen.name}】，点击棋盘旁技能卡即可 1 键发动！`);
+        }
         renderAll();
       };
     });
@@ -2546,13 +2935,14 @@
     if (!dlg.open) dlg.showModal();
   }
 
-  function openHardRewardModal(q) {
+  function openHardRewardModal(q, eggEffect = null) {
     const dlg = $('g5-dlg');
-    const twoCards = pickSkillCandidates(2);
+    const twoCards = pickSkillCandidates(2, { guaranteeTopTier: Boolean(eggEffect && eggEffect.guaranteeTopTier) });
 
     dlg.innerHTML = `
-      <div class="g5-dlg-kicker is-hard">🔥 高难题答对 · 铁粉级大奖二选一！</div>
+      <div class="g5-dlg-kicker is-hard">${eggEffect ? '🔥 高难题 + 名场面彩蛋 · 双倍狂喜！' : '🔥 高难题答对 · 铁粉级大奖二选一！'}</div>
       <h3 class="g5-dlg-title">任选：SSR 终极反制 OR 连抽 2 张技能！</h3>
+      ${renderEggBannerHtml(eggEffect)}
       <div class="g5-dlg-roast"><strong>💡 ${escapeHtml(q.roast || q.fact || '硬核铁粉！')}</strong></div>
       <div class="g5-pick-grid">
         <button type="button" class="g5-pick-btn is-ssr" id="g5-pick-ssr">
@@ -2577,7 +2967,13 @@
       addCardToHand(SKILLS.ssr_supreme);
       dlg.close();
       SFX.ssr();
-      setStatus('👑 高难大奖！SSR【终极反制】已入槽，随时一键清空阿蓝蓄力+连落两子！');
+      if (eggEffect) {
+        showCenterCutIn('✨ SIGNATURE EGG!', eggEffect.title, 'SSR【👑 终极反制】已收入卡槽！', 'ssr', 1100);
+        showActionToast(`${eggEffect.toast} SSR【👑 终极反制】已入槽！`, 'ssr', 3800);
+        setStatus(`${eggEffect.toast} SSR【终极反制】已入槽！`);
+      } else {
+        setStatus('👑 高难大奖！SSR【终极反制】已入槽，随时一键清空阿蓝蓄力+连落两子！');
+      }
       renderAll();
     };
     $('g5-pick-two').onclick = () => {
@@ -2585,7 +2981,13 @@
       addCardToHand(twoCards[1]);
       dlg.close();
       SFX.playerSkill();
-      setStatus(`🎁 高难双抽！已将【${twoCards[0].name}】与【${twoCards[1].name}】同时收入卡槽！`);
+      if (eggEffect) {
+        showCenterCutIn('✨ SIGNATURE EGG!', eggEffect.title, `【${twoCards[0].name}】+【${twoCards[1].name}】已入槽！`, 'ssr', 1100);
+        showActionToast(`${eggEffect.toast} 已获【${twoCards[0].name}】+【${twoCards[1].name}】！`, 'ssr', 3800);
+        setStatus(`${eggEffect.toast} 已将【${twoCards[0].name}】与【${twoCards[1].name}】收入卡槽！`);
+      } else {
+        setStatus(`🎁 高难双抽！已将【${twoCards[0].name}】与【${twoCards[1].name}】同时收入卡槽！`);
+      }
       renderAll();
     };
 
@@ -2633,6 +3035,7 @@
       core.showResultModal({
         session,
         gameId: 'gomoku',
+        stampKey: 'gomoku',
         gameName: '♟️ 13×13 技能五子棋',
         outcomeLine,
         recordBucket: 'gomoku',
@@ -2666,6 +3069,7 @@
     gameOver = true;
     lastResult = result;
     winLine = line || [];
+    bossTargetStone = null;
     activeCardIdx = -1;
     previewIdx = -1;
     doubleRemaining = 0;
@@ -2841,6 +3245,7 @@
     bossCharge = 1;
     lastFilledOrb = -1;
     lastBossSkillId = '';
+    bossTargetStone = null;
     bossSkillBag = [...BOSS_SKILLS].sort(() => Math.random() - 0.5);
     // Start with a flashy opening telegraphed skill (prefer convert / double / cat / lock3gpp)
     rollNextBossSkill(false);

@@ -32,7 +32,7 @@ const portalSection = `
             <p class="portal-desc">可以直接开启 <strong>纯答题模式（10 / 20 / 30 / 全部 72 题）</strong>，或挑一款喜欢的游戏触发整页 <strong>3D 翻转上色</strong>——每局结束都会生成一张专属你的 <strong>白底黄手写撕纸纪念卡</strong>。</p>
             <div class="portal-chips">
               <button type="button" class="portal-chip" data-quick-game="pure-quiz">📝 纯答题挑战（10/20/30/全72题）</button>
-              <button type="button" class="portal-chip" data-quick-game="bridge-rush">🔫 向「周一」开炮（飞机大炮 Boss）</button>
+              <button type="button" class="portal-chip" data-quick-game="bridge-rush">🚀 打完这波就下班（3 流派 × Boss）</button>
               <button type="button" class="portal-chip" data-quick-game="blackjack21">🃏 巫术 21 点（明牌博弈）</button>
               <button type="button" class="portal-chip" data-quick-game="secret-garden">🌿 阿蓝的秘密花园（4 幅惊喜大图）</button>
               <button type="button" class="portal-chip" data-quick-game="monument">🏛️ 光影记忆塔（悬崖生存造桥）</button>
@@ -55,7 +55,7 @@ if (!aboutMain.includes('<section id="culture">')) {
 }
 aboutMain = aboutMain.replace('<section id="culture">', portalSection);
 
-const V = '20261230v11';
+const V = '20261230v12';
 const out = `<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
@@ -148,9 +148,9 @@ const out = `<!DOCTYPE html>
 
         <button type="button" class="cartridge" data-launch-game="bridge-rush"
           style="--c-bg:linear-gradient(135deg,#2a1614,#5c2216,#1b1318);--c-fg:#fff7ed;--c-shadow:#c2410c;--c-pill-bg:#fb923c;--c-pill-fg:#1c0c04">
-          <div class="cart-top"><span class="cart-tag">V3 · 飞机大炮 × Boss 答题</span><span class="cart-flip-hint">点击 3D 翻牌 →</span></div>
-          <strong>🔫 向「周一」开炮 · 答案突围桥</strong>
-          <p>10 阶火力一路飙升至重装坦克、武装直升机、隐身战机空袭与 6G 轨道炮！迎战 6 种敌兵与周一航母 Boss，Boss 战也能继续答题升级轰炸！</p>
+          <div class="cart-top"><span class="cart-tag">V6 · 3 流派 × 3 阶段 Boss</span><span class="cart-flip-hint">点击 3D 翻牌 →</span></div>
+          <strong>🚀 打完这波就下班</strong>
+          <p>人海速射 / 重装坦克 / 空军 6G 三大路线任选！射击蓝红数值门扩编 18 人小队，暴打「未读消息 99+」与「周一上午九点」三阶段航母 Boss！</p>
           <span class="cart-vibe">翻面质感：余烬钢铁大桥竖版战场</span>
         </button>
 
@@ -164,9 +164,9 @@ const out = `<!DOCTYPE html>
 
         <button type="button" class="cartridge" data-launch-game="secret-garden"
           style="--c-bg:linear-gradient(135deg,#fdfaf0,#f3e8d2,#e8f0eb);--c-fg:#2c2319;--c-shadow:#98723a;--c-pill-bg:#382c21;--c-pill-fg:#f7e2b3">
-          <div class="cart-top"><span class="cart-tag">V4 · 4 幅大图 + 精细填色</span><span class="cart-flip-hint">点击 3D 翻牌 →</span></div>
+          <div class="cart-top"><span class="cart-tag">V7 · 景物调色搭配台</span><span class="cart-flip-hint">点击 3D 翻牌 →</span></div>
           <strong>🌿 阿蓝的秘密花园</strong>
-          <p>蓝猫书房、卡尔加里极光、京都鸟居花火、世界秘境 4 幅完整大图任选！答对绽放 300% 鎏金光辉，再错可挑色精细分区哑光填色（好看但无金光）！</p>
+          <p>蓝猫书房、卡尔加里极光、京都鸟居花火、世界秘境 4 幅大图！答对 300% 鎏金绽放，答错进「景物配色搭配台」挑色（零翻车、纯哑光无金光），成品直印撕纸卡！</p>
           <span class="cart-vibe">翻面质感：温润棉质画纸与胡桃木画架</span>
         </button>
 
@@ -247,8 +247,8 @@ const out = `<!DOCTYPE html>
           grad: 'linear-gradient(135deg, #092541, #1e3a5f, #92400e)',
         },
         'bridge-rush': {
-          cls: 'theme-bridge', icon: '🔫', badge: 'BRIDGE RUSH V3',
-          title: '答案突围大桥展开！', sub: '10 阶飞机大炮一路狂飙 · Boss 战也能答题呼叫空袭',
+          cls: 'theme-bridge', icon: '🚀', badge: 'CLOCK OUT AT 18:00 · V6',
+          title: '打完这波就下班！', sub: '3 大重火力流派扩军割草 · 轰碎「周一上午九点」护盾 Boss',
           wash: 'radial-gradient(circle at 50% 40%, #7c2d12, #1c0b09)',
           grad: 'linear-gradient(135deg, #7c2d12, #ea580c, #1f1419)',
         },
