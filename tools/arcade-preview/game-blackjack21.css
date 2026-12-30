@@ -1,4 +1,4 @@
-/* ===== 《阿蓝的 21 点牌局》 V4 · Deep 10-Chip Stack, Dynamic Stakes & Luxury Velvet =====
+/* ===== 《阿蓝的 21 点牌局》 V5 · Glowing Blessing Relics, Score Formulas & Trigger Callouts =====
    Strictly scoped under .bj-* (zero global pollution) */
 
 .bj-game {
@@ -169,6 +169,34 @@ body:not(.in-game-mode) .bj-game {
     0 0 0 4px rgba(250, 229, 168, 0.22),
     0 14px 34px rgba(0, 0, 0, 0.58),
     0 0 36px rgba(246, 206, 108, 0.38);
+}
+
+.bj-vfx-blessing {
+  background: linear-gradient(135deg, rgba(102, 29, 158, 0.96) 0%, rgba(44, 18, 76, 0.97) 48%, rgba(126, 76, 12, 0.95) 100%);
+  border: 2px solid #ffe484;
+  box-shadow:
+    0 0 0 4px rgba(192, 132, 252, 0.32),
+    0 14px 38px rgba(0, 0, 0, 0.65),
+    0 0 48px rgba(250, 204, 21, 0.46),
+    inset 0 1px 0 rgba(255, 248, 218, 0.36);
+}
+
+.bj-vfx-blessing::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -60%;
+  width: 45%;
+  height: 100%;
+  background: linear-gradient(110deg, transparent 0%, rgba(255, 246, 198, 0.32) 50%, transparent 100%);
+  transform: skewX(-18deg);
+  animation: bj-vfx-sweep 0.95s ease-out 0.12s both;
+  pointer-events: none;
+}
+
+@keyframes bj-vfx-sweep {
+  0% { left: -60%; }
+  100% { left: 135%; }
 }
 
 .bj-vfx-penalty {
@@ -585,6 +613,20 @@ body:not(.in-game-mode) .bj-game {
   box-shadow: 0 0 12px rgba(192, 132, 252, 0.3);
 }
 
+.bj-buff-blessing {
+  background: linear-gradient(135deg, rgba(139, 92, 246, 0.38) 0%, rgba(180, 120, 18, 0.46) 100%);
+  border: 1.5px solid #fde047;
+  color: #fefce8;
+  box-shadow: 0 0 16px rgba(250, 204, 21, 0.36);
+}
+
+.bj-buff-reef {
+  background: linear-gradient(135deg, rgba(190, 24, 93, 0.44) 0%, rgba(107, 33, 168, 0.48) 100%);
+  border: 1.5px solid #f472b6;
+  color: #fdf2f8;
+  box-shadow: 0 0 14px rgba(244, 114, 182, 0.38);
+}
+
 .bj-buff-amber {
   background: rgba(217, 119, 6, 0.26);
   border: 1.5px solid rgba(251, 191, 36, 0.68);
@@ -785,10 +827,10 @@ body:not(.in-game-mode) .bj-game {
 .bj-cards {
   list-style: none;
   margin: 0;
-  padding: 10px 4px 4px;
+  padding: 15px 4px 12px;
   display: flex;
   align-items: center;
-  min-height: 112px;
+  min-height: 118px;
   min-width: 0;
   flex: 1 1 auto;
   overflow: visible;
@@ -852,7 +894,23 @@ body:not(.in-game-mode) .bj-game {
 
 .bj-card-face.bj-red { color: var(--bj-crimson); }
 
-/* Golden Law Ring / Radiant Skill Ring / Fresh Dealer Draw Ring */
+/* Golden Blessing Ring / Law Ring / Reef Sabotage Ring / Radiant Skill Ring / Fresh Dealer Draw Ring */
+.bj-card-blessing-hit .bj-card-face {
+  border: 2.5px solid #fbbf24;
+  box-shadow:
+    0 0 0 3px rgba(251, 191, 36, 0.36),
+    0 0 22px rgba(245, 158, 11, 0.56),
+    0 8px 18px rgba(0, 0, 0, 0.44);
+}
+
+.bj-card-reef-hit .bj-card-face {
+  border: 2.5px solid #f472b6;
+  box-shadow:
+    0 0 0 3px rgba(244, 114, 182, 0.36),
+    0 0 22px rgba(192, 38, 211, 0.58),
+    0 8px 18px rgba(0, 0, 0, 0.46);
+}
+
 .bj-card-law-hit .bj-card-face {
   border: 2.5px solid #facc15;
   box-shadow:
@@ -878,17 +936,37 @@ body:not(.in-game-mode) .bj-game {
 
 .bj-card-tag {
   position: absolute;
-  top: -11px;
+  top: -12px;
   left: 50%;
   transform: translateX(-50%);
   z-index: 6;
-  padding: 1px 6px;
+  padding: 1.5px 6px;
   border-radius: 999px;
   font-size: 10px;
   font-weight: 900;
+  line-height: 1.25;
   white-space: nowrap;
   pointer-events: none;
-  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.42);
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.45);
+}
+
+.bj-card-tag-bottom {
+  top: auto;
+  bottom: -11px;
+}
+
+.bj-tag-blessing {
+  background: linear-gradient(135deg, #fff3b0 0%, #f59e0b 65%, #d97706 100%);
+  color: #241102;
+  border: 1px solid #fffbeb;
+  box-shadow: 0 0 12px rgba(251, 191, 36, 0.65), 0 3px 8px rgba(0, 0, 0, 0.45);
+}
+
+.bj-tag-reef {
+  background: linear-gradient(135deg, #f472b6 0%, #be185d 56%, #7e22ce 100%);
+  color: #ffffff;
+  border: 1px solid #fbcfe8;
+  box-shadow: 0 0 12px rgba(236, 72, 153, 0.68), 0 3px 8px rgba(0, 0, 0, 0.5);
 }
 
 .bj-tag-law {
@@ -1031,6 +1109,14 @@ body:not(.in-game-mode) .bj-game {
   box-shadow: 0 0 20px rgba(217, 180, 98, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.1);
 }
 
+.bj-total.bj-has-blessing-bonus {
+  border-color: #fde047;
+  background: linear-gradient(165deg, rgba(16, 46, 36, 0.9) 0%, rgba(28, 18, 44, 0.88) 100%);
+  box-shadow:
+    0 0 26px rgba(250, 204, 21, 0.34),
+    inset 0 1px 0 rgba(255, 248, 212, 0.26);
+}
+
 .bj-total strong {
   display: block;
   font-family: Georgia, "Songti SC", serif;
@@ -1049,6 +1135,45 @@ body:not(.in-game-mode) .bj-game {
   border-radius: 999px;
   background: rgba(217, 180, 98, 0.18);
   color: var(--bj-gold-hi);
+}
+
+.bj-formula-pill {
+  display: inline-block;
+  max-width: 100%;
+  margin-top: 2px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 900;
+  line-height: 1.3;
+  color: #fffbeb;
+  background: linear-gradient(135deg, rgba(234, 179, 8, 0.34) 0%, rgba(147, 51, 234, 0.34) 100%);
+  border: 1.5px solid #fde047;
+  box-shadow: 0 0 14px rgba(250, 204, 21, 0.34);
+  white-space: nowrap;
+}
+
+.bj-formula-pill.is-law {
+  background: linear-gradient(135deg, rgba(168, 85, 247, 0.36), rgba(217, 180, 98, 0.3));
+  border-color: rgba(250, 229, 168, 0.72);
+  box-shadow: 0 0 10px rgba(192, 132, 252, 0.3);
+}
+
+.bj-formula-sub {
+  margin-top: 3px;
+  font-size: 10.5px;
+  font-weight: 800;
+  line-height: 1.25;
+  color: #fde68a;
+  letter-spacing: 0.02em;
+}
+
+.bj-pill-cap-blessing,
+.bj-total small.bj-pill-cap-blessing {
+  background: linear-gradient(135deg, rgba(234, 179, 8, 0.34), rgba(16, 185, 129, 0.28));
+  border: 1px solid #fde047;
+  color: #fefce8;
+  box-shadow: 0 0 12px rgba(250, 204, 21, 0.28);
 }
 
 .bj-pill-bonus,
@@ -1134,6 +1259,29 @@ body:not(.in-game-mode) .bj-game {
 
 .bj-meter:last-child { border-right: 0; }
 .bj-meter.is-hot strong { color: #fde047; text-shadow: 0 0 12px rgba(250, 204, 21, 0.55); }
+
+.bj-meter.is-blessing-cap {
+  background: linear-gradient(135deg, rgba(234, 179, 8, 0.22) 0%, rgba(16, 185, 129, 0.16) 100%);
+  border: 1.5px solid rgba(253, 224, 71, 0.78);
+  box-shadow:
+    0 0 16px rgba(250, 204, 21, 0.28),
+    inset 0 1px 0 rgba(255, 250, 220, 0.26);
+}
+
+.bj-meter.is-blessing-cap span {
+  color: #fef08a;
+}
+
+.bj-meter.is-blessing-cap strong {
+  color: #fff5bf;
+  text-shadow: 0 0 12px rgba(250, 204, 21, 0.55);
+}
+
+.bj-meter strong small.bj-cap-boost {
+  color: #fde047;
+  font-size: 11px;
+  font-weight: 900;
+}
 
 .bj-meter span {
   font-size: 11px;
@@ -1367,6 +1515,46 @@ body:not(.in-game-mode) .bj-game {
 .bj-showdown-verdict span {
   font-size: 12.5px;
   color: rgba(248, 241, 224, 0.78);
+}
+
+.bj-showdown-blessings {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  padding: 8px 11px;
+  border-radius: 11px;
+  background: linear-gradient(110deg, rgba(126, 34, 206, 0.34) 0%, rgba(180, 120, 18, 0.34) 55%, rgba(16, 86, 62, 0.34) 100%);
+  border: 1.5px solid #fde047;
+  box-shadow:
+    0 0 18px rgba(250, 204, 21, 0.24),
+    inset 0 1px 0 rgba(255, 248, 216, 0.24);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.bj-sb-label {
+  font-weight: 900;
+  color: #fff3b0;
+  white-space: nowrap;
+}
+
+.bj-sb-list {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.bj-sb-item {
+  font-weight: 800;
+  color: #fefce8;
+}
+
+.bj-sb-dot {
+  color: rgba(253, 224, 71, 0.72);
+  font-weight: 900;
 }
 
 .bj-showdown-notes {
@@ -1630,43 +1818,264 @@ button.bj-skill:disabled {
   color: rgba(243, 239, 228, 0.8);
 }
 
-/* ===== Blessings Footer Bar ===== */
+/* ===== Prominent Live Glowing Permanent Wushu Blessing Relics ===== */
 .bj-blessings {
   margin-top: 10px;
   padding: 8px 12px;
-  border-radius: 11px;
+  border-radius: 12px;
   background: rgba(0, 0, 0, 0.24);
-  border: 1px solid rgba(217, 180, 98, 0.2);
+  border: 1px solid rgba(217, 180, 98, 0.24);
   display: flex;
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
   font-size: 12px;
-  color: rgba(243, 239, 228, 0.72);
+  color: rgba(243, 239, 228, 0.76);
+  min-width: 0;
 }
 
 .bj-blessings b {
   color: var(--bj-gold-hi);
-  font-size: 12px;
+  font-size: 12.5px;
 }
 
-.bj-badge {
+.bj-blessings.has-relics {
+  display: grid;
+  gap: 8px;
+  padding: 10px 11px;
+  border-radius: 14px;
+  background: linear-gradient(145deg, rgba(46, 20, 74, 0.54) 0%, rgba(9, 36, 28, 0.76) 54%, rgba(64, 42, 10, 0.44) 100%);
+  border: 1.5px solid rgba(253, 224, 71, 0.56);
+  box-shadow:
+    0 8px 24px rgba(0, 0, 0, 0.34),
+    0 0 20px rgba(168, 85, 247, 0.16),
+    inset 0 1px 0 rgba(255, 248, 218, 0.24);
+}
+
+.bj-blessings-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.bj-blessings-title {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 3px 10px;
-  border-radius: 999px;
-  background: rgba(217, 180, 98, 0.16);
-  border: 1px solid rgba(250, 229, 168, 0.38);
-  color: #fff6dc;
-  font-weight: 700;
+  gap: 7px;
+  flex-wrap: wrap;
 }
 
-.bj-badge.is-lit {
-  background: linear-gradient(135deg, rgba(250, 204, 21, 0.32), rgba(217, 119, 6, 0.34));
+.bj-blessings-title b {
+  font-size: 13px;
+  letter-spacing: 0.04em;
+  color: #fff3b8;
+}
+
+.bj-bless-counter {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  background: rgba(216, 180, 254, 0.16);
+  border: 1px solid rgba(216, 180, 254, 0.42);
+  color: #f3e8ff;
+}
+
+.bj-bless-counter.is-hot {
+  background: linear-gradient(135deg, rgba(52, 211, 153, 0.32), rgba(250, 204, 21, 0.36));
   border-color: #fde047;
   color: #fefce8;
-  box-shadow: 0 0 12px rgba(250, 204, 21, 0.35);
+  box-shadow: 0 0 12px rgba(250, 204, 21, 0.34);
+}
+
+.bj-bless-sub {
+  font-size: 11px;
+  font-weight: 700;
+  color: rgba(250, 232, 182, 0.72);
+}
+
+.bj-relic-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(215px, 1fr));
+  gap: 8px;
+  min-width: 0;
+}
+
+.bj-relic-card {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 9px 11px;
+  border-radius: 12px;
+  min-width: 0;
+  transition: border-color 0.24s ease, box-shadow 0.24s ease, transform 0.2s ease;
+}
+
+.bj-relic-card.is-standby {
+  background: linear-gradient(145deg, rgba(40, 22, 64, 0.84) 0%, rgba(13, 29, 28, 0.92) 100%);
+  border: 1.5px solid rgba(216, 180, 254, 0.42);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    0 4px 12px rgba(0, 0, 0, 0.3);
+}
+
+.bj-relic-card.is-hot {
+  background: linear-gradient(135deg, rgba(14, 78, 56, 0.94) 0%, rgba(10, 44, 34, 0.96) 52%, rgba(92, 62, 12, 0.9) 100%);
+  border: 2px solid #fde047;
+  box-shadow:
+    0 0 0 1px rgba(110, 231, 183, 0.46),
+    0 0 20px rgba(250, 204, 21, 0.3),
+    0 0 14px rgba(52, 211, 153, 0.26),
+    inset 0 1px 0 rgba(255, 252, 226, 0.34);
+  animation: bj-relic-breathe 2.6s ease-in-out infinite;
+}
+
+.bj-relic-card.is-hot::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, #6ee7b7, #fde047, #f59e0b, #6ee7b7);
+  opacity: 0.95;
+  pointer-events: none;
+}
+
+@keyframes bj-relic-breathe {
+  0%, 100% {
+    box-shadow:
+      0 0 0 1px rgba(110, 231, 183, 0.44),
+      0 0 16px rgba(250, 204, 21, 0.26),
+      0 0 12px rgba(52, 211, 153, 0.22),
+      inset 0 1px 0 rgba(255, 252, 226, 0.3);
+  }
+  50% {
+    box-shadow:
+      0 0 0 2px rgba(110, 231, 183, 0.65),
+      0 0 26px rgba(250, 204, 21, 0.46),
+      0 0 18px rgba(52, 211, 153, 0.36),
+      inset 0 1px 0 rgba(255, 252, 226, 0.45);
+  }
+}
+
+.bj-relic-card.is-just-triggered {
+  animation: bj-relic-starburst 1.35s cubic-bezier(0.22, 1.25, 0.36, 1) both;
+}
+
+.bj-relic-card.is-just-triggered::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 0%, rgba(255, 251, 210, 0.46) 50%, transparent 100%);
+  transform: translateX(-110%) skewX(-18deg);
+  animation: bj-relic-glint 0.95s ease-out both;
+  pointer-events: none;
+}
+
+@keyframes bj-relic-starburst {
+  0% {
+    transform: scale(0.96);
+    border-color: #ffffff;
+    box-shadow:
+      0 0 0 0 rgba(253, 224, 71, 0.95),
+      0 0 38px rgba(192, 132, 252, 0.85),
+      0 0 54px rgba(250, 204, 21, 0.9);
+  }
+  32% {
+    transform: scale(1.03);
+    border-color: #fff6b8;
+    box-shadow:
+      0 0 0 9px rgba(253, 224, 71, 0),
+      0 0 42px rgba(192, 132, 252, 0.65),
+      0 0 46px rgba(250, 204, 21, 0.82);
+  }
+  100% {
+    transform: scale(1);
+    border-color: #fde047;
+    box-shadow:
+      0 0 0 1px rgba(110, 231, 183, 0.46),
+      0 0 20px rgba(250, 204, 21, 0.3);
+  }
+}
+
+@keyframes bj-relic-glint {
+  0% { transform: translateX(-110%) skewX(-18deg); }
+  100% { transform: translateX(130%) skewX(-18deg); }
+}
+
+.bj-relic-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-width: 0;
+}
+
+.bj-relic-ident {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.bj-relic-icon {
+  flex: 0 0 auto;
+  font-size: 17px;
+  line-height: 1;
+  filter: drop-shadow(0 0 8px rgba(250, 204, 21, 0.55));
+}
+
+.bj-relic-name {
+  font-size: 13.5px;
+  font-weight: 900;
+  color: #fff9e6;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.bj-relic-state {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 900;
+  line-height: 1.2;
+  white-space: nowrap;
+  background: rgba(216, 180, 254, 0.16);
+  border: 1px solid rgba(216, 180, 254, 0.45);
+  color: #e9d5ff;
+}
+
+.bj-relic-state.is-hot {
+  background: linear-gradient(135deg, #a7f3d0 0%, #fde047 62%, #f59e0b 100%);
+  border-color: #fffbeb;
+  color: #142212;
+  box-shadow: 0 0 12px rgba(250, 204, 21, 0.55);
+}
+
+.bj-relic-live {
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.38;
+  color: rgba(243, 239, 228, 0.8);
+}
+
+.bj-relic-card.is-hot .bj-relic-live {
+  font-weight: 800;
+  color: #fef9c3;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.42);
 }
 
 /* ===== Modal Dialog & Quiz / Golden SSR Gacha Pull ===== */
@@ -1921,10 +2330,30 @@ button.bj-skill:disabled {
   align-items: flex-start;
   text-align: left;
   padding: 13px 12px;
-  gap: 5px;
+  gap: 6px;
 }
 
-.bj-blessing-choice span { font-size: 20px; color: var(--bj-gold-hi); }
+.bj-bchoice-top {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.bj-bchoice-tag {
+  font-style: normal;
+  font-size: 10.5px;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(250, 204, 21, 0.2);
+  border: 1px solid rgba(253, 224, 71, 0.52);
+  color: #fef08a;
+  white-space: nowrap;
+}
+
+.bj-blessing-choice span { font-size: 22px; color: var(--bj-gold-hi); }
 .bj-blessing-choice strong { font-size: 14px; color: #fff8e6; }
 .bj-blessing-choice small { font-size: 11.5px; font-weight: 500; line-height: 1.45; color: rgba(243, 239, 228, 0.8); }
 
@@ -2013,14 +2442,25 @@ button.bj-skill:disabled {
   }
 
   .bj-cards {
-    min-height: 98px;
-    padding: 10px 2px 3px;
+    min-height: 104px;
+    padding: 15px 2px 11px;
   }
 
   .bj-card {
     width: 60px;
     height: 86px;
     margin-left: -17px;
+  }
+
+  .bj-card-tag {
+    font-size: 9.5px;
+    padding: 1px 5px;
+    top: -11px;
+  }
+
+  .bj-card-tag-bottom {
+    top: auto;
+    bottom: -10px;
   }
 
   .bj-cards-dense .bj-card { margin-left: -27px; }
@@ -2044,11 +2484,42 @@ button.bj-skill:disabled {
   .bj-score-small { font-size: 28px; }
 
   .bj-total {
-    min-width: 90px;
+    min-width: 96px;
     padding: 7px 9px;
   }
 
   .bj-total strong { font-size: 34px; }
+
+  .bj-formula-pill {
+    font-size: 10.5px;
+    padding: 2.5px 7px;
+    white-space: normal;
+  }
+
+  .bj-formula-sub { font-size: 10px; }
+
+  .bj-blessings.has-relics {
+    padding: 8px 9px;
+    gap: 7px;
+  }
+
+  .bj-relic-grid {
+    grid-template-columns: 1fr;
+    gap: 7px;
+  }
+
+  .bj-relic-card {
+    padding: 8px 10px;
+    gap: 4px;
+  }
+
+  .bj-relic-name { font-size: 13px; }
+  .bj-relic-live { font-size: 11.5px; }
+
+  .bj-showdown-blessings {
+    padding: 7px 9px;
+    font-size: 11.5px;
+  }
 
   .bj-mid {
     grid-template-columns: repeat(2, minmax(0, 1fr));

@@ -4,22 +4,39 @@
   const host = document.getElementById('panel-sky-drift');
   if (!host) return;
 
-  const EXPLORE_DURATION = 120;
+  const EXPLORE_DURATION = 240;
 
   // =========================================================================
-  // 1. DATA TABLES: Transparent Starlight Milestones, 6 City Tiers,
-  //    6 Exquisite Luminous Evolution Forms (Lv.1 -> Lv.6),
+  // 1. DATA TABLES: V8 Slower Transparent Starlight Milestones, 2 Mini-Skills,
+  //    Dodgeable Storm Bombs, 6 City Tiers, 6 Luminous Evolution Forms,
   //    4 Iconic Cities, and 6 Honest Boss Endings vs「褪色周一暗影鲸」
   // =========================================================================
 
-  const STARLIGHT_REGULAR = 100;
-  const STARLIGHT_RARE = 200;
-  const EVO_MILESTONES = [1000, 2200, 3600, 5200, 7000];
-  const CITY_MILESTONES = [1800, 3100, 4500, 6000, 7600, 9200];
+  const STARLIGHT_REGULAR = 50;
+  const STARLIGHT_RARE = 120;
+  const EVO_MILESTONES = [1200, 2800, 4800, 7200, 10000];
+  const CITY_MILESTONES = [2000, 3800, 5800, 8000, 10500, 13200];
   const EVO_PREVIEW_LEAD = 300;
   const CITY_PREVIEW_LEAD = 400;
   const RETRY_STARLIGHT_DELTA = 400;
-  const BOSS_UNLOCK_STARLIGHT = 3500;
+  const BOSS_UNLOCK_STARLIGHT = 5000;
+
+  // Active Mini-Skills & Dodgeable Storm-Bomb Tuning
+  const MAGNET_DURATION = 2.8;
+  const MAGNET_BASE_CD = 9.0;
+  const MAGNET_CD_STEP = 0.5;
+  const MAGNET_MIN_CD = 6.5;
+  const MAGNET_MULT = 1.5;
+
+  const DASH_DURATION = 1.5;
+  const DASH_CD = 7.0;
+  const DASH_SHATTER_BONUS = 100;
+
+  const BOMB_HIT_PENALTY = 250;
+  const BOMB_INVULN_DURATION = 1.35;
+  const BOMB_TELEGRAPH_DUR = 0.75;
+  const BOMB_GRAZE_BONUS = 80;
+  const BOMB_GRAZE_MARGIN = 28;
 
   const CITY_TIERS = [
     { lv: 0, name: '沉睡灰雾', sub: '暮色薄雾笼罩远山，等待第一缕记忆微光…' },
@@ -438,6 +455,98 @@
     playBell(340, 0.06, 0.35, 0, 'triangle');
     playBell(255, 0.055, 0.45, 0.12, 'triangle');
   }
+  function playMagnetBurstSfx() {
+    const notes = [440.0, 587.33, 739.99, 880.0, 1174.66];
+    notes.forEach((f, i) => playBell(f, 0.062, 1.05, i * 0.042, i % 2 === 0 ? 'sine' : 'triangle'));
+    playBell(220.0, 0.05, 1.4, 0, 'sine');
+  }
+  function playDashSfx() {
+    const a = getAudio();
+    if (a) {
+      try {
+        const { ctx: c, bus } = a;
+        const t = c.currentTime;
+        const osc = c.createOscillator();
+        const g = c.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(340, t);
+        osc.frequency.exponentialRampToValueAtTime(1240, t + 0.19);
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.linearRampToValueAtTime(0.068, t + 0.025);
+        g.gain.exponentialRampToValueAtTime(0.0008, t + 0.28);
+        osc.connect(g);
+        g.connect(c.destination);
+        if (bus) g.connect(bus);
+        osc.start(t);
+        osc.stop(t + 0.3);
+      } catch {}
+    }
+    playBell(987.77, 0.058, 0.72, 0.03, 'sine');
+    playBell(1479.98, 0.048, 0.85, 0.08, 'sine');
+  }
+  function playBombTelegraphSfx() {
+    playBell(311.13, 0.032, 0.2, 0, 'triangle');
+  }
+  function playBombHitSfx() {
+    const a = getAudio();
+    if (!a) return;
+    try {
+      const { ctx: c, bus } = a;
+      const t = c.currentTime;
+      const osc = c.createOscillator();
+      const lpf = c.createBiquadFilter();
+      const g = c.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(132, t);
+      osc.frequency.exponentialRampToValueAtTime(36, t + 0.42);
+      lpf.type = 'lowpass';
+      lpf.frequency.setValueAtTime(380, t);
+      lpf.frequency.exponentialRampToValueAtTime(95, t + 0.42);
+      g.gain.setValueAtTime(0.001, t);
+      g.gain.linearRampToValueAtTime(0.14, t + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.46);
+      osc.connect(lpf);
+      lpf.connect(g);
+      g.connect(c.destination);
+      if (bus) g.connect(bus);
+      osc.start(t);
+      osc.stop(t + 0.48);
+
+      // Subtle thunder crackle burst
+      const len = Math.floor(c.sampleRate * 0.22);
+      const buf = c.createBuffer(1, len, c.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) {
+        data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.28));
+      }
+      const src = c.createBufferSource();
+      src.buffer = buf;
+      const nFlt = c.createBiquadFilter();
+      nFlt.type = 'bandpass';
+      nFlt.frequency.value = 620;
+      const ng = c.createGain();
+      ng.gain.setValueAtTime(0.085, t);
+      ng.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
+      src.connect(nFlt);
+      nFlt.connect(ng);
+      ng.connect(c.destination);
+      src.start(t);
+    } catch {}
+  }
+  function playBombShatterSfx() {
+    playBell(739.99, 0.072, 0.72, 0, 'triangle');
+    playBell(1174.66, 0.07, 0.85, 0.04, 'sine');
+    playBell(1479.98, 0.06, 1.0, 0.085, 'sine');
+  }
+  function playShieldBlockSfx() {
+    playBell(523.25, 0.075, 0.9, 0, 'triangle');
+    playBell(783.99, 0.065, 1.0, 0.055, 'sine');
+    playBell(1046.5, 0.055, 1.15, 0.11, 'sine');
+  }
+  function playGrazeSfx() {
+    playBell(1318.51, 0.052, 0.42, 0, 'sine');
+    playBell(1760.0, 0.046, 0.48, 0.04, 'triangle');
+  }
   function playBossClashSfx(endingId) {
     playBell(146.83, 0.09, 1.0, 0, 'sawtooth');
     playBell(220.0, 0.07, 1.1, 0.25, 'triangle');
@@ -493,20 +602,20 @@
           <div class="sd-hud-top" id="sd-hud-top">
             <div class="sd-hud-left-group">
               <span class="sd-starlight-pill" id="sd-starlight-pill" title="当前累计吸收星光值">✨ 0 星光</span>
-              <button type="button" class="sd-evo-meter" id="sd-evo-meter" title="点击飞向进化星环或发动吸星共鸣">
+              <button type="button" class="sd-evo-meter" id="sd-evo-meter" title="点击飞向进化星环或发动星光飓风吸">
                 <span class="sd-evo-label" id="sd-evo-label">🧬 进化</span>
                 <div class="sd-evo-track"><div class="sd-evo-fill" id="sd-evo-fill"></div></div>
-                <span class="sd-evo-num" id="sd-evo-num">0/1000</span>
+                <span class="sd-evo-num" id="sd-evo-num">0/1200</span>
               </button>
               <button type="button" class="sd-city-meter" id="sd-city-meter" title="点击飞向城市升级光环或查看下档预告">
                 <span class="sd-city-meter-label" id="sd-city-meter-label">🏙️ 城市升档</span>
                 <div class="sd-city-track"><div class="sd-city-fill" id="sd-city-fill"></div></div>
-                <span class="sd-city-num" id="sd-city-num">0/1800</span>
+                <span class="sd-city-num" id="sd-city-num">0/2000</span>
               </button>
             </div>
             <div class="sd-hud-right">
               <span class="sd-shield-pill" id="sd-shield-pill" hidden>🛡️×1</span>
-              <span class="sd-timer-pill" id="sd-timer-pill">⏱ 120s</span>
+              <span class="sd-timer-pill" id="sd-timer-pill">⏱ 240s</span>
             </div>
           </div>
 
@@ -516,33 +625,47 @@
                 <div class="sd-joystick-ring"></div>
                 <div class="sd-joystick-knob" id="sd-joystick-knob"></div>
               </div>
-              <button type="button" id="sd-call-btn" class="sd-call-btn">✨ 吸星</button>
+              <div class="sd-skill-group">
+                <button type="button" id="sd-skill-magnet" class="sd-skill-btn is-magnet is-ready" title="星光飓风吸 (Space)：2.8秒大范围多吸1.5×星光并轻推雷球">
+                  <span class="sd-skill-cd-mask" aria-hidden="true"></span>
+                  <span class="sd-skill-top">🧲 <span class="sd-hide-sm">星光</span>飓风吸 <kbd class="sd-skill-key sd-hide-sm">Space</kbd></span>
+                  <span class="sd-skill-sub" id="sd-skill-magnet-sub">就绪!</span>
+                </button>
+                <button type="button" id="sd-skill-dash" class="sd-skill-btn is-dash is-ready" title="极光冲刺 (E / Shift)：1.5秒无敌虹光冲刺，穿雷破盾+100星光">
+                  <span class="sd-skill-cd-mask" aria-hidden="true"></span>
+                  <span class="sd-skill-top">💨 <span class="sd-hide-sm">极光</span>冲刺 <kbd class="sd-skill-key sd-hide-sm">E</kbd></span>
+                  <span class="sd-skill-sub" id="sd-skill-dash-sub">就绪!</span>
+                </button>
+              </div>
             </div>
-            <div class="sd-control-hint" id="sd-control-hint">单指滑动或摇杆追逐星光弧 · 1000 迎进化星环 · 1800 迎城市升级光环！</div>
-            <button type="button" id="sd-boss-btn" class="sd-boss-btn is-locked">🔒 Boss (0/3500✨)</button>
+            <div class="sd-control-hint" id="sd-control-hint">单指滑动/摇杆漫游 · Space 飓风吸(1.5×) · E/Shift 极光冲刺穿雷 · 躲避暗影雷球！</div>
+            <button type="button" id="sd-boss-btn" class="sd-boss-btn is-locked">🔒 <span class="sd-hide-sm">Boss (</span>0/5000<span class="sd-hide-sm">✨)</span></button>
           </div>
 
           <div id="sd-toast" class="sd-toast" hidden></div>
 
           <div id="sd-cover" class="sd-cover">
             <div class="sd-cover-card">
-              <div class="sd-cover-kicker">SKY DRIFT V7 · 极光绘本进化 × 透明星光里程碑</div>
-              <h2>吸收星光触发 6 阶华丽进化 · 唤醒 6 档瑰丽城市<br/>迎战「褪色周一暗影鲸」</h2>
+              <div class="sd-cover-kicker">SKY DRIFT V8 · 极光绘本进化 × 飓风多吸 × 躲避雷球</div>
+              <h2>慢品星光 6 阶华丽进化 · 唤醒 6 档瑰丽城市<br/>迎战「褪色周一暗影鲸」</h2>
               <div class="sd-orb-legend">
                 <div class="sd-legend-chip is-cyan">
                   <span>🧬</span>
                   <div>
-                    <strong>进化星环（1000 星光起）</strong>
+                    <strong>进化星环（1200 星光起）</strong>
                     <span>萤火精灵→锦鲤→星蝶→玉鹿→应龙→六翼蓝猫</span>
                   </div>
                 </div>
                 <div class="sd-legend-chip is-gold">
                   <span>🏙️</span>
                   <div>
-                    <strong>城市升级光环（1800 星光起）</strong>
+                    <strong>城市升级光环（2000 星光起）</strong>
                     <span>提前 400 星光倒计时预告 · 城市 0→6 档蜕变</span>
                   </div>
                 </div>
+              </div>
+              <div class="sd-cover-tips">
+                <strong>🧲 Space 飓风吸</strong>（大范围 1.5× 连吸+推雷）· <strong>💨 E/Shift 极光冲刺</strong>（无敌穿雷 +100✨）· <em>⛈️ 躲避雷球 / 擦弹 +80✨</em>
               </div>
               <div class="sd-cover-cities" id="sd-cover-cities">
                 ${CITIES.map((c, i) => `
@@ -592,11 +715,11 @@
   let rafId = null;
   let toastTimer = null;
 
-  // Progression State (V7 Transparent Starlight Milestone Pacing)
+  // Progression State (V8 Calmer Transparent Starlight Milestone Pacing)
   let timeLeft = EXPLORE_DURATION;
   let starlight = 0;
   let evoStage = 0;      // 0..5 => Lv.1..Lv.6
-  let nextEvoTarget = EVO_MILESTONES[0]; // 1000 -> 2200 -> 3600 -> 5200 -> 7000 -> null
+  let nextEvoTarget = EVO_MILESTONES[0]; // 1200 -> 2800 -> 4800 -> 7200 -> 10000 -> null
   let totalOrbsEaten = 0;
   let chimeCombo = 0;
   let comboResetTimer = 0;
@@ -604,6 +727,28 @@
   let pendingBossAuto = false;
   let peakPrompted = false;
   let hudFlashTimer = null;
+
+  // V8 Active Mini-Skills & Dodgeable Storm-Bomb State
+  let magnetCd = 0;
+  let magnetActiveTimer = 0;
+  let magnetComboCount = 0;
+  let dashCd = 0;
+  let dashActiveTimer = 0;
+  let dashAfterimages = [];
+  let dashAfterTimer = 0;
+
+  let bombs = [];
+  let bombSpawnTimer = 3.6;
+  let bombWaveCount = 0;
+  let lastBombTelegraphSfx = -10;
+  let invulnTimer = 0;
+  let shakeTimer = 0;
+  let shakeMag = 0;
+  let bombsShattered = 0;
+  let grazeCount = 0;
+  let skillHudSyncAcc = 0;
+
+  const getMagnetMaxCd = () => Math.max(MAGNET_MIN_CD, MAGNET_BASE_CD - evoStage * MAGNET_CD_STEP);
 
   // Per-city tier state (0..6) & independent City Upgrade milestone pointer
   let cityState = CITIES.map(() => ({ tier: 0, envVis: 0, nextCityTarget: CITY_MILESTONES[0] }));
@@ -632,7 +777,7 @@
   };
   const tail = Array.from({ length: MAX_TAIL_NODES }, () => ({ x: 160, y: 200 }));
 
-  // Trigger Orb 1: Warm Gold City Upgrade Halo (城市升级光环 — spawns at 1800, 3100, 4500, 6000, 7600, 9200!)
+  // Trigger Orb 1: Warm Gold City Upgrade Halo (城市升级光环 — spawns at 2000, 3800, 5800, 8000, 10500, 13200!)
   const cityOrb = {
     active: false,
     x: 620,
@@ -646,7 +791,7 @@
     announceTimer: 0,
   };
 
-  // Trigger Orb 2: Electric Cyan/Violet Evolution Halo (进化星环 — spawns FIRST at 1000, 2200, 3600, 5200, 7000!)
+  // Trigger Orb 2: Electric Cyan/Violet Evolution Halo (进化星环 — spawns FIRST at 1200, 2800, 4800, 7200, 10000!)
   const evoOrb = {
     active: false,
     x: 420,
@@ -688,7 +833,7 @@
   const getCurrentCityState = () => cityState[clamp(cityIdx, 0, CITIES.length - 1)];
   const isBossUnlocked = () => {
     const cst = getCurrentCityState();
-    return starlight >= BOSS_UNLOCK_STARLIGHT || (evoStage + 1) >= 3 || cst.tier >= 2 || timeLeft <= 15;
+    return starlight >= BOSS_UNLOCK_STARLIGHT || evoStage >= 3 || cst.tier >= 2 || timeLeft <= 15;
   };
   const getEndingForProgress = () => {
     const cst = getCurrentCityState();
@@ -752,17 +897,17 @@
     };
   }
 
-  // Spawn an inviting flowing arc of 3-4 starlights (~1.4-1.6 starlights/sec -> ~120-150 starlight/sec!)
+  // Spawn a calm, rhythmic flowing arc of 3-4 starlights (~1.1-1.4 orbs/sec!)
   function spawnStarlightArc(startX) {
     const waterY = H * 0.76;
     orbArcCount += 1;
-    const count = orbArcCount % 2 === 0 ? 4 : 3;
-    const baseY = clamp(H * (0.20 + Math.random() * 0.40), 66, waterY - 58);
-    const amp = (Math.random() > 0.5 ? 1 : -1) * (24 + Math.random() * 26);
-    const spacing = 54 + Math.random() * 14;
-    const vx = -(58 + Math.random() * 20);
-    // Guarantee frequent exciting +200 rare golden starlights (~25% overall)
-    const rareIdx = orbArcCount % 2 === 1 ? count - 1 : (Math.random() < 0.45 ? Math.floor(count / 2) : -1);
+    const count = orbArcCount % 3 === 0 ? 4 : 3;
+    const baseY = clamp(H * (0.20 + Math.random() * 0.42), 66, waterY - 58);
+    const amp = (Math.random() > 0.5 ? 1 : -1) * (22 + Math.random() * 24);
+    const spacing = 58 + Math.random() * 14;
+    const vx = -(52 + Math.random() * 18);
+    // ~25% rare golden +120 starlights for crisp rhythm
+    const rareIdx = orbArcCount % 2 === 1 ? count - 1 : (Math.random() < 0.35 ? Math.floor(count / 2) : -1);
 
     for (let k = 0; k < count; k++) {
       const frac = count > 1 ? k / (count - 1) : 0.5;
@@ -773,13 +918,59 @@
     }
   }
 
+  // Spawn a tempting risk/reward cluster of +120 golden starlights guarded by a patrolling bomb!
+  function spawnGoldenBombCluster(waterY) {
+    const baseY = clamp(H * (0.24 + Math.random() * 0.34), 84, waterY - 84);
+    const startX = W + 62;
+    const vx = -(104 + Math.random() * 16);
+    const offsets = [
+      { dx: -38, dy: -26 },
+      { dx: 12, dy: -36 },
+      { dx: 38, dy: 26 },
+    ];
+    offsets.forEach(off => {
+      starOrbs.push(createStarlightOrb(startX + off.dx, clamp(baseY + off.dy, 56, waterY - 40), true, vx * 0.72));
+    });
+    bombs.push({
+      x: W + 28,
+      y: baseY,
+      baseY,
+      r: 18,
+      vx,
+      repelVx: 0,
+      repelVy: 0,
+      pattern: 'patrol',
+      waveAmp: 18,
+      waveFreq: 2.2,
+      wavePhase: Math.random() * Math.PI * 2,
+      telegraph: BOMB_TELEGRAPH_DUR,
+      entered: false,
+      grazed: false,
+      nearMiss: false,
+      nearMissTime: 0,
+      rot: Math.random() * Math.PI * 2,
+    });
+    if (time - lastBombTelegraphSfx > 0.35) {
+      lastBombTelegraphSfx = time;
+      playBombTelegraphSfx();
+    }
+  }
+
   function resetSkyEntities() {
     starOrbs = [];
-    orbWaveTimer = 1.6;
+    orbWaveTimer = 2.0;
     orbArcCount = 0;
-    // Seed 2 inviting curved arcs right away so starlight collection begins smoothly in ~1s!
-    spawnStarlightArc(Math.max(W * 0.46, 260));
-    spawnStarlightArc(Math.max(W * 0.84, 520));
+    bombs = [];
+    bombSpawnTimer = 3.6;
+    bombWaveCount = 0;
+    dashAfterimages = [];
+    dashAfterTimer = 0;
+    invulnTimer = 0;
+    shakeTimer = 0;
+    shakeMag = 0;
+    // Seed 2 calm curved arcs right away so starlight gliding begins gracefully!
+    spawnStarlightArc(Math.max(W * 0.48, 270));
+    spawnStarlightArc(Math.max(W * 0.88, 540));
     weather = Array.from({ length: 58 }, (_, i) => ({
       x: Math.random() * Math.max(W, 600),
       y: Math.random() * Math.max(H * 0.78, 320),
@@ -816,7 +1007,7 @@
       return;
     }
     const canonical = EVO_MILESTONES[evoStage];
-    const minNext = Math.ceil((starlight + 300) / 100) * 100;
+    const minNext = Math.ceil((starlight + 400) / 100) * 100;
     nextEvoTarget = Math.max(canonical, minNext);
   }
 
@@ -827,7 +1018,7 @@
       return;
     }
     const canonical = CITY_MILESTONES[cst.tier];
-    const minNext = Math.ceil((starlight + 400) / 100) * 100;
+    const minNext = Math.ceil((starlight + 500) / 100) * 100;
     cst.nextCityTarget = Math.max(canonical, minNext);
   }
 
@@ -936,45 +1127,45 @@
     }
   }
 
-  function spawnFloatingText(x, y, text, isRare = false) {
+  function spawnFloatingText(x, y, text, isRare = false, customStyle = null) {
     floatingTexts.push({
-      x: x + (Math.random() - 0.5) * 18,
-      y: y - 16,
-      vy: isRare ? -58 : -48,
+      x: x + (customStyle?.xOff ?? (Math.random() - 0.5) * 18),
+      y: y - (customStyle?.yOff ?? 16),
+      vy: customStyle?.vy ?? (isRare ? -58 : -48),
       text,
-      color: isRare ? '#fde047' : '#e0f2fe',
-      glow: isRare ? '#f59e0b' : '#38bdf8',
-      size: isRare ? 16 : 13.5,
-      life: 0.92,
-      maxLife: 0.92,
+      color: customStyle?.color ?? (isRare ? '#fde047' : '#e0f2fe'),
+      glow: customStyle?.glow ?? (isRare ? '#f59e0b' : '#38bdf8'),
+      size: customStyle?.size ?? (isRare ? 16 : 13.5),
+      life: customStyle?.life ?? 0.96,
+      maxLife: customStyle?.life ?? 0.96,
     });
   }
 
-  function flashStarlightHud(isRare = false) {
+  function flashStarlightHud(isRare = false, isDanger = false) {
     const sp = document.getElementById('sd-starlight-pill');
     const em = document.getElementById('sd-evo-meter');
     const cm = document.getElementById('sd-city-meter');
     if (sp) {
-      sp.classList.remove('is-absorbing', 'is-rare-absorb');
+      sp.classList.remove('is-absorbing', 'is-rare-absorb', 'is-bomb-hit');
       void sp.offsetWidth;
-      sp.classList.add(isRare ? 'is-rare-absorb' : 'is-absorbing');
+      sp.classList.add(isDanger ? 'is-bomb-hit' : (isRare ? 'is-rare-absorb' : 'is-absorbing'));
     }
-    if (em) {
+    if (!isDanger && em) {
       em.classList.remove('is-absorbing');
       void em.offsetWidth;
       em.classList.add('is-absorbing');
     }
-    if (cm) {
+    if (!isDanger && cm) {
       cm.classList.remove('is-absorbing');
       void cm.offsetWidth;
       cm.classList.add('is-absorbing');
     }
     clearTimeout(hudFlashTimer);
     hudFlashTimer = setTimeout(() => {
-      sp?.classList.remove('is-absorbing', 'is-rare-absorb');
+      sp?.classList.remove('is-absorbing', 'is-rare-absorb', 'is-bomb-hit');
       em?.classList.remove('is-absorbing');
       cm?.classList.remove('is-absorbing');
-    }, 260);
+    }, isDanger ? 380 : 260);
   }
 
   function grantStarlight(amount, sx, sy, isRare = false, customLabel = null) {
@@ -1035,13 +1226,65 @@
 
   function showToast(msg, variant = 'normal', duration = 3600) {
     toastEl.textContent = msg;
-    toastEl.classList.remove('is-soft-wrong', 'is-evo', 'is-city');
+    toastEl.classList.remove('is-soft-wrong', 'is-evo', 'is-city', 'is-danger');
     if (variant === 'wrong') toastEl.classList.add('is-soft-wrong');
     else if (variant === 'evo') toastEl.classList.add('is-evo');
     else if (variant === 'city') toastEl.classList.add('is-city');
+    else if (variant === 'danger') toastEl.classList.add('is-danger');
     toastEl.hidden = false;
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => { toastEl.hidden = true; }, duration);
+  }
+
+  function grantResumeGrace() {
+    invulnTimer = Math.max(invulnTimer, 1.15);
+    // Clear any storm bomb sitting uncomfortably close when returning from a modal
+    bombs = bombs.filter(b => !b.entered || Math.hypot(b.x - player.x, b.y - player.y) > 115);
+  }
+
+  function updateSkillButtonsHud() {
+    const mBtn = document.getElementById('sd-skill-magnet');
+    const mSub = document.getElementById('sd-skill-magnet-sub');
+    if (mBtn && mSub) {
+      const maxCd = getMagnetMaxCd();
+      if (magnetActiveTimer > 0) {
+        mBtn.classList.add('is-active');
+        mBtn.classList.remove('is-ready', 'is-cooling');
+        mBtn.style.setProperty('--cd-pct', `${((1 - magnetActiveTimer / MAGNET_DURATION) * 100).toFixed(1)}%`);
+        mSub.textContent = `1.5× ${magnetActiveTimer.toFixed(1)}s`;
+      } else if (magnetCd > 0.05) {
+        mBtn.classList.add('is-cooling');
+        mBtn.classList.remove('is-ready', 'is-active');
+        mBtn.style.setProperty('--cd-pct', `${clamp((magnetCd / maxCd) * 100, 0, 100).toFixed(1)}%`);
+        mSub.textContent = `${Math.ceil(magnetCd)}s 冷却`;
+      } else {
+        mBtn.classList.add('is-ready');
+        mBtn.classList.remove('is-cooling', 'is-active');
+        mBtn.style.setProperty('--cd-pct', '0%');
+        mSub.textContent = '就绪!';
+      }
+    }
+
+    const dBtn = document.getElementById('sd-skill-dash');
+    const dSub = document.getElementById('sd-skill-dash-sub');
+    if (dBtn && dSub) {
+      if (dashActiveTimer > 0) {
+        dBtn.classList.add('is-active');
+        dBtn.classList.remove('is-ready', 'is-cooling');
+        dBtn.style.setProperty('--cd-pct', `${((1 - dashActiveTimer / DASH_DURATION) * 100).toFixed(1)}%`);
+        dSub.textContent = `无敌 ${dashActiveTimer.toFixed(1)}s`;
+      } else if (dashCd > 0.05) {
+        dBtn.classList.add('is-cooling');
+        dBtn.classList.remove('is-ready', 'is-active');
+        dBtn.style.setProperty('--cd-pct', `${clamp((dashCd / DASH_CD) * 100, 0, 100).toFixed(1)}%`);
+        dSub.textContent = `${Math.ceil(dashCd)}s 冷却`;
+      } else {
+        dBtn.classList.add('is-ready');
+        dBtn.classList.remove('is-cooling', 'is-active');
+        dBtn.style.setProperty('--cd-pct', '0%');
+        dSub.textContent = '就绪!';
+      }
+    }
   }
 
   // =========================================================================
@@ -1068,7 +1311,7 @@
     const starPill = document.getElementById('sd-starlight-pill');
     if (starPill) starPill.textContent = `✨ ${starlight} 星光`;
 
-    // Evolution Milestone Bar (🧬 进化：600 / 1000)
+    // Evolution Milestone Bar (🧬 进化：X / 1200)
     const evoMeter = document.getElementById('sd-evo-meter');
     const evoLabel = document.getElementById('sd-evo-label');
     const evoFill = document.getElementById('sd-evo-fill');
@@ -1091,7 +1334,7 @@
       evoNum.textContent = `${starlight}/${nextEvoTarget}`;
     }
 
-    // City Upgrade Milestone Bar (🏙️ 城市升档：600 / 1800)
+    // City Upgrade Milestone Bar (🏙️ 城市升档：X / 2000)
     const cityMeter = document.getElementById('sd-city-meter');
     const cityLabel = document.getElementById('sd-city-meter-label');
     const cityFill = document.getElementById('sd-city-fill');
@@ -1125,7 +1368,7 @@
     timerPill.textContent = `⏱ ${sec}s`;
     timerPill.classList.toggle('is-urgent', sec <= 15);
 
-    // Boss readiness button (unlocks smoothly at starlight >= 3500 OR evo Lv.3+ OR city Lv.2+)
+    // Boss readiness button (unlocks smoothly at starlight >= 5000 OR evo Lv.4+ [evoStage >= 3] OR city Lv.2+)
     const bossBtn = document.getElementById('sd-boss-btn');
     const isPeak = cst.tier >= 6 && evoStage >= 5;
     const unlocked = isBossUnlocked();
@@ -1137,7 +1380,7 @@
     } else if (unlocked) {
       bossBtn.textContent = '⚔️ 迎战 Boss';
     } else {
-      bossBtn.textContent = `🔒 Boss (${Math.min(starlight, BOSS_UNLOCK_STARLIGHT)}/${BOSS_UNLOCK_STARLIGHT}✨)`;
+      bossBtn.innerHTML = `🔒 <span class="sd-hide-sm">Boss (</span>${Math.min(starlight, BOSS_UNLOCK_STARLIGHT)}/${BOSS_UNLOCK_STARLIGHT}<span class="sd-hide-sm">✨)</span>`;
     }
 
     // Desktop hint
@@ -1150,13 +1393,15 @@
       hintEl.textContent = `🧬 冰蓝【进化星环】已降临前方！飞入进化为【${EVO_FORMS[evoStage + 1].name}】！`;
     } else {
       const evoPart = nextEvoTarget !== null
-        ? `距进化【${EVO_FORMS[evoStage + 1].short}】差 ${Math.max(0, nextEvoTarget - starlight)}✨`
-        : '进化已满阶';
+        ? `进化差 ${Math.max(0, nextEvoTarget - starlight)}✨`
+        : '进化满阶';
       const cityPart = cst.nextCityTarget !== null
-        ? `距城市 Lv.${cst.tier + 1} 差 ${Math.max(0, cst.nextCityTarget - starlight)}✨`
-        : '城市已满档';
-      hintEl.textContent = `✨ 追逐星光弧（普通+100 / 金星+200）· ${evoPart} · ${cityPart}`;
+        ? `城市Lv.${cst.tier + 1}差 ${Math.max(0, cst.nextCityTarget - starlight)}✨`
+        : '城市满档';
+      hintEl.textContent = `✨ 普通+50/金星+120 · Space 飓风吸(1.5×) · E 冲刺破雷 · ${evoPart} · ${cityPart}`;
     }
+
+    updateSkillButtonsHud();
 
     const hideHud = mode === 'boss' || mode === 'evolving';
     hudTopEl.style.opacity = hideHud ? '0' : '1';
@@ -1184,6 +1429,8 @@
       closeQuizModal();
       mode = 'gliding';
       cityOrb.active = false;
+      bombs = [];
+      bombSpawnTimer = 2.4;
       const c = getCurrentCity();
       const cst = getCurrentCityState();
       showToast(`${c.icon} 已切换舞台：${c.name}（Lv.${cst.tier}/6 ${CITY_TIERS[cst.tier].name}）`, 'normal', 2600);
@@ -1201,6 +1448,13 @@
     timeLeft = EXPLORE_DURATION;
     pendingBossAuto = false;
     peakPrompted = false;
+    magnetCd = 0;
+    magnetActiveTimer = 0;
+    magnetComboCount = 0;
+    dashCd = 0;
+    dashActiveTimer = 0;
+    bombsShattered = 0;
+    grazeCount = 0;
 
     const sess = getQuizSession();
     if (sess) sess.reset();
@@ -1218,15 +1472,15 @@
     tail.forEach((n, i) => { n.x = player.x - i * 6; n.y = player.y; });
 
     // Start genuinely at Lv.0 沉睡灰雾 with NO premature City Pillar!
-    // Evolution arrives FIRST at 1000 starlight, City Upgrade arrives at 1800 starlight!
+    // Evolution arrives FIRST at 1200 starlight, City Upgrade arrives at 2000 starlight!
     cityState.forEach(s => { s.envVis = s.tier; });
     evoOrb.active = false;
     cityOrb.active = false;
     resetSkyEntities();
-    triggerResonance(true);
+    pulseGentleWelcome();
     updateHud();
     const c = getCurrentCity();
-    showToast(`${c.icon} 启程「${c.short}」Lv.0！吸满 1000 星光迎首次进化，1800 星光迎城市升级光环！`, 'normal', 4000);
+    showToast(`${c.icon} 启程「${c.short}」Lv.0！1200星光迎进化 · 2000星光升城市 · 巧用 🧲飓风吸 与 💨极光冲刺 避雷！`, 'normal', 4200);
     ensureLoop();
   }
 
@@ -1239,6 +1493,13 @@
     chimeCombo = 0;
     comboResetTimer = 0;
     shieldCount = 0;
+    magnetCd = 0;
+    magnetActiveTimer = 0;
+    magnetComboCount = 0;
+    dashCd = 0;
+    dashActiveTimer = 0;
+    bombsShattered = 0;
+    grazeCount = 0;
     evoAnim = null;
     cityUpgradeAnim = null;
     bossAnim = null;
@@ -1266,43 +1527,138 @@
     }
   }
 
-  function triggerResonance(quiet = false) {
-    if (mode === 'cover') { startRun(); return; }
-    if (mode !== 'gliding') return;
+  // Gentle opening aura pulse (does NOT consume Magnet Burst cooldown!)
+  function pulseGentleWelcome() {
+    player.flap = 0.85;
+    player.glow = 1.85;
+    ripples.push({
+      x: player.x, y: player.y, r: 8,
+      maxR: Math.max(W * 0.28, 145),
+      delay: 0, alpha: 0.85, color: 'rgba(255, 240, 178, 0.9)', width: 2.4,
+    });
+    spawnSparkBurst(player.x, player.y, 10, ['#fff8dc', '#fde08d', '#67e8f9'], 0.8);
+    playBell(SCALE[3 + (cityIdx % 4)], 0.065, 1.2, 0);
+  }
 
-    const form = getCurrentForm();
-    player.flap = 1.0;
-    player.glow = 2.0;
-    player.vy -= 30;
+  // Active Skill 1: 🧲 星光飓风吸 (Space, CD 9s - 0.5s/evo down to 6.5s, 2.8s 1.5× multi-absorb + bomb repel!)
+  function triggerMagnetBurst() {
+    if (mode === 'cover') { startRun(); return false; }
+    if (mode !== 'gliding') return false;
+    if (magnetActiveTimer > 0) return false;
+    if (magnetCd > 0.05) {
+      showToast(`🧲 星光飓风吸冷却中（还剩 ${Math.ceil(magnetCd)}s）`, 'normal', 1400);
+      return false;
+    }
 
-    const cols = ['rgba(255, 240, 178, 0.94)', 'rgba(103, 232, 249, 0.72)', 'rgba(192, 132, 252, 0.62)'];
+    magnetActiveTimer = MAGNET_DURATION;
+    magnetCd = getMagnetMaxCd();
+    magnetComboCount = 0;
+
+    player.flap = 1.1;
+    player.glow = 2.3;
+    player.vy -= 18;
+
+    const cols = ['rgba(103, 232, 249, 0.95)', 'rgba(253, 224, 71, 0.85)', 'rgba(192, 132, 252, 0.68)'];
     cols.forEach((col, i) => {
       ripples.push({
-        x: player.x, y: player.y, r: 8,
-        maxR: Math.max(W * 0.36, 175) + i * 36,
-        delay: i * 0.075, alpha: 0.92 - i * 0.14, color: col, width: 2.8 - i * 0.5,
+        x: player.x, y: player.y, r: 10,
+        maxR: Math.max(W * 0.52, 230) + i * 38,
+        delay: i * 0.065, alpha: 0.94 - i * 0.14, color: col, width: 3.2 - i * 0.55,
       });
     });
 
-    spawnSparkBurst(player.x, player.y, 12, ['#fff8dc', '#fde08d', '#67e8f9'], 0.88);
-    if (!quiet) playResonanceChord(cityIdx);
-    else playBell(SCALE[3 + (cityIdx % 4)], 0.065, 1.2, 0);
+    spawnSparkBurst(player.x, player.y, 20, ['#67e8f9', '#fde047', '#fff8dc'], 1.15);
+    playMagnetBurstSfx();
 
-    if (!quiet) {
-      const pullR = Math.max(W * 0.56, 245) + form.magBonus + Math.min(totalOrbsEaten * 2.5, 70);
-      starOrbs.forEach(o => {
-        if (Math.hypot(o.x - player.x, o.y - player.y) < pullR) o.mag = true;
-      });
-    }
+    // Immediately pull ALL starlights within ~62% screen width with 1.5× boost flag!
+    const pullR = Math.max(W * 0.62, 260);
+    starOrbs.forEach(o => {
+      if (Math.hypot(o.x - player.x, o.y - player.y) <= pullR) {
+        o.mag = true;
+        o.fromMagnetBurst = true;
+      }
+    });
+
+    // Fair & Smart: NEVER pull bombs — gently repel nearby bombs outward with cyan pulse!
+    const repelR = Math.max(W * 0.48, 220);
+    bombs.forEach(b => {
+      if (!b.entered) return;
+      const dx = b.x - player.x;
+      const dy = b.y - player.y;
+      const d = Math.hypot(dx, dy) || 1;
+      if (d < repelR) {
+        const strength = lerp(215, 95, d / repelR);
+        b.repelVx += (dx / d) * strength;
+        b.repelVy += (dy / d) * strength;
+        ripples.push({
+          x: b.x, y: b.y, r: 8, maxR: 54, delay: 0, alpha: 0.85,
+          color: 'rgba(103, 232, 249, 0.9)', width: 2.2,
+        });
+        spawnSparkBurst(b.x, b.y, 6, ['#67e8f9', '#e0f2fe'], 0.7);
+      }
+    });
 
     if (cityOrb.active && getCurrentCityState().tier < 6) {
       cityOrb.pulse = 1.0;
       cityOrb.guideBeam = 1.0;
-      ripples.push({
-        x: cityOrb.x, y: cityOrb.y, r: 8, maxR: 108, delay: 0.14, alpha: 0.85,
-        color: 'rgba(251, 191, 36, 0.88)', width: 2.1,
-      });
     }
+
+    spawnFloatingText(player.x, player.y - 26, '🧲 飓风多吸 1.5×!', true, {
+      color: '#67e8f9', glow: '#0ea5e9', size: 15, life: 1.05, vy: -52,
+    });
+    updateSkillButtonsHud();
+    return true;
+  }
+
+  // Active Skill 2: 💨 极光冲刺 (E / Shift, CD 7s, 1.5s invulnerable prismatic dash + shatter bombs +100✨!)
+  function triggerAuroraDash() {
+    if (mode !== 'gliding') return false;
+    if (dashActiveTimer > 0) return false;
+    if (dashCd > 0.05) {
+      showToast(`💨 极光冲刺冷却中（还剩 ${Math.ceil(dashCd)}s）`, 'normal', 1400);
+      return false;
+    }
+
+    dashActiveTimer = DASH_DURATION;
+    dashCd = DASH_CD;
+    dashAfterTimer = 0;
+
+    // Immediate snappy glide impulse in movement direction (or smooth forward-right glide if idle)
+    const waterY = H * 0.76;
+    let dirX = player.tx - player.x;
+    let dirY = player.ty - player.y;
+    if (joy.active && Math.hypot(joy.dx, joy.dy) > 0.08) {
+      dirX = joy.dx;
+      dirY = joy.dy;
+    } else if (Math.hypot(dirX, dirY) < 12) {
+      dirX = Math.abs(player.vx) > 25 ? player.vx : 1;
+      dirY = Math.abs(player.vy) > 25 ? player.vy : 0;
+    }
+    const len = Math.hypot(dirX, dirY) || 1;
+    const nx = dirX / len;
+    const ny = dirY / len;
+    player.vx = nx * 420;
+    player.vy = ny * 420;
+    player.tx = clamp(player.x + nx * 130, 42, W - 42);
+    player.ty = clamp(player.y + ny * 110, 46, waterY - 22);
+    player.flap = 1.25;
+    player.glow = 2.4;
+
+    playDashSfx();
+    ripples.push({
+      x: player.x, y: player.y, r: 8, maxR: 120, delay: 0, alpha: 0.94,
+      color: 'rgba(216, 180, 254, 0.95)', width: 3.4,
+    });
+    ripples.push({
+      x: player.x, y: player.y, r: 6, maxR: 85, delay: 0.05, alpha: 0.9,
+      color: 'rgba(253, 224, 71, 0.92)', width: 2.2,
+    });
+    spawnSparkBurst(player.x, player.y, 18, ['#e9d5ff', '#fde047', '#67e8f9', '#f472b6'], 1.25);
+    spawnFloatingText(player.x, player.y - 26, '💨 极光冲刺 · 无敌!', true, {
+      color: '#f5d0fe', glow: '#c084fc', size: 15, life: 1.0, vy: -54,
+    });
+    updateSkillButtonsHud();
+    return true;
   }
 
   // ---- Apply City Tier-Up (+1 or +2) with Unmistakable 1.38s Golden Shockwave! ----
@@ -1363,6 +1719,8 @@
     closeQuizModal();
     evoOrb.active = false;
     evoOrb.announceTimer = 0;
+    bombs = [];
+    dashAfterimages = [];
     const fromStage = evoStage;
     const toStage = Math.min(EVO_FORMS.length - 1, evoStage + deltaStages);
     if (grantShield) shieldCount += 1;
@@ -1483,6 +1841,7 @@
     document.getElementById('sd-q-close')?.addEventListener('click', () => {
       closeQuizModal();
       mode = 'gliding';
+      grantResumeGrace();
       if (kind === 'city') cityOrb.cooldown = 2.0;
       else evoOrb.cooldown = 2.0;
       updateHud();
@@ -1523,6 +1882,7 @@
           if (sess) sess.record(q, chosenIdx, res);
           if (res.kind === 'buff') {
             mode = 'gliding';
+            grantResumeGrace();
             starlight += 400;
             spawnFloatingText(player.x, player.y - 16, '+400 ⭐ 极光赠礼', true);
             flashStarlightHud(true);
@@ -1534,6 +1894,7 @@
             }
           } else if (res.kind === 'neutral') {
             mode = 'gliding';
+            grantResumeGrace();
             if (kind === 'city') cityOrb.cooldown = 2.0;
             else evoOrb.cooldown = 2.0;
             showToast('🌀 云海静漂 · 星光与光环完好保留，继续自在飞翔～', 'normal', 3000);
@@ -1541,6 +1902,7 @@
           } else {
             // Penalty: gentle mist dissipates current halo, respectful +400 starlight retry threshold!
             mode = 'gliding';
+            grantResumeGrace();
             stormCloud = { x: W + 90, y: H * 0.24, vx: -245, life: 3.0 };
             if (kind === 'evo') {
               evoOrb.active = false;
@@ -1569,6 +1931,7 @@
       closeQuizModal();
       if (kind === 'city') {
         mode = 'gliding';
+        grantResumeGrace();
         const delta = isHard ? 2 : 1;
         applyCityTierUpgrade(delta, isHard, q.roast ? `💡 ${q.roast}` : '');
         checkMilestoneSpawns();
@@ -1632,6 +1995,7 @@
     const back = () => {
       closeQuizModal();
       mode = 'gliding';
+      grantResumeGrace();
       updateHud();
       if (pendingBossAuto) startBossCinematic();
     };
@@ -1692,6 +2056,10 @@
     joy.dy = 0;
     joyKnob.style.transform = 'translate(0,0)';
     pendingBossAuto = false;
+    bombs = [];
+    dashAfterimages = [];
+    magnetActiveTimer = 0;
+    dashActiveTimer = 0;
 
     // Capture a clean snapshot of the transformed city & evolved creature BEFORE Boss dark wash!
     bossSnapshotCanvas = captureSceneSnapshot();
@@ -3991,16 +4359,16 @@
   // =========================================================================
 
   function drawStarlightOrbs(dt, waterY) {
-    const form = getCurrentForm();
-    const collectR = 32 + evoStage * 4.5;
-    const autoMagR = 88 + evoStage * 12 + Math.min(totalOrbsEaten * 1.4, 34);
+    const collectR = 32 + evoStage * 4.5 + (dashActiveTimer > 0 ? 22 : 0);
+    const autoMagR = 86 + evoStage * 11 + Math.min(totalOrbsEaten * 1.1, 30) + (dashActiveTimer > 0 ? 68 : 0);
+    const magnetBurstPullR = Math.max(W * 0.62, 260);
 
-    // Rhythmic inviting arc spawner (~1.4-1.6 starlights/sec -> ~120-150 starlight/sec!)
+    // Calm, rhythmic arc spawner (~1.1-1.4 orbs/sec -> relaxed gliding!)
     if (mode === 'gliding' || mode === 'cover') {
       orbWaveTimer -= dt;
-      if ((orbWaveTimer <= 0 && starOrbs.length < 14) || starOrbs.length < 5) {
+      if ((orbWaveTimer <= 0 && starOrbs.length < 13) || starOrbs.length < 3) {
         spawnStarlightArc(W + 28 + Math.random() * 44);
-        orbWaveTimer = 2.15 + Math.random() * 0.35;
+        orbWaveTimer = 2.55 + Math.random() * 0.45;
       }
       if (comboResetTimer > 0) {
         comboResetTimer -= dt;
@@ -4016,20 +4384,25 @@
         const dx = player.x - o.x;
         const dy = player.y - o.y;
         const dist = Math.hypot(dx, dy) || 1;
+        const inMagnetBurst = mode === 'gliding' && magnetActiveTimer > 0 && dist <= magnetBurstPullR;
+        if (inMagnetBurst) {
+          o.mag = true;
+          o.fromMagnetBurst = true;
+        }
         if (mode === 'gliding' && (o.mag || dist < autoMagR)) {
           beingPulled = true;
           o.mag = true;
-          o.magT = Math.min(1, (o.magT || 0) + dt * 5.2);
-          // Smoothly whip orb along a gentle curved magnetic spiral right into creature's core!
-          const pullSpd = 275 + o.magT * 310;
-          const curveBias = (1 - o.magT) * Math.sin(o.ph) * 0.38;
+          o.magT = Math.min(1, (o.magT || 0) + dt * (o.fromMagnetBurst ? 6.4 : 5.2));
+          // Smoothly whip orb along a glowing curved magnetic spiral right into creature's core!
+          const pullSpd = (o.fromMagnetBurst ? 360 : 275) + o.magT * (o.fromMagnetBurst ? 380 : 310);
+          const curveBias = (1 - o.magT) * Math.sin(o.ph) * 0.4;
           const nx = dx / dist;
           const ny = dy / dist;
           o.x += (nx - ny * curveBias) * pullSpd * dt;
           o.y += (ny + nx * curveBias) * pullSpd * dt;
         } else {
           o.x += o.vx * dt;
-          o.y += Math.sin(time * 2.4 + o.ph) * 16 * dt;
+          o.y += Math.sin(time * 2.4 + o.ph) * 15 * dt;
         }
 
         if (o.x < -36) {
@@ -4040,10 +4413,21 @@
         if (mode === 'gliding' && dist < collectR) {
           const sx = o.x;
           const sy = o.y;
-          const val = o.value || STARLIGHT_REGULAR;
+          const baseVal = o.value || STARLIGHT_REGULAR;
           const isRare = !!o.rare;
+          const isBurstBoosted = magnetActiveTimer > 0 || !!o.fromMagnetBurst;
+          const val = isBurstBoosted ? Math.round(baseVal * MAGNET_MULT) : baseVal;
           starOrbs.splice(i, 1);
-          grantStarlight(val, sx, sy, isRare);
+          if (isBurstBoosted) {
+            magnetComboCount += 1;
+          }
+          const lbl = isRare ? `+${val} ⭐` : `+${val} ✨`;
+          grantStarlight(val, sx, sy, isRare || isBurstBoosted, lbl);
+          if (isBurstBoosted && magnetComboCount >= 2) {
+            spawnFloatingText(player.x + 14, player.y - 34, `🧲 +${magnetComboCount} 连吸!`, true, {
+              color: '#67e8f9', glow: '#06b6d4', size: 14, life: 0.78, vy: -64, xOff: 12, yOff: 28,
+            });
+          }
           continue;
         }
       }
@@ -4133,6 +4517,371 @@
 
         drawStarSparkle(ctx, o.x, o.y, 6.4, '#fffef4', 0.98, Math.sin(time * 2 + o.ph) * 0.2);
       }
+    }
+  }
+
+  // ---- Dynamic Dodgeable Obstacles: 「⛈️ 周一暗影雷球 / 炸弹」 + Graze Bonus! ----
+  function pickSafeBombY(waterY, avoidY = null) {
+    const minY = 66;
+    const maxY = Math.max(minY + 40, waterY - 54);
+    for (let tries = 0; tries < 6; tries++) {
+      const y = minY + Math.random() * (maxY - minY);
+      const nearAvoid = avoidY !== null && Math.abs(y - avoidY) < 105;
+      const nearEvo = evoOrb.active && Math.abs(y - evoOrb.targetY) < 58;
+      const nearCity = cityOrb.active && Math.abs(y - cityOrb.targetY) < 58;
+      if (!nearAvoid && !nearEvo && !nearCity) return y;
+    }
+    return clamp(minY + Math.random() * (maxY - minY), minY, maxY);
+  }
+
+  function createStormBomb(y, pattern = 'straight', vx = -124) {
+    return {
+      x: W + 28,
+      y,
+      baseY: y,
+      r: pattern === 'sine' ? 19 : 18,
+      vx,
+      repelVx: 0,
+      repelVy: 0,
+      pattern,
+      waveAmp: pattern === 'sine' ? (32 + Math.random() * 18) : (pattern === 'patrol' ? 18 : 7),
+      waveFreq: pattern === 'sine' ? (2.4 + Math.random() * 0.75) : 1.8,
+      wavePhase: Math.random() * Math.PI * 2,
+      telegraph: BOMB_TELEGRAPH_DUR,
+      entered: false,
+      grazed: false,
+      nearMiss: false,
+      nearMissTime: 0,
+      rot: Math.random() * Math.PI * 2,
+    };
+  }
+
+  function spawnStormBombWave(waterY) {
+    bombWaveCount += 1;
+    // Escalating formations:
+    // Early (<1500): gentle single drifting bombs
+    // Mid (1500-6000): paired waves + tempting golden starlight clusters guarded by patrolling bomb
+    // High (6000+): undulating sine-wave storm-orbs + paired/golden clusters
+    if (starlight < 1500) {
+      const y = pickSafeBombY(waterY);
+      bombs.push(createStormBomb(y, 'straight', -(112 + Math.random() * 20)));
+      bombSpawnTimer = 4.2 + Math.random() * 1.0;
+    } else if (starlight < 6000) {
+      const roll = bombWaveCount % 3;
+      if (roll === 0) {
+        // Rewarding golden starlight cluster guarded by a patrolling storm bomb!
+        spawnGoldenBombCluster(waterY);
+        bombSpawnTimer = 3.8 + Math.random() * 0.7;
+        return;
+      } else if (roll === 1) {
+        // Paired wave with generous safe corridor (>= 105px vertical gap)
+        const y1 = pickSafeBombY(waterY);
+        const y2 = pickSafeBombY(waterY, y1);
+        const vx = -(124 + Math.random() * 22);
+        bombs.push(createStormBomb(y1, 'straight', vx));
+        const b2 = createStormBomb(y2, 'straight', vx - 8);
+        b2.telegraph = BOMB_TELEGRAPH_DUR + 0.25;
+        bombs.push(b2);
+      } else {
+        const y = pickSafeBombY(waterY);
+        bombs.push(createStormBomb(y, 'patrol', -(132 + Math.random() * 20)));
+      }
+      bombSpawnTimer = 3.3 + Math.random() * 0.75;
+    } else {
+      const roll = bombWaveCount % 4;
+      if (roll === 0) {
+        spawnGoldenBombCluster(waterY);
+        bombSpawnTimer = 3.3 + Math.random() * 0.6;
+        return;
+      } else if (roll === 1 || roll === 3) {
+        // Undulating sine-wave storm-orbs!
+        const y = pickSafeBombY(waterY);
+        bombs.push(createStormBomb(y, 'sine', -(142 + Math.random() * 24)));
+        if (roll === 3 && bombs.length < 5) {
+          const y2 = pickSafeBombY(waterY, y);
+          const b2 = createStormBomb(y2, 'sine', -(134 + Math.random() * 20));
+          b2.telegraph = BOMB_TELEGRAPH_DUR + 0.35;
+          bombs.push(b2);
+        }
+      } else {
+        const y1 = pickSafeBombY(waterY);
+        const y2 = pickSafeBombY(waterY, y1);
+        bombs.push(createStormBomb(y1, 'straight', -(146 + Math.random() * 22)));
+        const b2 = createStormBomb(y2, 'patrol', -(136 + Math.random() * 18));
+        b2.telegraph = BOMB_TELEGRAPH_DUR + 0.2;
+        bombs.push(b2);
+      }
+      bombSpawnTimer = 2.75 + Math.random() * 0.65;
+    }
+
+    if (time - lastBombTelegraphSfx > 0.35) {
+      lastBombTelegraphSfx = time;
+      playBombTelegraphSfx();
+    }
+  }
+
+  function handleBombShatter(b, idx) {
+    const bx = b.x;
+    const by = b.y;
+    bombs.splice(idx, 1);
+    bombsShattered += 1;
+    shakeTimer = Math.max(shakeTimer, 0.16);
+    shakeMag = Math.max(shakeMag, 4.2);
+    playBombShatterSfx();
+    ripples.push({ x: bx, y: by, r: 8, maxR: 112, delay: 0, alpha: 0.96, color: '#fde047', width: 3.4 });
+    ripples.push({ x: bx, y: by, r: 6, maxR: 84, delay: 0.05, alpha: 0.9, color: '#c084fc', width: 2.2 });
+    spawnSparkBurst(bx, by, 22, ['#fde047', '#67e8f9', '#f472b6', '#ffffff'], 1.35);
+    grantStarlight(DASH_SHATTER_BONUS, bx, by, true, `⚡ 穿盾破雷 +${DASH_SHATTER_BONUS}✨`);
+  }
+
+  function handleBombHit(b, idx) {
+    const bx = b.x;
+    const by = b.y;
+    bombs.splice(idx, 1);
+
+    // Shield absorbs cleanly!
+    if (shieldCount > 0) {
+      shieldCount -= 1;
+      invulnTimer = BOMB_INVULN_DURATION;
+      shakeTimer = Math.max(shakeTimer, 0.2);
+      shakeMag = Math.max(shakeMag, 5);
+      playShieldBlockSfx();
+      ripples.push({ x: player.x, y: player.y, r: 10, maxR: 120, delay: 0, alpha: 0.96, color: '#67e8f9', width: 4.0 });
+      spawnSparkBurst(bx, by, 22, ['#67e8f9', '#e0f2fe', '#fde047'], 1.3);
+      spawnFloatingText(player.x, player.y - 22, '🛡️ 极光护盾抵挡雷球！', true, {
+        color: '#a5f3fc', glow: '#38bdf8', size: 15, life: 1.15, vy: -52,
+      });
+      showToast('🛡️ 极光护盾替你完美挡下了周一暗影雷球！', 'evo', 2400);
+      updateHud();
+      return;
+    }
+
+    // Fair penalty: lose up to 250 starlight, NEVER below 0, NEVER downgrade Evo or City Tier!
+    const prev = starlight;
+    starlight = Math.max(0, starlight - BOMB_HIT_PENALTY);
+    const actualLoss = prev - starlight;
+    invulnTimer = BOMB_INVULN_DURATION;
+    chimeCombo = 0;
+    shakeTimer = 0.38;
+    shakeMag = 8.5;
+    player.glow = 0.7;
+
+    playBombHitSfx();
+    ripples.push({ x: bx, y: by, r: 8, maxR: 135, delay: 0, alpha: 0.96, color: '#ef4444', width: 4.8 });
+    ripples.push({ x: player.x, y: player.y, r: 6, maxR: 92, delay: 0.06, alpha: 0.88, color: '#a855f7', width: 2.8 });
+    // Scattered lost star sparks + crimson explosion shards
+    spawnSparkBurst(player.x, player.y, 26, ['#ef4444', '#f87171', '#c084fc', '#fde047'], 1.45);
+    spawnFloatingText(
+      player.x,
+      player.y - 24,
+      `💥 撞上周一雷球！-${actualLoss > 0 ? BOMB_HIT_PENALTY : 0} 星光`,
+      true,
+      { color: '#fecaca', glow: '#dc2626', size: 15.5, life: 1.25, vy: -50 }
+    );
+    flashStarlightHud(false, true);
+    updateHud();
+  }
+
+  function handleBombGraze(b) {
+    if (b.grazed) return;
+    b.grazed = true;
+    grazeCount += 1;
+    const midX = (player.x + b.x) * 0.5;
+    const midY = (player.y + b.y) * 0.5;
+    playGrazeSfx();
+    ripples.push({ x: midX, y: midY, r: 4, maxR: 48, delay: 0, alpha: 0.9, color: '#67e8f9', width: 2.2 });
+    spawnSparkBurst(midX, midY, 10, ['#67e8f9', '#fef08a', '#ffffff'], 1.0);
+    grantStarlight(BOMB_GRAZE_BONUS, midX, midY, false, `✨ 极限擦弹 +${BOMB_GRAZE_BONUS}✨`);
+  }
+
+  function drawStormBombs(dt, waterY) {
+    if (mode === 'boss' || mode === 'evolving' || mode === 'cover') return;
+
+    // Spawn & update ONLY during active gliding (cleanly paused during quiz/modals!)
+    if (mode === 'gliding') {
+      bombSpawnTimer -= dt;
+      if (bombSpawnTimer <= 0 && bombs.length < 6) {
+        spawnStormBombWave(waterY);
+      }
+    }
+
+    const activeRepelR = Math.max(W * 0.36, 170);
+
+    for (let i = bombs.length - 1; i >= 0; i--) {
+      const b = bombs[i];
+
+      if (mode === 'gliding') {
+        if (!b.entered) {
+          b.telegraph -= dt;
+          if (b.telegraph <= 0) {
+            b.entered = true;
+            b.x = W + 20;
+            b.y = b.baseY;
+          }
+        } else {
+          // Gentle outward repulsion while Magnet Burst is active!
+          if (magnetActiveTimer > 0) {
+            const dx = b.x - player.x;
+            const dy = b.y - player.y;
+            const d = Math.hypot(dx, dy) || 1;
+            if (d < activeRepelR) {
+              const push = (1 - d / activeRepelR) * 320 * dt;
+              b.repelVx += (dx / d) * push;
+              b.repelVy += (dy / d) * push;
+            }
+          }
+
+          const decay = Math.exp(-dt * 4.2);
+          b.repelVx *= decay;
+          b.repelVy *= decay;
+
+          b.x += (b.vx + b.repelVx) * dt;
+          b.baseY = clamp(b.baseY + b.repelVy * dt, 58, waterY - 46);
+          b.y = clamp(b.baseY + Math.sin(time * b.waveFreq + b.wavePhase) * b.waveAmp, 56, waterY - 44);
+          b.rot += dt * (b.pattern === 'sine' ? 3.6 : 2.3);
+
+          if (b.x < -56) {
+            bombs.splice(i, 1);
+            continue;
+          }
+
+          // Collision / Dash Shatter / Near-Miss Graze check!
+          const dist = Math.hypot(player.x - b.x, player.y - b.y);
+          const hitDist = b.r + 12;
+
+          if (dashActiveTimer > 0 && dist < hitDist + 12) {
+            handleBombShatter(b, i);
+            continue;
+          } else if (invulnTimer <= 0 && dashActiveTimer <= 0 && dist < hitDist) {
+            handleBombHit(b, i);
+            continue;
+          } else if (!b.grazed && invulnTimer <= 0 && dashActiveTimer <= 0) {
+            if (dist >= hitDist && dist <= hitDist + BOMB_GRAZE_MARGIN) {
+              b.nearMiss = true;
+              b.nearMissTime = (b.nearMissTime || 0) + dt;
+              if (b.nearMissTime >= 0.06) {
+                handleBombGraze(b);
+              }
+            } else if (b.nearMiss && dist > hitDist + BOMB_GRAZE_MARGIN) {
+              handleBombGraze(b);
+            }
+          }
+        }
+      }
+
+      // ---- 1. Fair 0.75s Pulsing Crimson ⚠️ Right-Edge Telegraph Indicator! ----
+      if (!b.entered) {
+        const pulse = 0.55 + 0.45 * Math.sin(time * 22);
+        const ix = W - 26;
+        const iy = clamp(b.baseY, 54, waterY - 46);
+
+        ctx.save();
+        // Dashed crimson trajectory hint extending leftward from edge
+        ctx.strokeStyle = `rgba(248, 113, 113, ${(0.35 + 0.42 * pulse).toFixed(2)})`;
+        ctx.lineWidth = 2;
+        ctx.setLineDash([6, 6]);
+        ctx.beginPath();
+        ctx.moveTo(ix - 16, iy);
+        ctx.lineTo(Math.max(W * 0.68, ix - 96), iy);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Pulsing crimson warning halo
+        const wg = ctx.createRadialGradient(ix, iy, 2, ix, iy, safeR(24 + pulse * 8));
+        wg.addColorStop(0, 'rgba(239, 68, 68, 0.85)');
+        wg.addColorStop(0.55, 'rgba(220, 38, 38, 0.36)');
+        wg.addColorStop(1, 'rgba(220, 38, 38, 0)');
+        ctx.fillStyle = wg;
+        ctx.beginPath(); ctx.arc(ix, iy, safeR(24 + pulse * 8), 0, Math.PI * 2); ctx.fill();
+
+        // Crisp crimson warning badge
+        ctx.fillStyle = 'rgba(69, 10, 10, 0.92)';
+        ctx.strokeStyle = `rgba(252, 165, 165, ${(0.7 + 0.3 * pulse).toFixed(2)})`;
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(ix, iy, safeR(15), 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+        ctx.font = '800 13px -apple-system, "PingFang SC", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = '#fef08a';
+        ctx.fillText('⚠️', ix, iy + 0.5);
+        ctx.restore();
+        continue;
+      }
+
+      // ---- 2. Artfully Drawn 「⛈️ 周一暗影雷球」 Storm-Bomb! ----
+      ctx.save();
+      ctx.translate(b.x, b.y);
+      const beat = 1 + Math.sin(time * 9 + b.wavePhase) * 0.08;
+      const br = b.r;
+
+      // Outer crimson-violet threat glow
+      const glowR = safeR(br * 2.15 * beat);
+      const dg = ctx.createRadialGradient(0, 0, safeR(br * 0.35), 0, 0, glowR);
+      dg.addColorStop(0, 'rgba(239, 68, 68, 0.58)');
+      dg.addColorStop(0.52, 'rgba(153, 27, 27, 0.32)');
+      dg.addColorStop(0.82, 'rgba(88, 28, 135, 0.16)');
+      dg.addColorStop(1, 'rgba(88, 28, 135, 0)');
+      ctx.fillStyle = dg;
+      ctx.beginPath(); ctx.arc(0, 0, glowR, 0, Math.PI * 2); ctx.fill();
+
+      // Jagged rotating crimson danger halo!
+      ctx.save();
+      ctx.rotate(b.rot);
+      ctx.strokeStyle = b.grazed ? 'rgba(103, 232, 249, 0.72)' : 'rgba(248, 113, 113, 0.92)';
+      ctx.lineWidth = 2.0;
+      const spikes = 10;
+      ctx.beginPath();
+      for (let s = 0; s <= spikes * 2; s++) {
+        const ang = (s / (spikes * 2)) * Math.PI * 2;
+        const rad = (s % 2 === 0 ? br + 7.5 : br + 2.5) * beat;
+        const px = Math.cos(ang) * rad;
+        const py = Math.sin(ang) * rad;
+        if (s === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      ctx.stroke();
+      ctx.restore();
+
+      // Swirling dark-indigo / crimson armored bomb core
+      const coreG = ctx.createRadialGradient(-br * 0.3, -br * 0.3, 2, 0, 0, safeR(br));
+      coreG.addColorStop(0, '#7f1d1d');
+      coreG.addColorStop(0.45, '#3b0764');
+      coreG.addColorStop(0.85, '#1e1b4b');
+      coreG.addColorStop(1, '#0f0a24');
+      ctx.fillStyle = coreG;
+      ctx.beginPath(); ctx.arc(0, 0, safeR(br), 0, Math.PI * 2); ctx.fill();
+
+      // Inner glowing crimson rim
+      ctx.strokeStyle = '#fb7185';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath(); ctx.arc(0, 0, safeR(br), 0, Math.PI * 2); ctx.stroke();
+
+      // Crackling miniature violet-red lightning arcs around the rim
+      for (let k = 0; k < 3; k++) {
+        const a0 = b.rot * 1.4 + k * (Math.PI * 2 / 3) + Math.sin(time * 17 + k) * 0.35;
+        const r1 = br - 1;
+        const rMid = br + 6 + Math.sin(time * 29 + k * 3) * 3;
+        const aMid = a0 + 0.32;
+        const a2 = a0 + 0.68;
+        ctx.strokeStyle = k % 2 === 0 ? '#fca5a5' : '#d8b4fe';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(a0) * r1, Math.sin(a0) * r1);
+        ctx.lineTo(Math.cos(aMid) * rMid, Math.sin(aMid) * rMid);
+        ctx.lineTo(Math.cos(a2) * r1, Math.sin(a2) * r1);
+        ctx.stroke();
+      }
+
+      // Unmistakable hazard glyph inside (crisp 💣 / glowing crimson danger sigil)
+      ctx.font = '700 14px -apple-system, "Apple Color Emoji", "PingFang SC", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#fff1f2';
+      ctx.fillText('💣', 0, 1);
+
+      ctx.restore();
     }
   }
 
@@ -4443,8 +5192,89 @@
     ctx.restore();
   }
 
+  // ---- Radiant Active Skill VFX: 2.8s Magnet Vortex Halo + 1.5s Prismatic Dash Ribbon ----
+  function drawHeroSkillAuras(dt) {
+    // 1. Prismatic Aurora Dash ribbon afterimages
+    for (let i = dashAfterimages.length - 1; i >= 0; i--) {
+      const af = dashAfterimages[i];
+      af.life -= dt;
+      if (af.life <= 0) {
+        dashAfterimages.splice(i, 1);
+        continue;
+      }
+      const a = clamp(af.life / af.maxLife, 0, 1);
+      ctx.save();
+      ctx.globalAlpha = a * 0.55;
+      const ag = ctx.createRadialGradient(af.x, af.y, 2, af.x, af.y, safeR(26 * a + 10));
+      ag.addColorStop(0, 'rgba(255, 254, 240, 0.9)');
+      ag.addColorStop(0.45, i % 2 === 0 ? 'rgba(103, 232, 249, 0.72)' : 'rgba(216, 180, 254, 0.72)');
+      ag.addColorStop(1, 'rgba(253, 224, 71, 0)');
+      ctx.fillStyle = ag;
+      ctx.beginPath(); ctx.arc(af.x, af.y, safeR(26 * a + 10), 0, Math.PI * 2); ctx.fill();
+
+      // Speed ribbon streak trailing left
+      ctx.strokeStyle = i % 2 === 0 ? 'rgba(253, 224, 71, 0.8)' : 'rgba(103, 232, 249, 0.8)';
+      ctx.lineWidth = Math.max(1.2, 5.5 * a);
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(af.x, af.y);
+      ctx.lineTo(af.x - 28 * a, af.y - af.vy * 0.04);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // 2. Magnet Burst 2.8s radiant cyan-gold vortex halo!
+    if (magnetActiveTimer > 0 && mode === 'gliding') {
+      const env = Math.min(1, magnetActiveTimer / 0.35) * Math.min(1, (MAGNET_DURATION - magnetActiveTimer + 0.05) / 0.28);
+      const visR = safeR(Math.min(W * 0.34, 172) * (0.86 + 0.14 * env));
+
+      ctx.save();
+      ctx.translate(player.x, player.y);
+      ctx.globalAlpha = clamp(env * 0.92, 0, 1);
+
+      // Soft suction field glow
+      const vg = ctx.createRadialGradient(0, 0, 14, 0, 0, visR);
+      vg.addColorStop(0, 'rgba(254, 240, 138, 0.26)');
+      vg.addColorStop(0.48, 'rgba(103, 232, 249, 0.15)');
+      vg.addColorStop(0.84, 'rgba(251, 191, 36, 0.10)');
+      vg.addColorStop(1, 'rgba(56, 189, 248, 0)');
+      ctx.fillStyle = vg;
+      ctx.beginPath(); ctx.arc(0, 0, visR, 0, Math.PI * 2); ctx.fill();
+
+      // Rotating cyan-gold outer vortex halo ring
+      ctx.strokeStyle = 'rgba(103, 232, 249, 0.72)';
+      ctx.lineWidth = 2.2;
+      ctx.setLineDash([12, 10]);
+      ctx.beginPath();
+      ctx.arc(0, 0, visR, time * 2.4, time * 2.4 + Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // 3 sweeping spiral wind-light ribbons pulling inward toward core!
+      for (let s = 0; s < 3; s++) {
+        const baseAng = time * 4.2 + s * ((Math.PI * 2) / 3);
+        ctx.strokeStyle = s % 2 === 0 ? 'rgba(253, 224, 71, 0.76)' : 'rgba(103, 232, 249, 0.78)';
+        ctx.lineWidth = 2.4;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        for (let step = 0; step <= 14; step++) {
+          const frac = step / 14;
+          const r = lerp(visR * 0.94, 18, frac);
+          const ang = baseAng + frac * 1.45;
+          const px = Math.cos(ang) * r;
+          const py = Math.sin(ang) * r;
+          if (step === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+  }
+
   // ---- Update & Draw Live Hero + Exquisite Luminous Per-Form Trails ----
   function updateAndDrawLiveHero(dt, waterY) {
+    const isDashing = mode === 'gliding' && dashActiveTimer > 0;
     if (mode === 'cover') {
       player.tx = W * 0.24 + Math.sin(time * 0.7) * 32;
       player.ty = H * 0.44 + Math.cos(time * 1.1) * 22;
@@ -4461,7 +5291,8 @@
       if (kx !== 0 || ky !== 0) {
         player.autoTarget = null;
         const mag = Math.hypot(kx, ky) || 1;
-        const spd = joy.active ? 320 * Math.min(1, mag) : 310;
+        const dashBoost = isDashing ? 1.55 : 1.0;
+        const spd = (joy.active ? 320 * Math.min(1, mag) : 310) * dashBoost;
         player.tx = clamp(player.x + (kx / mag) * spd * 0.22, 42, W - 42);
         player.ty = clamp(player.y + (ky / mag) * spd * 0.22, 46, waterY - 22);
       } else if (player.autoTarget === 'evo' && evoOrb.active) {
@@ -4477,8 +5308,8 @@
     const boundedTy = clamp(player.ty, 46, waterY - 22);
 
     if (mode === 'gliding' || mode === 'cover') {
-      const spring = 5.8;
-      const damp = Math.min(1, dt * 8.0);
+      const spring = isDashing ? 10.5 : 5.8;
+      const damp = Math.min(1, dt * (isDashing ? 12.8 : 8.0));
       player.vx = lerp(player.vx, (boundedTx - player.x) * spring, damp);
       player.vy = lerp(player.vy, (boundedTy - player.y) * spring + Math.sin(time * 2.5) * 8, damp);
       player.x = clamp(player.x + player.vx * dt, 34, W - 34);
@@ -4487,8 +5318,17 @@
       // 220ms Creature Core Bloom Pulse decay!
       player.eatPulse = Math.max(0, player.eatPulse - dt / 0.22);
       player.eatRareFlash = Math.max(0, player.eatRareFlash - dt / 0.24);
-      player.glow = lerp(player.glow, 1.0 + evoStage * 0.08, Math.min(1, dt * 3.0));
+      player.glow = lerp(player.glow, isDashing ? 2.2 : (1.0 + evoStage * 0.08), Math.min(1, dt * 3.5));
       player.ahogeTimer = Math.max(0, player.ahogeTimer - dt);
+
+      if (isDashing) {
+        dashAfterTimer -= dt;
+        if (dashAfterTimer <= 0) {
+          dashAfterTimer = 0.045;
+          dashAfterimages.push({ x: player.x, y: player.y, vy: player.vy, life: 0.34, maxLife: 0.34 });
+          if (dashAfterimages.length > 10) dashAfterimages.shift();
+        }
+      }
     }
 
     // Verlet Tail Chain
@@ -4599,7 +5439,11 @@
     ctx.restore();
 
     const tilt = clamp(player.vy * 0.0022, -0.34, 0.34);
-    const pulseScale = 1 + easeOutCubic(player.eatPulse) * 0.18;
+    const pulseScale = (1 + easeOutCubic(player.eatPulse) * 0.18) * (isDashing ? 1.08 : 1.0);
+    const invulnBlink = invulnTimer > 0 && !isDashing ? (0.46 + 0.54 * Math.abs(Math.sin(time * 22))) : 1;
+
+    ctx.save();
+    ctx.globalAlpha = invulnBlink;
     drawHeroCreature(ctx, evoStage, {
       x: player.x,
       y: player.y,
@@ -4614,6 +5458,40 @@
       eatFlash: player.eatPulse,
       eatRare: player.eatRareFlash,
     });
+    ctx.restore();
+
+    // Invulnerable prismatic-gold Aurora Dash shield shimmer dome!
+    if (isDashing) {
+      ctx.save();
+      ctx.translate(player.x, player.y);
+      const domeR = safeR(32 + evoStage * 3 + Math.sin(time * 18) * 2.5);
+      const dg = ctx.createRadialGradient(0, 0, safeR(domeR * 0.35), 0, 0, domeR);
+      dg.addColorStop(0, 'rgba(255, 255, 255, 0)');
+      dg.addColorStop(0.65, 'rgba(216, 180, 254, 0.24)');
+      dg.addColorStop(0.92, 'rgba(253, 224, 71, 0.55)');
+      dg.addColorStop(1, 'rgba(103, 232, 249, 0)');
+      ctx.fillStyle = dg;
+      ctx.beginPath(); ctx.arc(0, 0, domeR, 0, Math.PI * 2); ctx.fill();
+
+      ctx.strokeStyle = 'rgba(254, 240, 138, 0.92)';
+      ctx.lineWidth = 2.4;
+      ctx.beginPath(); ctx.arc(0, 0, domeR, 0, Math.PI * 2); ctx.stroke();
+
+      ctx.strokeStyle = 'rgba(103, 232, 249, 0.85)';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, safeR(domeR * 1.18), safeR(domeR * 0.52), time * 5.2, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    } else if (invulnTimer > 0 && mode === 'gliding') {
+      // Soft recovery invulnerability ring after bomb hit / modal resume
+      ctx.save();
+      ctx.strokeStyle = `rgba(254, 240, 138, ${(0.35 + 0.35 * Math.sin(time * 18)).toFixed(2)})`;
+      ctx.lineWidth = 1.8;
+      ctx.setLineDash([5, 5]);
+      ctx.beginPath(); ctx.arc(player.x, player.y, safeR(28 + evoStage * 2), 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
+    }
   }
 
   // =========================================================================
@@ -4759,6 +5637,7 @@
       const nfm = EVO_FORMS[evoStage];
       evoAnim = null;
       mode = 'gliding';
+      grantResumeGrace();
       syncEvoMilestoneAfterUpgrade();
       checkMilestoneSpawns();
       updateHud();
@@ -5160,6 +6039,16 @@
 
     const waterY = H * 0.76;
 
+    // Optional tactile camera shake on bomb hit / dash shatter
+    const shaking = shakeTimer > 0 && mode === 'gliding';
+    ctx.save();
+    if (shaking) {
+      const decay = clamp(shakeTimer / 0.38, 0, 1);
+      const sx = (Math.random() * 2 - 1) * shakeMag * decay;
+      const sy = (Math.random() * 2 - 1) * shakeMag * decay;
+      ctx.translate(sx, sy);
+    }
+
     // 1. Progressive 7-State Sky Gradient (Lv.0..Lv.6)
     const sky = ctx.createLinearGradient(0, 0, 0, waterY);
     sky.addColorStop(0, sampleTierHex(city.skyTiers, envVis, 0));
@@ -5271,8 +6160,10 @@
       renderEvolutionCinematic(dt);
     } else {
       drawStarlightOrbs(dt, waterY);
+      drawStormBombs(dt, waterY);
       drawCityMemoryOrb(dt, waterY);
       drawEvolutionRingOrb(dt);
+      drawHeroSkillAuras(dt);
       updateAndDrawLiveHero(dt, waterY);
     }
 
@@ -5369,6 +6260,8 @@
       ss.life -= dt;
     });
     shootingStars = shootingStars.filter(ss => ss.life > 0);
+
+    ctx.restore();
   }
 
   // =========================================================================
@@ -5389,6 +6282,29 @@
 
     if (mode === 'gliding') {
       timeLeft = Math.max(0, timeLeft - dt);
+      const prevMagActive = magnetActiveTimer > 0;
+      const prevDashActive = dashActiveTimer > 0;
+      const prevMagCd = magnetCd > 0;
+      const prevDashCd = dashCd > 0;
+
+      if (magnetActiveTimer > 0) magnetActiveTimer = Math.max(0, magnetActiveTimer - dt);
+      if (magnetCd > 0) magnetCd = Math.max(0, magnetCd - dt);
+      if (dashActiveTimer > 0) dashActiveTimer = Math.max(0, dashActiveTimer - dt);
+      if (dashCd > 0) dashCd = Math.max(0, dashCd - dt);
+      if (invulnTimer > 0) invulnTimer = Math.max(0, invulnTimer - dt);
+      if (shakeTimer > 0) shakeTimer = Math.max(0, shakeTimer - dt);
+
+      const skillStateFlipped =
+        (prevMagActive !== (magnetActiveTimer > 0)) ||
+        (prevDashActive !== (dashActiveTimer > 0)) ||
+        (prevMagCd !== (magnetCd > 0)) ||
+        (prevDashCd !== (dashCd > 0));
+      skillHudSyncAcc += dt;
+      if (skillStateFlipped || (skillHudSyncAcc >= 0.09 && (magnetActiveTimer > 0 || magnetCd > 0 || dashActiveTimer > 0 || dashCd > 0))) {
+        skillHudSyncAcc = 0;
+        updateSkillButtonsHud();
+      }
+
       const secNow = Math.ceil(timeLeft);
       if (secNow !== lastHudSec) {
         lastHudSec = secNow;
@@ -5473,7 +6389,7 @@
 
     const now = performance.now();
     if (now - pointer.lastTapTs < 340 && Math.hypot(pt.x - pointer.lastTapX, pt.y - pointer.lastTapY) < 52) {
-      triggerResonance();
+      triggerMagnetBurst();
       pointer.lastTapTs = 0;
     } else {
       pointer.lastTapTs = now;
@@ -5541,10 +6457,13 @@
 
   window.addEventListener('keydown', e => {
     if (host.hidden) return;
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'KeyW', 'KeyA', 'KeyS', 'KeyD'].includes(e.code)) {
       if (mode === 'gliding') { e.preventDefault(); keys.add(e.code); }
     } else if (e.code === 'Space') {
-      if (mode === 'gliding' || mode === 'cover') { e.preventDefault(); triggerResonance(); }
+      if (mode === 'gliding' || mode === 'cover') { e.preventDefault(); triggerMagnetBurst(); }
+    } else if (e.code === 'KeyE' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') {
+      if (mode === 'gliding') { e.preventDefault(); triggerAuroraDash(); }
     }
   });
   window.addEventListener('keyup', e => { keys.delete(e.code); });
@@ -5559,20 +6478,20 @@
   citySelect.addEventListener('change', () => selectCity(Number(citySelect.value), true));
 
   document.getElementById('sd-start-btn').addEventListener('click', startRun);
-  document.getElementById('sd-call-btn').addEventListener('click', () => triggerResonance());
+  document.getElementById('sd-skill-magnet').addEventListener('click', () => triggerMagnetBurst());
+  document.getElementById('sd-skill-dash').addEventListener('click', () => triggerAuroraDash());
   document.getElementById('sd-boss-btn').addEventListener('click', () => {
     if (mode !== 'gliding') return;
     if (!isBossUnlocked()) {
       const need = Math.max(0, BOSS_UNLOCK_STARLIGHT - starlight);
-      showToast(`🔒 再吸 ${need} 星光（或进化至 Lv.3 / 城市升至 Lv.2）即可解锁迎战 Boss！`, 'normal', 2800);
-      triggerResonance();
+      showToast(`🔒 再吸 ${need} 星光（或进化至 Lv.4 / 城市升至 Lv.2）即可解锁迎战 Boss！`, 'normal', 2800);
       return;
     }
     startBossCinematic();
   });
   document.getElementById('sd-restart-btn').addEventListener('click', () => resetAll(false));
 
-  // Tapping top HUD pills auto-glides straight to the matching orb (or pulses resonance to help gather starlight!)
+  // Tapping top HUD pills auto-glides straight to the matching orb (or fires Magnet Burst if ready!)
   document.getElementById('sd-evo-meter').addEventListener('click', () => {
     if (mode !== 'gliding') return;
     if (evoOrb.active) {
@@ -5580,10 +6499,12 @@
       showToast('🧬 正在全速飞向冰蓝进化星环！', 'evo', 1800);
     } else if (nextEvoTarget !== null) {
       const rem = Math.max(0, nextEvoTarget - starlight);
-      showToast(`✨ 还差 ${rem} 星光召唤【${EVO_FORMS[evoStage + 1].name}】进化星环，已发动吸星共鸣！`, 'evo', 2400);
-      triggerResonance();
-    } else {
-      triggerResonance();
+      if (magnetCd <= 0.05 && magnetActiveTimer <= 0) {
+        triggerMagnetBurst();
+        showToast(`🧲 还差 ${rem} 星光召唤【${EVO_FORMS[evoStage + 1].name}】，已发动星光飓风吸！`, 'evo', 2400);
+      } else {
+        showToast(`✨ 还差 ${rem} 星光召唤【${EVO_FORMS[evoStage + 1].name}】进化星环！`, 'evo', 2200);
+      }
     }
   });
   document.getElementById('sd-city-meter').addEventListener('click', () => {
@@ -5595,10 +6516,12 @@
       showToast('🏙️ 正在全速飞向暖金城市升级光环！', 'city', 1800);
     } else if (cst.tier < 6 && cst.nextCityTarget !== null) {
       const rem = Math.max(0, cst.nextCityTarget - starlight);
-      showToast(`🏙️ 还差 ${rem} 星光降临【城市 Lv.${cst.tier + 1} · ${CITY_TIERS[cst.tier + 1].name}】光环，已发动吸星！`, 'city', 2400);
-      triggerResonance();
-    } else {
-      triggerResonance();
+      if (magnetCd <= 0.05 && magnetActiveTimer <= 0) {
+        triggerMagnetBurst();
+        showToast(`🧲 还差 ${rem} 星光降临【城市 Lv.${cst.tier + 1} · ${CITY_TIERS[cst.tier + 1].name}】，已发动星光飓风吸！`, 'city', 2400);
+      } else {
+        showToast(`🏙️ 还差 ${rem} 星光降临【城市 Lv.${cst.tier + 1} · ${CITY_TIERS[cst.tier + 1].name}】光环！`, 'city', 2200);
+      }
     }
   });
 

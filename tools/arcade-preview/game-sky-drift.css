@@ -1,5 +1,5 @@
 /* ==========================================================================
-   《云海漫游 · 极光进化版》 (V7) Sky Drift · Luminous Evolution & Milestones
+   《云海漫游 · 极光进化版》 (V8) Sky Drift · Calmer Pacing, Active Skills & Bombs
    Strictly scoped under .sd-* (Mobile-First 390px + Desktop 1440px)
    ========================================================================== */
 
@@ -271,6 +271,14 @@
   box-shadow: 0 0 22px rgba(253, 224, 71, 0.92), 0 0 8px rgba(255, 255, 255, 0.85);
 }
 
+.sd-starlight-pill.is-bomb-hit {
+  transform: scale(1.08);
+  border-color: #f87171;
+  background: rgba(127, 29, 29, 0.92);
+  color: #fecaca;
+  box-shadow: 0 0 20px rgba(239, 68, 68, 0.85);
+}
+
 /* Starlight -> Evolution Milestone Meter Pill */
 .sd-evo-meter {
   pointer-events: auto;
@@ -484,7 +492,7 @@
   background: rgba(88, 16, 28, 0.82);
 }
 
-/* ---------- 4. Bottom HUD: Touch Joystick + Resonance + Boss Showdown ---------- */
+/* ---------- 4. Bottom HUD: Touch Joystick + 2 Active Mini-Skills + Boss Showdown ---------- */
 .sd-hud-bottom {
   position: absolute;
   left: 10px;
@@ -504,6 +512,7 @@
   align-items: flex-end;
   gap: 8px;
   pointer-events: none;
+  min-width: 0;
 }
 
 /* Clean Translucent Touch Joystick (bottom-left corner) */
@@ -546,34 +555,156 @@
   transition: transform 0.06s linear;
 }
 
-.sd-call-btn {
-  pointer-events: auto;
-  appearance: none;
+/* Active Mini-Skills Group: 🧲 星光飓风吸 + 💨 极光冲刺 */
+.sd-skill-group {
   display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 9px 15px;
-  min-height: 40px;
-  border-radius: 999px;
-  border: 1.6px solid rgba(255, 245, 210, 0.9);
-  background: radial-gradient(circle at 30% 25%, #fff5cc 0%, #f5cc6c 52%, #d69431 100%);
-  color: #2b1903;
-  font-size: 13px;
-  font-weight: 800;
-  letter-spacing: 0.02em;
-  cursor: pointer;
-  box-shadow: 0 6px 20px rgba(245, 204, 108, 0.42);
-  animation: sd-call-breathe 2.6s ease-in-out infinite;
-  transition: transform 0.14s ease, box-shadow 0.14s ease;
-  white-space: nowrap;
+  align-items: flex-end;
+  gap: 7px;
+  pointer-events: none;
 }
 
-.sd-call-btn:hover {
+.sd-skill-btn {
+  --cd-pct: 0%;
+  pointer-events: auto;
+  position: relative;
+  overflow: hidden;
+  appearance: none;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 1.5px;
+  padding: 6px 12px;
+  min-height: 44px;
+  border-radius: 13px;
+  border: 1.6px solid rgba(103, 232, 249, 0.72);
+  background: linear-gradient(135deg, rgba(12, 54, 84, 0.9) 0%, rgba(30, 41, 90, 0.92) 100%);
+  color: #f0f9ff;
+  cursor: pointer;
+  transition: transform 0.14s ease, box-shadow 0.18s ease, border-color 0.18s ease, filter 0.18s ease;
+  white-space: nowrap;
+  box-shadow: 0 6px 18px rgba(6, 18, 42, 0.38);
+}
+
+.sd-skill-btn.is-magnet {
+  border-color: rgba(103, 232, 249, 0.85);
+  background: linear-gradient(135deg, rgba(8, 102, 128, 0.92) 0%, rgba(161, 98, 7, 0.86) 100%);
+}
+
+.sd-skill-btn.is-dash {
+  border-color: rgba(216, 180, 254, 0.85);
+  background: linear-gradient(135deg, rgba(109, 40, 217, 0.9) 0%, rgba(14, 116, 144, 0.9) 100%);
+}
+
+.sd-skill-btn:hover:not(.is-cooling) {
   transform: translateY(-2px) scale(1.03);
 }
 
-.sd-call-btn:active {
+.sd-skill-btn:active {
   transform: scale(0.95);
+}
+
+.sd-skill-btn.is-ready.is-magnet {
+  border-color: #fef08a;
+  animation: sd-skill-magnet-ready 2.2s ease-in-out infinite;
+}
+
+.sd-skill-btn.is-ready.is-dash {
+  border-color: #e9d5ff;
+  animation: sd-skill-dash-ready 2.2s ease-in-out infinite;
+}
+
+.sd-skill-btn.is-active {
+  border-color: #ffffff;
+  filter: brightness(1.18);
+  box-shadow: 0 0 0 2px rgba(254, 240, 138, 0.85), 0 0 22px rgba(103, 232, 249, 0.82);
+}
+
+.sd-skill-btn.is-cooling {
+  border-color: rgba(148, 163, 184, 0.38);
+  background: rgba(15, 23, 42, 0.82);
+  color: rgba(226, 232, 240, 0.8);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+  animation: none;
+}
+
+.sd-skill-cd-mask {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: var(--cd-pct);
+  background: linear-gradient(180deg, rgba(2, 6, 23, 0.62) 0%, rgba(2, 6, 23, 0.82) 100%);
+  border-top: 1px solid rgba(148, 163, 184, 0.45);
+  pointer-events: none;
+  transition: height 0.08s linear;
+  z-index: 1;
+}
+
+.sd-skill-top,
+.sd-skill-sub {
+  position: relative;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  line-height: 1.15;
+}
+
+.sd-skill-top {
+  font-size: 12.5px;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+}
+
+.sd-skill-sub {
+  font-family: ui-monospace, SFMono-Regular, Menlo, "PingFang SC", monospace;
+  font-size: 10.5px;
+  font-weight: 800;
+  color: #fef08a;
+}
+
+.sd-skill-btn.is-dash .sd-skill-sub {
+  color: #e9d5ff;
+}
+
+.sd-skill-btn.is-cooling .sd-skill-sub {
+  color: #93c5fd;
+}
+
+.sd-skill-btn.is-active .sd-skill-sub {
+  color: #ffffff;
+}
+
+.sd-skill-key {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 4.5px;
+  border-radius: 5px;
+  background: rgba(6, 12, 28, 0.56);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 9.5px;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.9);
+}
+
+@keyframes sd-skill-magnet-ready {
+  0%, 100% {
+    box-shadow: 0 5px 18px rgba(14, 165, 233, 0.42), 0 0 0 0 rgba(254, 240, 138, 0.65);
+  }
+  50% {
+    box-shadow: 0 7px 22px rgba(250, 204, 21, 0.58), 0 0 0 7px rgba(254, 240, 138, 0);
+  }
+}
+
+@keyframes sd-skill-dash-ready {
+  0%, 100% {
+    box-shadow: 0 5px 18px rgba(168, 85, 247, 0.42), 0 0 0 0 rgba(216, 180, 254, 0.65);
+  }
+  50% {
+    box-shadow: 0 7px 22px rgba(103, 232, 249, 0.58), 0 0 0 7px rgba(216, 180, 254, 0);
+  }
 }
 
 .sd-boss-btn {
@@ -644,15 +775,6 @@
   margin-bottom: 4px;
 }
 
-@keyframes sd-call-breathe {
-  0%, 100% {
-    box-shadow: 0 6px 20px rgba(245, 204, 108, 0.4), 0 0 0 0 rgba(255, 232, 160, 0.55);
-  }
-  50% {
-    box-shadow: 0 8px 24px rgba(245, 204, 108, 0.62), 0 0 0 8px rgba(255, 232, 160, 0);
-  }
-}
-
 @keyframes sd-boss-pulse {
   0%, 100% {
     box-shadow: 0 6px 22px rgba(234, 88, 12, 0.55), 0 0 0 0 rgba(254, 240, 138, 0.72);
@@ -706,6 +828,13 @@
   border-color: #fde047;
   background: linear-gradient(135deg, rgba(120, 53, 15, 0.94), rgba(30, 58, 138, 0.92));
   color: #fef9c3;
+  font-weight: 700;
+}
+
+.sd-toast.is-danger {
+  border-color: #f87171;
+  background: linear-gradient(135deg, rgba(127, 29, 29, 0.94), rgba(59, 7, 100, 0.94));
+  color: #fecaca;
   font-weight: 700;
 }
 
@@ -804,6 +933,27 @@
   display: block;
   font-size: 10.5px;
   opacity: 0.86;
+}
+
+.sd-cover-tips {
+  margin: -3px 0 11px;
+  padding: 5.5px 10px;
+  border-radius: 10px;
+  background: rgba(15, 23, 42, 0.72);
+  border: 1px solid rgba(248, 113, 113, 0.36);
+  color: #e2e8f0;
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.sd-cover-tips strong {
+  color: #fde047;
+}
+
+.sd-cover-tips em {
+  font-style: normal;
+  color: #fca5a5;
+  font-weight: 700;
 }
 
 .sd-cover-cities {
@@ -1232,14 +1382,18 @@
   }
 
   .sd-hud-bottom {
-    left: 8px;
-    right: 8px;
-    bottom: 8px;
-    gap: 6px;
+    left: 6px;
+    right: 6px;
+    bottom: 7px;
+    gap: 5px;
+  }
+
+  .sd-bottom-left {
+    gap: 5px;
   }
 
   .sd-toast {
-    bottom: 76px;
+    bottom: 74px;
     font-size: 11px;
     padding: 5px 12px;
   }
@@ -1249,23 +1403,47 @@
   }
 
   .sd-joystick {
-    width: 60px;
-    height: 60px;
+    width: 54px;
+    height: 54px;
   }
 
   .sd-joystick-knob {
-    width: 24px;
-    height: 24px;
-    margin-left: -12px;
-    margin-top: -12px;
+    width: 22px;
+    height: 22px;
+    margin-left: -11px;
+    margin-top: -11px;
   }
 
-  .sd-call-btn,
-  .sd-boss-btn {
-    padding: 8px 12px;
-    min-height: 38px;
-    font-size: 12px;
+  .sd-skill-group {
     gap: 4px;
+  }
+
+  .sd-skill-btn {
+    padding: 5px 8px;
+    min-height: 40px;
+    border-radius: 11px;
+  }
+
+  .sd-skill-top {
+    font-size: 11px;
+    gap: 3px;
+  }
+
+  .sd-skill-sub {
+    font-size: 9.5px;
+  }
+
+  .sd-boss-btn {
+    padding: 7px 10px;
+    min-height: 40px;
+    font-size: 11px;
+    gap: 3px;
+  }
+
+  .sd-cover-tips {
+    font-size: 10px;
+    padding: 4.5px 7px;
+    margin: -2px 0 8px;
   }
 
   .sd-cover {

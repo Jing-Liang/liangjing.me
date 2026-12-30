@@ -1,12 +1,15 @@
 /* ============================================================================
- * 《阿蓝的秘密花园》 V5 — Real Ink-Bounded Object-Level Flood-Fill Coloring
+ * 《阿蓝的秘密花园》 V6 — Clean White-Paper Coloring Book Rendering
+ * (`*-lineart.png` Transparent Overlay), Fine 220–246 Object Granularity,
+ * Auto-Zoom Zone Focus & Smart Group-Fill Tool!
  * - 4 Full Selectable 1600x900 Surprise Artworks (Blue Cat, Calgary, Kyoto, Panoramic)
  * - 8 Seamless Organic Landmark Zones per Artwork (100% Canvas Coverage, Zero Dead Gaps)
- * - Real OpenCV Ink-Outline + Hue Watershed Object Segmentation (800x450 Indexed Maps)
- * - Unified 72-Question Bank (window.LJQuizCore) + Option D Roulette
- * - 12-Color Botanical Matte Gouache Studio (O(1) Object Tap-Fill, Exact Silhouette Hover,
- *   Optional Recommended Color Dots & Picker, Clipped Brush, Razor-Sharp Ink Multiply,
- *   ZERO Gold Glow) vs 300% Golden Radiance!
+ * - High-Precision 1000x562 Indexed Region Maps (220–246 Fine Scenic Objects per Painting)
+ * - True Clean White-Paper Compositing (#fdfaf3 Paper -> 100% Opaque Solid Gouache ->
+ *   Transparent-BG 1600x900 `*-lineart.png` source-over on Top; ZERO Grey Wash / ZERO Gold Glow)
+ * - 3 Coloring Tools: Single Object (`🍃 精细单体`), Same-Category Group Fill (`🌿 同类连涂`),
+ *   Clipped Precision Brush (`🖌️ 精细画笔`) + Auto-Zoom (`🔍 局部放大 / 🖼️ 切回全图`)
+ * - Unified 72-Question Bank (window.LJQuizCore) + Option D Roulette + 300% Golden Radiance!
  * ============================================================================ */
 (() => {
   const host = document.getElementById('panel-secret-garden');
@@ -15,27 +18,43 @@
   const MW = 1600;
   const MH = 900;
   const ASPECT = MW / MH;
+  const PAPER_BG = '#fdfaf3';
   const GALLERY_LS_KEY = 'lj_secret_garden_v4_gallery';
   const REGIONS_META_URL = '/arcade/art/sg-regions-meta.json';
 
   /* --------------------------------------------------------------------------
-   * Curated 12-Color Botanical Matte Gouache Palette
-   * (Medium-high luminance so black ink lineart multiplied on top stays razor-sharp!)
+   * Curated 12-Color Clean Solid Gouache Matte Palette
+   * (Pure bright storybook flat gouache rendered under razor-sharp transparent-BG lineart!)
    * -------------------------------------------------------------------------- */
   const MORANDI_PALETTE = [
-    { id: 'cat_blue',        name: '英短蓝灰',   hex: '#869eb2' },
-    { id: 'sage_green',      name: '植物叶绿',   hex: '#85a682' },
-    { id: 'terracotta',      name: '陶土砖红',   hex: '#cb7c64' },
-    { id: 'walnut_wood',     name: '胡桃木棕',   hex: '#b38761' },
-    { id: 'cream_wall',      name: '暖米奶油',   hex: '#f1e6d2' },
-    { id: 'sakura_rose',     name: '山茶烟粉',   hex: '#db9ea7' },
-    { id: 'glacier_blue',    name: '冰川雾蓝',   hex: '#73a9c6' },
-    { id: 'golden_ochre',    name: '暖杏鹅黄',   hex: '#e7c178' },
-    { id: 'aurora_teal',     name: '极光松石',   hex: '#67aba1' },
-    { id: 'twilight_violet', name: '暮色藤紫',   hex: '#9b89b2' },
-    { id: 'vermilion_red',   name: '朱砂鸟居红', hex: '#cc5f55' },
-    { id: 'slate_charcoal',  name: '墨影炭灰',   hex: '#7e8287' },
+    { id: 'leaf_green',      name: '植物叶绿',   hex: '#6fa36d' },
+    { id: 'terracotta',      name: '陶土砖红',   hex: '#cf6c53' },
+    { id: 'cat_blue',        name: '英短蓝灰',   hex: '#7c96ad' },
+    { id: 'camellia_rose',   name: '山茶粉红',   hex: '#df858d' },
+    { id: 'honey_wood',      name: '暖蜜木棕',   hex: '#c48e5a' },
+    { id: 'sky_mist',        name: '晴空雾蓝',   hex: '#75a9cb' },
+    { id: 'golden_ochre',    name: '暖杏鹅黄',   hex: '#e8be68' },
+    { id: 'aurora_teal',     name: '极光松石',   hex: '#5da89f' },
+    { id: 'cream_paper',     name: '奶油米白',   hex: '#f5ebd6' },
+    { id: 'wisteria_purple', name: '紫藤暮紫',   hex: '#9d84b8' },
+    { id: 'vermilion_red',   name: '鸟居朱红',   hex: '#d95848' },
+    { id: 'slate_charcoal',  name: '墨影炭灰',   hex: '#626870' },
   ];
+
+  const GROUP_LABELS = {
+    foliage:    '绿叶植栽',
+    teal:       '碧水松石',
+    blue:       '晴空蓝调',
+    violet:     '紫藤暮色',
+    rose:       '花瓣粉红',
+    terracotta: '陶土红韵',
+    gold_light: '暖光金杏',
+    warm_wood:  '暖木砖褐',
+    dark_wood:  '深木胡桃',
+    cream:      '亮纸云白',
+    cool_stone: '雾灰蓝石',
+    charcoal:   '深影墨炭',
+  };
 
   const IS_LITTLE_ENDIAN = new Uint8Array(new Uint32Array([0x01020304]).buffer)[0] === 0x04;
   const rgbCache = new Map();
@@ -43,7 +62,7 @@
 
   function hexToRgb(hex) {
     if (rgbCache.has(hex)) return rgbCache.get(hex);
-    const clean = String(hex || '#869eb2').replace('#', '');
+    const clean = String(hex || '#6fa36d').replace('#', '');
     const r = parseInt(clean.slice(0, 2), 16) || 0;
     const g = parseInt(clean.slice(2, 4), 16) || 0;
     const b = parseInt(clean.slice(4, 6), 16) || 0;
@@ -85,36 +104,70 @@
     return [h * 360, s, l];
   }
 
-  const PALETTE_HSL = MORANDI_PALETTE.map((p) => {
+  function rgbToLab(r, g, b) {
+    let rn = r / 255, gn = g / 255, bn = b / 255;
+    rn = rn > 0.04045 ? Math.pow((rn + 0.055) / 1.055, 2.4) : rn / 12.92;
+    gn = gn > 0.04045 ? Math.pow((gn + 0.055) / 1.055, 2.4) : gn / 12.92;
+    bn = bn > 0.04045 ? Math.pow((bn + 0.055) / 1.055, 2.4) : bn / 12.92;
+    const x = (rn * 0.4124 + gn * 0.3576 + bn * 0.1805) / 0.95047;
+    const y = (rn * 0.2126 + gn * 0.7152 + bn * 0.0722) / 1.00000;
+    const z = (rn * 0.0193 + gn * 0.1192 + bn * 0.9505) / 1.08883;
+    const f = (t) => (t > 0.008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116);
+    const fx = f(x), fy = f(y), fz = f(z);
+    return [116 * fy - 16, 500 * (fx - fy), 200 * (fy - fz)];
+  }
+
+  const PALETTE_LAB = MORANDI_PALETTE.map((p) => {
     const [r, g, b] = hexToRgb(p.hex);
-    return { swatch: p, hsl: rgbToHsl(r, g, b) };
+    return { swatch: p, lab: rgbToLab(r, g, b), hsl: rgbToHsl(r, g, b) };
   });
 
   function findClosestSwatch(hintHex) {
     if (!hintHex) return MORANDI_PALETTE[0];
     const [r, g, b] = hexToRgb(hintHex);
-    const [h, s, l] = rgbToHsl(r, g, b);
-    // Lift dark shadow hints into harmonious matte gouache lightness while preserving hue & chroma
-    const adjL = l < 0.45 ? 0.45 + (l / 0.45) * 0.14 : l;
-    let best = PALETTE_HSL[0].swatch;
+    const [L, a, bb] = rgbToLab(r, g, b);
+    const [h, s] = rgbToHsl(r, g, b);
+    // Lift shaded foliage/wood/blue hints in L so dark leaves map to Lush Leaf Green instead of charcoal
+    const chroma = Math.hypot(a, bb);
+    const adjL = L < 48 && chroma > 8 ? 48 + (L / 48) * 14 : L;
+    let best = PALETTE_LAB[0].swatch;
     let bestD = Infinity;
-    for (let i = 0; i < PALETTE_HSL.length; i++) {
-      const entry = PALETTE_HSL[i];
-      const [ph, ps, pl] = entry.hsl;
-      const dhRaw = Math.abs(h - ph);
-      const dh = Math.min(dhRaw, 360 - dhRaw) / 180;
-      const chromaWeight = Math.min(1, (s + ps) * 1.4);
-      let d = (dh * dh) * (2.6 * chromaWeight) + (s - ps) * (s - ps) * 1.1 + (adjL - pl) * (adjL - pl) * 1.4;
-      if (entry.swatch.id === 'slate_charcoal' && s > 0.18) d += 0.18;
+    for (let i = 0; i < PALETTE_LAB.length; i++) {
+      const entry = PALETTE_LAB[i];
+      const [pL, pa, pb] = entry.lab;
+      let d = (adjL - pL) * (adjL - pL) * 0.55 + (a - pa) * (a - pa) * 1.6 + (bb - pb) * (bb - pb) * 1.6;
+      if (entry.swatch.id === 'slate_charcoal' && s > 0.16) d += 180;
+      if (entry.swatch.id === 'leaf_green' && s >= 0.14 && h >= 58 && h <= 162) d *= 0.68;
       if (d < bestD) { bestD = d; best = entry.swatch; }
     }
     return best;
   }
 
+  // Per-zone semantic material/hue family classifier for `🌿 同类连涂` (Group Fill)
+  function classifyRegionGroup(hintHex) {
+    if (!hintHex) return 'cream';
+    const [r, g, b] = hexToRgb(hintHex);
+    const [h, s, l] = rgbToHsl(r, g, b);
+    if (s >= 0.14 && h >= 58 && h <= 162) return 'foliage';
+    if (s >= 0.14 && h > 162 && h <= 202) return 'teal';
+    if (s >= 0.12 && h > 202 && h <= 252) return 'blue';
+    if (s >= 0.10 && h > 252 && h <= 318) return 'violet';
+    if (s >= 0.12 && (h > 318 || h <= 16)) return l > 0.62 ? 'rose' : 'terracotta';
+    if (l >= 0.80 && s < 0.45) return 'cream';
+    if (s >= 0.16 && h > 16 && h < 58) {
+      if (l >= 0.68) return 'gold_light';
+      if (l >= 0.44) return 'warm_wood';
+      return 'dark_wood';
+    }
+    if (l < 0.44) return 'charcoal';
+    if (l < 0.68) return 'cool_stone';
+    return 'cream';
+  }
+
   const BRUSH_SIZES = [
-    { id: 'sm', label: '细', r: 14 },
-    { id: 'md', label: '中', r: 28 },
-    { id: 'lg', label: '粗', r: 48 },
+    { id: 'sm', label: '细', r: 10 },
+    { id: 'md', label: '中', r: 22 },
+    { id: 'lg', label: '粗', r: 38 },
   ];
 
   /* --------------------------------------------------------------------------
@@ -129,6 +182,7 @@
       title: '8.7kg 蓝猫的植物书房',
       ink: '/arcade/art/sg-cat-ink.webp',
       color: '/arcade/art/sg-cat-color.webp',
+      lineart: '/arcade/art/sg-cat-lineart.png',
       verts: {
         TL: [0, 0],     T1: [0.22, 0],    T2: [0.73, 0],    TR: [1, 0],
         L1: [0, 0.63],  BL: [0, 1],       B1: [0.35, 1],    B2: [0.82, 1], BR: [1, 1],
@@ -155,6 +209,7 @@
       title: '卡尔加里与班夫极光秘境',
       ink: '/arcade/art/sg-calgary-ink.webp',
       color: '/arcade/art/sg-calgary-color.webp',
+      lineart: '/arcade/art/sg-calgary-lineart.png',
       verts: {
         TL: [0, 0],     TR: [1, 0],
         L1: [0, 0.20],  L2: [0, 0.42],   L3: [0, 0.67],  BL: [0, 1],
@@ -182,6 +237,7 @@
       title: '京都与福冈夏夜鸟居花火',
       ink: '/arcade/art/sg-kyoto-ink.webp',
       color: '/arcade/art/sg-kyoto-color.webp',
+      lineart: '/arcade/art/sg-kyoto-lineart.png',
       verts: {
         TL: [0, 0],     T1: [0.29, 0],   T2: [0.69, 0],   TR: [1, 0],
         L1: [0, 0.26],  L2: [0, 0.65],   BL: [0, 1],
@@ -208,6 +264,7 @@
       title: '巴黎×冰岛世界秘境画卷',
       ink: '/arcade/art/secret-garden-ink.webp',
       color: '/arcade/art/secret-garden-color.webp',
+      lineart: '/arcade/art/secret-garden-lineart.png',
       verts: {
         TL: [0, 0],     T1: [0.34, 0],   T2: [0.66, 0],   TR: [1, 0],
         L1: [0, 0.50],  BL: [0, 1],
@@ -657,24 +714,49 @@
 
   const imageCache = new Map();
   function ensureArtImages(art) {
-    if (imageCache.has(art.id)) return imageCache.get(art.id);
-    const entry = { ink: new Image(), color: new Image(), inkReady: false, colorReady: false };
+    const metaLineartUrl = regionsMeta && regionsMeta[art.id] && regionsMeta[art.id].lineartUrl;
+    const lineartSrc = metaLineartUrl || art.lineart;
+    if (imageCache.has(art.id)) {
+      const existing = imageCache.get(art.id);
+      if (lineartSrc && existing.lineartSrc !== lineartSrc) {
+        existing.lineartSrc = lineartSrc;
+        existing.lineartReady = false;
+        existing.lineartFailed = false;
+        existing.lineart.src = lineartSrc;
+      }
+      return existing;
+    }
+    const entry = {
+      ink: new Image(),
+      color: new Image(),
+      lineart: new Image(),
+      lineartSrc: lineartSrc || '',
+      inkReady: false,
+      colorReady: false,
+      lineartReady: false,
+      lineartFailed: false,
+    };
     imageCache.set(art.id, entry);
     const check = () => {
-      if (entry.inkReady && entry.colorReady && currentArtId === art.id) {
+      if (currentArtId === art.id) {
         matteCacheDirty = true;
-        if (typeof ctx !== 'undefined' && ctx) renderFrame(0.016);
+        if (entry.inkReady && entry.colorReady && typeof ctx !== 'undefined' && ctx) {
+          renderFrame(0.016);
+        }
       }
     };
     entry.ink.onload = () => { entry.inkReady = true; check(); };
     entry.color.onload = () => { entry.colorReady = true; check(); };
+    entry.lineart.onload = () => { entry.lineartReady = true; check(); };
+    entry.lineart.onerror = () => { entry.lineartFailed = true; check(); };
     entry.ink.src = art.ink;
     entry.color.src = art.color;
+    if (lineartSrc) entry.lineart.src = lineartSrc;
     return entry;
   }
 
   /* --------------------------------------------------------------------------
-   * V5 Real Ink-Bounded Object Region Map Loader & O(1) Pixel Index Decoder
+   * V6 High-Precision 1000×562 Region Map Loader, O(1) Index & Material Grouping
    * -------------------------------------------------------------------------- */
   let regionsMeta = null;
   let regionsMetaFailed = false;
@@ -691,9 +773,12 @@
       .then((json) => {
         if (!json || typeof json !== 'object') throw new Error('Invalid regions metadata');
         regionsMeta = json;
-        // Start decoding the currently displayed artwork immediately
+        // Sync any updated lineartUrl from metadata & decode active artwork immediately
         const curArt = ARTWORKS.find(a => a.id === currentArtId);
-        if (curArt) ensureRegionMap(curArt);
+        if (curArt) {
+          ensureArtImages(curArt);
+          ensureRegionMap(curArt);
+        }
         return json;
       })
       .catch(() => {
@@ -712,8 +797,8 @@
 
   function decodeRegionMapImage(art, meta, img, entry) {
     try {
-      const rw = meta.w || img.naturalWidth || 800;
-      const rh = meta.h || img.naturalHeight || 450;
+      const rw = meta.w || img.naturalWidth || 1000;
+      const rh = meta.h || img.naturalHeight || 562;
       const total = rw * rh;
 
       const decCanvas = document.createElement('canvas');
@@ -863,11 +948,13 @@
 
       const regionsById = new Array(maxId + 1);
       const zones = art.zones.map(() => []);
+      const zoneGroups = art.zones.map(() => new Map());
       const zoneTotalAreas = new Float64Array(art.zones.length);
       const metaZones = Array.isArray(meta.zones) ? meta.zones : [];
 
       for (let zi = 0; zi < art.zones.length; zi++) {
         const list = Array.isArray(metaZones[zi]) ? metaZones[zi] : [];
+        const gMap = zoneGroups[zi];
         for (let k = 0; k < list.length; k++) {
           const item = list[k];
           const rid = item.id;
@@ -882,12 +969,16 @@
             const p = pixelList[s];
             samples.push([((p % rw) + 0.5) * (MW / rw), (((p / rw) | 0) + 0.5) * (MH / rh)]);
           }
+          const hintHex = item.hint || '#7c96ad';
+          const groupKey = classifyRegionGroup(hintHex);
           const regObj = {
             id: rid,
             zoneIdx: zi,
             area,
-            hint: item.hint || '#869eb2',
-            swatch: findClosestSwatch(item.hint),
+            hint: hintHex,
+            swatch: findClosestSwatch(hintHex),
+            groupKey,
+            groupLabel: GROUP_LABELS[groupKey] || '同类景物',
             bbox: [minX[rid], minY[rid], maxX[rid], maxY[rid]],
             dotX,
             dotY,
@@ -896,6 +987,8 @@
           regionsById[rid] = regObj;
           zones[zi].push(regObj);
           zoneTotalAreas[zi] += area;
+          if (!gMap.has(groupKey)) gMap.set(groupKey, []);
+          gMap.get(groupKey).push(regObj);
         }
         // Largest scenic objects first (optimal for dot de-cluttering & default hint targeting)
         zones[zi].sort((a, b) => b.area - a.area);
@@ -912,6 +1005,7 @@
       entry.borderPixels = borderPixels;
       entry.regionsById = regionsById;
       entry.zones = zones;
+      entry.zoneGroups = zoneGroups;
       entry.zoneTotalAreas = zoneTotalAreas;
       entry.ready = true;
       entry.loading = false;
@@ -1021,7 +1115,8 @@
   let activeZoneId = null;
   let lastQuizResult = null; // { q, viaBuff, isHard }
   let lastQuizNudge = '';
-  let manualTool = 'fill'; // 'fill' | 'brush'
+  let manualTool = 'fill'; // 'fill' (single object) | 'group' (same-category group) | 'brush'
+  let manualZoomed = false;
   let activeColor = MORANDI_PALETTE[0];
   let activeBrushSize = BRUSH_SIZES[1];
   let hoverZoneId = null;
@@ -1032,6 +1127,101 @@
   let flashRegion = null; // { artId, rid, colorHex, until }
   let pinsHidden = false;
   let autoLockTimer = null;
+
+  // Smooth Camera Zoom State (world coordinates in 1600×900 space)
+  const cam = {
+    scale: 1,
+    cx: MW * 0.5,
+    cy: MH * 0.5,
+    tScale: 1,
+    tCx: MW * 0.5,
+    tCy: MH * 0.5,
+  };
+
+  function getCameraViewport() {
+    const sc = Math.max(1, cam.scale);
+    const vw = MW / sc;
+    const vh = MH / sc;
+    const halfW = vw * 0.5;
+    const halfH = vh * 0.5;
+    const cx = Math.max(halfW, Math.min(MW - halfW, cam.cx));
+    const cy = Math.max(halfH, Math.min(MH - halfH, cam.cy));
+    return { scale: sc, vx: cx - halfW, vy: cy - halfH, vw, vh, cx, cy };
+  }
+
+  function computeZoneFocusTransform(st, z, forceDetailFocus = false) {
+    const padFrac = 0.06;
+    const padL = z.bbox.minX > 0.01 ? padFrac : 0;
+    const padR = z.bbox.maxX < 0.99 ? padFrac : 0;
+    const padT = z.bbox.minY > 0.01 ? padFrac : 0;
+    const padB = z.bbox.maxY < 0.99 ? padFrac : 0;
+    const x0 = Math.max(0, z.bbox.minX - padL);
+    const x1 = Math.min(1, z.bbox.maxX + padR);
+    const y0 = Math.max(0, z.bbox.minY - padT);
+    const y1 = Math.min(1, z.bbox.maxY + padB);
+    const fitScale = Math.min(1 / Math.max(0.15, x1 - x0), 1 / Math.max(0.15, y1 - y0));
+
+    if (fitScale >= 1.15) {
+      const scale = Math.max(1.15, Math.min(2.65, fitScale));
+      const halfW = (MW / scale) * 0.5;
+      const halfH = (MH / scale) * 0.5;
+      const cx = Math.max(halfW, Math.min(MW - halfW, ((x0 + x1) * 0.5) * MW));
+      const cy = Math.max(halfH, Math.min(MH - halfH, ((y0 + y1) * 0.5) * MH));
+      return { scale, cx, cy, canFitFullZone: true };
+    }
+
+    if (!forceDetailFocus) {
+      return { scale: 1, cx: MW * 0.5, cy: MH * 0.5, canFitFullZone: false };
+    }
+
+    // For full-span zones (e.g. wide aurora strip or full-height side panel), zoom onto uncolored objects
+    let targetNx = z.anchor[0];
+    let targetNy = z.anchor[1];
+    const regMap = getReadyRegionMap(st.art.id);
+    const zIdx = getZoneIndex(st.art, z.id);
+    if (regMap && zIdx >= 0) {
+      const zRegions = regMap.zones[zIdx] || [];
+      let sx = 0, sy = 0, sw = 0;
+      for (let i = 0; i < zRegions.length; i++) {
+        const reg = zRegions[i];
+        if (!st.regionColors.get(reg.id) && !st.regionBrushed.get(reg.id)) {
+          sx += reg.dotX * reg.area;
+          sy += reg.dotY * reg.area;
+          sw += reg.area;
+        }
+      }
+      if (sw > 0) {
+        targetNx = sx / sw;
+        targetNy = sy / sw;
+      }
+    }
+    const scale = 1.65;
+    const halfW = (MW / scale) * 0.5;
+    const halfH = (MH / scale) * 0.5;
+    const cx = Math.max(halfW, Math.min(MW - halfW, targetNx * MW));
+    const cy = Math.max(halfH, Math.min(MH - halfH, targetNy * MH));
+    return { scale, cx, cy, canFitFullZone: false };
+  }
+
+  function setCameraFullView(instant = false) {
+    manualZoomed = false;
+    cam.tScale = 1;
+    cam.tCx = MW * 0.5;
+    cam.tCy = MH * 0.5;
+    if (instant) {
+      cam.scale = 1;
+      cam.cx = MW * 0.5;
+      cam.cy = MH * 0.5;
+    }
+  }
+
+  function focusCameraOnZone(st, z, forceDetailFocus = false) {
+    const tf = computeZoneFocusTransform(st, z, forceDetailFocus);
+    manualZoomed = tf.scale > 1.02;
+    cam.tScale = tf.scale;
+    cam.tCx = tf.cx;
+    cam.tCy = tf.cy;
+  }
 
   // Live animation pools
   let regionRipples = []; // { artId, zoneId, rid, prevColor, color, cx, cy, r, maxR }
@@ -1087,28 +1277,25 @@
   const zoneDotsEl = document.getElementById('sg-zone-dots');
   const dlBtn = document.getElementById('sg-dl-btn');
 
-  // Offscreen high-res (1600×900) compositing buffers for razor-sharp matte + lineart multiply
-  const mattePaintCanvas = document.createElement('canvas');
-  mattePaintCanvas.width = MW; mattePaintCanvas.height = MH;
-  const mpCtx = mattePaintCanvas.getContext('2d');
-
+  // Offscreen high-res (1600×900) clean white-paper matte compositor:
+  // Step 1: Pure #fdfaf3 paper base -> Step 2: 100% opaque solid gouache -> Step 3: transparent-BG `*-lineart.png` source-over!
   const matteCompCanvas = document.createElement('canvas');
   matteCompCanvas.width = MW; matteCompCanvas.height = MH;
   const mcCtx = matteCompCanvas.getContext('2d');
 
-  // Offscreen 800×450 region pigment painter & exact object silhouette hover mask
+  // Dynamic offscreen region pigment painter & exact object/group silhouette hover mask (defaults to 1000×562)
   const regionPaintCanvas = document.createElement('canvas');
-  regionPaintCanvas.width = 800; regionPaintCanvas.height = 450;
+  regionPaintCanvas.width = 1000; regionPaintCanvas.height = 562;
   const rpCtx = regionPaintCanvas.getContext('2d', { willReadFrequently: true });
-  let rpImageData = rpCtx.createImageData(800, 450);
+  let rpImageData = rpCtx.createImageData(1000, 562);
   let rpBuf32 = new Uint32Array(rpImageData.data.buffer);
 
   const hoverMaskCanvas = document.createElement('canvas');
-  hoverMaskCanvas.width = 800; hoverMaskCanvas.height = 450;
+  hoverMaskCanvas.width = 1000; hoverMaskCanvas.height = 562;
   const hmCtx = hoverMaskCanvas.getContext('2d', { willReadFrequently: true });
-  let hmImageData = hmCtx.createImageData(800, 450);
+  let hmImageData = hmCtx.createImageData(1000, 562);
   let hmBuf32 = new Uint32Array(hmImageData.data.buffer);
-  let hmCache = { artId: null, rid: 0, colorHex: '', isFlash: false };
+  let hmCacheKey = '';
 
   function ensureOffscreenRegionSize(w, h) {
     if (regionPaintCanvas.width !== w || regionPaintCanvas.height !== h) {
@@ -1120,77 +1307,80 @@
       hoverMaskCanvas.width = w; hoverMaskCanvas.height = h;
       hmImageData = hmCtx.createImageData(w, h);
       hmBuf32 = new Uint32Array(hmImageData.data.buffer);
-      hmCache = { artId: null, rid: 0, colorHex: '', isFlash: false };
+      hmCacheKey = '';
     }
   }
 
   function clearHoverMaskCache() {
-    if (hmCache.rid !== 0) {
+    if (hmCacheKey) {
       hmBuf32.fill(0);
       hmCtx.putImageData(hmImageData, 0, 0);
-      hmCache = { artId: null, rid: 0, colorHex: '', isFlash: false };
+      hmCacheKey = '';
     }
   }
 
-  function updateHoverMask(regMap, artId, rid, colorHex, isFlash = false) {
-    if (!regMap || !rid || rid > regMap.maxId) {
+  function updateHoverMask(regMap, cacheKey, rids, colorHex, isFlash = false) {
+    if (!regMap || !rids || !rids.length) {
       clearHoverMaskCache();
       return false;
     }
-    if (
-      hmCache.artId === artId &&
-      hmCache.rid === rid &&
-      hmCache.colorHex === colorHex &&
-      hmCache.isFlash === isFlash
-    ) {
-      return true;
-    }
+    if (hmCacheKey === cacheKey) return true;
+
     ensureOffscreenRegionSize(regMap.w, regMap.h);
     hmBuf32.fill(0);
 
     const rw = regMap.w, rh = regMap.h;
-    const pStart = regMap.offsets[rid], pEnd = regMap.offsets[rid + 1];
     const pList = regMap.pixelList;
-    const fillC32 = hexToPacked32(colorHex, isFlash ? 122 : 88);
-    for (let k = pStart; k < pEnd; k++) {
-      hmBuf32[pList[k]] = fillC32;
-    }
-
-    // Crisp 2-tone silhouette contour hugging the exact real object (100% matte drafting look, zero gold glow!)
-    const bStart = regMap.borderOffsets[rid], bEnd = regMap.borderOffsets[rid + 1];
     const bList = regMap.borderPixels;
     const regIds = regMap.regIds;
-    const innerRimC32 = packRgba(255, 253, 245, 242);
-    const outerRimC32 = packRgba(36, 50, 62, 224);
+    const fillC32 = hexToPacked32(colorHex, isFlash ? 132 : 96);
+    const innerRimC32 = packRgba(255, 253, 245, 246);
+    const outerRimC32 = packRgba(34, 48, 60, 232);
+    const ridSet = rids.length > 1 ? new Set(rids) : null;
 
-    for (let k = bStart; k < bEnd; k++) {
-      const p = bList[k];
-      hmBuf32[p] = innerRimC32;
-      const x = p % rw;
-      const y = (p / rw) | 0;
-      if (x > 0 && regIds[p - 1] !== rid) hmBuf32[p - 1] = outerRimC32;
-      if (x < rw - 1 && regIds[p + 1] !== rid) hmBuf32[p + 1] = outerRimC32;
-      if (y > 0 && regIds[p - rw] !== rid) hmBuf32[p - rw] = outerRimC32;
-      if (y < rh - 1 && regIds[p + rw] !== rid) hmBuf32[p + rw] = outerRimC32;
+    // Pass 1: Fill translucent pigment preview across all highlighted region(s)
+    for (let idx = 0; idx < rids.length; idx++) {
+      const rid = rids[idx];
+      if (!rid || rid > regMap.maxId) continue;
+      const pStart = regMap.offsets[rid], pEnd = regMap.offsets[rid + 1];
+      for (let k = pStart; k < pEnd; k++) {
+        hmBuf32[pList[k]] = fillC32;
+      }
+    }
+
+    // Pass 2: Crisp 2-tone silhouette contour hugging every highlighted object/leaf (pure matte drafting look, ZERO gold!)
+    for (let idx = 0; idx < rids.length; idx++) {
+      const rid = rids[idx];
+      if (!rid || rid > regMap.maxId) continue;
+      const bStart = regMap.borderOffsets[rid], bEnd = regMap.borderOffsets[rid + 1];
+      for (let k = bStart; k < bEnd; k++) {
+        const p = bList[k];
+        hmBuf32[p] = innerRimC32;
+        const x = p % rw;
+        const y = (p / rw) | 0;
+        if (x > 0) {
+          const nb = regIds[p - 1];
+          if (nb !== rid && (!ridSet || !ridSet.has(nb))) hmBuf32[p - 1] = outerRimC32;
+        }
+        if (x < rw - 1) {
+          const nb = regIds[p + 1];
+          if (nb !== rid && (!ridSet || !ridSet.has(nb))) hmBuf32[p + 1] = outerRimC32;
+        }
+        if (y > 0) {
+          const nb = regIds[p - rw];
+          if (nb !== rid && (!ridSet || !ridSet.has(nb))) hmBuf32[p - rw] = outerRimC32;
+        }
+        if (y < rh - 1) {
+          const nb = regIds[p + rw];
+          if (nb !== rid && (!ridSet || !ridSet.has(nb))) hmBuf32[p + rw] = outerRimC32;
+        }
+      }
     }
 
     hmCtx.putImageData(hmImageData, 0, 0);
-    hmCache = { artId, rid, colorHex, isFlash };
+    hmCacheKey = cacheKey;
     return true;
   }
-
-  // Subtle tileable cold-press paper grain pattern for refined matte gouache finish
-  const grainCanvas = document.createElement('canvas');
-  grainCanvas.width = 96; grainCanvas.height = 96;
-  const gCtx = grainCanvas.getContext('2d');
-  for (let gy = 0; gy < 96; gy += 2) {
-    for (let gx = 0; gx < 96; gx += 2) {
-      const v = (hashStr(`g:${gx}:${gy}`) - 0.5) * 28;
-      gCtx.fillStyle = v > 0 ? `rgba(255,252,244,${v / 420})` : `rgba(52,44,36,${-v / 420})`;
-      gCtx.fillRect(gx, gy, 2, 2);
-    }
-  }
-  const grainPattern = mpCtx.createPattern(grainCanvas, 'repeat');
 
   let matteCacheDirty = true;
   let hasAnyMatteContent = false;
@@ -1198,7 +1388,9 @@
   let rafId = null, lastTs = 0, time = 0;
 
   /* --------------------------------------------------------------------------
-   * Matte Offscreen Compositor (CRITICAL: Ink Lineart Multiplied ON TOP!)
+   * V6 Clean White-Paper Matte Compositor
+   * Step 1: Pure #fdfaf3 Coloring-Book Paper -> Step 2: 100% Opaque Flat Gouache ->
+   * Step 3: Pure Transparent-BG `*-lineart.png` via normal `source-over` ON TOP!
    * -------------------------------------------------------------------------- */
   function drawZoneBrushStrokes(targetCtx, z, strokes) {
     if (!strokes || !strokes.length) return false;
@@ -1209,7 +1401,7 @@
       const pts = stObj.pts;
       if (!pts || !pts.length) continue;
       targetCtx.save();
-      targetCtx.globalAlpha = 0.86;
+      targetCtx.globalAlpha = 1.0;
       targetCtx.strokeStyle = stObj.color;
       targetCtx.fillStyle = stObj.color;
       targetCtx.lineWidth = stObj.radius * 2;
@@ -1291,9 +1483,29 @@
 
   function rebuildMatteComposite(st, imgs, opts = {}) {
     const instant = !!opts.instant;
-    mpCtx.clearRect(0, 0, MW, MH);
-    let any = false;
+    const manualZones = [];
+    for (let zi = 0; zi < st.art.zones.length; zi++) {
+      const z = st.art.zones[zi];
+      const zst = st.zoneStates.get(z.id);
+      if (zst === 'manual' || zst === 'matte_done') {
+        manualZones.push({ z, zi });
+      }
+    }
+
+    mcCtx.clearRect(0, 0, MW, MH);
+    if (!manualZones.length) {
+      hasAnyMatteContent = false;
+      matteCacheDirty = false;
+      return;
+    }
+
+    const clipUnion = new Path2D();
+    for (let m = 0; m < manualZones.length; m++) {
+      clipUnion.addPath(manualZones[m].z.path2d);
+    }
+
     const regMap = getReadyRegionMap(st.art.id);
+    let anyRegPixels = false;
 
     if (regMap) {
       ensureOffscreenRegionSize(regMap.w, regMap.h);
@@ -1307,15 +1519,12 @@
         }
       }
 
-      let anyRegPixels = false;
       const rw = regMap.w;
       const pList = regMap.pixelList;
       const offsets = regMap.offsets;
 
-      for (let zi = 0; zi < st.art.zones.length; zi++) {
-        const z = st.art.zones[zi];
-        const zst = st.zoneStates.get(z.id);
-        if (zst !== 'manual' && zst !== 'matte_done') continue;
+      for (let m = 0; m < manualZones.length; m++) {
+        const zi = manualZones[m].zi;
         const zRegions = regMap.zones[zi] || [];
         for (let i = 0; i < zRegions.length; i++) {
           const reg = zRegions[i];
@@ -1323,7 +1532,6 @@
           const rp = activeRipplesByRid.get(reg.id);
           if (!hex && !rp) continue;
           anyRegPixels = true;
-          any = true;
           const start = offsets[reg.id];
           const end = offsets[reg.id + 1];
           if (rp) {
@@ -1344,60 +1552,54 @@
           }
         }
       }
+    }
 
+    mcCtx.save();
+    mcCtx.clip(clipUnion);
+
+    // Step 1 (Clean Paper Base): Pure bright warm coloring-book paper — ZERO muddy grey shading!
+    mcCtx.globalCompositeOperation = 'source-over';
+    mcCtx.fillStyle = PAPER_BG;
+    mcCtx.fillRect(0, 0, MW, MH);
+
+    // Step 2 (100% Opaque Solid Gouache Pigments): Object pixel fills + clipped precision brush strokes
+    if (regMap) {
       if (anyRegPixels) {
         rpCtx.putImageData(rpImageData, 0, 0);
-        mpCtx.save();
-        mpCtx.imageSmoothingEnabled = true;
-        mpCtx.imageSmoothingQuality = 'high';
-        mpCtx.drawImage(regionPaintCanvas, 0, 0, MW, MH);
-        mpCtx.restore();
+        mcCtx.save();
+        mcCtx.imageSmoothingEnabled = true;
+        mcCtx.imageSmoothingQuality = 'high';
+        mcCtx.drawImage(regionPaintCanvas, 0, 0, MW, MH);
+        mcCtx.restore();
       }
-
-      // Layer optional clipped brush strokes cleanly on top of real-object fills
-      for (let zi = 0; zi < st.art.zones.length; zi++) {
-        const z = st.art.zones[zi];
-        const zst = st.zoneStates.get(z.id);
-        if (zst !== 'manual' && zst !== 'matte_done') continue;
+      for (let m = 0; m < manualZones.length; m++) {
+        const z = manualZones[m].z;
         const strokes = st.brushStrokes.get(z.id);
         if (strokes && strokes.length) {
-          if (drawZoneBrushStrokes(mpCtx, z, strokes)) any = true;
+          drawZoneBrushStrokes(mcCtx, z, strokes);
         }
       }
     } else {
       // Graceful Voronoi fallback ONLY if region map fetch failed
-      for (let i = 0; i < st.art.zones.length; i++) {
-        const z = st.art.zones[i];
-        const zst = st.zoneStates.get(z.id);
-        if (zst === 'manual' || zst === 'matte_done') {
-          if (drawZoneMattePigmentFallback(mpCtx, st, z)) any = true;
-        }
+      for (let m = 0; m < manualZones.length; m++) {
+        drawZoneMattePigmentFallback(mcCtx, st, manualZones[m].z);
       }
     }
 
-    // Subtle cold-press watercolor paper grain (100% flat matte, ZERO sheen/gold!)
-    if (any && grainPattern) {
-      mpCtx.save();
-      mpCtx.globalCompositeOperation = 'source-atop';
-      mpCtx.fillStyle = grainPattern;
-      mpCtx.fillRect(0, 0, MW, MH);
-      mpCtx.restore();
-    }
-
-    hasAnyMatteContent = any;
-    mcCtx.clearRect(0, 0, MW, MH);
-    if (any && imgs.inkReady) {
-      // Step A: Place pure matte gouache pigments
+    // Step 3 (Pure Transparent-BG Ink Lineart on Top with normal `source-over`!):
+    // Non-line pixels in `*-lineart.png` have alpha=0 -> pigments stay 100% clean, bright, pure opaque flat gouache!
+    if (imgs.lineartReady) {
       mcCtx.globalCompositeOperation = 'source-over';
-      mcCtx.drawImage(mattePaintCanvas, 0, 0);
-      // Step B: MULTIPLY crisp 1600×900 original black ink lineart directly ON TOP!
+      mcCtx.drawImage(imgs.lineart, 0, 0, MW, MH);
+    } else if (imgs.inkReady) {
+      // Graceful fallback only if transparent lineart PNG is still loading or unavailable
       mcCtx.globalCompositeOperation = 'multiply';
       mcCtx.drawImage(imgs.ink, 0, 0, MW, MH);
-      // Step C: Clip back strictly to painted pigment alpha silhouette
-      mcCtx.globalCompositeOperation = 'destination-in';
-      mcCtx.drawImage(mattePaintCanvas, 0, 0);
       mcCtx.globalCompositeOperation = 'source-over';
     }
+
+    mcCtx.restore();
+    hasAnyMatteContent = true;
     matteCacheDirty = false;
   }
 
@@ -1589,18 +1791,19 @@
     out.height = MH;
     const g = out.getContext('2d');
 
-    g.fillStyle = '#f8f4eb';
+    g.fillStyle = PAPER_BG;
     g.fillRect(0, 0, MW, MH);
 
     if (imgs.inkReady) {
       g.drawImage(imgs.ink, 0, 0, MW, MH);
     }
 
-    // 1. Matte zones (exact user colors + ink multiplied razor-sharp on top — ZERO gold!)
+    // 1. Matte zones (Clean #fdfaf3 paper + 100% opaque flat gouache + crisp transparent lineart ON TOP — ZERO gold!)
     rebuildMatteComposite(st, imgs, { instant: true });
     if (hasAnyMatteContent) {
       g.drawImage(matteCompCanvas, 0, 0, MW, MH);
     }
+    matteCacheDirty = true;
 
     // 2. Gold zones (original vibrant watercolor + luminous golden rim-glow + star glints!)
     if (imgs.colorReady) {
@@ -1771,6 +1974,7 @@
 
   function enterZoneManual(st, zone, q, opts = {}) {
     st.zoneStates.set(zone.id, 'manual');
+    ensureArtImages(st.art);
     ensureRegionMap(st.art);
     matteCacheDirty = true;
     playEnterManualSfx();
@@ -1782,8 +1986,9 @@
       hoverRegionId = 0;
       lastInspectedRegionId = 0;
       clearHoverMaskCache();
+      focusCameraOnZone(st, zone, false);
       renderAllUI();
-      showToast(`🎨 蓝猫藏起了金粉！请用下方 12 色植物哑光调色盘按景物轮廓填色「${zone.title}」（零金光，配好色一样惊艳）！`, true, 5200);
+      showToast(`🎨 蓝猫藏起了金粉！已自动局部放大「${zone.title}」，可单点「🍃 精细单体」或切「🌿 同类连涂」一起上色！`, true, 5200);
       return;
     }
 
@@ -1796,6 +2001,7 @@
     const st = getCurState();
     const z = st.art.zones.find(x => x.id === zoneId);
     if (!z) return;
+    ensureArtImages(st.art);
     ensureRegionMap(st.art);
     activeZoneId = z.id;
     dockMode = 'manual';
@@ -1806,9 +2012,10 @@
     if (st.zoneStates.get(z.id) !== 'matte_done') {
       st.zoneStates.set(z.id, 'manual');
     }
+    focusCameraOnZone(st, z, false);
     matteCacheDirty = true;
     renderAllUI();
-    showToast(`🎨 点击虚线内任意独立景物（如花盆、叶片、蓝猫、建筑）即可沿墨线精准填色 · 黑墨线稿清晰保留，零金光！`, true, 4800);
+    showToast(`🎨 已聚焦「${z.title}」白纸线稿！点「🍃 精细单体」涂单叶，或点「🌿 同类连涂」一键给同类叶子/花盆一起上色！`, true, 5000);
   }
 
   function lockZoneMatteDone(st, zone) {
@@ -1823,9 +2030,10 @@
     lastInspectedRegionId = 0;
     flashRegion = null;
     clearHoverMaskCache();
+    setCameraFullView(false);
     playMatteLockStamp();
     renderAllUI();
-    showToast(`✓ 「${zone.title}」精细哑光上色已永久定格进画卷！（干净纯哑光 · 零金光）`, true, 4200);
+    showToast(`✓ 「${zone.title}」纯哑光水粉手涂已定格进画卷！（干净白纸黑线 · 零金光）`, true, 4200);
     checkArtworkCompletion(st);
   }
 
@@ -1945,7 +2153,7 @@
 
     dlBtn.classList.toggle('is-gold-cta', counts.done >= counts.total);
     stageWrap.classList.toggle('is-manual-stage', dockMode === 'manual');
-    canvas.classList.toggle('is-fill-mode', dockMode === 'manual' && manualTool === 'fill');
+    canvas.classList.toggle('is-fill-mode', dockMode === 'manual' && (manualTool === 'fill' || manualTool === 'group'));
     canvas.classList.toggle('is-brush-mode', dockMode === 'manual' && manualTool === 'brush');
   }
 
@@ -2002,10 +2210,10 @@
     const counts = countZoneStats(st);
     dockEl.className = 'sg-dock';
 
-    // 1. Manual Real-Object Matte Coloring Studio Dock (V5)
+    // 1. Manual Real-Object Matte Coloring Studio Dock (V6: Single + Group Fill + Brush + Auto-Zoom)
     if (dockMode === 'manual' && activeZoneId) {
       const z = st.art.zones.find(x => x.id === activeZoneId);
-      if (!z) { dockMode = 'idle'; renderDock(); return; }
+      if (!z) { dockMode = 'idle'; setCameraFullView(false); renderDock(); return; }
       dockEl.classList.add('is-manual');
       const isRefining = st.zoneStates.get(z.id) === 'matte_done';
       const regEntry = ensureRegionMap(st.art);
@@ -2016,7 +2224,7 @@
       const undoLen = (st.undoStacks.get(z.id) || []).length;
       const counterTxt = prog.isRealObject
         ? `已涂 ${prog.areaPct}% · ${prog.colored}/${prog.total} 处景物`
-        : (isLoadingRegions ? '正在识别景物线稿…' : `已填 ${prog.colored}/${prog.total} 块`);
+        : (isLoadingRegions ? '正在识别精细线稿…' : `已填 ${prog.colored}/${prog.total} 块`);
 
       const remObj = Math.max(1, prog.minObjTarget - prog.colored);
       const finishBtnTxt = isRefining
@@ -2027,45 +2235,59 @@
             ? `满55%或再涂 ${remObj} 处可完成`
             : `再填 ${remObj} 块可完成`));
 
+      const zIdx = getZoneIndex(st.art, z.id);
       const inspReg = regMap && (hoverRegionId || lastInspectedRegionId)
         ? regMap.regionsById[hoverRegionId || lastInspectedRegionId]
         : null;
-      const recSwatch = inspReg && inspReg.zoneIdx === getZoneIndex(st.art, z.id) ? inspReg.swatch : null;
+      const validInsp = inspReg && inspReg.zoneIdx === zIdx ? inspReg : null;
+      const recSwatch = validInsp ? validInsp.swatch : null;
+      const grpMembers = (validInsp && regMap.zoneGroups[zIdx])
+        ? (regMap.zoneGroups[zIdx].get(validInsp.groupKey) || [])
+        : [];
+      const groupBadgeTxt = validInsp
+        ? `🌿 同类组：${validInsp.groupLabel}（${grpMembers.length} 处）`
+        : '🌿 悬停或点击任意景物，同类一键同色';
+      const zoomBtnTxt = manualZoomed ? '🖼️ 切回全图' : '🔍 局部放大';
+      const isObjectTool = manualTool === 'fill' || manualTool === 'group';
 
       dockEl.innerHTML = `
         <div class="sg-matte-top">
           <div class="sg-matte-title-group">
             <span class="sg-matte-zone-tag">🎨 ${escapeHtml(z.title)}</span>
             <span id="sg-matte-counter" class="sg-matte-counter">${counterTxt}</span>
-            <span class="sg-matte-nogold-pill">纯哑光莫兰迪 · 零金光</span>
+            <span class="sg-matte-nogold-pill">纯白纸水粉 · 零金光</span>
           </div>
           <div class="sg-matte-mode-bar">
-            <div class="sg-mode-tabs" role="tablist" aria-label="上色模式">
-              <button type="button" class="sg-mode-tab ${manualTool === 'fill' ? 'is-active' : ''}" data-tool="fill">🎨 景物轮廓填色</button>
-              <button type="button" class="sg-mode-tab ${manualTool === 'brush' ? 'is-active' : ''}" data-tool="brush">🖌️ 精细画笔</button>
+            <div class="sg-mode-tabs" role="tablist" aria-label="上色工具">
+              <button type="button" class="sg-mode-tab ${manualTool === 'fill' ? 'is-active' : ''}" data-tool="fill" title="点击单处叶子/花盆/杯子独立上色">🍃 精细单体</button>
+              <button type="button" class="sg-mode-tab ${manualTool === 'group' ? 'is-active' : ''}" data-tool="group" title="一键给本区同类叶子/花盆一起上色">🌿 同类连涂</button>
+              <button type="button" class="sg-mode-tab ${manualTool === 'brush' ? 'is-active' : ''}" data-tool="brush" title="严格区内裁切的精细画笔">🖌️ 精细画笔</button>
             </div>
             ${manualTool === 'brush' ? `
               <div class="sg-brush-sizes" aria-label="画笔粗细">
                 ${BRUSH_SIZES.map(b => `<button type="button" class="sg-bsz-btn ${activeBrushSize.id === b.id ? 'is-active' : ''}" data-bsz="${b.id}">${b.label}</button>`).join('')}
               </div>
             ` : ''}
+            <button type="button" id="sg-zoom-toggle" class="sg-zoom-btn ${manualZoomed ? 'is-zoomed' : ''}" title="切换局部放大或全图预览">${zoomBtnTxt}</button>
           </div>
         </div>
 
-        ${manualTool === 'fill' && regMap ? `
+        ${isObjectTool && regMap ? `
           <div class="sg-matte-assist-row">
             <button type="button" id="sg-hint-toggle" class="sg-assist-btn ${hintModeOn ? 'is-on' : ''}">
               💡 推荐配色点亮${hintModeOn ? ' · 已开' : ''}
             </button>
             <button type="button" id="sg-pick-hint" class="sg-assist-btn">
               <span id="sg-pick-hint-dot" class="sg-assist-dot" style="background:${recSwatch ? recSwatch.hex : activeColor.hex}"></span>
-              <span id="sg-pick-hint-lbl">${recSwatch ? `吸取推荐色：${recSwatch.name}` : '🎨 吸取当前景物推荐色'}</span>
+              <span id="sg-pick-hint-lbl">${recSwatch ? `吸取推荐色：${recSwatch.name}` : '🎨 吸取推荐色'}</span>
             </button>
-            <span class="sg-assist-note">100% 自由创作 · 把蓝猫涂成粉色也完全可以</span>
+            ${manualTool === 'group'
+              ? `<span id="sg-group-badge" class="sg-group-pill">${escapeHtml(groupBadgeTxt)}</span>`
+              : '<span class="sg-assist-note">100% 自由创作 · 实色水粉覆纸，黑墨线稿永远清晰在最上层</span>'}
           </div>
         ` : ''}
 
-        <div class="sg-palette-row" role="radiogroup" aria-label="12色植物哑光水粉调色盘">
+        <div class="sg-palette-row" role="radiogroup" aria-label="12色纯哑光水粉调色盘">
           ${MORANDI_PALETTE.map(c => `
             <button type="button" class="sg-swatch-btn ${activeColor.id === c.id ? 'is-active' : ''} ${recSwatch && recSwatch.id === c.id ? 'is-recommended' : ''}" data-cid="${c.id}" aria-label="${c.name}" title="${c.name}">
               <span class="sg-swatch-chip" style="background:${c.hex}"></span>
@@ -2077,11 +2299,13 @@
 
         <div class="sg-matte-footer">
           <span class="sg-matte-tip">${
-            manualTool === 'fill'
-              ? (regMap
-                ? '💡 轻触任意独立景物（如花盆、叶片、蓝猫、建筑）即沿黑墨精准填色；满 55% 面积或 4 处可完成，满 92% 自动定格'
-                : '💡 点画布虚线内任意区域填色，可随时换色，黑墨线稿清晰保留')
-              : '💡 在虚线区内自由涂绘叠色，笔触严格裁切绝不越界，黑墨线稿清晰保留'
+            manualTool === 'group'
+              ? '💡 同类连涂模式：悬停预览本区所有同类景物，点 1 次即可把同类叶子/花盆一起填色，不碰其他物件'
+              : (manualTool === 'fill'
+                ? (regMap
+                  ? '💡 精细单体模式：轻触任意单叶、花盆、杯子或书脊即可纯白纸实色填涂；满 55% 或 4 处可完成，满 92% 自动定格'
+                  : '💡 点画布虚线内任意区域填色，可随时换色，黑墨线稿清晰在最上层')
+                : '💡 精细画笔模式：在虚线区内自由叠色，100% 实色水粉严格裁切不越界，黑墨线稿永远清晰在最上层')
           }</span>
           <div class="sg-matte-actions">
             <button type="button" class="sg-btn" id="sg-matte-undo" ${undoLen ? '' : 'disabled'}>↩ 撤销</button>
@@ -2096,9 +2320,9 @@
       dockEl.querySelectorAll('[data-tool]').forEach(b => {
         b.onclick = () => {
           manualTool = b.dataset.tool;
-          if (manualTool !== 'fill') {
+          clearHoverMaskCache();
+          if (manualTool === 'brush') {
             hoverRegionId = 0;
-            clearHoverMaskCache();
           }
           renderHud();
           renderDock();
@@ -2110,9 +2334,21 @@
           renderDock();
         };
       });
+      const zoomBtn = document.getElementById('sg-zoom-toggle');
+      if (zoomBtn) {
+        zoomBtn.onclick = () => {
+          if (manualZoomed) {
+            setCameraFullView(false);
+          } else {
+            focusCameraOnZone(st, z, true);
+          }
+          renderDock();
+        };
+      }
       dockEl.querySelectorAll('[data-cid]').forEach(b => {
         b.onclick = () => {
           activeColor = MORANDI_PALETTE.find(x => x.id === b.dataset.cid) || MORANDI_PALETTE[0];
+          clearHoverMaskCache();
           renderDock();
         };
       });
@@ -2124,7 +2360,7 @@
           showToast(
             hintModeOn
               ? '💡 已点亮各景物参考和谐色点！依然 100% 自由选色，随心涂绘～'
-              : '💡 已关闭推荐配色参考点，回归纯粹素雅墨线',
+              : '💡 已关闭推荐配色参考点，回归纯粹素雅白纸墨线',
             true,
             2800
           );
@@ -2141,6 +2377,7 @@
         activeZoneId = null;
         hoverRegionId = 0;
         clearHoverMaskCache();
+        setCameraFullView(false);
         renderAllUI();
       };
       return;
@@ -2403,19 +2640,30 @@
   }
 
   /* --------------------------------------------------------------------------
-   * Manual Real-Object Coloring Interactions (O(1) Object Fill + Inspiration + Clipped Brush)
+   * Manual Real-Object Coloring Interactions (Single Fill + Group Fill + Inspiration + Clipped Brush)
    * -------------------------------------------------------------------------- */
   function updateSwatchHintHighlight(regMap, rid, zIdx) {
     if (dockMode !== 'manual') return;
     const reg = regMap && rid ? regMap.regionsById[rid] : null;
-    const sw = (reg && reg.zoneIdx === zIdx) ? reg.swatch : null;
+    const valid = (reg && reg.zoneIdx === zIdx) ? reg : null;
+    const sw = valid ? valid.swatch : null;
     dockEl.querySelectorAll('.sg-swatch-btn[data-cid]').forEach((btn) => {
       btn.classList.toggle('is-recommended', !!(sw && btn.dataset.cid === sw.id));
     });
     const lbl = document.getElementById('sg-pick-hint-lbl');
     const dot = document.getElementById('sg-pick-hint-dot');
-    if (lbl) lbl.textContent = sw ? `吸取推荐色：${sw.name}` : '🎨 吸取当前景物推荐色';
+    if (lbl) lbl.textContent = sw ? `吸取推荐色：${sw.name}` : '🎨 吸取推荐色';
     if (dot) dot.style.background = sw ? sw.hex : activeColor.hex;
+
+    const grpBadge = document.getElementById('sg-group-badge');
+    if (grpBadge) {
+      if (valid && regMap.zoneGroups[zIdx]) {
+        const members = regMap.zoneGroups[zIdx].get(valid.groupKey) || [];
+        grpBadge.textContent = `🌿 同类组：${valid.groupLabel}（${members.length} 处）`;
+      } else {
+        grpBadge.textContent = '🌿 悬停或点击任意景物，同类一键同色';
+      }
+    }
   }
 
   function pickRecommendedSwatchForActiveZone(st, zone) {
@@ -2445,6 +2693,7 @@
       colorHex: activeColor.hex,
       until: time + 0.95,
     };
+    clearHoverMaskCache();
     playMatteFillPop(0);
     renderDock();
     showToast(`🎨 已为你选中参考和谐色「${activeColor.name}」，点击高亮景物即可填色（也可随时换其他色）`, true, 3000);
@@ -2458,6 +2707,14 @@
       regionRipples = regionRipples.filter(r => !(r.artId === st.art.id && r.rid === act.rid));
       if (act.prevColor) st.regionColors.set(act.rid, act.prevColor);
       else st.regionColors.delete(act.rid);
+    } else if (act.type === 'group') {
+      const ridSet = new Set(act.items.map(it => it.rid));
+      regionRipples = regionRipples.filter(r => !(r.artId === st.art.id && ridSet.has(r.rid)));
+      for (let i = 0; i < act.items.length; i++) {
+        const it = act.items[i];
+        if (it.prevColor) st.regionColors.set(it.rid, it.prevColor);
+        else st.regionColors.delete(it.rid);
+      }
     } else if (act.type === 'cell') {
       st.subColors.get(zone.id)[act.idx] = act.prevColor;
     } else if (act.type === 'brush') {
@@ -2619,6 +2876,69 @@
     checkManualAutoLock(st, zone);
   }
 
+  function fillRealObjectGroup(st, zone, regMap, rid, nx, ny) {
+    const baseReg = regMap.regionsById[rid];
+    if (!baseReg) return;
+    const zIdx = baseReg.zoneIdx;
+    const members = (regMap.zoneGroups[zIdx] && regMap.zoneGroups[zIdx].get(baseReg.groupKey)) || [baseReg];
+    const changed = [];
+    for (let i = 0; i < members.length; i++) {
+      const reg = members[i];
+      const prev = st.regionColors.get(reg.id) || null;
+      if (prev !== activeColor.hex) {
+        changed.push({ reg, prev });
+      }
+    }
+    if (!changed.length) {
+      playMatteFillPop(0);
+      lastInspectedRegionId = rid;
+      return;
+    }
+
+    st.undoStacks.get(zone.id).push({
+      type: 'group',
+      items: changed.map(({ reg, prev }) => ({ rid: reg.id, prevColor: prev })),
+    });
+    lastInspectedRegionId = rid;
+
+    const changedSet = new Set(changed.map(c => c.reg.id));
+    if (flashRegion && changedSet.has(flashRegion.rid)) flashRegion = null;
+    regionRipples = regionRipples.filter(r => !(r.artId === st.art.id && changedSet.has(r.rid)));
+
+    for (let i = 0; i < changed.length; i++) {
+      const { reg, prev } = changed[i];
+      st.regionColors.set(reg.id, activeColor.hex);
+      const isTapped = reg.id === rid;
+      const cx = Math.max(0, Math.min(regMap.w - 1, (isTapped ? nx : reg.dotX) * regMap.w));
+      const cy = Math.max(0, Math.min(regMap.h - 1, (isTapped ? ny : reg.dotY) * regMap.h));
+      const [bx0, by0, bx1, by1] = reg.bbox;
+      const maxR = Math.max(
+        24,
+        Math.hypot(Math.max(cx - bx0, bx1 - cx), Math.max(cy - by0, by1 - cy)) + 6
+      );
+      regionRipples.push({
+        artId: st.art.id,
+        zoneId: zone.id,
+        rid: reg.id,
+        prevColor: prev,
+        color: activeColor.hex,
+        cx,
+        cy,
+        r: 5,
+        maxR,
+      });
+    }
+
+    const prog = getZoneManualProgress(st, zone.id);
+    playMatteFillPop(prog.colored);
+    matteCacheDirty = true;
+    renderDock();
+    if (changed.length > 1) {
+      showToast(`🌿 同类连涂：已用「${activeColor.name}」一次填好 ${changed.length} 处${baseReg.groupLabel}！`, true, 2400);
+    }
+    checkManualAutoLock(st, zone);
+  }
+
   function fillSubRegionFallback(st, zone, cellIdx, tapMx, tapMy) {
     const colors = st.subColors.get(zone.id);
     const prev = colors[cellIdx];
@@ -2656,9 +2976,12 @@
 
   function clientToCanvasCoords(clientX, clientY) {
     const rect = canvas.getBoundingClientRect();
-    const nx = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
-    const ny = Math.max(0, Math.min(1, (clientY - rect.top) / rect.height));
-    return { nx, ny, mx: nx * MW, my: ny * MH };
+    const u = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+    const v = Math.max(0, Math.min(1, (clientY - rect.top) / rect.height));
+    const vp = getCameraViewport();
+    const mx = Math.max(0, Math.min(MW, vp.vx + u * vp.vw));
+    const my = Math.max(0, Math.min(MH, vp.vy + v * vp.vh));
+    return { nx: mx / MW, ny: my / MH, mx, my };
   }
 
   canvas.addEventListener('pointerdown', (e) => {
@@ -2691,7 +3014,7 @@
     if (pointerDown && dockMode === 'manual' && manualTool === 'brush' && activeStroke && activeZoneId) {
       const pts = activeStroke.pts;
       const last = pts[pts.length - 1];
-      if (Math.hypot(pt.mx - last[0], pt.my - last[1]) >= 6) {
+      if (Math.hypot(pt.mx - last[0], pt.my - last[1]) >= 4) {
         pts.push([pt.mx, pt.my]);
         matteCacheDirty = true;
         if (brushSfxCd <= 0) { brushSfxCd = 0.085; playBrushWhisper(); }
@@ -2719,7 +3042,8 @@
         const zIdx = getZoneIndex(st.art, activeZoneId);
         const z = st.art.zones[zIdx];
         const regMap = getReadyRegionMap(st.art.id);
-        if (manualTool === 'fill' && regMap && z) {
+        const isObjTool = manualTool === 'fill' || manualTool === 'group';
+        if (isObjTool && regMap && z) {
           const rid = findRegionInZoneAtNorm(regMap, zIdx, pt.nx, pt.ny);
           if (rid !== hoverRegionId) {
             hoverRegionId = rid;
@@ -2731,7 +3055,7 @@
         } else if (z && pointInPoly(pt.nx, pt.ny, z.poly)) {
           hoverZoneId = z.id;
           hoverRegionId = 0;
-          hoverCellIdx = manualTool === 'fill' ? findCellAtNorm(z, pt.nx, pt.ny) : -1;
+          hoverCellIdx = isObjTool ? findCellAtNorm(z, pt.nx, pt.ny) : -1;
         } else {
           hoverZoneId = null;
           hoverRegionId = 0;
@@ -2774,8 +3098,8 @@
 
     const pt = clientToCanvasCoords(e.clientX, e.clientY);
 
-    // Tap inside Manual Fill Mode
-    if (dockMode === 'manual' && manualTool === 'fill' && activeZoneId) {
+    // Tap inside Manual Single-Object or Group-Fill Mode
+    if (dockMode === 'manual' && (manualTool === 'fill' || manualTool === 'group') && activeZoneId) {
       const zIdx = getZoneIndex(st.art, activeZoneId);
       const z = st.art.zones[zIdx];
       const regEntry = ensureRegionMap(st.art);
@@ -2784,7 +3108,11 @@
       if (regMap && z) {
         const rid = findRegionInZoneAtNorm(regMap, zIdx, pt.nx, pt.ny);
         if (rid > 0) {
-          fillRealObjectRegion(st, z, regMap, rid, pt.nx, pt.ny);
+          if (manualTool === 'group') {
+            fillRealObjectGroup(st, z, regMap, rid, pt.nx, pt.ny);
+          } else {
+            fillRealObjectRegion(st, z, regMap, rid, pt.nx, pt.ny);
+          }
           if (e.pointerType === 'touch') {
             hoverRegionId = 0;
             clearHoverMaskCache();
@@ -2796,7 +3124,7 @@
       }
 
       if (regEntry && regEntry.loading && !regEntry.failed) {
-        showToast('⏳ 正在加载景物轮廓，请稍候一秒再点击～', true, 1600);
+        showToast('⏳ 正在加载精细景物轮廓，请稍候一秒再点击～', true, 1600);
         return;
       }
 
@@ -2849,6 +3177,7 @@
     lastInspectedRegionId = 0;
     flashRegion = null;
     clearHoverMaskCache();
+    setCameraFullView(true);
     regionRipples = [];
     cellRipples = [];
     sunbursts = [];
@@ -2893,6 +3222,8 @@
       lastInspectedRegionId = 0;
       flashRegion = null;
       clearHoverMaskCache();
+      manualTool = 'fill';
+      setCameraFullView(true);
       regionRipples = [];
       cellRipples = [];
       sunbursts = [];
@@ -2927,6 +3258,22 @@
     if (brushSfxCd > 0) brushSfxCd -= dt;
     if (brushRecalcCd > 0) brushRecalcCd -= dt;
 
+    // Smoothly animate camera zoom/pan towards target viewTransform
+    const lerpK = 1 - Math.exp(-8.5 * dt);
+    if (
+      Math.abs(cam.scale - cam.tScale) > 0.001 ||
+      Math.abs(cam.cx - cam.tCx) > 0.25 ||
+      Math.abs(cam.cy - cam.tCy) > 0.25
+    ) {
+      cam.scale += (cam.tScale - cam.scale) * lerpK;
+      cam.cx += (cam.tCx - cam.cx) * lerpK;
+      cam.cy += (cam.tCy - cam.cy) * lerpK;
+    } else {
+      cam.scale = cam.tScale;
+      cam.cx = cam.tCx;
+      cam.cy = cam.tCy;
+    }
+
     const st = getCurState();
     const imgs = ensureArtImages(st.art);
 
@@ -2934,7 +3281,7 @@
     if (regionRipples.length) {
       for (let i = regionRipples.length - 1; i >= 0; i--) {
         const rp = regionRipples[i];
-        rp.r += Math.max(150, rp.maxR * 5.2) * dt;
+        rp.r += Math.max(180, rp.maxR * 5.2) * dt;
         if (rp.r >= rp.maxR) regionRipples.splice(i, 1);
       }
       matteCacheDirty = true;
@@ -2951,18 +3298,17 @@
     }
 
     // Advance gold zone watercolor bloom reveals
-    st.zoneBloom.forEach((bl, zid) => {
+    st.zoneBloom.forEach((bl) => {
       if (bl.progress < 1) {
         bl.progress = Math.min(1, bl.progress + dt * 1.45);
       }
     });
 
-    // 1. Warm Paper Backdrop & Base Ink Lineart
-    ctx.fillStyle = '#f8f4eb';
+    // 1. Clean Bright Coloring-Book Paper Backdrop
+    ctx.fillStyle = PAPER_BG;
     ctx.fillRect(0, 0, W, H);
 
     if (!imgs.inkReady || !imgs.colorReady) {
-      // Soft loading shimmer while artwork WebP loads
       ctx.fillStyle = '#6c5f4e';
       ctx.font = '700 14px "PingFang SC", sans-serif';
       ctx.textAlign = 'center';
@@ -2971,17 +3317,28 @@
       return;
     }
 
-    ctx.drawImage(imgs.ink, 0, 0, W, H);
-
-    // 2. Manual Matte Layer (Razor-sharp black ink multiplied ON TOP — ZERO golden glow!)
+    // Rebuild cached clean white-paper matte layer if dirty
     if (matteCacheDirty) rebuildMatteComposite(st, imgs);
+
+    // Unified World-Space Camera Transform (1600×900 -> Zoomed Viewport)
+    const vp = getCameraViewport();
+    const wSx = W / vp.vw;
+    const wSy = H / vp.vh;
+
+    ctx.save();
+    ctx.scale(wSx, wSy);
+    ctx.translate(-vp.vx, -vp.vy);
+
+    // Base Ink Lineart across entire 1600×900 canvas
+    ctx.drawImage(imgs.ink, 0, 0, MW, MH);
+
+    // 2. Manual Matte Layer (Pure #fdfaf3 paper + 100% opaque solid gouache + crisp transparent-BG `lineart` ON TOP — ZERO gold!)
     if (hasAnyMatteContent) {
-      ctx.drawImage(matteCompCanvas, 0, 0, W, H);
+      ctx.drawImage(matteCompCanvas, 0, 0, MW, MH);
     }
 
-    const sx = W / MW, sy = H / MH;
-
     // 3. Gold Zones: Luminous Original Storybook Watercolor + Warm Golden Rim-Glow + Diamond Glints
+    const worldStarScale = MW / 960;
     st.art.zones.forEach((z, zi) => {
       if (st.zoneStates.get(z.id) !== 'gold') return;
       const tier = st.zoneGoldTier.get(z.id) || 'normal';
@@ -2990,7 +3347,6 @@
       const prog = bl ? bl.progress : 1;
 
       ctx.save();
-      ctx.scale(sx, sy);
       ctx.clip(z.path2d);
 
       if (prog < 1) {
@@ -3016,28 +3372,28 @@
 
       // Warm luminous golden rim-glow hugging the organic zone contour
       ctx.strokeStyle = `rgba(255, 212, 74, ${(isExtra ? 0.54 : 0.32) + pulse * 0.16})`;
-      ctx.lineWidth = isExtra ? 6.5 : 4.5;
+      ctx.lineWidth = (isExtra ? 6.5 : 4.5) / vp.scale;
       ctx.shadowColor = '#f2b824';
       ctx.shadowBlur = isExtra ? 24 : 15;
       ctx.stroke(z.path2d);
       ctx.restore();
 
-      // Continuous twinkling 4-point diamond stars inlaid on gold zones
+      // Continuous twinkling 4-point diamond stars inlaid strictly on gold zones
       const starCnt = isExtra ? z.glints.length : 4;
       for (let i = 0; i < starCnt; i++) {
         const gl = z.glints[i];
         const tw = Math.pow(Math.max(0, Math.sin(time * gl.speed + gl.phase)), 4);
         if (tw > 0.08) {
-          const sr = gl.size * (isExtra ? 1.15 : 0.85) * (0.45 + tw * 0.85) * (W / 960);
-          drawFourPointStar(ctx, gl.nx * W, gl.ny * H, sr, time * 0.25 + i, '#ffe680', tw * (isExtra ? 0.96 : 0.78), isExtra ? 14 : 9);
+          const sr = gl.size * (isExtra ? 1.15 : 0.85) * (0.45 + tw * 0.85) * worldStarScale;
+          drawFourPointStar(ctx, gl.nx * MW, gl.ny * MH, sr, time * 0.25 + i, '#ffe680', tw * (isExtra ? 0.96 : 0.78), isExtra ? 14 : 9);
         }
       }
 
       // Bonus golden sparkle crest on 'hard' questions & 'buff' roulette!
       if (isExtra) {
-        const cx = z.centroid[0] * W, cy = z.centroid[1] * H;
+        const cx = z.centroid[0] * MW, cy = z.centroid[1] * MH;
         const crestTw = 0.72 + 0.28 * Math.sin(time * 2.8 + zi);
-        drawFourPointStar(ctx, cx, cy, (9.5 * (W / 960)) * crestTw, time * 0.18, '#fff4b0', 0.9, 15);
+        drawFourPointStar(ctx, cx, cy, (9.5 * worldStarScale) * crestTw, time * 0.18, '#fff4b0', 0.9, 15);
       }
     });
 
@@ -3049,30 +3405,29 @@
         if (z) {
           const zst = st.zoneStates.get(z.id);
           ctx.save();
-          ctx.scale(sx, sy);
           if (zst !== 'gold' && zst !== 'matte_done') {
             ctx.fillStyle = dockMode === 'quiz' ? 'rgba(246, 200, 74, 0.13)' : 'rgba(218, 174, 72, 0.10)';
             ctx.fill(z.path2d);
           }
           ctx.strokeStyle = zst === 'manual' ? 'rgba(196, 116, 93, 0.9)' : 'rgba(216, 156, 36, 0.88)';
-          ctx.lineWidth = 4;
-          ctx.setLineDash(zst === 'manual' ? [12, 8] : []);
+          ctx.lineWidth = 4 / vp.scale;
+          ctx.setLineDash(zst === 'manual' ? [12 / vp.scale, 8 / vp.scale] : []);
           ctx.stroke(z.path2d);
           ctx.restore();
         }
       }
     }
 
-    // 5. V5 Real-Object Ink-Bounded Manual Coloring Guides (ZERO Voronoi cuts, ZERO gold glow!)
+    // 5. V6 Fine-Object & Group-Fill Manual Coloring Guides (ZERO gold glow!)
     if (dockMode === 'manual' && activeZoneId) {
       const zIdx = getZoneIndex(st.art, activeZoneId);
       const z = st.art.zones[zIdx];
       if (z) {
         const regMap = getReadyRegionMap(st.art.id);
+        const isObjTool = manualTool === 'fill' || manualTool === 'group';
 
         // 5A. Gently dim everything OUTSIDE the active zone so eyes lock onto the active zone
         ctx.save();
-        ctx.scale(sx, sy);
         const dimPath = new Path2D();
         dimPath.rect(0, 0, MW, MH);
         dimPath.addPath(z.path2d);
@@ -3081,29 +3436,41 @@
         ctx.restore();
 
         if (regMap) {
-          // 5B. Exact Real-Object Silhouette Highlight on Hover (or Recommended-Color Target Flash)
+          // 5B. Exact Single-Object OR Simultaneous Same-Category Group Silhouette Highlight
           if (flashRegion && time > flashRegion.until) flashRegion = null;
           const activeFlash = (flashRegion && flashRegion.artId === st.art.id) ? flashRegion : null;
-          const showRid = (manualTool === 'fill' && hoverRegionId > 0)
+          const showRid = (isObjTool && hoverRegionId > 0)
             ? hoverRegionId
-            : (manualTool === 'fill' && activeFlash ? activeFlash.rid : 0);
+            : (isObjTool && activeFlash ? activeFlash.rid : 0);
 
+          let hoveredRidSet = null;
           if (showRid > 0) {
             const isFl = !(hoverRegionId > 0) && !!activeFlash;
             const tintHex = isFl ? activeFlash.colorHex : activeColor.hex;
-            if (updateHoverMask(regMap, st.art.id, showRid, tintHex, isFl)) {
+            const baseReg = regMap.regionsById[showRid];
+            let targetRids = [showRid];
+            let cacheKey = `${st.art.id}:s:${showRid}:${tintHex}:${isFl ? 1 : 0}`;
+            if (manualTool === 'group' && baseReg && regMap.zoneGroups[zIdx]) {
+              const members = regMap.zoneGroups[zIdx].get(baseReg.groupKey);
+              if (members && members.length) {
+                targetRids = members.map(r => r.id);
+                cacheKey = `${st.art.id}:g:${zIdx}:${baseReg.groupKey}:${tintHex}:${isFl ? 1 : 0}`;
+              }
+            }
+            hoveredRidSet = new Set(targetRids);
+            if (updateHoverMask(regMap, cacheKey, targetRids, tintHex, isFl)) {
               ctx.save();
               ctx.imageSmoothingEnabled = true;
               ctx.globalAlpha = isFl
                 ? Math.min(1, Math.max(0.18, (activeFlash.until - time) / 0.95) * (0.7 + 0.3 * Math.sin(time * 12)))
-                : (0.84 + 0.14 * Math.sin(time * 5.2));
-              ctx.drawImage(hoverMaskCanvas, 0, 0, W, H);
+                : (0.86 + 0.12 * Math.sin(time * 5.2));
+              ctx.drawImage(hoverMaskCanvas, 0, 0, MW, MH);
               ctx.restore();
             }
           }
 
-          // 5C. Clean, Clutter-Free Subtle Pulsing Target Dots on Uncolored Real Objects
-          if (manualTool === 'fill') {
+          // 5C. Clean, Zoom-Aware Subtle Pulsing Target Dots on Uncolored Real Objects
+          if (isObjTool) {
             const zRegions = regMap.zones[zIdx] || [];
             const uncolored = [];
             for (let i = 0; i < zRegions.length; i++) {
@@ -3112,27 +3479,28 @@
                 uncolored.push(reg);
               }
             }
-            // Prefer significant real objects (>= 480 px at 800x450) to keep ink art clean & uncluttered;
-            // if only small nooks remain, surface the top 4 largest remaining objects
-            let dotCands = uncolored.filter(r => r.area >= 480);
+            const totalMapPx = regMap.w * regMap.h;
+            const isZoomedIn = vp.scale > 1.32;
+            const minDotArea = totalMapPx * (isZoomedIn ? 0.00032 : 0.00085);
+            let dotCands = uncolored.filter(r => r.area >= minDotArea);
             if (!dotCands.length && uncolored.length) {
-              dotCands = uncolored.slice(0, 4);
+              dotCands = uncolored.slice(0, 5);
             }
 
             const placed = [];
-            const minSpacing = hintModeOn ? 24 : 32;
-            const maxDots = hintModeOn ? 14 : 11;
+            const minSpacingWorld = (hintModeOn ? 26 : 34) / vp.scale;
+            const maxDots = isZoomedIn ? (hintModeOn ? 18 : 14) : (hintModeOn ? 14 : 11);
+            const invZoomR = 1 / Math.sqrt(vp.scale);
 
             ctx.save();
-            ctx.scale(sx, sy);
             for (let i = 0; i < dotCands.length && placed.length < maxDots; i++) {
               const reg = dotCands[i];
-              if (reg.id === hoverRegionId) continue;
+              if (hoveredRidSet && hoveredRidSet.has(reg.id)) continue;
               const px = reg.dotX * MW;
               const py = reg.dotY * MH;
               let tooClose = false;
               for (let j = 0; j < placed.length; j++) {
-                if (Math.hypot(px - placed[j][0], py - placed[j][1]) < minSpacing) {
+                if (Math.hypot(px - placed[j][0], py - placed[j][1]) < minSpacingWorld) {
                   tooClose = true;
                   break;
                 }
@@ -3140,35 +3508,34 @@
               if (tooClose) continue;
               placed.push([px, py]);
 
-              const sz = Math.min(1.22, Math.max(0.76, Math.sqrt(reg.area) / 48));
+              const normArea = reg.area * (360000 / totalMapPx);
+              const sz = Math.min(1.18, Math.max(0.72, Math.sqrt(normArea) / 48)) * invZoomR;
               const pulse = 0.88 + 0.12 * Math.sin(time * 3.1 + reg.id * 0.73);
 
               if (hintModeOn) {
-                // Color-coded botanical harmony reference pip
                 ctx.beginPath();
-                ctx.arc(px, py, 10.2 * sz * pulse, 0, Math.PI * 2);
+                ctx.arc(px, py, 9.8 * sz * pulse, 0, Math.PI * 2);
                 ctx.fillStyle = 'rgba(255, 253, 248, 0.94)';
                 ctx.fill();
-                ctx.strokeStyle = 'rgba(46, 58, 68, 0.74)';
-                ctx.lineWidth = 2.2;
+                ctx.strokeStyle = 'rgba(46, 58, 68, 0.76)';
+                ctx.lineWidth = 2.0 * invZoomR;
                 ctx.stroke();
 
                 ctx.beginPath();
-                ctx.arc(px, py, 6.0 * sz, 0, Math.PI * 2);
+                ctx.arc(px, py, 5.8 * sz, 0, Math.PI * 2);
                 ctx.fillStyle = reg.swatch.hex;
                 ctx.fill();
               } else {
-                // Minimal subtle pulsing target dot
                 ctx.beginPath();
-                ctx.arc(px, py, 7.2 * sz * pulse, 0, Math.PI * 2);
-                ctx.fillStyle = 'rgba(255, 253, 248, 0.82)';
+                ctx.arc(px, py, 7.0 * sz * pulse, 0, Math.PI * 2);
+                ctx.fillStyle = 'rgba(255, 253, 248, 0.84)';
                 ctx.fill();
                 ctx.strokeStyle = 'rgba(62, 56, 48, 0.56)';
-                ctx.lineWidth = 1.8;
+                ctx.lineWidth = 1.6 * invZoomR;
                 ctx.stroke();
 
                 ctx.beginPath();
-                ctx.arc(px, py, 2.7 * sz, 0, Math.PI * 2);
+                ctx.arc(px, py, 2.6 * sz, 0, Math.PI * 2);
                 ctx.fillStyle = activeColor.hex;
                 ctx.fill();
               }
@@ -3178,10 +3545,9 @@
         } else {
           // Graceful Voronoi fallback overlay ONLY if region map fetch failed
           ctx.save();
-          ctx.scale(sx, sy);
           ctx.clip(z.path2d);
 
-          if (manualTool === 'fill' && hoverCellIdx >= 0 && z.cells[hoverCellIdx]) {
+          if (isObjTool && hoverCellIdx >= 0 && z.cells[hoverCellIdx]) {
             ctx.save();
             ctx.globalAlpha = 0.28;
             ctx.fillStyle = activeColor.hex;
@@ -3190,31 +3556,32 @@
           }
 
           ctx.strokeStyle = 'rgba(54, 46, 38, 0.56)';
-          ctx.lineWidth = 2.2;
-          ctx.setLineDash([7, 7]);
+          ctx.lineWidth = 2.2 / vp.scale;
+          ctx.setLineDash([7 / vp.scale, 7 / vp.scale]);
           for (let i = 0; i < z.cells.length; i++) {
             ctx.stroke(z.cells[i].path2d);
           }
           ctx.setLineDash([]);
 
-          if (manualTool === 'fill') {
+          if (isObjTool) {
             const colors = st.subColors.get(z.id) || [];
             const brushed = st.subBrushed.get(z.id) || [];
             const dotPulse = 0.85 + 0.15 * Math.sin(time * 3.4);
+            const invZoomR = 1 / Math.sqrt(vp.scale);
             for (let i = 0; i < z.cells.length; i++) {
               if (colors[i] || brushed[i]) continue;
               const c = z.cells[i].center;
               const px = c[0] * MW, py = c[1] * MH;
               ctx.beginPath();
-              ctx.arc(px, py, 9 * dotPulse, 0, Math.PI * 2);
+              ctx.arc(px, py, 9 * dotPulse * invZoomR, 0, Math.PI * 2);
               ctx.fillStyle = 'rgba(255, 253, 248, 0.84)';
               ctx.fill();
               ctx.strokeStyle = 'rgba(68, 58, 48, 0.65)';
-              ctx.lineWidth = 2;
+              ctx.lineWidth = 2 * invZoomR;
               ctx.stroke();
 
               ctx.beginPath();
-              ctx.arc(px, py, 3.2, 0, Math.PI * 2);
+              ctx.arc(px, py, 3.2 * invZoomR, 0, Math.PI * 2);
               ctx.fillStyle = activeColor.hex;
               ctx.fill();
             }
@@ -3224,14 +3591,16 @@
 
         // 5D. Crisp outer boundary around active manual zone
         ctx.save();
-        ctx.scale(sx, sy);
         ctx.strokeStyle = '#3b4a54';
-        ctx.lineWidth = 4.2;
-        ctx.setLineDash([12, 8]);
+        ctx.lineWidth = 4.2 / vp.scale;
+        ctx.setLineDash([12 / vp.scale, 8 / vp.scale]);
         ctx.stroke(z.path2d);
         ctx.restore();
       }
     }
+
+    // End World-Space Camera Transform
+    ctx.restore();
 
     // 6. 300% Animated Golden Sunburst God-Rays
     sunbursts.forEach((sb) => {
@@ -3350,24 +3719,30 @@
       const z = goldZones[Math.floor(Math.random() * goldZones.length)];
       const isExtra = st.zoneGoldTier.get(z.id) !== 'normal';
       const pick = z.glints[Math.floor(Math.random() * z.glints.length)];
-      const isLeaf = Math.random() < (isExtra ? 0.45 : 0.30);
-      sparkles.push({
-        x: (pick.nx + (Math.random() - 0.5) * 0.06) * W,
-        y: (pick.ny + (Math.random() - 0.5) * 0.06) * H,
-        vx: (Math.random() - 0.5) * 16,
-        vy: isLeaf ? (8 + Math.random() * 14) : (-10 - Math.random() * 14),
-        drag: 0.99,
-        gravity: isLeaf ? 6 : -2,
-        r: isExtra ? (2.6 + Math.random() * 3.8) : (2.0 + Math.random() * 2.8),
-        color: Math.random() < 0.78 ? '#ffe278' : '#fff8d4',
-        kind: isLeaf ? 'goldleaf' : 'star4',
-        life: 1.7 + Math.random() * 1.6,
-        maxLife: 3.3,
-        rot: Math.random() * Math.PI * 2,
-        rotSpeed: (Math.random() - 0.5) * 2.4,
-        flip: Math.random() * Math.PI * 2,
-        flipSpeed: 2.8 + Math.random() * 3.5,
-      });
+      const wx = (pick.nx + (Math.random() - 0.5) * 0.06) * MW;
+      const wy = (pick.ny + (Math.random() - 0.5) * 0.06) * MH;
+      const spX = (wx - vp.vx) * wSx;
+      const spY = (wy - vp.vy) * wSy;
+      if (spX >= 0 && spX <= W && spY >= 0 && spY <= H) {
+        const isLeaf = Math.random() < (isExtra ? 0.45 : 0.30);
+        sparkles.push({
+          x: spX,
+          y: spY,
+          vx: (Math.random() - 0.5) * 16,
+          vy: isLeaf ? (8 + Math.random() * 14) : (-10 - Math.random() * 14),
+          drag: 0.99,
+          gravity: isLeaf ? 6 : -2,
+          r: isExtra ? (2.6 + Math.random() * 3.8) : (2.0 + Math.random() * 2.8),
+          color: Math.random() < 0.78 ? '#ffe278' : '#fff8d4',
+          kind: isLeaf ? 'goldleaf' : 'star4',
+          life: 1.7 + Math.random() * 1.6,
+          maxLife: 3.3,
+          rot: Math.random() * Math.PI * 2,
+          rotSpeed: (Math.random() - 0.5) * 2.4,
+          flip: Math.random() * Math.PI * 2,
+          flipSpeed: 2.8 + Math.random() * 3.5,
+        });
+      }
     }
 
     // 11. Render Sparkle Particles
