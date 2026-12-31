@@ -12,34 +12,30 @@
   const FILTERS = [
     {
       key: 'all',
-      label: '全题库混战',
-      tag: '全题库',
-      desc: '覆盖全部已核验冷知识',
-      audience: 'all',
+      label: '🎯 全部 72 题',
+      tag: '全部',
+      desc: '覆盖全部已核验题目',
       difficulty: 'all',
     },
     {
-      key: 'casual',
-      label: '初识 / 同事友好',
-      tag: '初识友好',
-      desc: '主页与日常就能猜出',
-      audience: 'casual',
-      difficulty: 'all',
+      key: 'easy',
+      label: '🟢 简单 · 初识',
+      tag: '简单·初识',
+      desc: '看过简历或朋友圈也能猜到',
+      difficulty: 'easy',
     },
     {
-      key: 'close',
-      label: '熟人 / 铁粉硬核',
-      tag: '熟人硬核',
-      desc: '真朋友与深度考古专属',
-      audience: 'close',
-      difficulty: 'all',
+      key: 'medium',
+      label: '🟡 进阶 · 熟人',
+      tag: '进阶·熟人',
+      desc: '吃过饭聊过天才知道',
+      difficulty: 'medium',
     },
     {
       key: 'hard',
-      label: '高难地狱挑战',
-      tag: '高难地狱',
-      desc: '全员 2× 高难硬骨头',
-      audience: 'all',
+      label: '🔥 高难 · 铁粉',
+      tag: '高难·铁粉',
+      desc: '硬核细节，答对给最强奖励',
       difficulty: 'hard',
     },
   ];
@@ -161,7 +157,6 @@
     function getPoolForFilter(filterObj) {
       const bank = Array.isArray(Core.BANK) ? Core.BANK : [];
       return bank.filter((q) => {
-        if (filterObj.audience !== 'all' && q.audience !== filterObj.audience) return false;
         if (filterObj.difficulty !== 'all' && q.difficulty !== filterObj.difficulty) return false;
         return true;
       });
@@ -169,13 +164,13 @@
 
     function getBatchOptions(poolSize) {
       const opts = [];
-      if (poolSize > 10) {
+      if (poolSize >= 10) {
         opts.push({ key: '10', count: 10, label: '10 题速测', bucketLabel: '10 题速测', sub: '约 1 分钟' });
       }
-      if (poolSize > 20) {
+      if (poolSize >= 20) {
         opts.push({ key: '20', count: 20, label: '20 题进阶', bucketLabel: '20 题进阶', sub: '约 2 分钟' });
       }
-      if (poolSize > 30) {
+      if (poolSize >= 30) {
         opts.push({ key: '30', count: 30, label: '30 题硬核', bucketLabel: '30 题硬核', sub: '深度摸底' });
       }
       opts.push({
@@ -253,8 +248,8 @@
         const active = f.key === state.filterKey;
         return `
           <button type="button" class="pq-filter-pill ${active ? 'is-active' : ''}" data-pq-filter="${esc(f.key)}" aria-pressed="${active}">
-            <span class="pq-fp-main">${esc(f.label)} (${count}题)</span>
-            <span class="pq-fp-desc">${esc(f.desc)}</span>
+            <span class="pq-fp-main">${esc(f.key === 'all' ? `🎯 全部 ${count} 题` : f.label)}</span>
+            <span class="pq-fp-desc">${esc(f.desc)} · ${count}题</span>
           </button>
         `;
       }).join('');
@@ -332,7 +327,7 @@
               📝 开始答题挑战 →
             </button>
             <div class="pq-start-meta">
-              已选：<b>${esc(curFilter.label)}</b> · <b>${esc(curBatch.label)}</b>（初级 1× / 中级 1.4× / 高难 2×）
+              已选：<b>${esc(curFilter.key === 'all' ? `🎯 全部 ${poolSize} 题` : curFilter.label)}</b> · <b>${esc(curBatch.label)}</b>（简单 1× / 进阶 1.4× / 高难 2×）
             </div>
           </div>
 
@@ -402,7 +397,7 @@
       const session = Core.createSession({
         gameId: 'pure-quiz',
         gameName: `📝 纯答题挑战 · ${curBatch.label}`,
-        audience: curFilter.audience,
+        audience: 'all',
         difficulty: curFilter.difficulty,
       });
 

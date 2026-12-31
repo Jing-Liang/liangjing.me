@@ -55,7 +55,7 @@ if (!aboutMain.includes('<section id="culture">')) {
 }
 aboutMain = aboutMain.replace('<section id="culture">', portalSection);
 
-const V = '20261230v15';
+const V = '20261231v15b';
 const out = `<!DOCTYPE html>
 <html lang="zh-CN">
 <head>

@@ -98,9 +98,9 @@
   }
 
   const DIFFICULTY_META = {
-    easy:   { key: 'easy',   label: '初级 · 破冰', short: '初级',   mult: 1.0, cls: 'ljq-diff-easy',   rewardHint: '标准奖励' },
-    medium: { key: 'medium', label: '中级 · 熟人', short: '中级',   mult: 1.4, cls: 'ljq-diff-medium', rewardHint: '1.4× 进阶奖励' },
-    hard:   { key: 'hard',   label: '高难 · 铁粉', short: '高难🔥', mult: 2.0, cls: 'ljq-diff-hard',   rewardHint: '2× 高难大奖' },
+    easy:   { key: 'easy',   label: '简单·初识', short: '初识',   mult: 1.0, cls: 'ljq-diff-easy',   rewardHint: '标准奖励' },
+    medium: { key: 'medium', label: '进阶·熟人', short: '熟人',   mult: 1.4, cls: 'ljq-diff-medium', rewardHint: '1.4× 进阶奖励' },
+    hard:   { key: 'hard',   label: '高难·铁粉', short: '铁粉',   mult: 2.0, cls: 'ljq-diff-hard',   rewardHint: '2× 高难大奖' },
   };
 
   const AUDIENCE_META = {

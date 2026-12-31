@@ -384,6 +384,10 @@ function countArcadeQuestions(bank) {
   return counts;
 }
 
+function audienceFromDifficulty(difficulty) {
+  return difficulty === 'easy' ? 'casual' : 'close';
+}
+
 function replaceArcadeQuestionMeta(raw, id, difficulty, audience) {
   const needle = `"id": ${id},`;
   const found = raw.indexOf(needle);
@@ -430,7 +434,6 @@ function applyArcadeQuestionUpdates(updates) {
   for (const item of updates) {
     const id = Number(item?.id);
     const difficulty = String(item?.difficulty || '');
-    const audience = String(item?.audience || '');
     if (!Number.isInteger(id) || !byId.has(id)) {
       const err = new Error(`无效题目 id：${item?.id}`);
       err.status = 400;
@@ -441,6 +444,7 @@ function applyArcadeQuestionUpdates(updates) {
       err.status = 400;
       throw err;
     }
+    const audience = audienceFromDifficulty(difficulty);
     if (!ARCADE_AUDIENCES.has(audience)) {
       const err = new Error(`题目 ${id} 的 audience 只允许 casual|close`);
       err.status = 400;
